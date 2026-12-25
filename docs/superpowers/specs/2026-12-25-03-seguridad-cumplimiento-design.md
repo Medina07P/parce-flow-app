@@ -1,6 +1,6 @@
 # Spec 03: Seguridad y cumplimiento
 
-**Fecha:** 2026-12-25 · **Estado:** borrador para revisión. No es asesoría legal.
+**Fecha:** 2026-12-25 · **Estado:** aprobado el 2026-12-25. No es asesoría legal.
 
 ## 1. Datos que se tratan
 

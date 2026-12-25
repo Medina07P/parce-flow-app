@@ -92,7 +92,7 @@ Suspendida por falta de pago: no recibe reservas nuevas, pero el dueño puede en
 - Número de reintentos de cobro.
 - Si los 40.000 incluyen IVA.
 - Facturación electrónica DIAN por cada pago.
-- Requisitos de Wompi para activar el comercio y el cobro recurrente.
+- Activación en Wompi como persona natural: RUT y cuenta bancaria del titular. Preguntar a soporte si el titular puede tener un comercio aparte del que ya usa y qué exige el cobro recurrente.
 - Vender la suscripción solo en la web; revisar las reglas de las tiendas antes de publicar la app.
 
 ## Fuentes

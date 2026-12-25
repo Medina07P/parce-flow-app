@@ -1,6 +1,6 @@
 # Spec 04: Modelo de dominio y diseño
 
-**Fecha:** 2026-12-25 · **Estado:** borrador para revisión. Cubre el MVP.
+**Fecha:** 2026-12-25 · **Estado:** aprobado el 2026-12-25. Cubre el MVP.
 
 ## 1. Lenguaje común
 
