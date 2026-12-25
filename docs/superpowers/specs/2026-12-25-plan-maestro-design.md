@@ -1,0 +1,117 @@
+# Plan maestro de parce-flow
+
+**Fecha:** 2026-12-25 · **Estado:** borrador para revisión
+
+Este documento es el índice del proyecto: qué se va a especificar, en qué orden y qué está decidido. Cada spec se trabaja por separado.
+
+## 1. Decisiones tomadas
+
+| Tema | Decisión |
+|---|---|
+| Producto | SaaS comercial para barberías, construido por etapas |
+| Dominio | `parceflow.com` |
+| Plataformas | Web primero, luego Android (Play Store) y después iOS (App Store) |
+| Origen | De la aplicación anterior se toman funcionalidades y reglas, no el código |
+| Proceso | Todos los specs y la arquitectura antes de programar |
+| Normas | ISO/IEC 25010 (calidad), ISO/IEC 29110 (ciclo de vida), NIST CSF 2.0 y SSDF (seguridad) |
+
+## 2. Specs
+
+| Nº | Spec | Contenido | Depende de |
+|---|---|---|---|
+| 01 | Visión y requisitos | Objetivos, actores, casos de uso, requisitos funcionales y de calidad medibles, alcance del MVP, backlog | — |
+| 02 | Arquitectura | Vistas C4, ADR, tecnologías, multi-tenancy, datos, infraestructura y costos | 01 |
+| 03 | Seguridad y cumplimiento | Modelo de amenazas, controles NIST, habeas data, términos, privacidad, requisitos de tiendas | 01, 02 |
+| 04 | Modelo de dominio y diseño | Diagramas UML, estados de la cita, patrones, contratos de API | 01, 02 |
+| 05 | Experiencia de usuario | Flujos, pantallas, sistema de diseño, accesibilidad | 01 |
+| 06 | Calidad y entrega | Estrategia de pruebas, CI/CD, entornos, observabilidad, respaldos, perfil 29110 | 02 |
+| 07 | Núcleo | Barberías, identidad y roles, servicios, horarios, reservas y agenda | 01–06 |
+| 08 | Clientes y equipo | Ficha, historial, bonos, fidelidad, accesos temporales, pedidos, avisos | 07 |
+| 09 | Móvil | Aplicación Android, publicación, luego iOS | 07 |
+| 10 | Comercialización | Registro autónomo, planes, cobros, facturación, soporte | 07, 03 |
+| S | Skill de arquitectura | Auditar un proyecto existente y definir uno nuevo | se alimenta de 01–06 |
+
+Los specs 01 a 06 cierran la planeación. Del 07 al 10 cada uno tiene su propio ciclo: spec, plan, código y verificación.
+
+## 3. Cómo no perder el contexto
+
+- Una sesión de trabajo trata un solo spec.
+- Cada spec vive en `docs/superpowers/specs/` y enlaza a los que necesita.
+- Cada decisión de arquitectura queda en `docs/adr/`.
+- Este plan se actualiza cuando un spec cambia de estado.
+
+## 4. Tecnologías: viabilidad de Rust
+
+Se decide en el spec 02. Análisis preliminar:
+
+| Opción | Ventaja | Riesgo |
+|---|---|---|
+| A. Todo en Rust (Axum + Dioxus) | Un solo lenguaje | El soporte móvil de Dioxus aún se describe como beta en parte de las fuentes; ecosistema pequeño |
+| **B. Backend en Rust (Axum, PostgreSQL) y frontend en TypeScript** (recomendada) | Rust donde aporta más: reglas, concurrencia y seguridad de memoria; web y móvil sobre ecosistemas maduros | Dos lenguajes; curva de aprendizaje de Rust |
+| C. Todo en TypeScript | Arranque más rápido | No usa Rust |
+
+Para móvil sobre la opción B:
+
+| Alternativa | Tipo | Nota |
+|---|---|---|
+| Capacitor | Web empaquetada | Reutiliza la web; notificaciones push resueltas |
+| Tauri 2 | Web empaquetada, núcleo en Rust | Sin plugin oficial de push; hay que usar uno comunitario |
+| React Native (Expo) o Flutter | Interfaz nativa | Segundo código de interfaz |
+
+**Pendiente de definir:** si "aplicación nativa" significa instalable desde la tienda (sirve una web empaquetada) o interfaz nativa. Apple rechaza apps que son solo un sitio web empaquetado (guía 4.2), así que una app empaquetada necesita funciones propias, como notificaciones.
+
+Los clientes reservan desde la web sin instalar nada. La app móvil es sobre todo para dueños y barberos.
+
+Estilo propuesto: monolito modular con arquitectura hexagonal. Se separa en servicios solo si una medición lo justifica.
+
+## 5. Requisitos heredados de la aplicación anterior
+
+Fallas observadas al leer sus reglas de acceso (no probadas en producción), que el sistema nuevo debe impedir:
+
+1. **Sin citas cruzadas.** La base de datos rechaza dos citas solapadas de un mismo barbero, aunque empiecen a horas distintas y se pidan a la vez.
+2. **Horario validado en el servidor.** No se reserva fuera del horario ni en el descanso del barbero.
+3. **Protección contra abuso.** Las reservas anónimas tienen límite de frecuencia y verificación; el número de celular por sí solo no basta.
+
+La corrección en la aplicación anterior queda para después de la planeación.
+
+## 6. Legal y tiendas (por verificar en el spec 03)
+
+No es asesoría legal. Antes de cobrar, un abogado debe revisar los textos.
+
+**Datos personales (Colombia)**
+- Ley 1581 de 2012: autorización, política de tratamiento, derechos del titular y contrato de transmisión entre cada barbería (responsable) y parce-flow (encargado).
+- Transferencia internacional (art. 26): confirmar el país del proveedor de nube frente a la lista de la SIC.
+- Incidentes: reporte a la SIC dentro de 15 días hábiles.
+- RNBD: obligatorio para sociedades con activos superiores a 100.000 UVT; confirmar si aplica.
+
+**Comercial**
+- Términos y condiciones, política de privacidad y política de cookies.
+- Ley 1480 (consumidor, retracto) y Ley 2300 de 2023 (contacto comercial): confirmar si aplican.
+- Facturación electrónica DIAN, forma jurídica y registro de la marca.
+
+**Tiendas**
+- Google Play: una cuenta personal nueva exige prueba cerrada con 12 personas durante 14 días; una cuenta de organización (con D-U-N-S) está exenta.
+- Borrado de cuenta disponible y formulario de seguridad de datos.
+- Apple: si se ofrece inicio con Google, también una alternativa equivalente como Sign in with Apple; compilar para iOS requiere macOS.
+- Suscripciones: revisar las reglas de pago de cada tienda antes de vender dentro de la app.
+
+## 7. Preguntas abiertas para el spec 01
+
+- ¿Interfaz nativa o app instalable?
+- ¿Solo Colombia al inicio, o varios países, monedas y zonas horarias?
+- ¿Varias sedes por negocio?
+- ¿Modelo de cobro: por barbería, por barbero o por funciones?
+- ¿Presupuesto mensual de infraestructura?
+
+## Fuentes consultadas
+
+Casi todas son secundarias (blogs, guías y discusiones); confirmar en la fuente oficial.
+
+- [Leptos vs Dioxus 2026](https://rustify.rs/articles/leptos-vs-dioxus-rust-frontend-2026)
+- [Madurez de Dioxus y Tauri](https://decebaldobrica.com/blog/2026-08-26-rust-frontend-enterprise-maturity)
+- [tauri-plugin-notifications](https://github.com/Choochmeque/tauri-plugin-notifications)
+- [Guías de revisión de Apple](https://developer.apple.com/app-store/review/guidelines/)
+- [Borrado de cuenta en apps de Apple](https://developer.apple.com/support/offering-account-deletion-in-your-app)
+- [Prueba cerrada en Google Play](https://appinstitute.com/google-play-closed-testing-12-testers/)
+- [Concepto SIC, 2026](https://enlegislacion.com/images/normatividad/04/sic_625951_26.pdf)
+- [Guía de la Ley 1581](https://secureprivacy.ai/blog/colombia-data-protection-law)
