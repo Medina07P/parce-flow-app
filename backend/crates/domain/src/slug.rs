@@ -107,4 +107,26 @@ mod tests {
             assert_eq!(Slug::new(valor), Err(SlugInvalido::Reservado), "{valor}");
         }
     }
+
+    #[test]
+    fn se_muestra_como_el_enlace() {
+        assert_eq!(Slug::new("abc").unwrap().to_string(), "abc");
+    }
+
+    #[test]
+    fn cada_error_explica_que_corregir() {
+        for (error, mensaje) in [
+            (
+                SlugInvalido::Longitud,
+                "el enlace debe tener entre 3 y 40 caracteres",
+            ),
+            (
+                SlugInvalido::Caracteres,
+                "el enlace solo admite minúsculas, números y guiones",
+            ),
+            (SlugInvalido::Reservado, "ese enlace está reservado"),
+        ] {
+            assert_eq!(error.to_string(), mensaje);
+        }
+    }
 }
