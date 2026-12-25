@@ -57,3 +57,12 @@ Las normas son una guía de trabajo. El proyecto no cuenta con ninguna certifica
 | `main` | Versiones estables |
 | `develop` | Integración del trabajo en curso |
 | `feature/*` | Una rama por historia o tarea; se integra en `develop` mediante pull request |
+
+## Cómo ejecutar
+
+Requisitos: Rust (rustup) y Node 24.
+
+```bash
+cd backend && cargo test && cargo run -p api   # API en http://localhost:8080/v1/salud
+cd web && npm ci && npm run dev                # web en http://localhost:5173
+```
