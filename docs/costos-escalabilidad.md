@@ -29,13 +29,26 @@ Riesgo aceptado: si la cuota se agota, el servicio se detiene hasta el mes sigui
 
 | Pieza | Plan | Cuidado |
 |---|---|---|
-| Base de datos | Neon gratuito | Respaldo diario propio, porque el historial es de 6 horas |
+| Base de datos | Neon gratuito | Historial de solo 6 horas |
+| Respaldos | Cloudflare R2, 10 GB gratis y sin costo de salida | Cifrados y con restauración probada ([ADR 011](adr/011-respaldos-r2.md)) |
 | API | Cuota gratuita de Cloud Run | Pide tarjeta: fijar máximo de instancias y alerta de gasto; borrar imágenes viejas |
 | Web | Cloudflare | Sitio estático |
 | Identidad y señal | Firebase Spark | Vigilar lecturas y escrituras |
 | Tareas y respaldos | Cuotas gratuitas de Cloud Scheduler y GitHub Actions | Por confirmar en el spec 06 |
 
 Gastos que no se evitan: el dominio, la comisión de Wompi por cada cobro, US$25 para publicar en Google Play y US$99 al año para Apple (se puede aplazar). Lo contable y legal, al empezar a cobrar.
+
+### Qué aprovechar de Cloudflare con el dominio
+
+| Servicio | Uso en parce-flow | Límite gratuito |
+|---|---|---|
+| Archivos estáticos (Workers) | Publicar la web | Peticiones a archivos sin límite |
+| DNS, SSL, CDN y protección DDoS | `parceflow.com` | Incluidos |
+| Turnstile | Antiabuso en reservas | Verificaciones sin límite, hasta 20 widgets |
+| R2 | Respaldos | 10 GB, 1 millón de escrituras y 10 millones de lecturas al mes |
+| Email Routing | Recibir en `soporte@parceflow.com` y reenviar a un correo existente | Disponible en el plan gratuito |
+
+El envío de correos a clientes no está cubierto: el plan gratuito solo envía a direcciones verificadas de la cuenta. Las reglas de firewall y de límite de peticiones del plan gratuito se confirman en el spec 03.
 
 ## 2. Escalabilidad
 

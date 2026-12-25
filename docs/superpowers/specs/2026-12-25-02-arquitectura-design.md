@@ -231,6 +231,7 @@ ALTER TABLE cita ADD CONSTRAINT cita_sin_cruce
 | 008 | La imagen Docker del backend se construye en la nube (GitHub Actions) | Aceptada |
 | 009 | [Señal de cambios en Firestore](../../adr/009-senal-de-cambios.md) | Aceptada |
 | 010 | [Wompi para las suscripciones](../../adr/010-wompi.md) | Aceptada |
+| 011 | [Respaldos en Cloudflare R2](../../adr/011-respaldos-r2.md) | Aceptada |
 
 ### Entornos
 
