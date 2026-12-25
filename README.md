@@ -1,8 +1,8 @@
 # parce-flow-app
 
-Plataforma de reservas y gestión para barberías. Varias barberías independientes comparten el mismo sistema, cada una con sus datos aislados.
+Plataforma SaaS de reservas y gestión para barberías ([parceflow.com](https://parceflow.com)). Varias barberías independientes comparten el mismo sistema, cada una con sus datos aislados. Funciona en la web; después llegará como aplicación a Google Play y App Store.
 
-> **Estado:** en fase de requisitos y diseño. Todavía no hay código.
+> **Estado:** en fase de planeación. Todavía no hay código. Ver el [plan maestro](docs/superpowers/specs/2026-12-25-plan-maestro-design.md).
 
 ## Origen
 
@@ -32,6 +32,7 @@ Este alcance es el inventario heredado. El documento de requisitos decidirá qu�
 ## Objetivos de ingeniería
 
 - **Calidad del producto:** atributos medibles según el modelo ISO/IEC 25010.
+- **Ciclo de vida:** perfil de ISO/IEC 29110 para equipos muy pequeños.
 - **Seguridad:** gestión de riesgos con NIST CSF 2.0 y desarrollo seguro con NIST SSDF (SP 800-218).
 - **Datos personales:** nombres y teléfonos tratados conforme a la Ley 1581 de 2012 (Colombia).
 - **Diseño:** Clean Code, principios SOLID, patrones de diseño donde resuelvan un problema real, casos de uso y diagramas UML / C4.
