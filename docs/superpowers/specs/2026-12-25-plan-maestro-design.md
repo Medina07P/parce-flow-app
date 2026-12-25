@@ -12,6 +12,8 @@ Este documento es el índice del proyecto: qué se va a especificar, en qué ord
 | Dominio | `parceflow.com` |
 | Plataformas | Web primero, luego Android (Play Store) y después iOS (App Store) |
 | Origen | De la aplicación anterior se toman funcionalidades y reglas, no el código |
+| Móvil | Aplicación instalable que reutiliza la web (Capacitor) |
+| Costo inicial | Sin pago mensual mientras no haya clientes que paguen |
 | Proceso | Todos los specs y la arquitectura antes de programar |
 | Normas | ISO/IEC 25010 (calidad), ISO/IEC 29110 (ciclo de vida), NIST CSF 2.0 y SSDF (seguridad) |
 
@@ -58,11 +60,22 @@ Para móvil sobre la opción B:
 | Tauri 2 | Web empaquetada, núcleo en Rust | Sin plugin oficial de push; hay que usar uno comunitario |
 | React Native (Expo) o Flutter | Interfaz nativa | Segundo código de interfaz |
 
-**Pendiente de definir:** si "aplicación nativa" significa instalable desde la tienda (sirve una web empaquetada) o interfaz nativa. Apple rechaza apps que son solo un sitio web empaquetado (guía 4.2), así que una app empaquetada necesita funciones propias, como notificaciones.
+Se elige Capacitor. Apple rechaza apps que son solo un sitio web empaquetado (guía 4.2), así que la app necesita funciones propias, como notificaciones.
 
 Los clientes reservan desde la web sin instalar nada. La app móvil es sobre todo para dueños y barberos.
 
 Estilo propuesto: monolito modular con arquitectura hexagonal. Se separa en servicios solo si una medición lo justifica.
+
+### Base de datos y alojamiento sin costo (preliminar, para el spec 02)
+
+| Pieza | Propuesta | Límite a vigilar |
+|---|---|---|
+| PostgreSQL en desarrollo | Local con Docker | Ninguno de pago |
+| PostgreSQL publicado | Neon, plan gratuito | Almacenamiento (cerca de 1 GB, las fuentes varían), suspensión tras 5 minutos sin uso, historial de 6 horas |
+| Backend en Rust | Google Cloud Run | Exige tarjeta; configurar alertas de gasto |
+| Web | Cloudflare Pages | Por confirmar en el spec 02 |
+
+Con el plan gratuito hacen falta respaldos propios. Antes de cobrar a clientes se revisa el paso a planes pagos. Vercel Hobby no se usa porque está limitado a uso no comercial.
 
 ## 5. Requisitos heredados de la aplicación anterior
 
@@ -97,11 +110,10 @@ No es asesoría legal. Antes de cobrar, un abogado debe revisar los textos.
 
 ## 7. Preguntas abiertas para el spec 01
 
-- ¿Interfaz nativa o app instalable?
 - ¿Solo Colombia al inicio, o varios países, monedas y zonas horarias?
 - ¿Varias sedes por negocio?
 - ¿Modelo de cobro: por barbería, por barbero o por funciones?
-- ¿Presupuesto mensual de infraestructura?
+- ¿Presupuesto mensual de infraestructura cuando haya clientes que paguen?
 
 ## Fuentes consultadas
 
