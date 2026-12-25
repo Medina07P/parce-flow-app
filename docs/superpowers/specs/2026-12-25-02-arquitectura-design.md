@@ -1,6 +1,6 @@
 # Spec 02: Arquitectura
 
-**Fecha:** 2026-12-25 · **Estado:** borrador para revisión.
+**Fecha:** 2026-12-25 · **Estado:** aprobado el 2026-12-25.
 
 ## 1. Qué condiciona el diseño
 
@@ -224,9 +224,10 @@ ALTER TABLE cita ADD CONSTRAINT cita_sin_cruce
 | 003 | Capacitor para móvil | Aceptada |
 | 004 | Backend en Rust con Axum | Aceptada |
 | 005 | Web con React y Vite | Aceptada |
-| 006 | Monolito modular hexagonal | Propuesta |
+| 006 | Monolito modular hexagonal | Aceptada |
 | 007 | PostgreSQL alojado en Neon | Aceptada |
-| 008 | La imagen Docker del backend se construye en la nube (GitHub Actions) | Propuesta |
+| 008 | La imagen Docker del backend se construye en la nube (GitHub Actions) | Aceptada |
+| 009 | [Señal de cambios en Firestore](../../adr/009-senal-de-cambios.md) | Propuesta |
 
 ### Entornos
 
@@ -260,7 +261,7 @@ La app es para el equipo de la barbería. Los clientes reservan en la web.
 - **Contrato:** REST descrito con OpenAPI; el cliente TypeScript se genera a partir de él.
 - **Direcciones:** `parceflow.com/b/{barberia}` para la web y `api.parceflow.com` para la API. Por confirmar cómo asignar el dominio a Cloud Run en la región elegida.
 - **Región:** API y base de datos en la misma región, en principio el este de Estados Unidos. Depende de la revisión de transferencia de datos del spec 03.
-- **Agenda al día:** la web consulta cambios cada 20 segundos solo mientras la agenda está visible. Esto mantiene activa la base de datos: con el tamaño mínimo de Neon, la cuota gratuita puede no alcanzar para muchas horas diarias de uso. Se mide en el piloto.
+- **Agenda al día:** se propone sustituir la consulta periódica por una señal de cambios en Firestore (ADR 009). Detalle en [costos y escalabilidad](../../costos-escalabilidad.md).
 
 ## 16. Por resolver en otros specs
 
