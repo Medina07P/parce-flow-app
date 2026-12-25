@@ -36,7 +36,7 @@ Este documento es el índice del proyecto: qué se va a especificar, en qué ord
 | 02 | [Arquitectura](2026-12-25-02-arquitectura-design.md) (aprobado) | Vistas C4, ADR, tecnologías, multi-tenancy, datos, infraestructura y costos | 01 |
 | 03 | [Seguridad y cumplimiento](2026-12-25-03-seguridad-cumplimiento-design.md) (aprobado) | Modelo de amenazas, controles NIST, habeas data, términos, privacidad, requisitos de tiendas | 01, 02 |
 | 04 | [Modelo de dominio y diseño](2026-12-25-04-dominio-diseno-design.md) (aprobado) | Diagramas UML, estados de la cita, patrones, contratos de API | 01, 02 |
-| 05 | Experiencia de usuario | Flujos, pantallas, sistema de diseño, accesibilidad | 01 |
+| 05 | [Experiencia de usuario](2026-12-25-05-experiencia-usuario-design.md) (borrador) | Flujos, pantallas, sistema de diseño, accesibilidad | 01 |
 | 06 | Calidad y entrega | Estrategia de pruebas, CI/CD, entornos, observabilidad, respaldos, perfil 29110 | 02 |
 | 07 | Núcleo | Barberías, identidad y roles, servicios, horarios, reservas y agenda | 01–06 |
 | 08 | Clientes y equipo | Ficha, historial, bonos, fidelidad, accesos temporales, pedidos, avisos | 07 |
