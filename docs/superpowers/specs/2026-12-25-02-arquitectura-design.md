@@ -88,6 +88,8 @@ Las dependencias apuntan hacia adentro. El dominio no conoce Axum, SQL ni Fireba
 | agenda | Disponibilidad, reservas y estados de la cita |
 | clientes | Ficha e historial |
 | notificaciones | Avisos push y mensajes preparados |
+| facturacion | Suscripciones y cobros (después del MVP) |
+| reportes | Indicadores de solo lectura (después del MVP) |
 
 ## 6. Estructura del repositorio
 
@@ -227,7 +229,8 @@ ALTER TABLE cita ADD CONSTRAINT cita_sin_cruce
 | 006 | Monolito modular hexagonal | Aceptada |
 | 007 | PostgreSQL alojado en Neon | Aceptada |
 | 008 | La imagen Docker del backend se construye en la nube (GitHub Actions) | Aceptada |
-| 009 | [Señal de cambios en Firestore](../../adr/009-senal-de-cambios.md) | Propuesta |
+| 009 | [Señal de cambios en Firestore](../../adr/009-senal-de-cambios.md) | Aceptada |
+| 010 | [Wompi para las suscripciones](../../adr/010-wompi.md) | Aceptada |
 
 ### Entornos
 
@@ -261,7 +264,7 @@ La app es para el equipo de la barbería. Los clientes reservan en la web.
 - **Contrato:** REST descrito con OpenAPI; el cliente TypeScript se genera a partir de él.
 - **Direcciones:** `parceflow.com/b/{barberia}` para la web y `api.parceflow.com` para la API. Por confirmar cómo asignar el dominio a Cloud Run en la región elegida.
 - **Región:** API y base de datos en la misma región, en principio el este de Estados Unidos. Depende de la revisión de transferencia de datos del spec 03.
-- **Agenda al día:** se propone sustituir la consulta periódica por una señal de cambios en Firestore (ADR 009). Detalle en [costos y escalabilidad](../../costos-escalabilidad.md).
+- **Agenda al día:** se sustituye la consulta periódica por una señal de cambios en Firestore (ADR 009). Detalle en [costos y escalabilidad](../../costos-escalabilidad.md).
 
 ## 16. Por resolver en otros specs
 

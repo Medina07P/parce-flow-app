@@ -21,7 +21,21 @@ La señal usa un identificador aleatorio que entrega la API, sin permiso para li
 
 Horas activas de la base por día, CU-horas acumuladas, latencia tras inactividad y lecturas y escrituras en Firestore. Alerta al 70 % de cada cuota.
 
-**Regla:** con el primer cliente que pague se pasa al plan Launch de Neon. Un servicio que se cobra no puede depender de una cuota que lo apaga.
+**Regla:** mientras haya menos de 28 clientes no se paga infraestructura. Se pasa al plan Launch de Neon, que no tiene cobro mínimo, si el consumo llega al 70 % de la cuota, aunque haya menos clientes.
+
+Riesgo aceptado: si la cuota se agota, el servicio se detiene hasta el mes siguiente o hasta pasar al plan de pago.
+
+### Cómo se sostiene en cero
+
+| Pieza | Plan | Cuidado |
+|---|---|---|
+| Base de datos | Neon gratuito | Respaldo diario propio, porque el historial es de 6 horas |
+| API | Cuota gratuita de Cloud Run | Pide tarjeta: fijar máximo de instancias y alerta de gasto; borrar imágenes viejas |
+| Web | Cloudflare | Sitio estático |
+| Identidad y señal | Firebase Spark | Vigilar lecturas y escrituras |
+| Tareas y respaldos | Cuotas gratuitas de Cloud Scheduler y GitHub Actions | Por confirmar en el spec 06 |
+
+Gastos que no se evitan: el dominio, la comisión de Wompi por cada cobro, US$25 para publicar en Google Play y US$99 al año para Apple (se puede aplazar). Lo contable y legal, al empezar a cobrar.
 
 ## 2. Escalabilidad
 

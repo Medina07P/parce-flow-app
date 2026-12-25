@@ -8,7 +8,7 @@ Sin costo al inicio y con camino a producción.
 
 ## Decisión
 
-Neon: gratuito en el piloto, Launch con clientes que paguen.
+Neon: gratuito con menos de 28 clientes; Launch si el consumo llega al 70 % de la cuota.
 
 ## Consecuencias
 

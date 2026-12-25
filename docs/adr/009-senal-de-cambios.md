@@ -1,6 +1,6 @@
 # ADR 009: Señal de cambios en Firestore
 
-**Estado:** Propuesta · 2026-12-25
+**Estado:** Aceptada · 2026-12-25
 
 ## Contexto
 

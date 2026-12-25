@@ -14,9 +14,11 @@ El dueño paga **40.000 COP al mes por barbería**. El cobro, la activación y l
 | Medios para cobro automático | Tarjeta, Nequi, Daviplata y botón Bancolombia | Tarjeta de crédito y saldo de Mercado Pago |
 | Trabajo de desarrollo | Mayor | Menor |
 
-**Recomendación: Wompi**, porque admite Nequi y no depende de que el barbero tenga tarjeta de crédito. Queda detrás del puerto `PasarelaDePago`, así que se puede sumar Mercado Pago sin tocar las reglas.
+**Decisión: Wompi**, porque admite Nequi y no depende de que el barbero tenga tarjeta de crédito. Queda detrás del puerto `PasarelaDePago`, así que se puede sumar Mercado Pago sin tocar las reglas.
 
 Quien no quiera cobro automático paga cada mes con un enlace; el webhook lo aplica igual de automático.
+
+Prueba gratis de **7 días** y **5 días** de gracia tras un cobro fallido.
 
 ## 3. Modelo
 
@@ -87,7 +89,7 @@ Suspendida por falta de pago: no recibe reservas nuevas, pero el dueño puede en
 
 ## 8. Por definir
 
-- Días de prueba gratis, días de gracia y número de reintentos.
+- Número de reintentos de cobro.
 - Si los 40.000 incluyen IVA.
 - Facturación electrónica DIAN por cada pago.
 - Requisitos de Wompi para activar el comercio y el cobro recurrente.
