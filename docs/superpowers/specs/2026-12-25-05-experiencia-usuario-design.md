@@ -1,6 +1,6 @@
 # Spec 05: Experiencia de usuario
 
-**Fecha:** 2026-12-25 · **Estado:** borrador para revisión. Cubre el MVP.
+**Fecha:** 2026-12-25 · **Estado:** aprobado el 2026-12-25. Cubre el MVP.
 
 ## 1. Principios
 
@@ -107,6 +107,8 @@ Lista de barberías con estado, fecha hasta la que está paga y acciones: crear,
 - **Color:** base neutra, un color de acento y colores de estado que siempre van con texto o icono.
 - **Temas:** claro y oscuro, con variables de diseño.
 - **Accesibilidad:** WCAG 2.2 AA, navegación con teclado, foco visible y etiquetas en todos los campos.
+
+El diseño y la implementación de la interfaz se hacen con las skills `frontend-design` e `impeccable`.
 
 ## 9. Cómo se valida
 
