@@ -12,6 +12,7 @@ Este documento es el índice del proyecto: qué se va a especificar, en qué ord
 | Dominio | `parceflow.com` |
 | Plataformas | Web primero, luego Android (Play Store) y después iOS (App Store) |
 | Origen | De la aplicación anterior se toman funcionalidades y reglas, no el código |
+| Mercado inicial | Colombia, con moneda y zona horaria configurables por barbería |
 | Móvil | Aplicación instalable que reutiliza la web (Capacitor) |
 | Costo inicial | Sin pago mensual mientras no haya clientes que paguen |
 | Proceso | Todos los specs y la arquitectura antes de programar |
@@ -70,10 +71,12 @@ Estilo propuesto: monolito modular con arquitectura hexagonal. Se separa en serv
 
 | Pieza | Propuesta | Límite a vigilar |
 |---|---|---|
-| PostgreSQL en desarrollo | Local con Docker | Ninguno de pago |
+| PostgreSQL en desarrollo | Instalación nativa en Windows (el equipo no puede usar Docker ni WSL) | Usar la misma versión mayor que la publicada |
 | PostgreSQL publicado | Neon, plan gratuito | Almacenamiento (cerca de 1 GB, las fuentes varían), suspensión tras 5 minutos sin uso, historial de 6 horas |
 | Backend en Rust | Google Cloud Run | Exige tarjeta; configurar alertas de gasto |
 | Web | Cloudflare Pages | Por confirmar en el spec 02 |
+
+Alternativa a evaluar: seguir con Firebase (Firestore). Se prefiere PostgreSQL porque impide citas cruzadas con una restricción de la base de datos y facilita relaciones y reportes. Firebase Authentication y Cloud Messaging siguen siendo candidatos para inicio de sesión y notificaciones.
 
 Con el plan gratuito hacen falta respaldos propios. Antes de cobrar a clientes se revisa el paso a planes pagos. Vercel Hobby no se usa porque está limitado a uso no comercial.
 
@@ -110,7 +113,6 @@ No es asesoría legal. Antes de cobrar, un abogado debe revisar los textos.
 
 ## 7. Preguntas abiertas para el spec 01
 
-- ¿Solo Colombia al inicio, o varios países, monedas y zonas horarias?
 - ¿Varias sedes por negocio?
 - ¿Modelo de cobro: por barbería, por barbero o por funciones?
 - ¿Presupuesto mensual de infraestructura cuando haya clientes que paguen?
