@@ -519,7 +519,7 @@ git commit -m "feat: agregar API con ruta de salud"
 ```bash
 cd web
 npm install react@19 react-dom@19
-npm install -D vite@8 @vitejs/plugin-react@6 typescript@~6.0.3 vitest@5 jsdom@31 @testing-library/react@16 @testing-library/dom @types/react@19 @types/react-dom@19 eslint@10 @eslint/js@10 typescript-eslint@8 globals@17 tailwindcss@4 @tailwindcss/vite@4
+npm install -D vite@8 @vitejs/plugin-react@6 typescript@~6.0.3 vitest@5 jsdom@29 @testing-library/react@16 @testing-library/dom @types/react@19 @types/react-dom@19 eslint@10 @eslint/js@10 typescript-eslint@8 globals@17 tailwindcss@4 @tailwindcss/vite@4
 ```
 
 Expected: termina sin errores `ERESOLVE`.
