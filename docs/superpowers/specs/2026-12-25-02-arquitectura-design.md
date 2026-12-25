@@ -225,6 +225,16 @@ ALTER TABLE cita ADD CONSTRAINT cita_sin_cruce
 | 004 | Backend en Rust con Axum | Propuesta |
 | 005 | Web con SvelteKit | Propuesta |
 | 006 | Monolito modular hexagonal | Propuesta |
+| 007 | PostgreSQL alojado en Neon | Propuesta |
+| 008 | La imagen Docker del backend se construye en la nube (GitHub Actions) | Propuesta |
+
+### Entornos
+
+| Entorno | Base de datos | Docker |
+|---|---|---|
+| Desarrollo en el PC (Windows, sin WSL) | PostgreSQL nativo o una rama de desarrollo en Neon | No se usa |
+| Pruebas automáticas (GitHub Actions) | PostgreSQL temporal | Lo pone GitHub |
+| Producción | Neon | Cloud Run ejecuta la imagen construida en la nube |
 
 ## 13. Por resolver
 
