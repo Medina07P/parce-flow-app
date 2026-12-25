@@ -1,6 +1,6 @@
 # Spec 06: Calidad y entrega
 
-**Fecha:** 2026-12-25 · **Estado:** borrador para revisión
+**Fecha:** 2026-12-25 · **Estado:** aprobado el 2026-12-25
 
 ## 1. Proceso (ISO/IEC 29110, perfil Básico)
 

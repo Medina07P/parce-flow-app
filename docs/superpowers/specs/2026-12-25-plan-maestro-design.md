@@ -1,6 +1,6 @@
 # Plan maestro de parce-flow
 
-**Fecha:** 2026-12-25 · **Estado:** borrador para revisión
+**Fecha:** 2026-12-25 · **Estado:** planeación cerrada (specs 01 a 06 aprobados)
 
 Este documento es el índice del proyecto: qué se va a especificar, en qué orden y qué está decidido. Cada spec se trabaja por separado.
 
@@ -37,7 +37,7 @@ Este documento es el índice del proyecto: qué se va a especificar, en qué ord
 | 03 | [Seguridad y cumplimiento](2026-12-25-03-seguridad-cumplimiento-design.md) (aprobado) | Modelo de amenazas, controles NIST, habeas data, términos, privacidad, requisitos de tiendas | 01, 02 |
 | 04 | [Modelo de dominio y diseño](2026-12-25-04-dominio-diseno-design.md) (aprobado) | Diagramas UML, estados de la cita, patrones, contratos de API | 01, 02 |
 | 05 | [Experiencia de usuario](2026-12-25-05-experiencia-usuario-design.md) (aprobado) | Flujos, pantallas, sistema de diseño, accesibilidad | 01 |
-| 06 | [Calidad y entrega](2026-12-25-06-calidad-entrega-design.md) (borrador) | Estrategia de pruebas, CI/CD, entornos, observabilidad, respaldos, perfil 29110 | 02 |
+| 06 | [Calidad y entrega](2026-12-25-06-calidad-entrega-design.md) (aprobado) | Estrategia de pruebas, CI/CD, entornos, observabilidad, respaldos, perfil 29110 | 02 |
 | 07 | Núcleo | Barberías, identidad y roles, servicios, horarios, reservas y agenda | 01–06 |
 | 08 | Clientes y equipo | Ficha, historial, bonos, fidelidad, accesos temporales, pedidos, avisos | 07 |
 | 09 | Móvil | Aplicación Android, publicación, luego iOS | 07 |
