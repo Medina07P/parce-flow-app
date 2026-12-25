@@ -13,6 +13,9 @@ Este documento es el índice del proyecto: qué se va a especificar, en qué ord
 | Plataformas | Web primero, luego Android (Play Store) y después iOS (App Store) |
 | Origen | De la aplicación anterior se toman funcionalidades y reglas, no el código |
 | Mercado inicial | Colombia, con moneda y zona horaria configurables por barbería |
+| Sedes | El modelo de datos admite varias sedes por barbería; las pantallas muestran una al inicio |
+| Datos | PostgreSQL |
+| Identidad y notificaciones | Firebase Authentication y Cloud Messaging |
 | Móvil | Aplicación instalable que reutiliza la web (Capacitor) |
 | Costo inicial | Sin pago mensual mientras no haya clientes que paguen |
 | Proceso | Todos los specs y la arquitectura antes de programar |
@@ -45,7 +48,7 @@ Los specs 01 a 06 cierran la planeación. Del 07 al 10 cada uno tiene su propio 
 
 ## 4. Tecnologías: viabilidad de Rust
 
-Se decide en el spec 02. Análisis preliminar:
+PostgreSQL y Firebase ya están decididos. El lenguaje y los frameworks se deciden en el spec 02. Análisis preliminar:
 
 | Opción | Ventaja | Riesgo |
 |---|---|---|
@@ -76,7 +79,7 @@ Estilo propuesto: monolito modular con arquitectura hexagonal. Se separa en serv
 | Backend en Rust | Google Cloud Run | Exige tarjeta; configurar alertas de gasto |
 | Web | Cloudflare Pages | Por confirmar en el spec 02 |
 
-Alternativa a evaluar: seguir con Firebase (Firestore). Se prefiere PostgreSQL porque impide citas cruzadas con una restricción de la base de datos y facilita relaciones y reportes. Firebase Authentication y Cloud Messaging siguen siendo candidatos para inicio de sesión y notificaciones.
+Se descartó Firestore para los datos: PostgreSQL impide citas cruzadas con una restricción de la base de datos y facilita relaciones y reportes.
 
 Con el plan gratuito hacen falta respaldos propios. Antes de cobrar a clientes se revisa el paso a planes pagos. Vercel Hobby no se usa porque está limitado a uso no comercial.
 
@@ -113,7 +116,6 @@ No es asesoría legal. Antes de cobrar, un abogado debe revisar los textos.
 
 ## 7. Preguntas abiertas para el spec 01
 
-- ¿Varias sedes por negocio?
 - ¿Modelo de cobro: por barbería, por barbero o por funciones?
 - ¿Presupuesto mensual de infraestructura cuando haya clientes que paguen?
 
