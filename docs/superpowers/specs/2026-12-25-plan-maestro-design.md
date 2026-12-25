@@ -16,6 +16,7 @@ Este documento es el índice del proyecto: qué se va a especificar, en qué ord
 | Sedes | El modelo de datos admite varias sedes por barbería; las pantallas muestran una al inicio |
 | Datos | PostgreSQL |
 | Identidad y notificaciones | Firebase Authentication y Cloud Messaging |
+| MVP | Reemplazar la aplicación anterior: reservas en línea, agenda, servicios, barberos y horarios, dueño y barbero, clientes básicos y alta manual de barberías. Bonos, fidelidad, pedidos, accesos temporales, móvil y cobros van después |
 | Móvil | Aplicación instalable que reutiliza la web (Capacitor) |
 | Costo inicial | Sin pago mensual mientras no haya clientes que paguen |
 | Proceso | Todos los specs y la arquitectura antes de programar |
@@ -26,7 +27,7 @@ Este documento es el índice del proyecto: qué se va a especificar, en qué ord
 | Nº | Spec | Contenido | Depende de |
 |---|---|---|---|
 | 01 | Visión y requisitos | Objetivos, actores, casos de uso, requisitos funcionales y de calidad medibles, alcance del MVP, backlog | — |
-| 02 | Arquitectura | Vistas C4, ADR, tecnologías, multi-tenancy, datos, infraestructura y costos | 01 |
+| 02 | [Arquitectura](2026-12-25-02-arquitectura-design.md) (borrador) | Vistas C4, ADR, tecnologías, multi-tenancy, datos, infraestructura y costos | 01 |
 | 03 | Seguridad y cumplimiento | Modelo de amenazas, controles NIST, habeas data, términos, privacidad, requisitos de tiendas | 01, 02 |
 | 04 | Modelo de dominio y diseño | Diagramas UML, estados de la cita, patrones, contratos de API | 01, 02 |
 | 05 | Experiencia de usuario | Flujos, pantallas, sistema de diseño, accesibilidad | 01 |
