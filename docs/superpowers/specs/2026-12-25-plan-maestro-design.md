@@ -21,6 +21,7 @@ Este documento es el índice del proyecto: qué se va a especificar, en qué ord
 | Precio | 40.000 COP al mes por barbería; 7 días de prueba y 5 de gracia |
 | Pasarela | Wompi |
 | Titular | El fundador, como persona natural; revisión con un contador antes de cobrar |
+| Equipo | El fundador y un socio desarrollador. Pendiente un acuerdo escrito (participación, derechos sobre el código, cuentas, ingresos y salida) antes de cobrar |
 | Gasto | Sin pagar infraestructura mientras haya menos de 28 clientes |
 | Móvil | Aplicación instalable que reutiliza la web (Capacitor) |
 | Costo inicial | Sin pago mensual mientras no haya clientes que paguen |
