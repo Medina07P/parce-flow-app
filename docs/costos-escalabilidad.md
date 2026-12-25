@@ -48,7 +48,7 @@ Gastos que no se evitan: el dominio, la comisión de Wompi por cada cobro, US$25
 | R2 | Respaldos | 10 GB, 1 millón de escrituras y 10 millones de lecturas al mes |
 | Email Routing | Recibir en `soporte@parceflow.com` y reenviar a un correo existente | Disponible en el plan gratuito |
 
-El envío de correos a clientes no está cubierto: el plan gratuito solo envía a direcciones verificadas de la cuenta. Las reglas de firewall y de límite de peticiones del plan gratuito se confirman en el spec 03.
+Para enviar se usa [Resend](https://resend.com/pricing), gratis hasta 3.000 correos al mes y 100 al día ([ADR 012](adr/012-resend.md)): invitaciones, avisos de cobro y soporte. Las reglas de firewall y de límite de peticiones del plan gratuito se confirman en el spec 03.
 
 ## 2. Escalabilidad
 

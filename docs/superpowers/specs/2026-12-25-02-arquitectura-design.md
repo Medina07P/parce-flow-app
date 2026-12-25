@@ -232,6 +232,7 @@ ALTER TABLE cita ADD CONSTRAINT cita_sin_cruce
 | 009 | [Señal de cambios en Firestore](../../adr/009-senal-de-cambios.md) | Aceptada |
 | 010 | [Wompi para las suscripciones](../../adr/010-wompi.md) | Aceptada |
 | 011 | [Respaldos en Cloudflare R2](../../adr/011-respaldos-r2.md) | Aceptada |
+| 012 | [Resend para enviar correos](../../adr/012-resend.md) | Aceptada |
 
 ### Entornos
 
