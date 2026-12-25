@@ -25,6 +25,8 @@ Proveedores que tratan datos: Neon, Google (Cloud Run y Firebase), Cloudflare, R
 
 **Transferencia internacional:** la Circular 005 de 2017 de la SIC incluyó a Estados Unidos entre los países con nivel adecuado. Confirmar que siga vigente y revisar dónde trata datos cada proveedor.
 
+**Titular de parce-flow:** su fundador, como persona natural. Los textos legales llevarán su identificación y canal de contacto.
+
 ## 3. Documentos a publicar
 
 | Documento | Cuándo |
