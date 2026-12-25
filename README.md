@@ -1,0 +1,59 @@
+# parce-flow-app
+
+Plataforma de reservas y gestión para barberías. Varias barberías independientes comparten el mismo sistema, cada una con sus datos aislados.
+
+> **Estado:** en fase de requisitos y diseño. Todavía no hay código.
+
+## Origen
+
+Es la evolución de una primera aplicación de reservas construida para una barbería. De ella se toman las **funcionalidades y reglas de negocio**, no el código: este repositorio parte de cero, con una arquitectura pensada para crecer y mantenerse.
+
+## Alcance funcional de partida
+
+| Área | Funcionalidades |
+|---|---|
+| Reservas en línea | Sin cuenta, por enlace o QR; elección de servicio, barbero (o cualquiera disponible), día y hora; confirmación automática o manual; recordatorio en el calendario del cliente |
+| Agenda | Vista por día y por barbero; crear, reprogramar, cancelar y marcar atendida o inasistencia; detección de cruces |
+| Clientes | Ficha, historial, preferencias, bono prepagado y cortesía por fidelidad |
+| Barbería | Servicios (duración y precio), barberos, horarios y descansos, intervalo de agenda |
+| Equipo | Accesos por rol, permanentes o temporales; pedidos de cambio del barbero al dueño |
+| Comunicación | Mensajes de WhatsApp preparados; avisos de reservas nuevas y turnos próximos |
+| Plataforma | Alta, suspensión y reactivación de barberías; asignación de dueños |
+
+### Roles
+
+- **Superadministrador:** crea y suspende barberías y nombra a sus dueños.
+- **Dueño:** administra todo lo de su barbería.
+- **Barbero:** ve su horario y sus turnos; pide cambios al dueño.
+- **Cliente:** reserva sin crear cuenta y nunca ve datos de otras personas.
+
+Este alcance es el inventario heredado. El documento de requisitos decidirá qué se conserva, qué cambia y qué se agrega.
+
+## Objetivos de ingeniería
+
+- **Calidad del producto:** atributos medibles según el modelo ISO/IEC 25010.
+- **Seguridad:** gestión de riesgos con NIST CSF 2.0 y desarrollo seguro con NIST SSDF (SP 800-218).
+- **Datos personales:** nombres y teléfonos tratados conforme a la Ley 1581 de 2012 (Colombia).
+- **Diseño:** Clean Code, principios SOLID, patrones de diseño donde resuelvan un problema real, casos de uso y diagramas UML / C4.
+- **Proceso:** trabajo iterativo con metodologías ágiles y decisiones de arquitectura registradas (ADR).
+
+Las normas son una guía de trabajo. El proyecto no cuenta con ninguna certificación.
+
+## Ciclo de vida
+
+| Fase | Entregable | Estado |
+|---|---|---|
+| 1. Requisitos | Visión, requisitos funcionales y de calidad, casos de uso, backlog | Pendiente |
+| 2. Arquitectura | Vistas C4, ADR, modelo de amenazas, elección de tecnologías | Pendiente |
+| 3. Diseño | Modelo de dominio, diagramas UML, contratos de API, experiencia de usuario | Pendiente |
+| 4. Construcción | Incrementos con pruebas automatizadas e integración continua | Pendiente |
+| 5. Verificación | Plan de pruebas y evidencia de los atributos de calidad | Pendiente |
+| 6. Despliegue y operación | Entrega continua, observabilidad, respaldos | Pendiente |
+
+## Ramas
+
+| Rama | Uso |
+|---|---|
+| `main` | Versiones estables |
+| `develop` | Integración del trabajo en curso |
+| `feature/*` | Una rama por historia o tarea; se integra en `develop` mediante pull request |
