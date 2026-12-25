@@ -27,7 +27,7 @@ Este documento es el índice del proyecto: qué se va a especificar, en qué ord
 
 | Nº | Spec | Contenido | Depende de |
 |---|---|---|---|
-| 01 | [Visión y requisitos](2026-12-25-01-vision-requisitos-design.md) (borrador) | Objetivos, actores, casos de uso, requisitos funcionales y de calidad medibles, alcance del MVP, backlog | — |
+| 01 | [Visión y requisitos](2026-12-25-01-vision-requisitos-design.md) (aprobado) | Objetivos, actores, casos de uso, requisitos funcionales y de calidad medibles, alcance del MVP, backlog | — |
 | 02 | [Arquitectura](2026-12-25-02-arquitectura-design.md) (borrador) | Vistas C4, ADR, tecnologías, multi-tenancy, datos, infraestructura y costos | 01 |
 | 03 | Seguridad y cumplimiento | Modelo de amenazas, controles NIST, habeas data, términos, privacidad, requisitos de tiendas | 01, 02 |
 | 04 | Modelo de dominio y diseño | Diagramas UML, estados de la cita, patrones, contratos de API | 01, 02 |

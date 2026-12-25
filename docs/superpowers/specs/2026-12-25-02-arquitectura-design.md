@@ -1,6 +1,6 @@
 # Spec 02: Arquitectura
 
-**Fecha:** 2026-12-25 · **Estado:** borrador para revisión. Se cierra después del spec 01.
+**Fecha:** 2026-12-25 · **Estado:** borrador para revisión.
 
 ## 1. Qué condiciona el diseño
 
@@ -51,7 +51,7 @@ flowchart TB
   reloj -->|recordatorios| api
 ```
 
-La app empaqueta el mismo código de la web. La API es un monolito modular: un solo despliegue con módulos separados.
+La app empaqueta el mismo código de la web. La API es un monolito modular: un solo despliegue con módulos separados. La app móvil, las notificaciones push y la tarea programada llegan después del MVP.
 
 ## 4. Capas (arquitectura hexagonal)
 
@@ -203,7 +203,7 @@ ALTER TABLE cita ADD CONSTRAINT cita_sin_cruce
 
 **Aislamiento entre barberías.** Todas las tablas de negocio llevan `barberia_id`, con Row Level Security en PostgreSQL además del control en la API.
 
-**Fechas.** Se guardan en UTC y cada sede define su zona horaria.
+**Fechas.** Se guardan en UTC y cada barbería define su zona horaria y su moneda.
 
 **Patrones, solo donde resuelven algo:**
 
@@ -236,9 +236,34 @@ ALTER TABLE cita ADD CONSTRAINT cita_sin_cruce
 | Pruebas automáticas (GitHub Actions) | PostgreSQL temporal | Lo pone GitHub |
 | Producción | Neon | Cloud Run ejecuta la imagen construida en la nube |
 
-## 13. Por resolver
+## 13. Empaquetado móvil
 
-- Cómo inicia sesión cada rol y cómo se invita a un barbero.
-- Verificación antiabuso para reservas anónimas (candidato: Cloudflare Turnstile, comprobando que funcione dentro de la app).
-- Librería de acceso a datos en Rust.
+1. La interfaz se compila como sitio estático; la lógica de servidor vive solo en la API.
+2. Las funciones del celular (notificaciones, enlaces, inicio de sesión) se aíslan detrás de adaptadores. El inicio de sesión con Google necesita un plugin nativo.
+3. Se prueba en un Android real desde el primer incremento, aunque se publique después.
+
+La app es para el equipo de la barbería. Los clientes reservan en la web.
+
+## 14. Acceso y protección
+
+**Inicio de sesión.** Firebase Authentication con Google o correo y contraseña, exigiendo correo verificado. La API valida la firma, el emisor, la audiencia y el vencimiento del token. Los roles se guardan en PostgreSQL, no en el token.
+
+**Invitación.** El dueño registra el correo del barbero y queda una membresía pendiente, que se activa en el primer ingreso con ese correo verificado.
+
+**Aislamiento.** La API se conecta con un rol de base de datos sin privilegios de propietario y fija la barbería en cada transacción. Las claves foráneas incluyen `barberia_id` para impedir referencias entre barberías.
+
+**Reservas anónimas.** Cloudflare Turnstile verificado en la API, límite de frecuencia por IP y un máximo de citas activas por celular. Como se reserva solo en la web, Turnstile no tiene que funcionar dentro de la app.
+
+## 15. Datos, contrato y red
+
+- **Acceso a datos:** SQLx, con consultas SQL verificadas al compilar y migraciones incluidas. Se prefiere a un ORM porque el diseño depende de funciones propias de PostgreSQL.
+- **Contrato:** REST descrito con OpenAPI; el cliente TypeScript se genera a partir de él.
+- **Direcciones:** `parceflow.com/b/{barberia}` para la web y `api.parceflow.com` para la API. Por confirmar cómo asignar el dominio a Cloud Run en la región elegida.
+- **Región:** API y base de datos en la misma región, en principio el este de Estados Unidos. Depende de la revisión de transferencia de datos del spec 03.
+- **Agenda al día:** la web consulta cambios cada 20 segundos solo mientras la agenda está visible. Esto mantiene activa la base de datos: con el tamaño mínimo de Neon, la cuota gratuita puede no alcanzar para muchas horas diarias de uso. Se mide en el piloto.
+
+## 16. Por resolver en otros specs
+
+- Modelo de amenazas, habeas data y términos (spec 03).
+- Contratos detallados de la API y modelo de dominio (spec 04).
 - Entornos, respaldos y observabilidad (spec 06).

@@ -1,6 +1,6 @@
 # Spec 01: Visión y requisitos del MVP
 
-**Fecha:** 2026-12-25 · **Estado:** borrador para revisión
+**Fecha:** 2026-12-25 · **Estado:** aprobado el 2026-12-25
 
 ## 1. Visión
 
@@ -96,7 +96,7 @@ Bonos prepagados, fidelidad, pedidos de cambio del barbero, accesos temporales, 
 
 Trabajo en iteraciones de dos semanas, con un tablero Kanban y el perfil Básico de ISO/IEC 29110 como guía.
 
-## 7. Supuestos por confirmar
+## 7. Supuestos confirmados
 
 1. El equipo entra con Google o correo y contraseña. Para iOS habrá que sumar Sign in with Apple.
 2. En el MVP el cliente cancela escribiendo a la barbería, no desde la web.
