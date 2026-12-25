@@ -33,7 +33,7 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-  web[Web SvelteKit, sitio estático en Cloudflare]
+  web[Web React con Vite, sitio estático en Cloudflare]
   app[App Android e iOS con Capacitor]
   api[API REST en Rust con Axum, Cloud Run]
   db[(PostgreSQL en Neon)]
@@ -100,8 +100,8 @@ parce-flow-app/
 │   │   ├── infrastructure/  # PostgreSQL y Firebase
 │   │   └── api/             # rutas HTTP y arranque
 │   └── migrations/
-├── web/                     # SvelteKit
-│   ├── src/lib/features/    # reservas, agenda, clientes, ajustes
+├── web/                     # React con Vite
+│   ├── src/features/       # reservas, agenda, clientes, ajustes
 │   └── android/             # proyecto de Capacitor
 ├── docs/
 │   ├── adr/
@@ -222,10 +222,10 @@ ALTER TABLE cita ADD CONSTRAINT cita_sin_cruce
 | 001 | PostgreSQL para los datos | Aceptada |
 | 002 | Firebase para identidad y push | Aceptada |
 | 003 | Capacitor para móvil | Aceptada |
-| 004 | Backend en Rust con Axum | Propuesta |
-| 005 | Web con SvelteKit | Propuesta |
+| 004 | Backend en Rust con Axum | Aceptada |
+| 005 | Web con React y Vite | Aceptada |
 | 006 | Monolito modular hexagonal | Propuesta |
-| 007 | PostgreSQL alojado en Neon | Propuesta |
+| 007 | PostgreSQL alojado en Neon | Aceptada |
 | 008 | La imagen Docker del backend se construye en la nube (GitHub Actions) | Propuesta |
 
 ### Entornos
