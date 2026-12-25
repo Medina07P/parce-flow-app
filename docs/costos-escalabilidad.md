@@ -54,14 +54,14 @@ Tasa: 3.386,60 COP por dólar (TRM del 2026-12-25). Aparte: dominio, US$25 una v
 
 Referencias de precio en Colombia, tomadas de páginas de los propios proveedores: desde unos 10.000 hasta más de 150.000 COP al mes; varios entre 20.000 y 60.000.
 
-**Precio de hipótesis:** 39.900 COP al mes por barbería. Comisión de Wompi (2,65 % + 700 + IVA): cerca de 2.100 COP. Con 100 barberías, cada una deja unos 35.900 COP, un **margen bruto cercano al 90 %**.
+**Precio previsto:** 40.000 COP al mes por barbería. Comisión de Wompi (2,65 % + 700 + IVA): cerca de 2.100 COP. Con 100 barberías, cada una deja unos 36.000 COP, un **margen bruto cercano al 90 %**.
 
 | Barberías | Ingreso | Comisiones | Infraestructura | Costos fijos (supuesto) | Resultado |
 |---|---|---|---|---|---|
-| 10 | 399.000 | 20.900 | 67.700 | 1.000.000 | −689.600 |
-| 50 | 1.995.000 | 104.600 | 118.500 | 1.000.000 | 771.900 |
-| 100 | 3.990.000 | 209.100 | 186.300 | 1.000.000 | 2.594.600 |
-| 500 | 19.950.000 | 1.045.500 | 812.800 | 1.000.000 | 17.091.700 |
+| 10 | 400.000 | 20.900 | 67.700 | 1.000.000 | −688.600 |
+| 50 | 2.000.000 | 104.700 | 118.500 | 1.000.000 | 776.800 |
+| 100 | 4.000.000 | 209.400 | 186.300 | 1.000.000 | 2.604.300 |
+| 500 | 20.000.000 | 1.047.200 | 812.800 | 1.000.000 | 17.140.000 |
 
 Con esos supuestos el equilibrio está cerca de **28 barberías**.
 

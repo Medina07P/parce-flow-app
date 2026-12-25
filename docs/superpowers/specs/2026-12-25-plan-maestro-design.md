@@ -18,6 +18,7 @@ Este documento es el índice del proyecto: qué se va a especificar, en qué ord
 | Tecnologías | Backend en Rust con Axum; web en React con Vite |
 | Identidad y notificaciones | Firebase Authentication y Cloud Messaging |
 | MVP | Reemplazar la aplicación anterior: reservas en línea, agenda, servicios, barberos y horarios, dueño y barbero, clientes básicos y alta manual de barberías. Bonos, fidelidad, pedidos, accesos temporales, móvil y cobros van después |
+| Precio | 40.000 COP al mes por barbería |
 | Móvil | Aplicación instalable que reutiliza la web (Capacitor) |
 | Costo inicial | Sin pago mensual mientras no haya clientes que paguen |
 | Proceso | Todos los specs y la arquitectura antes de programar |
@@ -36,7 +37,7 @@ Este documento es el índice del proyecto: qué se va a especificar, en qué ord
 | 07 | Núcleo | Barberías, identidad y roles, servicios, horarios, reservas y agenda | 01–06 |
 | 08 | Clientes y equipo | Ficha, historial, bonos, fidelidad, accesos temporales, pedidos, avisos | 07 |
 | 09 | Móvil | Aplicación Android, publicación, luego iOS | 07 |
-| 10 | Comercialización | Registro autónomo, planes, cobros, facturación, soporte | 07, 03 |
+| 10 | Comercialización ([cobros](2026-12-25-10-cobros-design.md), preliminar) | Registro autónomo, planes, cobros, facturación, soporte | 07, 03 |
 | S | Skill de arquitectura | Auditar un proyecto existente y definir uno nuevo | se alimenta de 01–06 |
 
 Los specs 01 a 06 cierran la planeación. Del 07 al 10 cada uno tiene su propio ciclo: spec, plan, código y verificación.
