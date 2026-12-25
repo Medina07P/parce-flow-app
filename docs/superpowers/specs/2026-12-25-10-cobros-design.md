@@ -6,6 +6,16 @@
 
 El dueño paga **40.000 COP al mes por barbería**. El cobro, la activación y la suspensión ocurren solos, sin aprobaciones manuales.
 
+## Fases
+
+| Fase | Cómo se cobra | Activación |
+|---|---|---|
+| 1. Inicio | Transferencia a una cuenta bancaria | El superadministrador registra el pago (RF-25) |
+| 2. Pruebas | Wompi en sandbox, sin dinero real | Automática |
+| 3. Automático | Wompi en producción, con el titular ya definido (posible SAS) | Automática |
+
+La factura y los estados de la suscripción son los mismos en las tres fases; solo cambia quién confirma el pago. El objetivo sin aprobaciones manuales corresponde a la fase 3.
+
 ## 2. Wompi o Mercado Pago
 
 | Criterio | Wompi | Mercado Pago (suscripciones en Colombia) |

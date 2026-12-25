@@ -29,6 +29,8 @@ Para barberías que agendan por mensajes o en papel, parce-flow permite que sus 
 - **RF-04** El dueño da y quita acceso a sus barberos.
 - **RF-05** El equipo inicia sesión con Google o con correo y contraseña.
 
+- **RF-25** El superadministrador registra el pago de una barbería (fecha, valor y medio) y hasta cuándo queda paga. Pasado ese plazo y 5 días de gracia, deja de recibir reservas, pero su equipo puede entrar.
+
 ### Catálogo
 
 - **RF-06** El dueño administra servicios: nombre, duración, precio y visibilidad.
@@ -79,7 +81,7 @@ Metas propuestas para el MVP.
 
 ## 5. Fuera del MVP
 
-Bonos prepagados, fidelidad, pedidos de cambio del barbero, accesos temporales, notificaciones push, aplicación móvil, registro autónomo, cobro de suscripciones, datos de ejemplo y exportación desde la interfaz.
+Bonos prepagados, fidelidad, pedidos de cambio del barbero, accesos temporales, notificaciones push, aplicación móvil, registro autónomo, cobro automático de suscripciones, datos de ejemplo y exportación desde la interfaz.
 
 ## 6. Backlog inicial
 
@@ -87,7 +89,7 @@ Bonos prepagados, fidelidad, pedidos de cambio del barbero, accesos temporales, 
 |---|---|---|---|
 | 1 | Base del proyecto y CI | RNF-08 | Cada push compila y corre las pruebas |
 | 2 | Iniciar sesión con rol | RF-05 | Cada rol ve solo lo suyo |
-| 3 | Crear barbería y dueño | RF-01 a 03 | El dueño entra a su panel |
+| 3 | Crear barbería y dueño | RF-01 a 03, RF-25 | El dueño entra a su panel |
 | 4 | Configurar catálogo y horarios | RF-06 a 09 | Se calculan las horas libres |
 | 5 | Reservar en línea | RF-10 a 15 | Dos reservas simultáneas a la misma franja: solo una entra |
 | 6 | Gestionar la agenda | RF-16 a 21 | El dueño atiende un día completo |
