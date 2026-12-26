@@ -1,6 +1,6 @@
-//! Reglas de fecha y hora para las citas que anota el equipo (spec 07d, tanda 2, §4).
+//! Reglas de fecha y hora para las citas que anota el equipo (spec 07d, tanda 2, §3 y §4).
 
-use crate::Fecha;
+use crate::{EstadoCita, Fecha, Periodo};
 
 pub const DIAS_AGENDA: i32 = 365;
 
@@ -20,6 +20,26 @@ pub fn en_horario(turnos: &[(u16, u16)], inicio: u16, duracion: u16) -> bool {
     turnos
         .iter()
         .any(|&(desde, hasta)| desde <= inicio && fin <= u32::from(hasta))
+}
+
+/// Por confirmar o confirmada, que aún no empieza y se cruza con el permiso.
+pub fn afectada(
+    estado: EstadoCita,
+    fecha: Fecha,
+    inicio: u16,
+    duracion: u16,
+    ahora: (Fecha, u16),
+    permiso: &Periodo,
+) -> bool {
+    let en_pie = matches!(estado, EstadoCita::Reservada | EstadoCita::Confirmada);
+    let fin = u32::from(inicio) + u32::from(duracion);
+    en_pie
+        && (fecha, inicio) > ahora
+        && permiso.desde <= fecha
+        && fecha <= permiso.hasta
+        && permiso
+            .horas
+            .is_none_or(|(desde, hasta)| inicio < hasta && fin > u32::from(desde))
 }
 
 #[cfg(test)]
@@ -52,5 +72,68 @@ mod tests {
         assert!(!en_horario(&turnos, 700, 30), "atraviesa el descanso");
         assert!(!en_horario(&turnos, 535, 30), "antes de entrar");
         assert!(!en_horario(&[], 540, 30), "ese día no trabaja");
+    }
+
+    const HOY: i32 = 20_000;
+    /// Las 11:00 de hoy.
+    const AHORA: u16 = 660;
+
+    fn toca(estado: EstadoCita, dia: i32, inicio: u16, horas: Option<(u16, u16)>) -> bool {
+        // Permiso de hoy y mañana, o de unas horas de hoy.
+        let permiso = Periodo {
+            desde: Fecha::desde_dias(HOY),
+            hasta: Fecha::desde_dias(HOY + i32::from(horas.is_none())),
+            horas,
+        };
+        let ahora = (Fecha::desde_dias(HOY), AHORA);
+        afectada(estado, Fecha::desde_dias(dia), inicio, 30, ahora, &permiso)
+    }
+
+    #[test]
+    fn solo_las_que_siguen_en_pie() {
+        use EstadoCita::*;
+        for (estado, sale) in [
+            (Reservada, true),
+            (Confirmada, true),
+            (Completada, false),
+            (Cancelada, false),
+            (NoAsistio, false),
+        ] {
+            assert_eq!(toca(estado, HOY, 720, None), sale, "{estado:?}");
+        }
+    }
+
+    #[test]
+    fn solo_las_que_aun_no_empiezan() {
+        assert!(!toca(EstadoCita::Confirmada, HOY, AHORA, None));
+        assert!(toca(EstadoCita::Confirmada, HOY, AHORA + 1, None));
+        assert!(toca(EstadoCita::Confirmada, HOY + 1, 540, None));
+    }
+
+    #[test]
+    fn solo_las_de_los_dias_del_permiso() {
+        assert!(!toca(EstadoCita::Confirmada, HOY + 2, 720, None), "después");
+        let manana = Periodo {
+            desde: Fecha::desde_dias(HOY + 1),
+            hasta: Fecha::desde_dias(HOY + 1),
+            horas: None,
+        };
+        let ahora = (Fecha::desde_dias(HOY), AHORA);
+        let hoy = Fecha::desde_dias(HOY);
+        assert!(
+            !afectada(EstadoCita::Confirmada, hoy, 720, 30, ahora, &manana),
+            "antes"
+        );
+    }
+
+    #[test]
+    fn en_un_permiso_por_horas_tiene_que_pisarse() {
+        // De 14:00 a 16:00.
+        let horas = Some((840, 960));
+        let toca = |inicio| toca(EstadoCita::Confirmada, HOY, inicio, horas);
+        assert!(!toca(810), "termina justo donde empieza el permiso");
+        assert!(toca(811), "se pisa un minuto al comienzo");
+        assert!(toca(959), "se pisa un minuto al final");
+        assert!(!toca(960), "empieza justo donde termina");
     }
 }
