@@ -40,7 +40,7 @@ Este documento es el índice del proyecto: qué se va a especificar, en qué ord
 | 06 | [Calidad y entrega](2026-12-25-06-calidad-entrega-design.md) (aprobado) | Estrategia de pruebas, CI/CD, entornos, observabilidad, respaldos, perfil 29110 | 02 |
 | 07a | [Identidad y barberías](2026-12-25-07a-identidad-barberias-design.md) (aprobado) | Inicio de sesión, roles, aislamiento, alta de barberías y pagos manuales (historias 2 y 3) | 01–06 |
 | 07b | [Catálogo, horarios y permisos](2026-12-26-07b-catalogo-horarios-design.md) (aprobado) | Servicios, barberos, horarios, permisos y ajustes (historia 4) | 07a |
-| 07c | Reservas | Disponibilidad y reserva en línea (historia 5) | 07b |
+| 07c | [Reservas](2026-12-26-07c-reservas-design.md) (en revisión) | Disponibilidad y reserva en línea (historia 5) | 07b |
 | 07d | Agenda | Agenda del dueño y del barbero (historia 6) | 07c |
 | 07e | [Sin conexión](2026-12-25-07e-sin-conexion-design.md) (aprobado) | El panel guarda y sincroniza cuando vuelve la conexión | 07d |
 | 07f | [Perfil del barbero y enlace de la cita](2026-12-26-07f-perfil-barbero-enlace-cita-design.md) (en revisión) | Foto y descripción del barbero; confirmar o cancelar desde un enlace. Se construye dentro de 07b a 07d | 07a |
