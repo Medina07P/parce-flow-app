@@ -42,8 +42,8 @@ pub fn afectada(
 ) -> bool;
 ```
 
-- [ ] Pruebas: reservada y confirmada sí; completada, cancelada y no asistió no; la que empieza en este minuto no y la de un minuto después sí; fecha antes de `desde` y después de `hasta` no; permiso por horas: termina justo donde empieza el permiso, no; empieza justo donde termina, no; se pisa un minuto, sí. Verlas fallar.
-- [ ] Implementar, ver pasar, `cargo llvm-cov -p domain --fail-under-lines 90`. Commit `feat: decidir qué citas afecta un permiso`.
+- [x] Pruebas: reservada y confirmada sí; completada, cancelada y no asistió no; la que empieza en este minuto no y la de un minuto después sí; fecha antes de `desde` y después de `hasta` no; permiso por horas: termina justo donde empieza el permiso, no; empieza justo donde termina, no; se pisa un minuto, sí. Verlas fallar.
+- [x] Implementar, ver pasar, `cargo llvm-cov -p domain --fail-under-lines 90`. Commit `feat: decidir qué citas afecta un permiso`.
 
 ## Tarea 2: «En permiso» en la agenda
 
@@ -53,8 +53,8 @@ pub fn afectada(
 
 **Produce:** `CitaAgenda.en_permiso: bool` (el adaptador devuelve `false`; `Agenda::dia` lo calcula) y `en_permiso: boolean` en `CitaAgendaRespuesta`.
 
-- [ ] Pruebas, verlas fallar: en `application/tests/agenda.rs`, con permiso en la columna la cita futura llega `en_permiso` y la completada o ya empezada no; en `api/tests/agenda.rs`, registrar un permiso sobre una cita y leer la agenda; en `Columna.test.tsx`, la badge «En permiso» (icono `Clock`, tono alerta) junto a la de estado.
-- [ ] Implementar; `ACTUALIZAR_CONTRATO=1 cargo test -p api --test contrato`; `npm run api:tipos`; ver pasar. Commit `feat: marcar en la agenda las citas que quedan en un permiso`.
+- [x] Pruebas, verlas fallar: en `application/tests/agenda.rs`, con permiso en la columna la cita futura llega `en_permiso` y la completada o ya empezada no; en `api/tests/agenda.rs`, registrar un permiso sobre una cita y leer la agenda; en `Columna.test.tsx`, la badge «En permiso» (icono `Clock`, tono alerta) junto a la de estado.
+- [x] Implementar; `ACTUALIZAR_CONTRATO=1 cargo test -p api --test contrato`; `npm run api:tipos`; ver pasar. Commit `feat: marcar en la agenda las citas que quedan en un permiso`.
 
 ## Tarea 3: la lista de citas afectadas
 
@@ -78,8 +78,8 @@ pub async fn afectadas(&self, token: &str, barberia: Uuid, permiso: Uuid)
 
 Orden en el caso de uso: miembro; si no es dueño, `SinPermiso`; permiso que no existe, `NoEncontrada`; no aprobado, lista vacía; `citas_entre`, filtrar por barbero (`None` es toda la barbería) y por `afectada`, con `en_permiso = true`. En el adaptador, `Filtro` gana `entre: Option<(Fecha, Fecha)>`.
 
-- [ ] Pruebas, verlas fallar: el barbero recibe 403 aunque el permiso sea suyo; permiso de otra barbería, 404; pendiente, vacío; de un barbero no trae citas de otro; de toda la barbería sí; varios días trae las de todos.
-- [ ] Implementar; contrato y tipos; ver pasar. Commit `feat: listar las citas que afecta un permiso`.
+- [x] Pruebas, verlas fallar: el barbero recibe 403 aunque el permiso sea suyo; permiso de otra barbería, 404; pendiente, vacío; de un barbero no trae citas de otro; de toda la barbería sí; varios días trae las de todos.
+- [x] Implementar; contrato y tipos; ver pasar. Commit `feat: listar las citas que afecta un permiso`.
 
 ## Tarea 4: la pantalla «Citas en el permiso»
 
@@ -92,9 +92,9 @@ Invocar `frontend-design` e `impeccable`. Ruta `/b/:slug/permisos/:pid/citas`, p
 - Cada cita: banca con el color de su barbero, nombre, «{servicio}, {dur} min» y, si el permiso abarca varios días, su fecha.
 - Aprobar (`Permiso.tsx`) y registrar como dueño (`FormPermiso.tsx`) llevan aquí con su aviso actual. El detalle de un permiso aprobado gana «Ver citas afectadas».
 
-- [ ] Pruebas, verlas fallar: aprobar y registrar llevan a la lista; vacía, con citas y con el contador; el botón del detalle solo en aprobados y solo al dueño.
-- [ ] Implementar. `pantallas.spec.ts`: lista con citas y vacía.
-- [ ] Capturas a 320 y 360 px, claro y oscuro. Commit `feat: mostrar las citas que quedan dentro de un permiso`.
+- [x] Pruebas, verlas fallar: aprobar y registrar llevan a la lista; vacía, con citas y con el contador; el botón del detalle solo en aprobados y solo al dueño.
+- [x] Implementar. `pantallas.spec.ts`: lista con citas y vacía.
+- [x] Capturas a 320 y 360 px, claro y oscuro. Commit `feat: mostrar las citas que quedan dentro de un permiso`.
 
 ## Tarea 5: resolver cada cita
 
@@ -116,12 +116,12 @@ export interface Resuelta { cita: CitaAgenda; que: string }
 - Lo resuelto queda a la vista con su badge («Pasó a {barbero}», «Pasó a {día}, {hora}», «Cancelada») y «Avisar por WhatsApp» si llega con celular. Las resueltas viajan en el `state` de la navegación para no perderse al ir a reprogramar. Todas resueltas: «Todas quedaron resueltas.»
 - `cita_cambio` o `franja_ocupada`: decirlo y volver a pedir la lista y el día.
 
-- [ ] Pruebas de `libres` (no hace el servicio, ocupado, fuera de horario, en permiso, inactivo, el mismo barbero), verlas fallar, implementar.
-- [ ] Pruebas de la pantalla, verlas fallar: pasar envía cuerpo y clave; sin nadie libre ofrece reprogramar; reprogramar vuelve con la badge; cancelar pide confirmación; `cita_cambio` recarga.
-- [ ] Implementar. `pantallas.spec.ts`: hoja con barberos, hoja sin nadie y lista resuelta.
-- [ ] Recorrido a mano con la API real: registrar un permiso sobre tres citas y resolver una de cada forma. Commit `feat: resolver las citas afectadas por un permiso`.
+- [x] Pruebas de `libres` (no hace el servicio, ocupado, fuera de horario, en permiso, inactivo, el mismo barbero), verlas fallar, implementar.
+- [x] Pruebas de la pantalla, verlas fallar: pasar envía cuerpo y clave; sin nadie libre ofrece reprogramar; reprogramar vuelve con la badge; cancelar pide confirmación; `cita_cambio` recarga.
+- [x] Implementar. `pantallas.spec.ts`: hoja con barberos, hoja sin nadie y lista resuelta.
+- [x] Recorrido a mano con la API real: registrar un permiso sobre tres citas y resolver una de cada forma. Commit `feat: resolver las citas afectadas por un permiso`.
 
 ## Al terminar
 
-- [ ] Marcar este plan.
-- [ ] Subir `feature/afectadas` y dar el enlace para que el usuario abra el pull request hacia `develop`.
+- [x] Marcar este plan.
+- [x] Subir `feature/afectadas` y dar el enlace para que el usuario abra el pull request hacia `develop`.
