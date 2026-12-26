@@ -10,6 +10,7 @@ use sqlx::{Postgres, Transaction};
 use uuid::Uuid;
 
 mod admin;
+mod catalogo;
 
 /// No conecta hasta la primera consulta, para que `/v1/salud` no dependa de la base.
 pub fn conectar(url: &str) -> Result<PgPool, sqlx::Error> {
@@ -146,7 +147,7 @@ impl RepositorioIdentidad for RepositorioPostgres {
         fijar(&mut tx, "app.usuario_id", &usuario.to_string()).await?;
         fijar(&mut tx, "app.barberia_id", &barberia.to_string()).await?;
         let fila = sqlx::query!(
-            r#"SELECT b.id, b.slug, b.nombre, b.zona_horaria,
+            r#"SELECT b.id, b.slug, b.nombre, b.zona_horaria, b.moneda,
                       (b.paga_hasta - DATE '1970-01-01') AS "paga_hasta_dias!",
                       (b.suspendida_en IS NOT NULL) AS "suspendida!", m.rol
                FROM membresia m JOIN barberia b ON b.id = m.barberia_id
@@ -163,6 +164,7 @@ impl RepositorioIdentidad for RepositorioPostgres {
                 slug: f.slug,
                 nombre: f.nombre,
                 zona_horaria: f.zona_horaria,
+                moneda: f.moneda,
                 paga_hasta: Fecha::desde_dias(f.paga_hasta_dias),
                 suspendida: f.suspendida,
                 rol: leer_rol(&f.rol)?,

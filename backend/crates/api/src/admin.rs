@@ -18,7 +18,7 @@ use crate::identidad::{EstadoCodigo, Token};
 type Casos = State<Arc<Administracion>>;
 
 /// Cuerpo JSON cuyo rechazo también es `problem+json`.
-pub struct Cuerpo<T>(T);
+pub struct Cuerpo<T>(pub(crate) T);
 
 impl<S: Send + Sync, T: DeserializeOwned> FromRequest<S> for Cuerpo<T> {
     type Rejection = ErrorApi;

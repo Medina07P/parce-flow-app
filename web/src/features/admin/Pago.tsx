@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { DetalleBarberia } from '../../api/tipos';
 import { useEnvio } from '../../api/useEnvio';
 import { hoy } from './formato';
-import { Mensaje } from './Mensaje';
+import { Mensaje } from '../../componentes/Mensaje';
 
 interface Props {
   barberia: DetalleBarberia;

@@ -100,6 +100,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/ajustes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ajustes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["cambiar_ajustes"];
+        trace?: never;
+    };
+    "/v1/barberias/{id}/barberos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["barberos"];
+        put?: never;
+        post: operations["crear_barbero"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/barberos/{bid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["cambiar_barbero"];
+        trace?: never;
+    };
+    "/v1/barberias/{id}/barberos/{bid}/acceso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["dar_acceso"];
+        post?: never;
+        delete: operations["quitar_acceso"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/barberos/{bid}/foto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["poner_foto"];
+        post?: never;
+        delete: operations["quitar_foto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/barberos/{bid}/perfil": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["cambiar_perfil"];
+        trace?: never;
+    };
+    "/v1/barberias/{id}/servicios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["servicios"];
+        put?: never;
+        post: operations["crear_servicio"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/servicios/{sid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["cambiar_servicio"];
+        trace?: never;
+    };
+    "/v1/fotos/{nombre}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["foto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/yo": {
         parameters: {
             query?: never;
@@ -120,6 +264,32 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AccesoPeticion: {
+            correo: string;
+        };
+        AccesoRespuesta: {
+            activo: boolean;
+            correo: string;
+            es_dueno: boolean;
+        };
+        AjustesPeticion: {
+            confirma_sola: boolean;
+            /** Format: int32 */
+            intervalo_min: number;
+            nombre: string;
+            /** Format: int32 */
+            plazo_cancelacion_h: number;
+            whatsapp?: string | null;
+        };
+        AjustesRespuesta: {
+            confirma_sola: boolean;
+            /** Format: int32 */
+            intervalo_min: number;
+            nombre: string;
+            /** Format: int32 */
+            plazo_cancelacion_h: number;
+            whatsapp?: string | null;
+        };
         BarberiaFila: {
             estado: components["schemas"]["EstadoCodigo"];
             /** Format: uuid */
@@ -134,6 +304,29 @@ export interface components {
             nombre: string;
             rol: components["schemas"]["RolCodigo"];
             slug: string;
+        };
+        BarberoPeticion: {
+            activo: boolean;
+            /** Format: int32 */
+            color: number;
+            nombre: string;
+            servicios: string[];
+            /** @description Solo al crear: liga la ficha a la cuenta de quien la pide. */
+            soy_yo?: boolean;
+        };
+        BarberoRespuesta: {
+            acceso?: null | components["schemas"]["AccesoRespuesta"];
+            activo: boolean;
+            /** Format: int32 */
+            color: number;
+            descripcion: string;
+            es_mio: boolean;
+            /** @description Ruta pública de la imagen. */
+            foto?: string | null;
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            servicios: string[];
         };
         CambioPeticion: {
             paga_hasta?: string | null;
@@ -193,15 +386,39 @@ export interface components {
             estado: components["schemas"]["EstadoCodigo"];
             /** Format: uuid */
             id: string;
+            moneda: string;
             nombre: string;
             rol: components["schemas"]["RolCodigo"];
             slug: string;
+        };
+        PerfilPeticion: {
+            descripcion: string;
         };
         /**
          * @description Solo describe en el contrato los valores de `rol`.
          * @enum {string}
          */
         RolCodigo: "dueno" | "barbero";
+        ServicioPeticion: {
+            activo: boolean;
+            /** Format: int32 */
+            duracion_min: number;
+            nombre: string;
+            /** Format: int64 */
+            precio: number;
+            visible: boolean;
+        };
+        ServicioRespuesta: {
+            activo: boolean;
+            /** Format: int32 */
+            duracion_min: number;
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            /** Format: int64 */
+            precio: number;
+            visible: boolean;
+        };
         YoRespuesta: {
             barberias: components["schemas"]["BarberiaResumen"][];
             correo: string;
@@ -396,6 +613,338 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PanelRespuesta"];
                 };
+            };
+        };
+    };
+    ajustes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AjustesRespuesta"];
+                };
+            };
+        };
+    };
+    cambiar_ajustes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AjustesPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AjustesRespuesta"];
+                };
+            };
+        };
+    };
+    barberos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BarberoRespuesta"][];
+                };
+            };
+        };
+    };
+    crear_barbero: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BarberoPeticion"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BarberoRespuesta"];
+                };
+            };
+        };
+    };
+    cambiar_barbero: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BarberoPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BarberoRespuesta"];
+                };
+            };
+        };
+    };
+    dar_acceso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccesoPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BarberoRespuesta"];
+                };
+            };
+        };
+    };
+    quitar_acceso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BarberoRespuesta"];
+                };
+            };
+        };
+    };
+    poner_foto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": number[];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BarberoRespuesta"];
+                };
+            };
+        };
+    };
+    quitar_foto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BarberoRespuesta"];
+                };
+            };
+        };
+    };
+    cambiar_perfil: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PerfilPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BarberoRespuesta"];
+                };
+            };
+        };
+    };
+    servicios: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServicioRespuesta"][];
+                };
+            };
+        };
+    };
+    crear_servicio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServicioPeticion"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServicioRespuesta"];
+                };
+            };
+        };
+    };
+    cambiar_servicio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServicioPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServicioRespuesta"];
+                };
+            };
+        };
+    };
+    foto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                nombre: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La imagen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

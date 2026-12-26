@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use application::{
-    Administracion, IdentidadExterna, Identidades, TokenInvalido, VerificadorIdentidad,
+    Administracion, Catalogo, IdentidadExterna, Identidades, TokenInvalido, VerificadorIdentidad,
 };
 use async_trait::async_trait;
 use axum::{
@@ -11,6 +11,7 @@ use axum::{
     http::{Request, StatusCode, header},
 };
 use http_body_util::BodyExt;
+use infrastructure::disco::AlmacenEnDisco;
 use infrastructure::postgres::RepositorioPostgres;
 use infrastructure::reloj::RelojSistema;
 use serde_json::{Value, json};
@@ -51,15 +52,20 @@ async fn crear(dueno: &PgPool, slug: &str, correo: &str) -> Uuid {
     id
 }
 
-/// Las rutas de administración no se usan aquí; su repositorio no llega a conectarse.
+/// Solo se usan las rutas de identidad; los demás repositorios no llegan a conectarse.
 fn aplicacion(casos: &Arc<Identidades>) -> axum::Router {
     let sin_uso = infrastructure::postgres::conectar("postgres://nadie@localhost/nada").unwrap();
     let administracion = Administracion::new(
         casos.clone(),
-        Arc::new(RepositorioPostgres::new(sin_uso)),
+        Arc::new(RepositorioPostgres::new(sin_uso.clone())),
         Arc::new(RelojSistema),
     );
-    api::app(casos.clone(), Arc::new(administracion))
+    let catalogo = Catalogo::new(
+        casos.clone(),
+        Arc::new(RepositorioPostgres::new(sin_uso)),
+        Arc::new(AlmacenEnDisco::new(std::env::temp_dir())),
+    );
+    api::app(casos.clone(), Arc::new(administracion), Arc::new(catalogo))
 }
 
 async fn pedir(casos: &Arc<Identidades>, ruta: String) -> (StatusCode, Value) {
@@ -99,6 +105,7 @@ async fn ninguna_ruta_entrega_datos_de_otra_barberia(
         (estado, &panel["estado"]),
         (StatusCode::OK, &json!("al_dia"))
     );
+    assert_eq!(panel["moneda"], "COP");
 
     let (estado, cuerpo) = pedir(&casos, format!("/v1/barberias/{ajena}")).await;
     assert_eq!(estado, StatusCode::NOT_FOUND);

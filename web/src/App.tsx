@@ -4,6 +4,13 @@ import { Franja } from './componentes/Franja';
 import { Entrar } from './features/acceso/Entrar';
 import { Detalle } from './features/admin/Detalle';
 import { Lista } from './features/admin/Lista';
+import { Ajustes } from './features/ajustes/Ajustes';
+import { FormServicio } from './features/catalogo/FormServicio';
+import { Servicios } from './features/catalogo/Servicios';
+import { Barberos } from './features/equipo/Barberos';
+import { Ficha } from './features/equipo/Ficha';
+import { NuevoBarbero } from './features/equipo/NuevoBarbero';
+import { Perfil } from './features/equipo/Perfil';
 import { Nueva } from './features/admin/Nueva';
 import { Inicio } from './features/panel/Inicio';
 import { Panel } from './features/panel/Panel';
@@ -39,6 +46,78 @@ export function Rutas() {
             element={
               <Protegida>
                 <Panel />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/servicios"
+            element={
+              <Protegida>
+                <Servicios />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/servicios/nuevo"
+            element={
+              <Protegida>
+                <FormServicio />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/servicios/:sid"
+            element={
+              <Protegida>
+                <FormServicio />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/ajustes"
+            element={
+              <Protegida>
+                <Ajustes />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/barberos"
+            element={
+              <Protegida>
+                <Barberos />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/barberos/nuevo"
+            element={
+              <Protegida>
+                <NuevoBarbero />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/barberos/:bid"
+            element={
+              <Protegida>
+                <Ficha />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/barberos/:bid/perfil"
+            element={
+              <Protegida>
+                <Perfil />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/perfil"
+            element={
+              <Protegida>
+                <Perfil />
               </Protegida>
             }
           />

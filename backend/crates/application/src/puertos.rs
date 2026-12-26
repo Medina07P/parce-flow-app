@@ -33,6 +33,7 @@ pub struct BarberiaDeUsuario {
     pub slug: String,
     pub nombre: String,
     pub zona_horaria: String,
+    pub moneda: String,
     pub paga_hasta: Fecha,
     pub suspendida: bool,
     pub rol: Rol,

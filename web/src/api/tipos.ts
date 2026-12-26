@@ -10,3 +10,6 @@ export type Yo = Esquemas['YoRespuesta'];
 export type PanelBarberia = Esquemas['PanelRespuesta'];
 export type BarberiaFila = Esquemas['BarberiaFila'];
 export type DetalleBarberia = Esquemas['DetalleRespuesta'];
+export type Servicio = Esquemas['ServicioRespuesta'];
+export type Barbero = Esquemas['BarberoRespuesta'];
+export type AjustesBarberia = Esquemas['AjustesRespuesta'];
