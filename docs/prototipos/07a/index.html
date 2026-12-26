@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="es" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>parce-flow · prototipo de acceso y panel</title>
+<meta name="claude:search" content="Prototipo navegable de acceso y panel de parce-flow, una app de reservas para barberías, pensado para celular. Se elige la pantalla en un selector (entrar, verificar correo, elegir barbería, panel y avisos) y se cambia entre tema claro y oscuro. Estilo inspirado en la chiva colombiana.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --fondo:#f5f7fc;--superficie:#ffffff;--texto:#16213a;--suave:#4d5875;--borde:#c9d1e4;
+  --acento:#1f3fb8;--sobre-acento:#ffffff;--bien:#146c43;--alerta:#8a4b00;--peligro:#b3232f;
+  --chiva-amarillo:#ffc21a;--chiva-rojo:#e0393e;--chiva-verde:#168a5f;--chiva-azul:#1f3fb8;
+  --titulo:'Bricolage Grotesque',system-ui,sans-serif;--cuerpo:'Figtree',system-ui,sans-serif;
+}
+:root[data-tema='oscuro']{
+  color-scheme:dark;
+  --fondo:#0f1426;--superficie:#19203a;--texto:#eef1fb;--suave:#a9b3d1;--borde:#38436c;
+  --acento:#ffc21a;--sobre-acento:#16213a;--bien:#6fdca6;--alerta:#ffc763;--peligro:#ff9a9f;
+  --chiva-azul:#6d8bff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--fondo);color:var(--texto);font:400 16px/1.5 var(--cuerpo)}
+h1,h2{font-family:var(--titulo);font-weight:800;line-height:1.05;letter-spacing:-.015em;text-wrap:balance}
+h1{font-size:2rem}
+h2{font-size:1.3rem}
+svg{flex:none}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
+
+/* La franja de la chiva: cuatro bandas y una greca. */
+.franja{display:block;width:100%;height:22px}
+
+.app{max-width:28rem;margin:0 auto;min-height:100vh;padding-bottom:88px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
+.marca{font:800 1.25rem/1 var(--titulo);letter-spacing:-.02em}
+.marca i{font-style:normal;color:var(--chiva-rojo)}
+.temas{display:flex;gap:4px}
+main{padding:8px 16px 24px}
+.pila>*+*{margin-top:14px}
+.suave{color:var(--suave)}
+
+.boton{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;
+  border:2px solid var(--borde);border-radius:14px;background:var(--superficie);font-weight:700;cursor:pointer;text-decoration:none;color:var(--texto)}
+.boton:hover{border-color:var(--texto)}
+.boton:active{transform:translateY(1px)}
+.principal{background:var(--acento);border-color:var(--acento);color:var(--sobre-acento)}
+.principal:hover{border-color:var(--texto)}
+.ancho{width:100%}
+.tema{min-height:44px;width:44px;padding:0}
+.tema[aria-pressed='true']{border-color:var(--acento);color:var(--acento)}
+.enlace{min-height:44px;border:0;background:none;color:var(--acento);text-decoration:underline;text-underline-offset:3px;font-weight:500;cursor:pointer}
+label{display:block;font-weight:700}
+.campo{display:block;width:100%;min-height:48px;margin-top:4px;padding:0 14px;border:2px solid var(--borde);border-radius:14px;background:var(--superficie);font-weight:400}
+.mensaje{display:flex;gap:8px;color:var(--peligro);font-weight:500}
+.fila{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Placa de destino: la identidad de cada barbería. */
+.placa{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;background:var(--superficie);border:2px solid var(--texto)}
+.iniciales{display:grid;place-items:center;width:60px;height:60px;border-radius:14px;background:var(--chiva-amarillo);color:#16213a;font:800 1.4rem/1 var(--titulo)}
+.placa h1{font-size:1.6rem}
+a.placa{color:inherit;text-decoration:none;min-height:80px;border-color:var(--borde)}
+a.placa:hover{border-color:var(--texto)}
+.placa .ir{margin-left:auto}
+
+.insignia{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:2px solid currentColor;font-weight:700;font-size:.9rem}
+.bien{color:var(--bien)}.alerta{color:var(--alerta)}.peligro{color:var(--peligro)}
+
+/* Bancas: las horas de la agenda, todavía vacías. */
+.bancas{list-style:none;border-top:2px solid var(--borde)}
+.bancas li{display:flex;align-items:center;gap:12px;min-height:52px;border-bottom:2px solid var(--borde)}
+.bancas time{width:3.5rem;font-weight:700;font-variant-numeric:tabular-nums}
+.bancas span{flex:1;height:26px;border-radius:8px;border:2px dashed var(--borde)}
+
+.aviso{padding:18px;border-radius:18px;background:var(--superficie);border:2px solid var(--borde)}
+.aviso h1{display:flex;align-items:center;gap:10px;font-size:1.5rem}
+.hueso{border-radius:14px;background:var(--borde);animation:pulso 1.4s ease-in-out infinite}
+@keyframes pulso{50%{opacity:.45}}
+.sin-red{display:flex;gap:8px;align-items:center;padding:12px 16px;background:var(--superficie);color:var(--alerta);font-weight:700}
+
+/* Controles del prototipo: no son parte del producto. */
+.proto{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--texto);color:var(--fondo)}
+.proto label{display:flex;align-items:center;gap:10px;max-width:28rem;margin:0 auto;font-size:.85rem}
+.proto select{flex:1;min-height:44px;border-radius:10px;border:0;padding:0 10px;background:var(--fondo);color:var(--texto)}
+.sin-controles .proto{display:none}
+@media (min-width:700px){
+  body{padding:24px 0 96px}
+  .app{max-width:24rem;min-height:760px;padding-bottom:0;background:var(--fondo);border:2px solid var(--borde);border-radius:32px;overflow:hidden}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<!--
+THESIS: la barbería como destino de chiva: su placa manda y los turnos son bancas; no la tarjeta azul de SaaS.
+OWN-WORLD: franja de cuatro colores con greca, azul de chiva, placa con borde grueso e iniciales en amarillo; Bricolage Grotesque y Figtree.
+STORY: entro, reconozco mi barbería, sé si está al día.
+FIRST VIEWPORT: franja arriba, marca y tema; título o placa a todo el ancho; una acción principal de 48 px.
+FORM: chiva, posición 5 de la lista, clave ffd821c2.
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
+-->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></symbol>
+  <symbol id="i-luna" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-entrar" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></symbol>
+  <symbol id="i-salir" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-correo" viewBox="0 0 24 24"><path d="M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8M22 7l-10 6L2 7M16 19l2 2 4-4"/></symbol>
+  <symbol id="i-bien" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-alerta" viewBox="0 0 24 24"><path d="m21.7 18-8-14a2 2 0 0 0-3.5 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3ZM12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-candado" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-circulo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="i-sinred" viewBox="0 0 24 24"><path d="M12 20h.01M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.7M19 12.9a10 10 0 0 0-2-1.5M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8a15 15 0 0 0-11.3-3.8M2 2l20 20"/></symbol>
+  <symbol id="i-flecha" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+</svg>
+
+<div class="app">
+  <svg class="franja" viewBox="0 0 448 22" preserveAspectRatio="none" aria-hidden="true">
+    <rect width="448" height="6" fill="var(--chiva-amarillo)"/>
+    <rect y="6" width="448" height="4" fill="var(--chiva-azul)"/>
+    <rect y="10" width="448" height="4" fill="var(--chiva-rojo)"/>
+    <pattern id="greca" width="16" height="8" patternUnits="userSpaceOnUse" y="14"><path d="M0 0h16L8 8Z" fill="var(--chiva-verde)"/></pattern>
+    <rect y="14" width="448" height="8" fill="url(#greca)"/>
+  </svg>
+  <div id="red"></div>
+  <header>
+    <span class="marca">parce<i>-</i>flow</span>
+    <div class="temas" role="group" aria-label="Tema">
+      <button class="boton tema" data-t="claro" aria-label="Claro"></button>
+      <button class="boton tema" data-t="oscuro" aria-label="Oscuro"></button>
+      <button class="boton tema" data-t="sistema" aria-label="Sistema"></button>
+    </div>
+  </header>
+  <main id="vista"></main>
+</div>
+
+<div class="proto">
+  <label>Pantalla
+    <select id="selector"></select>
+  </label>
+</div>
+
+<script>
+const ico = (n, t = 20) => `<svg width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const salir = `<button class="boton" data-ir="entrar">${ico('salir', 18)}Salir</button>`;
+
+const formulario = (titulo, modo, mensaje = '') => `<div class="pila">
+  <h1>${titulo}</h1>
+  ${modo !== 'recuperar' ? `<button class="boton ancho" data-ir="elegir">${ico('entrar', 18)}Continuar con Google</button>` : ''}
+  <form class="pila" onsubmit="return false">
+    <label>Correo<input class="campo" type="email" autocomplete="email"></label>
+    ${modo !== 'recuperar' ? '<label>Contraseña<input class="campo" type="password"></label>' : ''}
+    <button class="boton principal ancho" data-ir="${modo === 'crear' ? 'verificar' : modo === 'entrar' ? 'panel-al_dia' : 'entrar'}">${modo === 'recuperar' ? 'Enviar enlace' : titulo}</button>
+  </form>
+  ${mensaje ? `<p class="mensaje" role="alert">${ico('circulo')}${mensaje}</p>` : ''}
+  <div class="fila">
+    ${modo !== 'entrar' ? '<button class="enlace" data-ir="entrar">Ya tengo cuenta</button>' : ''}
+    ${modo !== 'crear' ? '<button class="enlace" data-ir="crear">Crear cuenta</button>' : ''}
+    ${modo !== 'recuperar' ? '<button class="enlace" data-ir="recuperar">Recuperar contraseña</button>' : ''}
+  </div>
+</div>`;
+
+const ESTADOS = {
+  al_dia: ['Al día', 'bien', 'bien'],
+  en_gracia: ['En gracia', 'reloj', 'alerta'],
+  vencida: ['Vencida', 'alerta', 'peligro'],
+};
+const panel = (estado) => { const [texto, icono, color] = ESTADOS[estado]; return `<div class="pila">
+  <div class="placa"><span class="iniciales" aria-hidden="true">EC</span><div><h1>El Corte</h1><p class="suave">Dueño</p></div></div>
+  <span class="insignia ${color}">${ico(icono, 16)}${texto}</span>
+  <h2>La agenda llega pronto.</h2>
+  <ul class="bancas" aria-hidden="true">${['9:00', '9:30', '10:00', '10:30'].map(h => `<li><time>${h}</time><span></span></li>`).join('')}</ul>
+  ${salir}
+</div>`; };
+
+const aviso = (titulo, icono, detalle, extra = '') => `<div class="pila">
+  <section class="aviso pila"><h1>${ico(icono, 24)}${titulo}</h1><p>${detalle}</p>${extra}</section>
+  ${salir}
+</div>`;
+
+const PANTALLAS = {
+  entrar: ['Entrar', () => formulario('Entrar', 'entrar')],
+  error_clave: ['Entrar con error', () => formulario('Entrar', 'entrar', 'Correo o contraseña incorrectos.')],
+  crear: ['Crear cuenta', () => formulario('Crear cuenta', 'crear')],
+  recuperar: ['Recuperar contraseña', () => formulario('Recuperar contraseña', 'recuperar')],
+  verificar: ['Verificar correo', () => `<div class="aviso pila">
+    <h1>${ico('correo', 26)}Verifica tu correo</h1>
+    <p>Te enviamos un enlace a ana@correo.com.</p>
+    <button class="boton principal ancho" data-ir="elegir">Ya lo verifiqué</button>
+    <div class="fila"><button class="boton">Reenviar</button><button class="boton" data-ir="entrar">Usar otro correo</button></div>
+  </div>`],
+  elegir: ['Elegir barbería', () => `<div class="pila"><h1>Elige una barbería</h1>
+    ${[['EC', 'El Corte'], ['45', 'La 45']].map(([i, n]) => `<a class="placa" href="#panel-al_dia"><span class="iniciales" aria-hidden="true">${i}</span><h2>${n}</h2><span class="ir">${ico('flecha', 24)}</span></a>`).join('')}
+    ${salir}</div>`],
+  'panel-al_dia': ['Panel: al día', () => panel('al_dia')],
+  'panel-en_gracia': ['Panel: en gracia', () => panel('en_gracia')],
+  'panel-vencida': ['Panel: vencida', () => panel('vencida')],
+  suspendida: ['Barbería suspendida', () => aviso('Barbería suspendida', 'candado', 'El acceso está bloqueado. Escribe a parce-flow para reactivarla.')],
+  sin_permiso: ['Sin permiso', () => aviso('Sin permiso', 'candado', 'ana@correo.com no tiene acceso a ninguna barbería. Pide una invitación al dueño o entra con otro correo.')],
+  cargando: ['Cargando', () => `<div class="pila" role="status" aria-label="Cargando"><div class="hueso" style="height:96px"></div><div class="hueso" style="height:36px;width:40%"></div><div class="hueso" style="height:52px"></div><div class="hueso" style="height:52px"></div></div>`],
+  fallo: ['Error del servicio', () => aviso('Algo falló', 'circulo', 'El servicio no está disponible. Intenta de nuevo en un momento.', '<button class="boton principal" data-ir="panel-al_dia">Reintentar</button>')],
+  sin_conexion: ['Sin conexión', () => panel('al_dia')],
+};
+
+const params = new URLSearchParams(location.search);
+const oscuro = matchMedia('(prefers-color-scheme: dark)');
+let elegido = params.get('tema') || 'sistema';
+
+function aplicarTema() {
+  document.documentElement.dataset.tema = elegido === 'oscuro' || (elegido === 'sistema' && oscuro.matches) ? 'oscuro' : 'claro';
+  document.querySelectorAll('.tema').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === elegido));
+}
+function pintar() {
+  const id = location.hash.slice(1) in PANTALLAS ? location.hash.slice(1) : 'entrar';
+  document.getElementById('vista').innerHTML = PANTALLAS[id][1]();
+  document.getElementById('red').innerHTML = id === 'sin_conexion' ? `<p class="sin-red" role="status">${ico('sinred', 18)}Sin conexión. Lo que escribiste se conserva.</p>` : '';
+  document.getElementById('selector').value = id;
+  scrollTo(0, 0);
+}
+
+document.querySelectorAll('.tema').forEach(b => {
+  b.innerHTML = ico({ claro: 'sol', oscuro: 'luna', sistema: 'monitor' }[b.dataset.t], 18);
+  b.onclick = () => { elegido = b.dataset.t; aplicarTema(); };
+});
+document.getElementById('selector').innerHTML = Object.entries(PANTALLAS).map(([id, [n]]) => `<option value="${id}">${n}</option>`).join('');
+document.getElementById('selector').onchange = e => { location.hash = e.target.value; };
+document.addEventListener('click', e => {
+  const destino = e.target.closest('[data-ir]');
+  if (destino) { e.preventDefault(); location.hash = destino.dataset.ir; }
+});
+if (params.has('captura')) document.body.classList.add('sin-controles');
+oscuro.addEventListener('change', aplicarTema);
+addEventListener('hashchange', pintar);
+aplicarTema();
+pintar();
+</script>
+</body>
+</html>
