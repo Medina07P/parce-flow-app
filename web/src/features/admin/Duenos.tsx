@@ -2,8 +2,8 @@ import { CircleCheck, Clock, Copy, Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { DetalleBarberia } from '../../api/tipos';
 import { useEnvio } from '../../api/useEnvio';
-import { Confirmar } from './Confirmar';
-import { Mensaje } from './Mensaje';
+import { Confirmar } from '../../componentes/Confirmar';
+import { Mensaje } from '../../componentes/Mensaje';
 
 interface Props {
   barberia: DetalleBarberia;

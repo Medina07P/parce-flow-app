@@ -7,10 +7,10 @@ import { useRecurso } from '../../api/useRecurso';
 import { AvisoError, Cargando } from '../../componentes/Estados';
 import { Iniciales } from '../../componentes/Iniciales';
 import { Insignia } from '../../componentes/Insignia';
-import { Confirmar } from './Confirmar';
+import { Confirmar } from '../../componentes/Confirmar';
 import { Duenos } from './Duenos';
 import { corta, dinero, larga, masDias } from './formato';
-import { Mensaje } from './Mensaje';
+import { Mensaje } from '../../componentes/Mensaje';
 import { Volver } from './Nueva';
 import { Pago } from './Pago';
 

@@ -1,20 +1,30 @@
 import { CircleAlert } from 'lucide-react';
-import type { ErrorApi } from '../../api/cliente';
+import type { ErrorApi } from '../api/cliente';
 
 const CAMPOS: Record<string, string> = {
   enlace: 'El enlace debe tener de 3 a 40 minúsculas, números o guiones, y no ser una palabra reservada.',
   nombre: 'Escribe un nombre de hasta 80 caracteres.',
-  correo: 'Ese correo no es válido.',
+  correo: 'Ese correo no es válido o ya lo usa otra persona.',
   zona_horaria: 'Elige una zona horaria.',
   moneda: 'Elige una moneda.',
   fecha: 'Revisa la fecha del pago.',
   valor: 'Escribe el valor en números, sin decimales.',
   medio: 'Elige el medio de pago.',
   paga_hasta: 'Revisa la fecha de «paga hasta».',
+  duracion: 'La duración va de 5 a 480 minutos, de 5 en 5.',
+  precio: 'Escribe el precio en números, sin decimales.',
+  color: 'Elige un color.',
+  servicios: 'Revisa los servicios: alguno ya no existe.',
+  descripcion: 'La descripción admite hasta 160 caracteres.',
+  whatsapp: 'El número está incompleto. Escribe al menos 10 dígitos.',
+  intervalo: 'El intervalo va de 10 a 120 minutos.',
+  plazo: 'El plazo va de 0 a 48 horas.',
+  soy_yo: 'Ya tienes tu ficha de barbero.',
 };
 
 const CODIGOS: Record<string, string> = {
   enlace_ocupado: 'Ese enlace ya está ocupado. Prueba con otro.',
+  imagen_no_valida: 'Ese archivo no es una imagen que podamos usar. Elige una foto JPG, PNG o WebP.',
   ultimo_dueno: 'Es el único dueño. Agrega otro antes de quitarlo.',
   sin_conexion: 'Sin conexión. Revisa tu internet y vuelve a intentarlo.',
   sin_permiso: 'No tienes permiso para hacer esto.',

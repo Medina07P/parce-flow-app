@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router';
 import type { DetalleBarberia } from '../../api/tipos';
 import { useEnvio } from '../../api/useEnvio';
 import { enlaceDesde, hoy, masDias } from './formato';
-import { Mensaje } from './Mensaje';
+import { Mensaje } from '../../componentes/Mensaje';
 
 export function Volver() {
   return (

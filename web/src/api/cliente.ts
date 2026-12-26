@@ -11,19 +11,23 @@ export class ErrorApi extends Error {
 }
 
 export interface Opciones {
-  metodo?: 'POST' | 'PATCH' | 'DELETE';
+  metodo?: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   cuerpo?: unknown;
   cabeceras?: Record<string, string>;
 }
 
 export async function pedir<T>(ruta: string, token: string, opciones: Opciones = {}): Promise<T> {
   const { metodo, cuerpo, cabeceras } = opciones;
+  // Un archivo viaja tal cual; lo demás, como JSON.
+  const archivo = cuerpo instanceof Blob;
   const respuesta = await fetch(`/v1${ruta}`, {
     method: metodo,
-    body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+    body: cuerpo === undefined ? undefined : archivo ? cuerpo : JSON.stringify(cuerpo),
     headers: {
       Authorization: `Bearer ${token}`,
-      ...(cuerpo === undefined ? {} : { 'Content-Type': 'application/json' }),
+      ...(cuerpo === undefined
+        ? {}
+        : { 'Content-Type': archivo ? cuerpo.type : 'application/json' }),
       ...cabeceras,
     },
   });

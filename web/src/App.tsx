@@ -4,6 +4,9 @@ import { Franja } from './componentes/Franja';
 import { Entrar } from './features/acceso/Entrar';
 import { Detalle } from './features/admin/Detalle';
 import { Lista } from './features/admin/Lista';
+import { Ajustes } from './features/ajustes/Ajustes';
+import { FormServicio } from './features/catalogo/FormServicio';
+import { Servicios } from './features/catalogo/Servicios';
 import { Nueva } from './features/admin/Nueva';
 import { Inicio } from './features/panel/Inicio';
 import { Panel } from './features/panel/Panel';
@@ -39,6 +42,38 @@ export function Rutas() {
             element={
               <Protegida>
                 <Panel />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/servicios"
+            element={
+              <Protegida>
+                <Servicios />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/servicios/nuevo"
+            element={
+              <Protegida>
+                <FormServicio />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/servicios/:sid"
+            element={
+              <Protegida>
+                <FormServicio />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/ajustes"
+            element={
+              <Protegida>
+                <Ajustes />
               </Protegida>
             }
           />
