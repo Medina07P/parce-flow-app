@@ -52,7 +52,7 @@
 
 **Produces:** rol `parce_publico`; tablas `cliente` y `cita`; `barberia.anticipacion_min`; contexto `app.slug`.
 
-- [ ] **Paso 1 (usuario):** crear el rol local.
+- [x] **Paso 1 (usuario):** crear el rol local.
 
 ```bash
 psql -h localhost -p 5433 -U postgres -c "CREATE ROLE parce_publico LOGIN PASSWORD 'parce_publico_local'"
@@ -75,7 +75,7 @@ TURNSTILE_SECRET=1x0000000000000000000000000000000AA
 CABECERA_IP=
 ```
 
-- [ ] **Paso 2: pruebas que fallan.** `esquema_reservas.rs`, con la forma de `esquema_catalogo.rs` (una función `como_publico` que conecta con `parce_publico`, fija el contexto y descarta la transacción). Sembrar dos barberías con barbero, servicio, permiso con motivo, cliente y cita. Casos:
+- [x] **Paso 2: pruebas que fallan.** `esquema_reservas.rs`, con la forma de `esquema_catalogo.rs` (una función `como_publico` que conecta con `parce_publico`, fija el contexto y descarta la transacción). Sembrar dos barberías con barbero, servicio, permiso con motivo, cliente y cita. Casos:
 
 | Prueba | Espera |
 |---|---|
@@ -93,7 +93,7 @@ CABECERA_IP=
 
 Correr: `cargo test -p infrastructure --test esquema_reservas`. Espera: falla porque no existen las tablas.
 
-- [ ] **Paso 3: migración.**
+- [x] **Paso 3: migración.**
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS btree_gist;
@@ -192,8 +192,8 @@ CREATE POLICY publico_auditar ON auditoria FOR INSERT TO parce_publico
   WITH CHECK (barberia_id = ctx_barberia() AND usuario_id IS NULL AND accion = 'cita_creada');
 ```
 
-- [ ] **Paso 4:** `sqlx migrate run`; `cargo test -p infrastructure`. Espera: todo pasa.
-- [ ] **Paso 5:** nota en `README.md` sobre el rol nuevo. Commit `feat: agregar esquema de reservas y rol público`.
+- [x] **Paso 4:** `sqlx migrate run`; `cargo test -p infrastructure`. Espera: todo pasa.
+- [x] **Paso 5:** nota en `README.md` sobre el rol nuevo. Commit `feat: agregar esquema de reservas y rol público`.
 
 ### Task 2: Dominio de la reserva
 

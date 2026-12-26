@@ -65,6 +65,7 @@ Requisitos: Rust (rustup), Node 24, PostgreSQL 18, `sqlx-cli` y un proyecto de F
 
 1. Copiar `backend/.env.example` a `backend/.env` y `web/.env.example` a `web/.env.local`, y completar los datos de Firebase.
 2. En `backend/`: `psql -U postgres -f scripts/crear_base.sql` y `sqlx migrate run`.
+   Si la base se creó antes de las reservas, falta un rol: `psql -U postgres -c "CREATE ROLE parce_publico LOGIN PASSWORD 'parce_publico_local'"`.
 3. En `backend/`: `cargo run -p api --bin parce -- admin agregar tu@correo.com`
 4. `cargo run -p api --bin api` en `backend/` y `npm ci && npm run dev` en `web/`: la web queda en http://localhost:5173.
 
