@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="es" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>parce-flow · prototipo 07b, primera tanda</title>
+<meta name="claude:search" content="Prototipo navegable de parce-flow para celular: servicios, barberos, acceso, perfil con foto y ajustes de la barbería, con vista de dueño y de barbero, tema claro y oscuro.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --fondo:#f5f7fc;--superficie:#ffffff;--texto:#16213a;--suave:#4d5875;--borde:#c9d1e4;
+  --acento:#1f3fb8;--sobre-acento:#ffffff;--bien:#146c43;--alerta:#8a4b00;--peligro:#b3232f;
+  --chiva-amarillo:#ffc21a;--chiva-rojo:#e0393e;--chiva-verde:#168a5f;--chiva-azul:#1f3fb8;
+  --titulo:'Bricolage Grotesque',system-ui,sans-serif;--cuerpo:'Figtree',system-ui,sans-serif;
+}
+:root[data-tema='oscuro']{
+  color-scheme:dark;
+  --fondo:#0f1426;--superficie:#19203a;--texto:#eef1fb;--suave:#a9b3d1;--borde:#38436c;
+  --acento:#ffc21a;--sobre-acento:#16213a;--bien:#6fdca6;--alerta:#ffc763;--peligro:#ff9a9f;
+  --chiva-azul:#6d8bff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--fondo);color:var(--texto);font:400 16px/1.5 var(--cuerpo)}
+h1,h2{font-family:var(--titulo);font-weight:800;line-height:1.1;letter-spacing:-.015em;text-wrap:balance}
+h1{font-size:1.85rem}
+h2{font-size:1.25rem}
+svg{flex:none}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
+.franja{display:block;width:100%;height:22px}
+.app{max-width:28rem;margin:0 auto;min-height:100vh;padding-bottom:88px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
+.marca{font:800 1.25rem/1 var(--titulo);letter-spacing:-.02em}
+.marca i{font-style:normal;color:var(--chiva-rojo)}
+.temas{display:flex;gap:4px}
+main{padding:4px 16px 24px}
+.pila>*+*{margin-top:16px}
+.junto>*+*{margin-top:6px}
+.suave{color:var(--suave)}
+.chico{font-size:.875rem}
+
+.boton{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;
+  border:2px solid var(--borde);border-radius:16px;background:var(--superficie);font-weight:700;cursor:pointer;text-decoration:none;color:var(--texto)}
+.boton:hover{border-color:var(--texto)}
+.boton:active{transform:translateY(1px)}
+.boton:disabled{opacity:.6;cursor:default;transform:none}
+.principal{background:var(--acento);border-color:var(--acento);color:var(--sobre-acento)}
+.quitar{color:var(--peligro);border-color:currentColor}
+.quitar:hover{border-color:var(--texto)}
+.ancho{width:100%}
+.tema{min-height:44px;width:44px;padding:0}
+.tema[aria-pressed='true']{border-color:var(--acento);color:var(--acento)}
+.volver{display:inline-flex;align-items:center;gap:4px;min-height:44px;color:var(--acento);font-weight:700;text-decoration:none}
+.volver svg{transform:rotate(180deg)}
+.fila{display:flex;flex-wrap:wrap;gap:8px}
+
+label,legend{display:block;font-weight:700}
+.campo{display:block;width:100%;min-height:48px;margin-top:4px;padding:0 12px;border:2px solid var(--borde);border-radius:16px;background:var(--superficie);font-weight:400}
+textarea.campo{padding:10px 12px;resize:vertical}
+.campo[aria-invalid='true']{border-color:var(--peligro)}
+fieldset{border:0}
+.ayuda{display:block;margin-top:4px;font-weight:400;font-size:.875rem;color:var(--suave)}
+.mensaje{display:flex;gap:8px;align-items:flex-start;color:var(--peligro);font-weight:500}
+.mensaje svg{margin-top:2px}
+
+.placa{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;background:var(--superficie);border:2px solid var(--texto)}
+.iniciales{display:grid;place-items:center;width:60px;height:60px;flex:none;border-radius:16px;background:var(--chiva-amarillo);color:#16213a;font:800 1.4rem/1 var(--titulo);overflow:hidden}
+.iniciales.grande{width:112px;height:112px;font-size:2.4rem;border-radius:24px}
+.iniciales svg{width:100%;height:100%}
+.apagado .iniciales{filter:grayscale(1);opacity:.65}
+
+.insignia{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;border:2px solid currentColor;font-weight:700;font-size:.8rem;white-space:nowrap;line-height:1.4}
+.bien{color:var(--bien)}.alerta{color:var(--alerta)}.neutra{color:var(--suave)}
+
+/* Filas: cada ítem es un renglón de la tabla, sin tarjetas sueltas. */
+.lista{list-style:none;border-top:2px solid var(--borde)}
+.lista li{border-bottom:2px solid var(--borde)}
+.renglon{display:flex;align-items:center;gap:12px;min-height:72px;padding:10px 0;color:inherit;text-decoration:none}
+a.renglon:hover b{text-decoration:underline;text-underline-offset:3px}
+.renglon .medio{flex:1;min-width:0}
+.renglon b{display:block;font:800 1.1rem/1.25 var(--titulo);overflow-wrap:anywhere}
+.renglon small{display:block;color:var(--suave);font-size:.875rem}
+.precio{font:800 1.1rem var(--titulo);font-variant-numeric:tabular-nums;white-space:nowrap}
+.apagado b,.apagado .precio{color:var(--suave)}
+
+/* Primer uso: es una secuencia, por eso se numera. */
+.pasos{list-style:none;counter-reset:paso;border-top:2px solid var(--borde)}
+.pasos li{counter-increment:paso;border-bottom:2px solid var(--borde)}
+.pasos .num{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;border:2px solid var(--texto);font:800 1.1rem var(--titulo)}
+.pasos .num::before{content:counter(paso)}
+.pasos .hecho .num{background:var(--chiva-verde);border-color:var(--chiva-verde);color:#fff}
+.pasos .hecho .num::before{content:none}
+.pasos .luego .num{border:2px dashed var(--borde);color:var(--suave)}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chips label{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:2px solid var(--borde);border-radius:14px;background:var(--superficie);font-weight:500;cursor:pointer}
+.chips input{position:absolute;opacity:0}
+.chips label:has(:checked){border-color:var(--texto);background:var(--texto);color:var(--fondo);font-weight:700}
+.chips label:has(:focus-visible){outline:3px solid var(--acento);outline-offset:2px}
+.chips label svg{display:none}
+.chips label:has(:checked) svg{display:block}
+
+.colores{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-top:6px}
+.colores label{position:relative;display:grid;place-items:center;height:44px;border-radius:12px;cursor:pointer;color:#16213a}
+.colores input{position:absolute;opacity:0}
+.colores svg{display:none}
+.colores label:has(:checked){outline:3px solid var(--texto);outline-offset:-3px}
+.colores label:has(:checked) svg{display:block}
+.colores label:has(:focus-visible){outline:3px solid var(--acento);outline-offset:2px}
+
+.interruptor{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;cursor:pointer}
+.interruptor input{appearance:none;flex:none;width:56px;height:32px;border-radius:999px;border:2px solid var(--suave);background:var(--superficie);position:relative;cursor:pointer}
+.interruptor input::after{content:'';position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:var(--suave);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.interruptor input:checked{background:var(--acento);border-color:var(--acento)}
+.interruptor input:checked::after{transform:translateX(24px);background:var(--sobre-acento)}
+
+.paso-a-paso{display:flex;align-items:center;gap:8px;margin-top:6px}
+.paso-a-paso .boton{width:48px;padding:0}
+.paso-a-paso output{flex:1;text-align:center;font:800 1.2rem var(--titulo);font-variant-numeric:tabular-nums}
+
+.seccion{padding-top:20px;border-top:2px solid var(--borde);margin-top:24px}
+.pila>.lista+.seccion,.pila>.pasos+.lista{border-top:0;margin-top:0}
+.aviso{padding:16px;border-radius:18px;background:var(--superficie);border:2px solid var(--borde)}
+.aviso h2{display:flex;align-items:center;gap:8px}
+.centro{display:grid;justify-items:center;text-align:center;gap:10px}
+
+.recorte{position:relative;aspect-ratio:1;border-radius:24px;overflow:hidden;background:var(--borde);touch-action:none}
+.recorte svg{width:100%;height:100%;transition:transform .15s ease-out}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--acento)}
+
+.toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:var(--texto);color:var(--fondo);font-weight:700;white-space:nowrap}
+.toast[hidden]{display:none}
+.hueso{border-radius:14px;background:var(--borde);animation:pulso 1.4s ease-in-out infinite}
+@keyframes pulso{50%{opacity:.45}}
+
+.proto{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--texto);color:var(--fondo)}
+.proto label{display:flex;align-items:center;gap:10px;max-width:28rem;margin:0 auto;font-size:.85rem}
+.proto select{flex:1;min-height:44px;border-radius:10px;border:0;padding:0 10px;background:var(--fondo);color:var(--texto)}
+.sin-controles .proto{display:none}
+@media (min-width:700px){
+  body{padding:24px 0 96px}
+  .app{max-width:24rem;min-height:760px;padding-bottom:0;border:2px solid var(--borde);border-radius:32px;overflow:hidden}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></symbol>
+  <symbol id="i-luna" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-flecha" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-ojono" viewBox="0 0 24 24"><path d="M10.7 5.1A11 11 0 0 1 22 12a11 11 0 0 1-1.4 2.5M6.6 6.6A11 11 0 0 0 2 12a11 11 0 0 0 15.4 5.4M14.1 14.1a3 3 0 0 1-4.2-4.2M2 2l20 20"/></symbol>
+  <symbol id="i-pausa" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M10 9v6M14 9v6"/></symbol>
+  <symbol id="i-llave" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m11.4 11.6 9.1-9.1M16 7l3 3"/></symbol>
+  <symbol id="i-copiar" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-camara" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-tijeras" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></symbol>
+  <symbol id="i-gente" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M16 3.1a4 4 0 0 1 0 7.8M22 21v-2a4 4 0 0 0-3-3.9"/></symbol>
+  <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-persona" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2"/></symbol>
+  <symbol id="i-circulo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <!-- Figura de ejemplo que hace las veces de foto. -->
+  <symbol id="foto" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice"><rect width="100" height="100" fill="#7f9bd6"/><path d="M14 100c2-24 17-34 36-34s34 10 36 34Z" fill="#1b2745"/><circle cx="50" cy="44" r="20" fill="#c68a63"/><path d="M29 42c-1-18 9-27 22-27 14 0 22 10 20 27-5-9-11-12-21-12s-16 3-21 12Z" fill="#241a16"/></symbol>
+</svg>
+
+<div class="app">
+  <svg class="franja" aria-hidden="true">
+    <rect width="100%" height="6" fill="var(--chiva-amarillo)"/>
+    <rect y="6" width="100%" height="4" fill="var(--chiva-azul)"/>
+    <rect y="10" width="100%" height="4" fill="var(--chiva-rojo)"/>
+    <pattern id="greca" width="16" height="8" patternUnits="userSpaceOnUse" y="14"><path d="M0 0h16L8 8Z" fill="var(--chiva-verde)"/></pattern>
+    <rect y="14" width="100%" height="8" fill="url(#greca)"/>
+  </svg>
+  <header>
+    <span class="marca">parce<i>-</i>flow</span>
+    <div class="temas" role="group" aria-label="Tema">
+      <button class="boton tema" data-t="claro" aria-label="Claro"></button>
+      <button class="boton tema" data-t="oscuro" aria-label="Oscuro"></button>
+      <button class="boton tema" data-t="sistema" aria-label="Sistema"></button>
+    </div>
+  </header>
+  <main id="vista"></main>
+</div>
+<p class="toast" id="toast" role="status" hidden></p>
+<div class="proto"><label>Pantalla <select id="selector"></select></label></div>
+
+<script>
+const ico = (n, t = 20) => `<svg width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const FOTO = '<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#foto"/></svg>';
+const volver = (a, t) => `<a class="volver" href="#${a}">${ico('flecha', 18)}${t}</a>`;
+const insignia = (clase, icono, texto) => `<span class="insignia ${clase}">${ico(icono, 13)}${texto}</span>`;
+
+const COLORES = [['Amarillo', '#ffc21a'], ['Naranja', '#ff9a4d'], ['Coral', '#ff8a8a'], ['Rosado', '#f59ac8'], ['Lila', '#b9a2ff'], ['Azul', '#8fb4ff'], ['Turquesa', '#5fd3c4'], ['Verde', '#8fd46a']];
+const SERVICIOS = [
+  { n: 'Corte', d: 30, p: '$20.000' },
+  { n: 'Corte y barba', d: 60, p: '$32.000' },
+  { n: 'Barba', d: 30, p: '$12.000' },
+  { n: 'Cejas', d: 10, p: '$5.000', oculto: true },
+  { n: 'Tinte', d: 90, p: '$45.000', inactivo: true },
+];
+const BARBEROS = [
+  { i: 'SA', n: 'Santiago', c: 0, foto: true, s: '3 servicios', a: ['bien', 'llave', 'Con acceso'] },
+  { i: 'MA', n: 'Mateo', c: 6, s: '2 servicios', a: ['alerta', 'reloj', 'Invitado'] },
+  { i: 'AN', n: 'Andrés', c: 4, s: '3 servicios', a: ['neutra', 'persona', 'Sin acceso'] },
+  { i: 'JU', n: 'Juan', c: 2, s: '1 servicio', inactivo: true },
+];
+const tile = (b, grande = '') => `<span class="iniciales ${grande}" style="background:${COLORES[b.c][1]}" aria-hidden="true">${b.foto ? FOTO : b.i}</span>`;
+
+const renglonMenu = (a, icono, titulo, detalle) => `<li><a class="renglon" href="#${a}">${ico(icono, 26)}<span class="medio"><b>${titulo}</b><small>${detalle}</small></span>${ico('flecha', 22)}</a></li>`;
+const placa = (ini, nombre, rol) => `<div class="placa"><span class="iniciales" aria-hidden="true">${ini}</span><div><h1>${nombre}</h1><p class="suave">${rol}</p></div></div>`;
+
+const paso = (estado, a, titulo, detalle) => `<li class="${estado}"><${a ? `a href="#${a}"` : 'div'} class="renglon"><span class="num" aria-hidden="true">${estado === 'hecho' ? ico('check', 22) : ''}</span><span class="medio"><b>${titulo}</b><small>${detalle}</small></span>${a ? ico('flecha', 22) : ''}</${a ? 'a' : 'div'}></li>`;
+
+const inicioNuevo = (hechos) => `<div class="pila">
+  ${placa('EC', 'El Corte', 'Dueño')}
+  <div class="junto"><h2>${hechos ? 'Vas bien. Sigue el equipo.' : 'Deja tu barbería lista'}</h2><p class="suave">Con esto tus clientes podrán reservar.</p></div>
+  <ol class="pasos">
+    ${hechos ? paso('hecho', 'servicios', 'Servicios', 'Hecho: 3 servicios') : paso('', 'servicios-vacio', 'Agrega tus servicios', 'Qué haces, cuánto dura y cuánto vale')}
+    ${paso('', 'barberos-vacio', 'Agrega tus barberos', 'Incluido tú, si cortas')}
+    ${paso('luego', '', 'Pon los horarios', 'Llega en la siguiente entrega')}
+  </ol>
+  <ul class="lista">${renglonMenu('ajustes', 'ajustes', 'Ajustes', 'WhatsApp, intervalo y cancelación')}</ul>
+</div>`;
+
+const inicio = () => `<div class="pila">
+  ${placa('EC', 'El Corte', 'Dueño')}
+  ${insignia('bien', 'check', 'Al día')}
+  <ul class="lista">
+    ${renglonMenu('servicios', 'tijeras', 'Servicios', '4 activos')}
+    ${renglonMenu('barberos', 'gente', 'Barberos', '3 activos')}
+    ${renglonMenu('ajustes', 'ajustes', 'Ajustes', 'WhatsApp, intervalo y cancelación')}
+  </ul>
+  <p class="chico suave">La agenda llega en una entrega posterior. Datos de ejemplo.</p>
+</div>`;
+
+const filaServicio = (s, editable) => `<li class="${s.inactivo ? 'apagado' : ''}"><${editable ? 'a href="#servicio-editar"' : 'div'} class="renglon">
+  <span class="medio"><b>${s.n}</b><small>${s.d} min</small>${s.inactivo ? insignia('neutra', 'pausa', 'Desactivado') : s.oculto ? insignia('neutra', 'ojono', 'No se ve al reservar') : ''}</span>
+  <span class="precio">${s.p}</span>${editable ? ico('flecha', 20) : ''}</${editable ? 'a' : 'div'}></li>`;
+
+const servicios = () => `<div class="pila">${volver('inicio', 'El Corte')}
+  <h1>Servicios</h1>
+  <a class="boton principal ancho" href="#servicio-nuevo">${ico('mas')}Nuevo servicio</a>
+  <ul class="lista">${SERVICIOS.map(s => filaServicio(s, true)).join('')}</ul>
+</div>`;
+
+const serviciosVacio = () => `<div class="pila">${volver('primer-uso', 'El Corte')}
+  <h1>Servicios</h1>
+  <p>Aún no hay servicios. Empieza por el que más haces: casi siempre es el corte.</p>
+  <a class="boton principal ancho" href="#servicio-nuevo">${ico('mas')}Nuevo servicio</a>
+</div>`;
+
+const formServicio = (nuevo, error) => `<form class="pila" data-guardar="${nuevo ? 'Servicio creado' : 'Cambios guardados'}" data-destino="servicios">
+  ${volver('servicios', 'Servicios')}
+  <h1>${nuevo ? 'Nuevo servicio' : 'Corte'}</h1>
+  <label>Nombre<input class="campo" maxlength="80" value="${nuevo ? '' : 'Corte'}" ${error ? 'aria-invalid="true" aria-describedby="err"' : ''}></label>
+  ${error ? `<p class="mensaje" id="err" role="alert">${ico('circulo', 18)}Escribe el nombre del servicio.</p>` : ''}
+  <div><span id="dur" style="font-weight:700">Duración</span>
+    <div class="paso-a-paso" role="group" aria-labelledby="dur">
+      <button type="button" class="boton" data-paso="-5" aria-label="Cinco minutos menos">${ico('menos')}</button>
+      <output data-min="30">30 min</output>
+      <button type="button" class="boton" data-paso="5" aria-label="Cinco minutos más">${ico('mas')}</button>
+    </div></div>
+  <label>Precio en pesos<input class="campo" inputmode="numeric" value="${nuevo ? '' : '20.000'}" placeholder="0"></label>
+  <label class="interruptor"><span>Se ve al reservar<span class="ayuda">Si lo apagas, solo tu equipo puede agendarlo.</span></span><input type="checkbox" role="switch" checked></label>
+  <button class="boton principal ancho">${nuevo ? 'Crear servicio' : 'Guardar cambios'}</button>
+  ${nuevo ? '' : `<div class="seccion junto"><button type="button" class="boton quitar ancho" data-aviso="Servicio desactivado" data-destino="servicios">${ico('pausa')}Desactivar servicio</button><p class="chico suave">No se borra. Deja de ofrecerse y lo puedes activar cuando quieras.</p></div>`}
+</form>`;
+
+const filaBarbero = (b) => `<li class="${b.inactivo ? 'apagado' : ''}"><a class="renglon" href="#barbero">${tile(b)}
+  <span class="medio"><b>${b.n}</b><small>${b.s}</small>${b.inactivo ? insignia('neutra', 'pausa', 'Desactivado') : insignia(...b.a)}</span>${ico('flecha', 20)}</a></li>`;
+
+const barberos = () => `<div class="pila">${volver('inicio', 'El Corte')}
+  <h1>Barberos</h1>
+  <a class="boton principal ancho" href="#barbero-nuevo">${ico('mas')}Nuevo barbero</a>
+  <ul class="lista">${BARBEROS.map(filaBarbero).join('')}</ul>
+</div>`;
+
+const barberosVacio = () => `<div class="pila">${volver('primer-uso', 'El Corte')}
+  <h1>Barberos</h1>
+  <p>Aún no hay barberos. No necesitan cuenta para recibir reservas.</p>
+  <a class="boton principal ancho" href="#barbero-yo">${ico('persona')}Yo también corto</a>
+  <a class="boton ancho" href="#barbero-nuevo">${ico('mas')}Agregar a otra persona</a>
+</div>`;
+
+const colores = (sel) => `<fieldset><legend>Color en la agenda</legend><div class="colores">${COLORES.map(([n, c], i) => `<label style="background:${c}"><input type="radio" name="color" aria-label="${n}" ${i === sel ? 'checked' : ''}>${ico('check', 20)}</label>`).join('')}</div></fieldset>`;
+const chipsServicios = (marcados) => `<fieldset><legend>Servicios que hace</legend><div class="chips">${['Corte', 'Corte y barba', 'Barba', 'Cejas'].map((n, i) => `<label><input type="checkbox" ${i < marcados ? 'checked' : ''}>${ico('check', 16)}${n}</label>`).join('')}</div></fieldset>`;
+
+const formBarbero = (yo) => `<form class="pila" data-guardar="Barbero creado" data-destino="barberos">
+  ${volver('barberos', 'Barberos')}
+  <h1>${yo ? 'Tu ficha de barbero' : 'Nuevo barbero'}</h1>
+  ${yo ? '<p class="suave">Queda ligada a tu cuenta, no necesitas otra.</p>' : ''}
+  <label>Nombre<input class="campo" maxlength="80" value="${yo ? 'Ana' : ''}"></label>
+  ${colores(5)}
+  ${chipsServicios(3)}
+  <button class="boton principal ancho">${yo ? 'Crear mi ficha' : 'Crear barbero'}</button>
+</form>`;
+
+const acceso = (estado) => {
+  if (estado === 'sin') return `<form data-guardar="Invitación creada" data-destino="barbero-invitado" class="pila">
+    <p class="suave chico">Con acceso, Santiago puede entrar a ver lo suyo. Sin acceso igual recibe reservas.</p>
+    <label>Correo de Santiago<input class="campo" type="email" autocomplete="off" placeholder="nombre@correo.com"></label>
+    <button class="boton ancho">${ico('llave')}Dar acceso</button></form>`;
+  const invitado = estado === 'invitado';
+  return `<div class="pila">
+    <p>${invitado ? insignia('alerta', 'reloj', 'Invitado') : insignia('bien', 'llave', 'Con acceso')}</p>
+    <p>santiago@correo.com ${invitado ? '<span class="suave">aún no ha entrado. Mándale el enlace.</span>' : ''}</p>
+    ${invitado ? `<button type="button" class="boton principal ancho" data-aviso="Enlace copiado">${ico('copiar')}Copiar enlace</button>` : ''}
+    <button type="button" class="boton quitar ancho" data-aviso="Acceso quitado" data-destino="barbero-sin-acceso">Quitar acceso</button>
+    <p class="chico suave">Quitar el acceso no borra su ficha ni sus citas.</p></div>`;
+};
+
+const barbero = (estadoAcceso, conFoto = true) => `<div class="pila">
+  ${volver('barberos', 'Barberos')}
+  <div class="placa">${tile({ ...BARBEROS[0], foto: conFoto })}<div><h1>Santiago</h1><p class="suave">Barbero</p></div></div>
+  <form class="pila" data-guardar="Cambios guardados">
+    <label>Nombre<input class="campo" maxlength="80" value="Santiago"></label>
+    ${colores(0)}
+    ${chipsServicios(3)}
+    <button class="boton principal ancho">Guardar cambios</button>
+  </form>
+  <ul class="lista">${renglonMenu('perfil-dueno', 'camara', 'Foto y descripción', 'Lo que ve el cliente al reservar')}</ul>
+  <section class="seccion pila"><h2>Acceso</h2>${acceso(estadoAcceso)}</section>
+  <section class="seccion junto"><button type="button" class="boton quitar ancho" data-aviso="Barbero desactivado" data-destino="barberos">${ico('pausa')}Desactivar barbero</button><p class="chico suave">No se borra. Deja de recibir reservas.</p></section>
+</div>`;
+
+const perfil = ({ dueno = false, foto = true, error = false } = {}) => `<form class="pila" data-guardar="Perfil guardado">
+  ${dueno ? volver('barbero', 'Santiago') : volver('barbero-inicio', 'El Corte')}
+  <h1>${dueno ? 'Foto y descripción' : 'Mi perfil'}</h1>
+  <div class="centro">${tile({ ...BARBEROS[0], foto }, 'grande')}
+    <div class="fila" style="justify-content:center">
+      <a class="boton" href="#recortar">${ico('camara')}${foto ? 'Cambiar foto' : 'Subir foto'}</a>
+      ${foto ? `<button type="button" class="boton quitar" data-aviso="Foto quitada" data-destino="perfil-sin-foto">Quitar</button>` : ''}
+    </div>
+    ${foto ? '' : '<p class="chico suave">Sin foto, el cliente ve tus iniciales.</p>'}
+  </div>
+  ${error ? `<p class="mensaje" role="alert">${ico('circulo', 18)}Ese archivo no es una imagen que podamos usar. Elige una foto JPG, PNG o WebP.</p>` : ''}
+  <label>Descripción<textarea class="campo" rows="3" maxlength="160" data-contar>Degradados y diseño de barba.</textarea><span class="ayuda" aria-live="polite">29 de 160</span></label>
+  <p class="chico suave">La foto y la descripción las ven tus clientes.${dueno ? ' Sube su foto solo si te autoriza.' : ''}</p>
+  <button class="boton principal ancho">Guardar perfil</button>
+</form>`;
+
+const recortar = () => `<div class="pila">
+  ${volver('perfil', 'Mi perfil')}
+  <h1>Ajusta la foto</h1>
+  <div class="recorte" id="recorte">${FOTO}</div>
+  <label>Acercar<input type="range" id="zoom" min="1" max="2" step="0.05" value="1"></label>
+  <button class="boton principal ancho" data-aviso="Foto guardada" data-destino="perfil">Usar esta foto</button>
+  <a class="boton ancho" href="#perfil">Cancelar</a>
+</div>`;
+
+const ajustes = (error) => `<form class="pila" data-guardar="Ajustes guardados">
+  ${volver('inicio', 'El Corte')}
+  <h1>Ajustes</h1>
+  <label>Nombre de la barbería<input class="campo" maxlength="80" value="El Corte"></label>
+  <label>WhatsApp<input class="campo" type="tel" inputmode="tel" value="${error ? '300 12' : '300 000 0000'}" ${error ? 'aria-invalid="true" aria-describedby="err"' : ''}><span class="ayuda">Tus clientes te escriben a este número.</span></label>
+  ${error ? `<p class="mensaje" id="err" role="alert">${ico('circulo', 18)}El número está incompleto. Un celular tiene 10 dígitos.</p>` : ''}
+  <fieldset><legend>Una cita puede empezar cada</legend><div class="chips">${[15, 20, 30, 45, 60].map(m => `<label><input type="radio" name="intervalo" ${m === 30 ? 'checked' : ''}>${ico('check', 16)}${m} min</label>`).join('')}</div></fieldset>
+  <label class="interruptor"><span>Confirmar reservas sola<span class="ayuda">Si lo apagas, tú apruebas cada reserva.</span></span><input type="checkbox" role="switch" checked></label>
+  <label>El cliente puede cancelar hasta<select class="campo">${[0, 1, 2, 3, 6, 12, 24, 48].map(h => `<option ${h === 2 ? 'selected' : ''}>${h === 0 ? 'La hora de la cita' : h === 1 ? '1 hora antes' : h + ' horas antes'}</option>`).join('')}</select></label>
+  <button class="boton principal ancho">Guardar ajustes</button>
+</form>`;
+
+const barberoInicio = () => `<div class="pila">
+  ${placa('EC', 'El Corte', 'Barbero')}
+  <ul class="lista">
+    ${renglonMenu('perfil', 'persona', 'Mi perfil', 'Foto y descripción')}
+    ${renglonMenu('barbero-servicios', 'tijeras', 'Servicios', 'Precios y duración')}
+  </ul>
+  <p class="chico suave">Tu horario y tus permisos llegan en la siguiente entrega.</p>
+</div>`;
+
+const barberoServicios = () => `<div class="pila">${volver('barbero-inicio', 'El Corte')}
+  <h1>Servicios</h1>
+  <ul class="lista">${SERVICIOS.filter(s => !s.inactivo).map(s => filaServicio(s, false)).join('')}</ul>
+  <p class="chico suave">Los cambia el dueño.</p>
+</div>`;
+
+const PANTALLAS = {
+  'primer-uso': ['Dueño · primer uso', () => inicioNuevo(false)],
+  'primer-uso-2': ['Dueño · primer uso, con servicios', () => inicioNuevo(true)],
+  inicio: ['Dueño · inicio', inicio],
+  'servicios-vacio': ['Servicios · vacío', serviciosVacio],
+  servicios: ['Servicios · lista', servicios],
+  'servicio-nuevo': ['Servicios · nuevo', () => formServicio(true)],
+  'servicio-editar': ['Servicios · editar', () => formServicio(false)],
+  'servicio-error': ['Servicios · error', () => formServicio(true, true)],
+  'barberos-vacio': ['Barberos · vacío', barberosVacio],
+  barberos: ['Barberos · lista', barberos],
+  'barbero-nuevo': ['Barberos · nuevo', () => formBarbero(false)],
+  'barbero-yo': ['Barberos · mi propia ficha', () => formBarbero(true)],
+  barbero: ['Ficha · con acceso', () => barbero('con')],
+  'barbero-sin-acceso': ['Ficha · sin acceso', () => barbero('sin')],
+  'barbero-invitado': ['Ficha · invitado', () => barbero('invitado')],
+  'perfil-dueno': ['Perfil · visto por el dueño', () => perfil({ dueno: true })],
+  ajustes: ['Ajustes', () => ajustes(false)],
+  'ajustes-error': ['Ajustes · error', () => ajustes(true)],
+  'barbero-inicio': ['Barbero · inicio', barberoInicio],
+  perfil: ['Barbero · mi perfil', () => perfil()],
+  'perfil-sin-foto': ['Barbero · sin foto', () => perfil({ foto: false })],
+  recortar: ['Barbero · recortar foto', recortar],
+  'perfil-error': ['Barbero · foto no válida', () => perfil({ foto: false, error: true })],
+  'barbero-servicios': ['Barbero · servicios', barberoServicios],
+  cargando: ['Cargando', () => `<div class="pila" role="status" aria-label="Cargando"><div class="hueso" style="height:36px;width:45%"></div><div class="hueso" style="height:48px"></div><div class="hueso" style="height:72px"></div><div class="hueso" style="height:72px"></div><div class="hueso" style="height:72px"></div></div>`],
+  fallo: ['Error del servicio', () => `<div class="aviso pila"><h2>${ico('circulo', 22)}Algo falló</h2><p>El servicio no está disponible. Intenta de nuevo en un momento.</p><a class="boton" href="#inicio">Reintentar</a></div>`],
+};
+
+const params = new URLSearchParams(location.search);
+const oscuro = matchMedia('(prefers-color-scheme: dark)');
+let elegido = params.get('tema') || 'sistema';
+let reloj;
+
+function aplicarTema() {
+  document.documentElement.dataset.tema = elegido === 'oscuro' || (elegido === 'sistema' && oscuro.matches) ? 'oscuro' : 'claro';
+  document.querySelectorAll('.tema').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === elegido));
+}
+let actual = 'primer-uso';
+function ir(id) {
+  actual = id;
+  if (location.hash.slice(1) === id) pintar(); else location.hash = id;
+}
+function pintar() {
+  const h = location.hash.slice(1);
+  if (h in PANTALLAS) actual = h;
+  document.getElementById('vista').innerHTML = PANTALLAS[actual][1]();
+  document.getElementById('selector').value = actual;
+  scrollTo(0, 0);
+}
+function avisar(texto) {
+  const t = document.getElementById('toast');
+  t.innerHTML = ico('check', 18) + texto;
+  t.hidden = false;
+  clearTimeout(reloj);
+  reloj = setTimeout(() => { t.hidden = true; }, 2200);
+}
+
+document.querySelectorAll('.tema').forEach(b => {
+  b.innerHTML = ico({ claro: 'sol', oscuro: 'luna', sistema: 'monitor' }[b.dataset.t], 18);
+  b.onclick = () => { elegido = b.dataset.t; aplicarTema(); };
+});
+const selector = document.getElementById('selector');
+selector.innerHTML = Object.entries(PANTALLAS).map(([id, [n]]) => `<option value="${id}">${n}</option>`).join('');
+selector.onchange = e => ir(e.target.value);
+
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target;
+  avisar(f.dataset.guardar);
+  if (f.dataset.destino) ir(f.dataset.destino);
+});
+document.addEventListener('click', e => {
+  const enlace = e.target.closest('a[href^="#"]');
+  if (enlace) { e.preventDefault(); ir(enlace.getAttribute('href').slice(1)); return; }
+  const paso = e.target.closest('[data-paso]');
+  if (paso) {
+    const o = paso.parentElement.querySelector('output');
+    o.dataset.min = Math.min(480, Math.max(5, +o.dataset.min + +paso.dataset.paso));
+    o.textContent = o.dataset.min + ' min';
+    return;
+  }
+  const b = e.target.closest('[data-aviso]');
+  if (b) { avisar(b.dataset.aviso); if (b.dataset.destino) ir(b.dataset.destino); }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'zoom') document.querySelector('#recorte svg').style.transform = `scale(${e.target.value})`;
+  if (e.target.matches('[data-contar]')) e.target.nextElementSibling.textContent = `${e.target.value.length} de 160`;
+});
+if (params.has('captura')) document.body.classList.add('sin-controles');
+oscuro.addEventListener('change', aplicarTema);
+addEventListener('hashchange', pintar);
+aplicarTema();
+pintar();
+</script>
+</body>
+</html>

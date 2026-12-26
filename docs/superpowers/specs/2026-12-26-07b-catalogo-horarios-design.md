@@ -115,6 +115,11 @@ Errores nuevos: `permiso_ya_respondido` (409) e `imagen_no_valida` (422). Los da
 
 Antes de programar se hace un prototipo navegable y se aprueba.
 
+El [prototipo de la primera tanda](../../prototipos/07b/index.html) se aprobó el 2026-12-26. Fija además:
+
+- El inicio del dueño lleva a servicios, barberos y ajustes por renglones, sin pestañas inferiores.
+- El intervalo se elige entre 15, 20, 30, 45 y 60 minutos. La API sigue aceptando de 10 a 120.
+
 ## 10. Pruebas
 
 - Franjas: bordes del horario, descanso, permiso por horas y por días, servicio que no cabe.
