@@ -1,0 +1,118 @@
+import type { Page } from '@playwright/test';
+
+/** Datos largos a propósito: es donde se rompen las pantallas. */
+const NOMBRE = 'Barbería Los Compadres de Buenaventura';
+const PERSONA = 'Maximiliano José Buenaventura-Etxeberria';
+const CORREO = 'maximiliano.buenaventura@correo-muy-largo.com';
+const HORARIO = [0, 1, 2, 3, 4, 5, 6].map((dia) => ({
+  dia,
+  entrada: '09:00',
+  salida: '19:00',
+  descanso_desde: '12:00',
+  descanso_hasta: '14:00',
+}));
+const SERVICIO = {
+  id: 's1',
+  nombre: 'Corte clásico con barba y cejas perfiladas',
+  duracion_min: 120,
+  precio: 1450000,
+  visible: true,
+  activo: true,
+};
+const BARBERO = {
+  id: 'b1',
+  nombre: PERSONA,
+  color: 0,
+  descripcion: 'Degradados, diseños, tijera y navaja. Más de diez años en el oficio.',
+  foto: null,
+  activo: true,
+  servicios: ['s1'],
+  acceso: { correo: CORREO, activo: false, es_dueno: false },
+  es_mio: true,
+  horario: HORARIO,
+};
+const PERMISO = {
+  id: 'p1',
+  barbero_id: 'b1',
+  barbero: PERSONA,
+  desde: '2026-12-28',
+  hasta: '2027-01-15',
+  hora_desde: null,
+  hora_hasta: null,
+  motivo: 'Vacaciones de fin de año con la familia en la costa.',
+  estado: 'pendiente',
+  es_mio: true,
+  pedido_por_dueno: false,
+  solicitado_en: '2026-12-26',
+  respondido_en: null,
+  anulado_en: null,
+  respuesta: '',
+};
+
+export type Caso = 'dueno' | 'barbero' | 'sin-configurar';
+
+function respuestas(caso: Caso): Record<string, unknown> {
+  const rol = caso === 'barbero' ? 'barbero' : 'dueno';
+  const barberia = { id: '1', slug: 'compadres', nombre: NOMBRE, rol };
+  const vacia = caso === 'sin-configurar';
+  const fila = {
+    id: '1',
+    slug: 'compadres',
+    nombre: NOMBRE,
+    estado: 'en_gracia',
+    paga_hasta: '2026-12-31',
+  };
+  return {
+    '/v1/yo': { correo: CORREO, es_superadmin: true, barberias: [barberia] },
+    '/v1/barberias/1': { ...barberia, estado: 'en_gracia', moneda: 'COP' },
+    '/v1/barberias/1/servicios': vacia ? [] : [SERVICIO, { ...SERVICIO, id: 's2', activo: false }],
+    '/v1/barberias/1/barberos': vacia ? [] : [BARBERO],
+    '/v1/barberias/1/permisos': [PERMISO, { ...PERMISO, id: 'p2', estado: 'aprobado' }],
+    '/v1/barberias/1/ajustes': {
+      nombre: NOMBRE,
+      whatsapp: '3000000000',
+      intervalo_min: 30,
+      confirma_sola: true,
+      plazo_cancelacion_h: 2,
+      anticipacion_min: 30,
+    },
+    '/v1/admin/barberias': [fila, { ...fila, id: '2', estado: 'suspendida' }],
+    '/v1/admin/barberias/1': {
+      ...fila,
+      zona_horaria: 'America/Bogota',
+      moneda: 'COP',
+      siguiente_paga_hasta: '2027-01-31',
+      duenos: [{ id: 'd1', correo: CORREO, activo: true }],
+      pagos: [
+        {
+          fecha: '2026-12-01',
+          medio: 'transferencia',
+          moneda: 'COP',
+          paga_hasta: '2026-12-31',
+          valor: 1450000,
+        },
+      ],
+    },
+    '/v1/publico/barberias/compadres': {
+      nombre: NOMBRE,
+      whatsapp: '3000000000',
+      moneda: 'COP',
+      hoy: '2026-12-26',
+      recibe_reservas: true,
+      servicios: [SERVICIO],
+      barberos: [BARBERO],
+    },
+    '/v1/publico/barberias/compadres/disponibilidad': { horas: ['09:00', '11:30', '15:00'] },
+  };
+}
+
+/** Responde la API desde el navegador: estas pruebas no necesitan servidor ni base. */
+export async function fingirApi(page: Page, caso: Caso) {
+  const datos = respuestas(caso);
+  await page.route('**/v1/**', (ruta) => {
+    const cuerpo = datos[new URL(ruta.request().url()).pathname];
+    return cuerpo === undefined
+      ? ruta.fulfill({ status: 404, json: { codigo: 'no_encontrada' } })
+      : ruta.fulfill({ json: cuerpo });
+  });
+}

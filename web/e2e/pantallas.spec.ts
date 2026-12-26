@@ -1,0 +1,114 @@
+import { expect, test, type Page } from '@playwright/test';
+import { fingirApi, type Caso } from './datos';
+
+/** Desde el celular más angosto hasta el computador, también en horizontal. */
+const TAMANOS = [
+  [320, 568],
+  [360, 740],
+  [430, 932],
+  [667, 375],
+  [768, 1024],
+  [1280, 800],
+];
+
+interface Pantalla {
+  ruta: string;
+  caso?: Caso;
+  sinSesion?: boolean;
+  /** Toques para llegar a lo que no se ve al entrar. */
+  antes?: (page: Page) => Promise<void>;
+}
+
+const B = '/b/compadres';
+
+async function reservaCompleta(page: Page) {
+  const tocar = (nombre: string) =>
+    page.locator(`label:has(input[name=${nombre}])`).first().click();
+  await tocar('servicio');
+  await tocar('barbero');
+  await tocar('dia');
+  await tocar('hora');
+}
+
+const PANTALLAS: Pantalla[] = [
+  { ruta: '/entrar', sinSesion: true },
+  { ruta: '/' },
+  { ruta: `${B}/panel` },
+  { ruta: `${B}/panel`, caso: 'sin-configurar' },
+  { ruta: `${B}/panel`, caso: 'barbero' },
+  { ruta: `${B}/servicios` },
+  { ruta: `${B}/servicios/nuevo` },
+  { ruta: `${B}/servicios/s1` },
+  { ruta: `${B}/ajustes` },
+  { ruta: `${B}/barberos` },
+  { ruta: `${B}/barberos/nuevo` },
+  { ruta: `${B}/barberos/b1` },
+  { ruta: `${B}/barberos/b1/perfil` },
+  { ruta: `${B}/barberos/b1/horario` },
+  { ruta: `${B}/barberos/b1/horario/0` },
+  { ruta: `${B}/horario`, caso: 'barbero' },
+  { ruta: `${B}/permisos` },
+  { ruta: `${B}/permisos`, caso: 'barbero' },
+  { ruta: `${B}/permisos/nuevo` },
+  { ruta: `${B}/permisos/p1` },
+  { ruta: `${B}/perfil`, caso: 'barbero' },
+  { ruta: '/admin' },
+  { ruta: '/admin/barberias/nueva' },
+  { ruta: '/admin/barberias/1' },
+  { ruta: B, sinSesion: true },
+  { ruta: B, sinSesion: true, antes: reservaCompleta },
+  { ruta: '/privacidad', sinSesion: true },
+];
+
+/** Lo que se sale de la pantalla o quedó muy pequeño para el dedo. */
+function revisar() {
+  const ancho = document.documentElement.clientWidth;
+  const fallas: string[] = [];
+  const nombre = (e: Element) =>
+    `${e.tagName.toLowerCase()} «${(e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 40)}»`;
+  if (document.documentElement.scrollWidth > ancho) fallas.push('la página se desplaza de lado');
+  for (const e of document.querySelectorAll('#raiz *')) {
+    // Lo que se desliza de lado a propósito, y el dibujo de los SVG.
+    if (e.closest('.overflow-x-auto, svg')) continue;
+    const caja = e.getBoundingClientRect();
+    if (caja.width && (caja.right > ancho + 1 || caja.left < -1)) fallas.push(`se sale: ${nombre(e)}`);
+  }
+  const tocables = 'button, a, select, textarea, input:not([type=radio]):not([type=checkbox]), label:has(input[type=radio]), label:has(input[type=checkbox])';
+  for (const e of document.querySelectorAll<HTMLElement>(tocables)) {
+    // Un enlace dentro de una frase no es un botón.
+    if (e.tagName === 'A' && getComputedStyle(e).display === 'inline') continue;
+    const { width, height } = e.getBoundingClientRect();
+    if (width && height && (width < 43.5 || height < 43.5)) {
+      fallas.push(`pequeño (${Math.round(width)}×${Math.round(height)}): ${nombre(e)}`);
+    }
+  }
+  return [...new Set(fallas)].slice(0, 6);
+}
+
+for (const [i, pantalla] of PANTALLAS.entries()) {
+  const { ruta, caso = 'dueno', sinSesion, antes } = pantalla;
+  test(`${i + 1}. ${ruta} (${caso}${antes ? ', completa' : ''}) cabe en todas las pantallas`, async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await fingirApi(page, caso);
+    const fallas: string[] = [];
+    // La letra grande es la del teléfono de quien ve poco.
+    for (const letra of [16, 20]) {
+      for (const [width, height] of TAMANOS) {
+        await page.setViewportSize({ width, height });
+        await page.goto(
+          `/e2e/vitrina.html?ruta=${encodeURIComponent(ruta)}${sinSesion ? '&sin-sesion' : ''}`,
+        );
+        await page.addStyleTag({ content: `html { font-size: ${letra}px }` });
+        await expect(page.locator('#raiz h1, #raiz h2').first()).toBeVisible();
+        await expect(page.getByRole('status', { name: /cargando/i })).toHaveCount(0);
+        await antes?.(page);
+        for (const falla of await page.evaluate(revisar)) {
+          fallas.push(`${width}×${height} letra ${letra}: ${falla}`);
+        }
+      }
+    }
+    expect(fallas).toEqual([]);
+  });
+}

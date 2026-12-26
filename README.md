@@ -71,6 +71,8 @@ Requisitos: Rust (rustup), Node 24, PostgreSQL 18, `sqlx-cli` y un proyecto de F
 
 Prueba de extremo a extremo (reservar en un celular): con la API arriba, cargar `web/e2e/sembrar.sql` en la base (`psql "$DATABASE_URL" -f ../web/e2e/sembrar.sql` desde `backend/`) y correr `npm run e2e` en `web/`. Si la API no usa el puerto 8080, `web/.env.local` ya lo indica con `API_URL`.
 
+`e2e/pantallas.spec.ts` revisa que cada pantalla quepa de 320 a 1280 px y con letra grande; usa datos de mentira (`e2e/vitrina.html`), así que no necesita API. Toda pantalla nueva se agrega a su lista.
+
 Si cambian las rutas de la API: `ACTUALIZAR_CONTRATO=1 cargo test -p api --test contrato` en `backend/` y `npm run api:tipos` en `web/`.
 
 Las fotos de los barberos quedan en `backend/datos/fotos` (se cambia con `CARPETA_FOTOS`). Esa carpeta no está en git: hay que respaldarla junto con la base.

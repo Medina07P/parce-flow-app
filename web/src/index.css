@@ -65,6 +65,8 @@ h2 {
   line-height: 1.1;
   letter-spacing: -0.015em;
   text-wrap: balance;
+  /* Un nombre largo parte la palabra antes de empujar la pantalla. */
+  overflow-wrap: anywhere;
 }
 
 :focus-visible {
