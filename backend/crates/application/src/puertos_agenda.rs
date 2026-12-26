@@ -11,6 +11,7 @@ use crate::puertos::ErrorRepositorio;
 pub struct CitaAgenda {
     pub id: Uuid,
     pub barbero_id: Uuid,
+    pub servicio_id: Uuid,
     /// Fecha y minuto de inicio en la zona de la barbería.
     pub fecha: Fecha,
     pub minuto: u16,
@@ -52,6 +53,51 @@ pub enum Resultado {
     FranjaOcupada,
 }
 
+/// Lo que la pantalla mostraba de la cita.
+#[derive(Debug, Clone, Copy)]
+pub struct Visto {
+    pub estado: EstadoCita,
+    pub barbero: Uuid,
+    pub fecha: Fecha,
+    pub minuto: u16,
+}
+
+/// Una cita anotada desde el panel, ya validada.
+#[derive(Debug, Clone)]
+pub struct NuevaCitaPanel {
+    pub clave: Uuid,
+    pub barbero: Uuid,
+    pub servicio: Uuid,
+    pub fecha: Fecha,
+    pub minuto: u16,
+    pub duracion_min: u16,
+    pub precio: i64,
+    pub nombre: String,
+    pub apellido: String,
+    /// Sin celular no hay ficha de cliente.
+    pub celular: Option<String>,
+    pub nota: String,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Movida {
+    pub clave: Uuid,
+    pub cita: Uuid,
+    pub barbero: Uuid,
+    pub servicio: Uuid,
+    pub fecha: Fecha,
+    pub minuto: u16,
+    pub duracion_min: u16,
+    pub precio: i64,
+    pub visto: Visto,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AltaPanel {
+    Creada(Uuid),
+    FranjaOcupada,
+}
+
 /// El permiso ya lo comprobó el caso de uso. Cada escritura queda auditada.
 #[async_trait]
 pub trait RepositorioAgenda: Send + Sync {
@@ -81,4 +127,24 @@ pub trait RepositorioAgenda: Send + Sync {
         permisos: PermisosBarbero,
     ) -> Result<bool, ErrorRepositorio>;
     async fn senal(&self, m: &Miembro) -> Result<Uuid, ErrorRepositorio>;
+    /// (duración, precio) si el barbero está activo y hace ese servicio activo.
+    async fn oferta(
+        &self,
+        m: &Miembro,
+        barbero: Uuid,
+        servicio: Uuid,
+    ) -> Result<Option<(u16, i64)>, ErrorRepositorio>;
+    /// La cita que se creó con esa clave.
+    async fn por_clave(
+        &self,
+        m: &Miembro,
+        clave: Uuid,
+    ) -> Result<Option<CitaAgenda>, ErrorRepositorio>;
+    async fn agendar(
+        &self,
+        m: &Miembro,
+        nueva: &NuevaCitaPanel,
+    ) -> Result<AltaPanel, ErrorRepositorio>;
+    /// Solo mueve si la cita sigue como se veía.
+    async fn mover(&self, m: &Miembro, movida: &Movida) -> Result<Resultado, ErrorRepositorio>;
 }

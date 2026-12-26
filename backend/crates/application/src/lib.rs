@@ -2,6 +2,7 @@
 
 mod admin;
 mod agenda;
+mod agendar;
 mod catalogo;
 mod identidad;
 mod permisos;
@@ -14,6 +15,7 @@ mod reservas;
 
 pub use admin::{Administracion, Detalle, Resumen, SolicitudBarberia, SolicitudPago};
 pub use agenda::{Agenda, DiaAgenda, ResumenDia};
+pub use agendar::{PedidoCita, PedidoMover, Turno};
 pub use catalogo::Catalogo;
 pub use identidad::{ErrorAcceso, Identidades, Miembro, Panel, Yo};
 pub use permisos::Permisos;
@@ -23,7 +25,10 @@ pub use puertos::{
     RepositorioIdentidad, Retiro, SenalDeCambios, SinSenal, TokenInvalido, Usuario,
     VerificadorIdentidad,
 };
-pub use puertos_agenda::{CitaAgenda, Columna, OrdenCambio, RepositorioAgenda, Resultado};
+pub use puertos_agenda::{
+    AltaPanel, CitaAgenda, Columna, Movida, NuevaCitaPanel, OrdenCambio, RepositorioAgenda,
+    Resultado, Visto,
+};
 pub use puertos_catalogo::{
     Acceso, Ajustes, AlmacenDeImagenes, Barbero, DatosBarbero, DatosServicio, Guardado, Ligado,
     RepositorioCatalogo, Servicio,

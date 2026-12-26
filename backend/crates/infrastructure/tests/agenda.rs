@@ -19,6 +19,7 @@ struct Base {
     otra_ficha: Uuid,
     cita: Uuid,
     ajena: Uuid,
+    servicio: Uuid,
 }
 
 async fn id(base: &PgPool, sentencia: String) -> Uuid {
@@ -101,6 +102,14 @@ impl Base {
             ejecutar(
                 &dueno,
                 format!(
+                    "INSERT INTO barbero_servicio (barberia_id, barbero_id, servicio_id)
+                     VALUES ('{barberia}', '{ficha}', '{servicio}')"
+                ),
+            )
+            .await;
+            ejecutar(
+                &dueno,
+                format!(
                     "INSERT INTO jornada (barberia_id, barbero_id, dia, entrada, salida)
                      VALUES ('{barberia}', '{ficha}', 0, 540, 1140)"
                 ),
@@ -154,6 +163,7 @@ impl Base {
             otra_ficha: fichas[1],
             cita: citas[0],
             ajena: citas[1],
+            servicio,
         }
     }
 
@@ -360,4 +370,189 @@ async fn permisos_solicitudes_y_senal(_: PgPoolOptions, opciones: PgConnectOptio
 
     let senal = base.repo.senal(&base.santi).await.unwrap();
     assert_eq!(senal, base.repo.senal(&base.ana).await.unwrap());
+}
+
+impl Base {
+    fn nueva_cita(&self, barbero: Uuid, minuto: u16, celular: Option<&str>) -> NuevaCitaPanel {
+        NuevaCitaPanel {
+            clave: Uuid::new_v4(),
+            barbero,
+            servicio: self.servicio,
+            fecha: self.ana.hoy,
+            minuto,
+            duracion_min: 30,
+            precio: 20_000,
+            nombre: "Julián".into(),
+            apellido: String::new(),
+            celular: celular.map(str::to_owned),
+            nota: "Trae foto".into(),
+        }
+    }
+
+    /// Mueve la cita de Santiago, que está a las 10:00.
+    fn movida(&self, minuto: u16) -> Movida {
+        Movida {
+            clave: Uuid::new_v4(),
+            cita: self.cita,
+            barbero: self.ficha,
+            servicio: self.servicio,
+            fecha: self.ana.hoy,
+            minuto,
+            duracion_min: 30,
+            precio: 20_000,
+            visto: Visto {
+                estado: EstadoCita::Reservada,
+                barbero: self.ficha,
+                fecha: self.ana.hoy,
+                minuto: 600,
+            },
+        }
+    }
+}
+
+fn creada(alta: AltaPanel) -> Uuid {
+    match alta {
+        AltaPanel::Creada(id) => id,
+        AltaPanel::FranjaOcupada => panic!("franja ocupada"),
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn la_oferta_sale_del_catalogo_activo(_: PgPoolOptions, opciones: PgConnectOptions) {
+    let base = Base::nueva(opciones).await;
+    let oferta = || base.repo.oferta(&base.santi, base.ficha, base.servicio);
+    assert_eq!(oferta().await.unwrap(), Some((30, 20_000)));
+    ejecutar(&base.dueno, "UPDATE servicio SET activo = false".into()).await;
+    assert_eq!(oferta().await.unwrap(), None);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn un_alta_nace_confirmada_y_queda_auditada(_: PgPoolOptions, opciones: PgConnectOptions) {
+    let base = Base::nueva(opciones).await;
+    let nueva = base.nueva_cita(base.ficha, 720, None);
+    let id = creada(base.repo.agendar(&base.ana, &nueva).await.unwrap());
+    let cita = base.repo.cita(&base.ana, id).await.unwrap().unwrap();
+    assert_eq!((cita.minuto, cita.estado), (720, EstadoCita::Confirmada));
+    assert_eq!(cita.servicio_id, base.servicio);
+    assert_eq!((cita.apellido.as_str(), cita.celular), ("", None));
+    assert_eq!(base.contar("cliente").await, 2, "sin celular no hay ficha");
+    assert_eq!(
+        base.contar("cita WHERE autorizada_en IS NULL AND autorizada_por IS NULL")
+            .await,
+        1
+    );
+    assert_eq!(
+        base.contar("auditoria WHERE accion = 'cita_creada'").await,
+        1
+    );
+    assert_eq!(
+        base.contar("auditoria WHERE detalle::text ~ 'Juli|foto'")
+            .await,
+        0
+    );
+    let guardada = base.repo.por_clave(&base.ana, nueva.clave).await.unwrap();
+    assert_eq!(guardada.unwrap().id, id);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_barbero_agenda_a_quien_ya_es_cliente_de_otro(
+    _: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let base = Base::nueva(opciones).await;
+    // El celular de la clienta de Mateo.
+    let nueva = base.nueva_cita(base.ficha, 720, Some("+573000000001"));
+    let id = creada(base.repo.agendar(&base.santi, &nueva).await.unwrap());
+    let cita = base.repo.cita(&base.santi, id).await.unwrap().unwrap();
+    assert_eq!(cita.celular.as_deref(), Some("+573000000001"));
+    assert_eq!(base.contar("cliente").await, 2);
+    assert_eq!(base.contar("cliente WHERE nombre = 'Julián'").await, 0);
+    assert_eq!(
+        base.contar(&format!(
+            "cita WHERE autorizada_por = '{}' AND autorizacion_version = 'panel-1'",
+            base.santi.usuario_id
+        ))
+        .await,
+        1
+    );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn de_dos_altas_a_la_misma_hora_entra_una(_: PgPoolOptions, opciones: PgConnectOptions) {
+    let base = Base::nueva(opciones).await;
+    let una = base.nueva_cita(base.ficha, 720, None);
+    let otra = base.nueva_cita(base.ficha, 720, Some("+573000000009"));
+    let (a, b) = tokio::join!(
+        base.repo.agendar(&base.ana, &una),
+        base.repo.agendar(&base.ana, &otra)
+    );
+    let ocupadas = [a.unwrap(), b.unwrap()]
+        .iter()
+        .filter(|r| **r == AltaPanel::FranjaOcupada)
+        .count();
+    assert_eq!(ocupadas, 1);
+    assert_eq!(base.contar("cita").await, 3);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn la_misma_clave_no_crea_dos_citas(_: PgPoolOptions, opciones: PgConnectOptions) {
+    let base = Base::nueva(opciones).await;
+    let nueva = base.nueva_cita(base.ficha, 720, None);
+    let (a, b) = tokio::join!(
+        base.repo.agendar(&base.ana, &nueva),
+        base.repo.agendar(&base.ana, &nueva)
+    );
+    assert_eq!(a.unwrap(), b.unwrap());
+    let otra_vez = base.repo.agendar(&base.ana, &nueva).await.unwrap();
+    assert!(matches!(otra_vez, AltaPanel::Creada(_)));
+    assert_eq!(base.contar("cita").await, 3);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn mover_cambia_la_hora_una_sola_vez(_: PgPoolOptions, opciones: PgConnectOptions) {
+    let base = Base::nueva(opciones).await;
+    let movida = Movida {
+        barbero: base.otra_ficha,
+        duracion_min: 45,
+        precio: 30_000,
+        ..base.movida(900)
+    };
+    let resultado = base.repo.mover(&base.ana, &movida).await.unwrap();
+    assert_eq!(resultado, Resultado::Hecho);
+    let cita = base.repo.cita(&base.ana, base.cita).await.unwrap().unwrap();
+    assert_eq!((cita.barbero_id, cita.minuto), (base.otra_ficha, 900));
+    assert_eq!((cita.duracion_min, cita.precio), (45, 30_000));
+    assert_eq!(cita.estado, EstadoCita::Reservada);
+    assert_eq!(
+        base.repo.mover(&base.ana, &movida).await.unwrap(),
+        Resultado::Repetido
+    );
+    assert_eq!(
+        base.contar("auditoria WHERE accion = 'cita_movida'").await,
+        1
+    );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn mover_con_lo_visto_viejo_o_a_una_hora_ocupada_no_cambia_nada(
+    _: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let base = Base::nueva(opciones).await;
+    let mut vieja = base.movida(900);
+    vieja.visto.minuto = 630;
+    assert_eq!(
+        base.repo.mover(&base.ana, &vieja).await.unwrap(),
+        Resultado::CambioAntes
+    );
+    // Encima de la de Mateo, a las 11:00.
+    let ocupada = Movida {
+        barbero: base.otra_ficha,
+        ..base.movida(660)
+    };
+    assert_eq!(
+        base.repo.mover(&base.ana, &ocupada).await.unwrap(),
+        Resultado::FranjaOcupada
+    );
+    assert_eq!(base.contar("operacion").await, 0, "la clave queda libre");
 }
