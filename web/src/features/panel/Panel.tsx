@@ -1,4 +1,12 @@
-import { Check, ChevronRight, Scissors, SlidersHorizontal, User, Users } from 'lucide-react';
+import {
+  CalendarDays,
+  Check,
+  ChevronRight,
+  Scissors,
+  SlidersHorizontal,
+  User,
+  Users,
+} from 'lucide-react';
 import { Link } from 'react-router';
 import type { Barbero, PanelBarberia, Servicio } from '../../api/tipos';
 import { useRecurso } from '../../api/useRecurso';
@@ -6,6 +14,7 @@ import { AvisoError, Cargando } from '../../componentes/Estados';
 import { Iniciales } from '../../componentes/Iniciales';
 import { Insignia } from '../../componentes/Insignia';
 import { Renglon, Titulo } from '../../componentes/Renglon';
+import { hoy, turno } from '../horario/horas';
 import { ConBarberia } from './ConBarberia';
 
 export function Panel() {
@@ -24,17 +33,26 @@ function Inicio({ barberia }: { barberia: PanelBarberia }) {
         </div>
       </div>
       <Insignia estado={estado} />
-      {rol === 'dueno' ? <DelDueno barberia={barberia} /> : <DelBarbero slug={barberia.slug} />}
+      {rol === 'dueno' ? <DelDueno barberia={barberia} /> : <DelBarbero barberia={barberia} />}
     </section>
   );
 }
 
 const ICONO = 'shrink-0';
 
-function DelBarbero({ slug }: { slug: string }) {
+function DelBarbero({ barberia: { id, slug } }: { barberia: PanelBarberia }) {
+  const [barberos] = useRecurso<Barbero[]>(`/barberias/${id}/barberos`);
+  const mio = barberos.estado === 'listo' ? barberos.datos.find((b) => b.es_mio) : undefined;
+  const deHoy = mio?.horario.find((j) => j.dia === hoy());
   return (
     <>
       <ul className="border-t-2 border-borde">
+        <Renglon a={`/b/${slug}/horario`} inicio={<CalendarDays aria-hidden className={ICONO} />}>
+          <Titulo>Mi horario</Titulo>
+          <span className="text-sm text-suave">
+            {mio ? `Hoy: ${deHoy ? turno(deHoy) : 'libre'}` : 'Tus días y horas'}
+          </span>
+        </Renglon>
         <Renglon a={`/b/${slug}/perfil`} inicio={<User aria-hidden className={ICONO} />}>
           <Titulo>Mi perfil</Titulo>
           <span className="text-sm text-suave">Foto y descripción</span>
@@ -44,7 +62,7 @@ function DelBarbero({ slug }: { slug: string }) {
           <span className="text-sm text-suave">Precios y duración</span>
         </Renglon>
       </ul>
-      <p className="text-sm text-suave">Tu horario y tus permisos llegan en la siguiente entrega.</p>
+      <p className="text-sm text-suave">Tus permisos llegan en la siguiente entrega.</p>
     </>
   );
 }
@@ -63,7 +81,9 @@ function DelDueno({ barberia: { id, slug } }: { barberia: PanelBarberia }) {
   if (servicios.estado === 'cargando' || barberos.estado === 'cargando') return <Cargando />;
 
   const conServicio = servicios.datos.filter((s) => s.activo).length;
-  const conBarbero = barberos.datos.filter((b) => b.activo).length;
+  const activos = barberos.datos.filter((b) => b.activo);
+  const conBarbero = activos.length;
+  const faltan = activos.filter((b) => b.horario.length === 0).map((b) => b.nombre);
   const ajustes = (
     <Renglon a={`/b/${slug}/ajustes`} inicio={<SlidersHorizontal aria-hidden className={ICONO} />}>
       <Titulo>Ajustes</Titulo>
@@ -71,14 +91,23 @@ function DelDueno({ barberia: { id, slug } }: { barberia: PanelBarberia }) {
     </Renglon>
   );
 
-  if (conServicio === 0 || conBarbero === 0) {
+  if (conServicio === 0 || conBarbero === 0 || faltan.length > 0) {
+    const soloHorarios = conServicio > 0 && conBarbero > 0;
     return (
       <>
         <div>
           <h2 className="text-xl">
-            {conServicio ? 'Vas bien. Sigue el equipo.' : 'Deja tu barbería lista'}
+            {soloHorarios
+              ? 'Falta un paso'
+              : conServicio
+                ? 'Vas bien. Sigue el equipo.'
+                : 'Deja tu barbería lista'}
           </h2>
-          <p className="text-suave">Con esto tus clientes podrán reservar.</p>
+          <p className="text-suave">
+            {soloHorarios
+              ? 'Con los horarios, tus clientes ya podrán reservar.'
+              : 'Con esto tus clientes podrán reservar.'}
+          </p>
         </div>
         <ol className="border-t-2 border-borde">
           <Paso
@@ -101,7 +130,13 @@ function DelDueno({ barberia: { id, slug } }: { barberia: PanelBarberia }) {
               conBarbero ? `Hecho: ${cuantos(conBarbero, 'barbero')}` : 'Incluido tú, si cortas'
             }
           />
-          <Paso numero={3} titulo="Pon los horarios" detalle="Llega en la siguiente entrega" />
+          <Paso
+            numero={3}
+            a={conBarbero ? `/b/${slug}/barberos` : undefined}
+            hecho={conBarbero > 0 && faltan.length === 0}
+            titulo="Pon los horarios"
+            detalle={detalleHorarios(conBarbero, faltan)}
+          />
         </ol>
         <ul>{ajustes}</ul>
       </>
@@ -123,6 +158,13 @@ function DelDueno({ barberia: { id, slug } }: { barberia: PanelBarberia }) {
       <p className="text-sm text-suave">La agenda llega en una entrega posterior.</p>
     </>
   );
+}
+
+function detalleHorarios(barberos: number, faltan: string[]) {
+  if (!barberos) return 'Cuando tengas barberos';
+  if (!faltan.length) return 'Hecho';
+  const lista = new Intl.ListFormat('es').format(faltan);
+  return `${faltan.length === 1 ? 'Falta' : 'Faltan'} ${lista}`;
 }
 
 /** El primer uso es una secuencia, por eso se numera. Sin `a`, todavía no se puede hacer. */

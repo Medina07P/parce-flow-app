@@ -12,7 +12,13 @@ const CORTE = {
   activo: true,
 };
 const TINTE = { ...CORTE, id: 's2', nombre: 'Tinte', activo: false };
-const SANTI = { id: 'b1', nombre: 'Santiago', activo: true, servicios: ['s1'] };
+const SANTI = {
+  id: 'b1',
+  nombre: 'Santiago',
+  activo: true,
+  servicios: ['s1'],
+  horario: [{ dia: 0 }],
+};
 
 type Respuestas = Parameters<typeof apiFalsa>[0];
 
@@ -54,7 +60,7 @@ test('en el primer uso dice lo que falta', async () => {
   await screen.findByRole('heading', { name: 'Vas bien. Sigue el equipo.' });
   expect(screen.getByRole('link', { name: /Agrega tus barberos/ })).toBeTruthy();
   expect(screen.getByText('Hecho: 1 servicio')).toBeTruthy();
-  expect(screen.getByText('Llega en la siguiente entrega')).toBeTruthy();
+  expect(screen.getByText('Cuando tengas barberos')).toBeTruthy();
 });
 
 test('el panel del barbero solo ofrece lo suyo', async () => {

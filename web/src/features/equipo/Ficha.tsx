@@ -1,4 +1,4 @@
-import { Camera, CirclePause, CirclePlay } from 'lucide-react';
+import { CalendarDays, Camera, CirclePause, CirclePlay } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Navigate, useParams } from 'react-router';
 import type { Barbero, PanelBarberia, Servicio } from '../../api/tipos';
@@ -9,6 +9,7 @@ import { Hecho } from '../../componentes/Hecho';
 import { Mensaje } from '../../componentes/Mensaje';
 import { Renglon, Titulo } from '../../componentes/Renglon';
 import { Volver } from '../../componentes/Volver';
+import { resumenSemana } from '../horario/horas';
 import { ConBarberia } from '../panel/ConBarberia';
 import { Acceso } from './Acceso';
 import { Avatar } from './Avatar';
@@ -99,7 +100,16 @@ function Editar({
           Guardar cambios
         </button>
       </form>
-      <ul className="border-t-2 border-borde [&>li]:border-b-0">
+      <ul className="border-t-2 border-borde [&>li:last-child]:border-b-0">
+        <Renglon
+          a={`/b/${barberia.slug}/barberos/${barbero.id}/horario`}
+          inicio={<CalendarDays aria-hidden className="shrink-0" />}
+        >
+          <Titulo>Horario</Titulo>
+          <span className="text-sm text-suave">
+            {resumenSemana(barbero.horario) || 'Sin horario no recibe reservas'}
+          </span>
+        </Renglon>
         <Renglon
           a={`/b/${barberia.slug}/barberos/${barbero.id}/perfil`}
           inicio={<Camera aria-hidden className="shrink-0" />}
