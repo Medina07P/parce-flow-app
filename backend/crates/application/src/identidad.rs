@@ -1,0 +1,115 @@
+use std::sync::Arc;
+
+use domain::{EstadoBarberia, Rol};
+use uuid::Uuid;
+
+use crate::puertos::*;
+
+#[derive(Debug, thiserror::Error)]
+pub enum ErrorAcceso {
+    #[error("falta iniciar sesión")]
+    SinSesion,
+    #[error("el correo no está verificado")]
+    CorreoSinVerificar,
+    #[error("no existe")]
+    NoEncontrada,
+    #[error("la barbería está suspendida")]
+    BarberiaSuspendida,
+    #[error(transparent)]
+    Repositorio(#[from] ErrorRepositorio),
+}
+
+pub struct Yo {
+    pub correo: String,
+    pub es_superadmin: bool,
+    pub barberias: Vec<Membresia>,
+}
+
+pub struct Panel {
+    pub id: Uuid,
+    pub slug: String,
+    pub nombre: String,
+    pub rol: Rol,
+    pub estado: EstadoBarberia,
+}
+
+/// Casos de uso de identidad y acceso.
+pub struct Identidades {
+    verificador: Arc<dyn VerificadorIdentidad>,
+    repositorio: Arc<dyn RepositorioIdentidad>,
+    reloj: Arc<dyn Reloj>,
+}
+
+impl Identidades {
+    pub fn new(
+        verificador: Arc<dyn VerificadorIdentidad>,
+        repositorio: Arc<dyn RepositorioIdentidad>,
+        reloj: Arc<dyn Reloj>,
+    ) -> Self {
+        Self {
+            verificador,
+            repositorio,
+            reloj,
+        }
+    }
+
+    pub async fn yo(&self, token: &str) -> Result<Yo, ErrorAcceso> {
+        let (identidad, usuario) = self.ingresar(token).await?;
+        let Some(usuario) = usuario else {
+            return Ok(Yo {
+                correo: identidad.correo,
+                es_superadmin: false,
+                barberias: vec![],
+            });
+        };
+        Ok(Yo {
+            barberias: self.repositorio.membresias(usuario.id).await?,
+            correo: usuario.correo,
+            es_superadmin: usuario.es_superadmin,
+        })
+    }
+
+    pub async fn panel(&self, token: &str, barberia: Uuid) -> Result<Panel, ErrorAcceso> {
+        let (_, usuario) = self.ingresar(token).await?;
+        let usuario = usuario.ok_or(ErrorAcceso::NoEncontrada)?;
+        let b = self
+            .repositorio
+            .barberia_de(usuario.id, barberia)
+            .await?
+            .ok_or(ErrorAcceso::NoEncontrada)?;
+        let hoy = self.reloj.hoy(&b.zona_horaria);
+        let estado = EstadoBarberia::calcular(hoy, b.paga_hasta, b.suspendida);
+        if !estado.permite_entrar() {
+            return Err(ErrorAcceso::BarberiaSuspendida);
+        }
+        Ok(Panel {
+            id: b.id,
+            slug: b.slug,
+            nombre: b.nombre,
+            rol: b.rol,
+            estado,
+        })
+    }
+
+    /// Valida el token. Solo registra a quien ya existe o fue invitado.
+    async fn ingresar(
+        &self,
+        token: &str,
+    ) -> Result<(IdentidadExterna, Option<Usuario>), ErrorAcceso> {
+        let mut identidad = self
+            .verificador
+            .verificar(token)
+            .await
+            .map_err(|_| ErrorAcceso::SinSesion)?;
+        if !identidad.correo_verificado {
+            return Err(ErrorAcceso::CorreoSinVerificar);
+        }
+        identidad.correo = identidad.correo.trim().to_lowercase();
+        let usuario = if self.repositorio.conocido(&identidad.correo).await? {
+            Some(self.repositorio.registrar(&identidad).await?)
+        } else {
+            None
+        };
+        Ok((identidad, usuario))
+    }
+}
