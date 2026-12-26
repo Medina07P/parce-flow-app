@@ -269,10 +269,10 @@ pub trait AlmacenDeImagenes: Send + Sync {
 
 Cada método abre una transacción, fija `app.usuario_id`, `app.barberia_id` y `app.dueno` (`si` solo si `m.rol == Rol::Dueno`), y audita en ella: `servicio_creado`, `servicio_cambiado`, `barbero_creado`, `barbero_cambiado`, `acceso_dado`, `acceso_quitado`, `perfil_cambiado`, `foto_cambiada`, `ajustes_cambiados`. El detalle lleva solo identificadores.
 
-- [ ] Pruebas del repositorio: crear y leer servicios y barberos con sus servicios; un servicio ajeno no liga ni deja barbero a medias; dar acceso crea membresía `barbero` y el usuario la activa al entrar; correo de otra ficha da `CorreoOcupado`; el dueño liga su propia membresía una sola vez; quitar acceso borra la de barbero y conserva la de dueño; cada escritura deja auditoría.
-- [ ] Pruebas del disco: ida y vuelta; borrar dos veces no falla; `leer("../x")` y un nombre con `/` devuelven `None` sin tocar el disco (solo se acepta `[0-9a-f-]{36}.(jpg|png|webp)`).
-- [ ] Fallan, se implementa, pasan.
-- [ ] Commit `feat: agregar repositorio de catalogo y almacen de fotos`.
+- [x] Pruebas del repositorio: crear y leer servicios y barberos con sus servicios; un servicio ajeno no liga ni deja barbero a medias; dar acceso crea membresía `barbero` y el usuario la activa al entrar; correo de otra ficha da `CorreoOcupado`; el dueño liga su propia membresía una sola vez; quitar acceso borra la de barbero y conserva la de dueño; cada escritura deja auditoría.
+- [x] Pruebas del disco: ida y vuelta; borrar dos veces no falla; `leer("../x")` y un nombre con `/` devuelven `None` sin tocar el disco (solo se acepta `[0-9a-f-]{36}.(jpg|png|webp)`).
+- [x] Fallan, se implementa, pasan.
+- [x] Commit `feat: agregar repositorio de catalogo y almacen de fotos`.
 
 ### Task 5: API, OpenAPI y tipos
 

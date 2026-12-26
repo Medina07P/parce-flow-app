@@ -9,7 +9,7 @@ use uuid::Uuid;
 
 use super::{RepositorioPostgres, fallo, fijar};
 
-type Tx = Transaction<'static, Postgres>;
+pub(super) type Tx = Transaction<'static, Postgres>;
 
 /// El permiso ya lo comprobó el caso de uso; esto se lo dice a RLS.
 async fn abrir(repositorio: &RepositorioPostgres) -> Result<Tx, ErrorRepositorio> {
@@ -18,7 +18,7 @@ async fn abrir(repositorio: &RepositorioPostgres) -> Result<Tx, ErrorRepositorio
     Ok(tx)
 }
 
-async fn auditar(
+pub(super) async fn auditar(
     tx: &mut Tx,
     barberia: Uuid,
     actor: Uuid,
