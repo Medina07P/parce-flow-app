@@ -33,9 +33,9 @@ test('sin barberías muestra sin permiso y el superadmin va a administración', 
   await screen.findByRole('heading', { name: 'Sin permiso' });
   vista.unmount();
 
-  apiFalsa({ '/v1/yo': yo([], true) });
+  apiFalsa({ '/v1/yo': yo([], true), '/v1/admin/barberias': [200, []] });
   montar('/', authFalsa(ANA));
-  await screen.findByRole('heading', { name: 'Administración' });
+  await screen.findByRole('heading', { name: 'Barberías' });
 });
 
 test('una barbería suspendida no ofrece reintentar', async () => {

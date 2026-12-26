@@ -1,7 +1,10 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
-import { Aviso, AvisoSinConexion } from './componentes/Estados';
+import { AvisoSinConexion } from './componentes/Estados';
 import { Franja } from './componentes/Franja';
 import { Entrar } from './features/acceso/Entrar';
+import { Detalle } from './features/admin/Detalle';
+import { Lista } from './features/admin/Lista';
+import { Nueva } from './features/admin/Nueva';
 import { Inicio } from './features/panel/Inicio';
 import { Panel } from './features/panel/Panel';
 import { Protegida } from './features/panel/Protegida';
@@ -43,9 +46,23 @@ export function Rutas() {
             path="/admin"
             element={
               <Protegida>
-                <Aviso titulo="Administración">
-                  <p>El alta de barberías llega en la siguiente entrega.</p>
-                </Aviso>
+                <Lista />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/admin/barberias/nueva"
+            element={
+              <Protegida>
+                <Nueva />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/admin/barberias/:id"
+            element={
+              <Protegida>
+                <Detalle />
               </Protegida>
             }
           />
