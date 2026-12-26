@@ -38,6 +38,8 @@ impl IntoResponse for ErrorApi {
             UltimoDueno => (StatusCode::CONFLICT, "ultimo_dueno"),
             PermisoYaRespondido => (StatusCode::CONFLICT, "permiso_ya_respondido"),
             ImagenNoValida => (StatusCode::UNPROCESSABLE_ENTITY, "imagen_no_valida"),
+            CitaNoEncontrada => (StatusCode::NOT_FOUND, "cita_no_encontrada"),
+            PlazoVencido => (StatusCode::CONFLICT, "plazo_vencido"),
             CitaCambio => (StatusCode::CONFLICT, "cita_cambio"),
             FranjaOcupada => (StatusCode::CONFLICT, "franja_ocupada"),
             NoRecibeReservas => (StatusCode::CONFLICT, "no_recibe_reservas"),

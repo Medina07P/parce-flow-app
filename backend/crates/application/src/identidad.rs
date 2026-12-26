@@ -39,6 +39,10 @@ pub enum ErrorAcceso {
     DemasiadasPeticiones,
     #[error("no pudimos comprobar que eres una persona")]
     VerificacionFallida,
+    #[error("no encontramos esa cita")]
+    CitaNoEncontrada,
+    #[error("ya pasó el plazo para cancelar")]
+    PlazoVencido,
     #[error("dato no válido: {0}")]
     DatoNoValido(&'static str),
     #[error(transparent)]
