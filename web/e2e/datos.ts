@@ -165,7 +165,11 @@ function respuestas(caso: Caso): Record<string, unknown> {
 export async function fingirApi(page: Page, caso: Caso) {
   const datos = respuestas(caso);
   await page.route('**/v1/**', (ruta) => {
-    const cuerpo = datos[new URL(ruta.request().url()).pathname];
+    // Guardar un cambio devuelve la cita.
+    const cuerpo =
+      ruta.request().method() === 'PUT'
+        ? cita('c2', 'b1', '15:00', 'reservada')
+        : datos[new URL(ruta.request().url()).pathname];
     return cuerpo === undefined
       ? ruta.fulfill({ status: 404, json: { codigo: 'no_encontrada' } })
       : ruta.fulfill({ json: cuerpo });

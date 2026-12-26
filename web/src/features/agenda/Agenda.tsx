@@ -10,8 +10,10 @@ import { Mensaje } from '../../componentes/Mensaje';
 import { Tostada } from '../../componentes/Tostada';
 import { ConBarberia } from '../panel/ConBarberia';
 import { InicioPanel } from '../panel/Panel';
+import { AvisarCambio } from './AvisarCambio';
 import { Columna, Punto } from './Columna';
 import { HojaCita } from './HojaCita';
+import { mensajeCambio } from './mensajes';
 import { Resumen } from './Resumen';
 import { SinSenal } from './SinSenal';
 import { minutos, otroDia, textoHora, tituloDia } from './textos';
@@ -54,6 +56,14 @@ interface Abierta {
   cancelando: boolean;
 }
 
+/** Lo que deja el formulario al volver. */
+export interface Llegada {
+  aviso: string;
+  barbero: string;
+  /** La cita reprogramada, si llegó con celular para avisarle. */
+  movida?: CitaAgenda;
+}
+
 function Dia({ barberia }: { barberia: PanelBarberia }) {
   const [busqueda, setBusqueda] = useSearchParams();
   const pedida = busqueda.get('fecha');
@@ -62,9 +72,10 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
   );
   const { cambiar, enviando, error, olvidar } = useCambiarCita(barberia.id);
   const [abierta, setAbierta] = useState<Abierta | null>(null);
-  const [elegido, setElegido] = useState<string>();
-  // Lo que se acaba de guardar en otra pantalla se avisa aquí.
-  const llegada = useLocation().state as { aviso?: string } | null;
+  // Lo que se acaba de guardar en otra pantalla se avisa aquí, en la columna de su barbero.
+  const llegada = useLocation().state as Llegada | null;
+  const [elegido, setElegido] = useState(llegada?.barbero);
+  const [movida, setMovida] = useState(llegada?.movida);
   const [aviso, setAviso] = useState(llegada?.aviso ?? '');
   const quitarAviso = useCallback(() => setAviso(''), []);
   const sinSenal = useSenal(barberia.id, recargar);
@@ -91,6 +102,7 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
         ? Math.floor(minutos(datos.ahora) / 5) * 5
         : 0;
   const activo = barberos.find((b) => b.id === elegido) ?? barberos[0];
+  const porAvisar = movida && mensajeCambio(movida, barberia.nombre, datos.hoy);
   const cita = abierta && datos.citas.find((c) => c.id === abierta.id);
   const cerrar = () => {
     olvidar();
@@ -210,6 +222,9 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
           barbero={barberos.find((b) => b.id === cita.barbero_id)?.nombre ?? ''}
           moneda={barberia.moneda}
           barberia={barberia.nombre}
+          reprogramar={
+            agendar ? `/b/${barberia.slug}/citas/${cita.id}?fecha=${cita.fecha}` : undefined
+          }
           cancelando={abierta.cancelando}
           enviando={enviando}
           error={error}
@@ -254,6 +269,9 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
             </div>
           </div>
         </>
+      )}
+      {porAvisar && (
+        <AvisarCambio nombre={movida.nombre} {...porAvisar} cerrar={() => setMovida(undefined)} />
       )}
       <Tostada aviso={aviso} quitar={quitarAviso} />
     </section>

@@ -1,4 +1,5 @@
-import { Check, EyeOff, X } from 'lucide-react';
+import { CalendarDays, Check, EyeOff, X } from 'lucide-react';
+import { Link } from 'react-router';
 import type { ErrorApi } from '../../api/cliente';
 import type { CitaAgenda, DiaAgenda, EstadoCita } from '../../api/tipos';
 import { Hoja } from '../../componentes/Hoja';
@@ -8,7 +9,14 @@ import { pesos } from '../reserva/textos';
 import { ConfirmarCancelar } from './ConfirmarCancelar';
 import { InsigniaCita } from './InsigniaCita';
 import { mensaje } from './mensajes';
-import { acciones, puedeConfirmar, tituloDia, yaEmpezo, type Accion } from './textos';
+import {
+  acciones,
+  celularLegible,
+  puedeConfirmar,
+  tituloDia,
+  yaEmpezo,
+  type Accion,
+} from './textos';
 
 interface Props {
   cita: CitaAgenda;
@@ -17,6 +25,8 @@ interface Props {
   moneda: string;
   /** Firma los mensajes al cliente. */
   barberia: string;
+  /** La pantalla para moverla; sin permiso no llega. */
+  reprogramar?: string;
   cancelando: boolean;
   enviando: boolean;
   error: ErrorApi | null;
@@ -24,12 +34,6 @@ interface Props {
   pedirCancelar: () => void;
   cerrar: () => void;
 }
-
-/** El celular llega como «573001234567»; se lee mejor sin el indicativo. */
-const celular = (numero: string) =>
-  numero.length === 12 && numero.startsWith('57')
-    ? `${numero.slice(2, 5)} ${numero.slice(5, 8)} ${numero.slice(8)}`
-    : `+${numero}`;
 
 export function HojaCita(props: Props) {
   const { cita, dia, cancelando, enviando, error, cambiar, cerrar } = props;
@@ -73,7 +77,7 @@ export function HojaCita(props: Props) {
     ['Servicio', `${cita.servicio}, ${cita.duracion_min} min`],
     ['Barbero', props.barbero],
     ['Valor', pesos(cita.precio, props.moneda)],
-    ...(cita.celular ? ([['Celular', celular(cita.celular)]] as [string, string][]) : []),
+    ...(cita.celular ? ([['Celular', celularLegible(cita.celular)]] as [string, string][]) : []),
     ...(cita.nota ? ([['Nota', cita.nota]] as [string, string][]) : []),
   ];
 
@@ -119,6 +123,12 @@ export function HojaCita(props: Props) {
           La asistencia se marca desde las {hora}
           {cita.fecha !== dia.hoy && ' de ese día'}
         </p>
+      )}
+      {abierta && props.reprogramar && (
+        <Link to={props.reprogramar} className="boton w-full">
+          <CalendarDays aria-hidden size={18} />
+          Reprogramar
+        </Link>
       )}
       {whatsapp && (
         <a

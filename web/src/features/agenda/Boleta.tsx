@@ -16,6 +16,8 @@ interface Props {
   boton: string;
   enviando: boolean;
   error: ErrorApi | null;
+  /** El formulario va en dos columnas en pantallas anchas. */
+  ancha: boolean;
 }
 
 /** El pie del formulario: la cita como va a quedar en la agenda, y el botón que la guarda. */
@@ -29,7 +31,7 @@ export function Boleta(props: Props) {
   return (
     <div
       aria-live="polite"
-      className="sticky bottom-0 z-10 -mx-4 -mb-8 grid gap-2.5 border-t-2 border-texto bg-superficie px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] min-[900px]:col-span-2 min-[900px]:grid-cols-[minmax(0,1fr)_20rem] min-[900px]:items-center [@media(max-height:500px)]:static"
+      className={`sticky bottom-0 z-10 -mx-4 -mb-8 grid gap-2.5 border-t-2 border-texto bg-superficie px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] [@media(max-height:500px)]:static ${props.ancha ? 'min-[900px]:col-span-2 min-[900px]:grid-cols-[minmax(0,1fr)_20rem] min-[900px]:items-center' : ''}`}
     >
       <div className="flex min-h-14 items-stretch gap-3">
         <span
@@ -49,13 +51,15 @@ export function Boleta(props: Props) {
       </div>
       {problema && (
         <p
-          className={`flex gap-1.5 text-sm leading-snug font-bold min-[900px]:row-start-2 ${grave ? 'text-peligro' : 'text-alerta'}`}
+          className={`flex gap-1.5 text-sm leading-snug font-bold ${props.ancha ? 'min-[900px]:row-start-2' : ''} ${grave ? 'text-peligro' : 'text-alerta'}`}
         >
           <Icono aria-hidden size={16} className="mt-0.5 shrink-0" />
           {'grave' in problema ? problema.grave : problema.aviso}
         </p>
       )}
-      <div className="space-y-2 min-[900px]:col-start-2 min-[900px]:row-span-2 min-[900px]:row-start-1">
+      <div
+        className={`space-y-2 ${props.ancha ? 'min-[900px]:col-start-2 min-[900px]:row-span-2 min-[900px]:row-start-1' : ''}`}
+      >
         <Mensaje error={props.error} />
         <button
           type="submit"

@@ -282,3 +282,134 @@ test('sin permiso no hay botón ni huecos tocables, y la ruta vuelve a la agenda
   await within(vista.container).findByRole('button', { name: /Camila Rojas/ });
   expect(within(vista.container).queryByRole('heading', { name: 'Nueva cita' })).toBeNull();
 });
+
+const VIEJA = {
+  id: 'c1',
+  barbero_id: 'b1',
+  servicio_id: 's1',
+  fecha: HOY,
+  hora: '15:00',
+  duracion_min: 30,
+  nombre: 'Camila',
+  apellido: 'Rojas',
+  servicio: 'Corte',
+  precio: 20000,
+  nota: '',
+  estado: 'confirmada',
+  celular: '573001234567',
+};
+const MOVER = `/b/el-corte/citas/c1?fecha=${HOY}`;
+
+const cambios = (falsa: Falsa) =>
+  falsa.mock.calls
+    .filter(([, o]) => o?.method === 'PUT')
+    .map(([url, o]) => ({
+      url,
+      cuerpo: JSON.parse(o!.body as string) as Record<string, unknown>,
+      clave: (o!.headers as Record<string, string>)['Idempotency-Key'],
+    }));
+
+async function moverALasDos() {
+  await screen.findByRole('heading', { name: 'Reprogramar' });
+  fireEvent.click(await screen.findByRole('button', { name: '2:00 p. m.' }));
+  guardar('Guardar cambio');
+}
+
+test('reprogramar llega lleno y no deja tocar los datos del cliente', async () => {
+  api();
+  abrir(MOVER);
+
+  await screen.findByRole('heading', { name: 'Reprogramar' });
+  expect((screen.getByRole('radio', { name: /Corte/ }) as HTMLInputElement).checked).toBe(true);
+  expect((screen.getByRole('radio', { name: 'Santiago' }) as HTMLInputElement).checked).toBe(true);
+  expect((screen.getByLabelText('Otra hora') as HTMLInputElement).value).toBe('15:00');
+  // Arriba y en la boleta.
+  expect(screen.getAllByText('Camila Rojas')).toHaveLength(2);
+  expect(screen.queryByLabelText('Nombre')).toBeNull();
+  expect(screen.queryByRole('button', { name: /Ahora/ })).toBeNull();
+  // Su propia hora no cuenta como cruce.
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test('guardar el cambio envía lo visto y ofrece avisar por WhatsApp', async () => {
+  const falsa = api('dueno', {
+    'PUT /v1/barberias/1/citas/c1': [200, { ...VIEJA, hora: '14:00' }],
+  });
+  abrir(MOVER);
+  await moverALasDos();
+
+  await screen.findByText('Cita reprogramada');
+  const [envio] = cambios(falsa);
+  expect(envio.cuerpo).toEqual({
+    barbero_id: 'b1',
+    servicio_id: 's1',
+    fecha: HOY,
+    hora: '14:00',
+    fuera_de_horario: false,
+    visto: { estado: 'confirmada', barbero_id: 'b1', fecha: HOY, hora: '15:00' },
+  });
+  expect(envio.clave).toMatch(/^[0-9a-f-]{36}$/);
+  const hoja = within(screen.getByRole('dialog'));
+  expect(hoja.getByRole('heading', { name: 'Avísale a Camila' })).toBeTruthy();
+  expect(
+    hoja.getByRole('link', { name: 'Avisar el cambio por WhatsApp' }).getAttribute('href'),
+  ).toContain('https://wa.me/573001234567');
+  fireEvent.click(hoja.getByRole('button', { name: 'Ahora no' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+test('sin celular no ofrece avisar', async () => {
+  api('dueno', {
+    'PUT /v1/barberias/1/citas/c1': [200, { ...VIEJA, celular: undefined }],
+  });
+  abrir(MOVER);
+  await moverALasDos();
+
+  await screen.findByText('Cita reprogramada');
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+test('si la cita cambió mientras tanto, lo dice y la vuelve a cargar', async () => {
+  const falsa = api('dueno', {
+    'PUT /v1/barberias/1/citas/c1': [409, { codigo: 'cita_cambio' }],
+  });
+  abrir(MOVER);
+  await screen.findByRole('heading', { name: 'Reprogramar' });
+  const pedidas = () =>
+    falsa.mock.calls.filter(([url]) => url === `/v1/barberias/1/agenda?fecha=${HOY}`).length;
+  const antes = pedidas();
+  await moverALasDos();
+
+  await screen.findByText(
+    'Esta cita cambió mientras la editabas. Así quedó; revisa y vuelve a guardar.',
+  );
+  await screen.findByRole('heading', { name: 'Reprogramar' });
+  expect(pedidas()).toBeGreaterThan(antes);
+});
+
+test('una cita que ya no está en el día lo dice', async () => {
+  api();
+  abrir(`/b/el-corte/citas/otra?fecha=${HOY}`);
+
+  await screen.findByRole('heading', { name: 'Esta cita ya cambió' });
+  expect(screen.getByRole('link', { name: 'Ir a la agenda' })).toBeTruthy();
+});
+
+test('la hoja ofrece reprogramar solo con permiso y con la cita abierta', async () => {
+  api();
+  montar('/b/el-corte/panel', authFalsa(ANA));
+  fireEvent.click(await screen.findByRole('button', { name: /Camila Rojas/ }));
+  const enlace = within(screen.getByRole('dialog')).getByRole('link', { name: 'Reprogramar' });
+  fireEvent.click(enlace);
+  await screen.findByRole('heading', { name: 'Reprogramar' });
+});
+
+test('sin permiso la hoja no ofrece reprogramar', async () => {
+  api('barbero', {}, false);
+  montar('/b/el-corte/panel', authFalsa(ANA));
+  fireEvent.click(await screen.findByRole('button', { name: /Camila Rojas/ }));
+
+  expect(
+    within(screen.getByRole('dialog')).queryByRole('link', { name: 'Reprogramar' }),
+  ).toBeNull();
+});

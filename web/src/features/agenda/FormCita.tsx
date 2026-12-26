@@ -1,8 +1,16 @@
 import { CircleAlert, Clock } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Navigate, useNavigate, useSearchParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { claveNueva } from '../../api/clave';
-import type { Barbero, DiaAgenda, PanelBarberia, PeticionCita, Servicio } from '../../api/tipos';
+import type {
+  Barbero,
+  CitaAgenda,
+  DiaAgenda,
+  PanelBarberia,
+  PeticionCita,
+  PeticionMover,
+  Servicio,
+} from '../../api/tipos';
 import { useEnvio } from '../../api/useEnvio';
 import { useRecurso } from '../../api/useRecurso';
 import { Opcion } from '../../componentes/campos';
@@ -14,7 +22,8 @@ import { fechaLarga, pesos } from '../reserva/textos';
 import { horasSugeridas, problema as revisarHora } from './agendar';
 import { Boleta } from './Boleta';
 import { colorDe, Punto } from './Columna';
-import { minutos, otroDia, textoHora } from './textos';
+import type { Llegada } from './Agenda';
+import { celularLegible, minutos, otroDia, textoHora } from './textos';
 
 const DIAS_AGENDA = 365;
 /** Las horas que se ven antes de pedir más. */
@@ -24,15 +33,45 @@ const A_LA_VISTA = 8;
 const CHOQUES: Record<string, string> = {
   franja_ocupada: 'Alguien acaba de tomar esa hora. Elige otra.',
   fuera_de_horario: 'Esa hora quedó fuera del horario. Revisa y vuelve a guardar.',
+  cita_cambio: 'Esta cita cambió mientras la editabas. Así quedó; revisa y vuelve a guardar.',
 };
 
 export function NuevaCita() {
   return <ConBarberia sinMenu>{(barberia) => <Cargada barberia={barberia} />}</ConBarberia>;
 }
 
+export function ReprogramarCita() {
+  return <ConBarberia sinMenu>{(barberia) => <Mover barberia={barberia} />}</ConBarberia>;
+}
+
+/** Si la cita cambió mientras se editaba, se vuelve a empezar con lo que quedó. */
+function Mover({ barberia }: { barberia: PanelBarberia }) {
+  const { cid } = useParams();
+  const [vez, setVez] = useState({ n: 0, choque: '' });
+  return (
+    <Cargada
+      key={vez.n}
+      barberia={barberia}
+      cid={cid}
+      choque={vez.choque}
+      volverACargar={(choque) => setVez((antes) => ({ n: antes.n + 1, choque }))}
+    />
+  );
+}
+
+interface PropsCargada {
+  barberia: PanelBarberia;
+  /** La cita que se mueve; sin ella, es una nueva. */
+  cid?: string;
+  choque?: string;
+  volverACargar?: (choque: string) => void;
+}
+
 /** Trae lo que el formulario necesita: catálogo, equipo y el día elegido. */
-function Cargada({ barberia }: { barberia: PanelBarberia }) {
+function Cargada({ barberia, cid, choque, volverACargar }: PropsCargada) {
   const [busqueda] = useSearchParams();
+  // La cita tal como estaba al abrir: es lo que se manda como «visto».
+  const [original, setOriginal] = useState<CitaAgenda | null>();
   const [elegida, setElegida] = useState(busqueda.get('fecha') ?? undefined);
   const [servicios, repetirServicios] = useRecurso<Servicio[]>(
     `/barberias/${barberia.id}/servicios`,
@@ -53,11 +92,33 @@ function Cargada({ barberia }: { barberia: PanelBarberia }) {
   if (dia.estado === 'cargando') return <Cargando />;
   if (!dia.datos.permisos.agendar) return <Navigate to={`/b/${barberia.slug}/panel`} replace />;
 
+  if (cid && original === undefined) {
+    const cita = dia.datos.citas.find((c) => c.id === cid);
+    const abierta = cita?.estado === 'reservada' || cita?.estado === 'confirmada';
+    setOriginal(abierta ? cita : null);
+    // No se mueve hacia atrás: una de un día pasado se ofrece desde hoy.
+    if (abierta && cita.fecha < dia.datos.hoy) setElegida(dia.datos.hoy);
+    return <Cargando />;
+  }
+  if (original === null) return <YaCambio slug={barberia.slug} />;
+
+  // La cita conserva su servicio, con su duración y precio, aunque ya no se ofrezca.
+  const catalogo = servicios.datos
+    .filter((s) => s.activo || s.id === original?.servicio_id)
+    .map((s) =>
+      s.id === original?.servicio_id
+        ? { ...s, duracion_min: original.duracion_min, precio: original.precio }
+        : s,
+    );
+
   return (
     <Formulario
       barberia={barberia}
-      servicios={servicios.datos.filter((s) => s.activo)}
-      barberos={barberos.datos.filter((b) => b.activo)}
+      original={original}
+      choqueInicial={choque}
+      volverACargar={volverACargar}
+      servicios={catalogo}
+      barberos={barberos.datos.filter((b) => b.activo || b.id === original?.barbero_id)}
       dia={dia.datos}
       fecha={elegida ?? dia.datos.hoy}
       cambiarFecha={setElegida}
@@ -66,8 +127,23 @@ function Cargada({ barberia }: { barberia: PanelBarberia }) {
   );
 }
 
+function YaCambio({ slug }: { slug: string }) {
+  return (
+    <section data-agenda className="space-y-3">
+      <h1 className="text-2xl">Esta cita ya cambió</h1>
+      <p>La cancelaron, la marcaron o quedó en otro día. Búscala en la agenda.</p>
+      <Link to={`/b/${slug}/panel`} className="boton w-full">
+        Ir a la agenda
+      </Link>
+    </section>
+  );
+}
+
 interface Props {
   barberia: PanelBarberia;
+  original?: CitaAgenda;
+  choqueInicial?: string;
+  volverACargar?: (choque: string) => void;
   servicios: Servicio[];
   barberos: Barbero[];
   /** El último día que llegó; puede ser el anterior mientras carga el elegido. */
@@ -96,11 +172,11 @@ type Errores = Partial<
 const celularValido = (texto: string) =>
   /^(3\d{9}|\+[1-9]\d{7,14})$/.test(texto.replace(/[\s()-]/g, ''));
 
-function inicial(busqueda: URLSearchParams): Campos {
-  const hora = busqueda.get('hora');
+function inicial(busqueda: URLSearchParams, original?: CitaAgenda): Campos {
+  const hora = original?.hora ?? busqueda.get('hora');
   return {
-    servicio: '',
-    barbero: busqueda.get('barbero') ?? '',
+    servicio: original?.servicio_id ?? '',
+    barbero: original?.barbero_id ?? busqueda.get('barbero') ?? '',
     minuto: hora && /^\d\d:\d\d$/.test(hora) ? minutos(hora) : null,
     nombre: '',
     apellido: '',
@@ -110,12 +186,22 @@ function inicial(busqueda: URLSearchParams): Campos {
   };
 }
 
-function Formulario({ barberia, dia, fecha, cambiarFecha, recargar, ...catalogo }: Props) {
+function Formulario({
+  barberia,
+  dia,
+  fecha,
+  cambiarFecha,
+  recargar,
+  original,
+  choqueInicial,
+  volverACargar,
+  ...catalogo
+}: Props) {
   const [busqueda] = useSearchParams();
   const navegar = useNavigate();
-  const [f, setF] = useState(() => inicial(busqueda));
+  const [f, setF] = useState(() => inicial(busqueda, original));
   const [errores, setErrores] = useState<Errores>({});
-  const [choque, setChoque] = useState('');
+  const [choque, setChoque] = useState(choqueInicial ?? '');
   const [todas, setTodas] = useState(false);
   const [intento, setIntento] = useState(0);
   const { enviar, enviando, error, olvidar } = useEnvio();
@@ -125,18 +211,21 @@ function Formulario({ barberia, dia, fecha, cambiarFecha, recargar, ...catalogo 
   const dueno = barberia.rol === 'dueno';
   const { hoy } = dia;
   const llegando = dia.fecha !== fecha;
+  // Su barbero lo atiende con su servicio, aunque ya no lo tenga en la ficha.
+  const loAtiende = (b: Barbero, id: string) =>
+    b.servicios.includes(id) || (b.id === original?.barbero_id && id === original.servicio_id);
   // El barbero solo agenda en su agenda: la única ficha que le llega.
   const idBarbero = dueno ? f.barbero : (catalogo.barberos[0]?.id ?? '');
   const servicios = catalogo.servicios.filter((s) =>
-    catalogo.barberos.some((b) => b.servicios.includes(s.id)),
+    catalogo.barberos.some((b) => loAtiende(b, s.id)),
   );
   const servicio = servicios.find((s) => s.id === f.servicio);
-  const quienes = catalogo.barberos.filter((b) => !servicio || b.servicios.includes(servicio.id));
+  const quienes = catalogo.barberos.filter((b) => !servicio || loAtiende(b, servicio.id));
   const barbero = quienes.find((b) => b.id === idBarbero);
   const columna = llegando ? undefined : dia.barberos.find((c) => c.id === barbero?.id);
   const problema =
     columna && servicio && f.minuto !== null
-      ? revisarHora(columna, dia.citas, f.minuto, servicio.duracion_min)
+      ? revisarHora(columna, dia.citas, f.minuto, servicio.duracion_min, original?.id)
       : null;
 
   function cambiar(cambio: Partial<Campos>) {
@@ -170,6 +259,7 @@ function Formulario({ barberia, dia, fecha, cambiarFecha, recargar, ...catalogo 
     if (!servicio) e.servicio = 'Elige un servicio.';
     if (!barbero) e.barbero = 'Elige quién atiende.';
     if (f.minuto === null) e.minuto = 'Elige una hora.';
+    if (original) return e;
     if (!f.nombre.trim()) e.nombre = 'Escribe el nombre.';
     const celular = f.celular.trim();
     if (celular && !celularValido(celular)) {
@@ -188,48 +278,64 @@ function Formulario({ barberia, dia, fecha, cambiarFecha, recargar, ...catalogo 
       setIntento((n) => n + 1);
       return;
     }
-    const cuerpo: PeticionCita = {
+    const turno = {
       barbero_id: barbero!.id,
       servicio_id: servicio!.id,
       fecha,
       hora: textoHora(f.minuto!),
       fuera_de_horario: problema !== null,
-      nombre: f.nombre.trim(),
-      apellido: f.apellido.trim(),
-      celular: f.celular.trim(),
-      autoriza: f.celular.trim() !== '' && f.autoriza,
-      nota: f.nota.trim(),
     };
+    const cuerpo: PeticionCita | PeticionMover = original
+      ? {
+          ...turno,
+          visto: {
+            estado: original.estado,
+            barbero_id: original.barbero_id,
+            fecha: original.fecha,
+            hora: original.hora,
+          },
+        }
+      : {
+          ...turno,
+          nombre: f.nombre.trim(),
+          apellido: f.apellido.trim(),
+          celular: f.celular.trim(),
+          autoriza: f.celular.trim() !== '' && f.autoriza,
+          nota: f.nota.trim(),
+        };
     // La clave va con el contenido: reintentar la repite y un cambio usa otra.
     const contenido = JSON.stringify(cuerpo);
     const clave = claves.current.get(contenido) ?? claveNueva();
     claves.current.set(contenido, clave);
-    const quedo = await enviar(
-      `/barberias/${barberia.id}/citas`,
-      { metodo: 'POST', cuerpo, cabeceras: { 'Idempotency-Key': clave } },
+    const quedo = await enviar<CitaAgenda>(
+      `/barberias/${barberia.id}/citas${original ? `/${original.id}` : ''}`,
+      { metodo: original ? 'PUT' : 'POST', cuerpo, cabeceras: { 'Idempotency-Key': clave } },
       (fallo) => {
         const motivo = CHOQUES[fallo.codigo];
         if (!motivo) return;
+        window.scrollTo(0, 0);
+        if (fallo.codigo === 'cita_cambio' && volverACargar) return volverACargar(motivo);
         setChoque(motivo);
         setF((antes) => ({ ...antes, minuto: null }));
         recargar();
-        window.scrollTo(0, 0);
       },
     );
     if (!quedo) return;
-    navegar(`/b/${barberia.slug}/panel?fecha=${fecha}`, {
-      replace: true,
-      state: { aviso: 'Cita agendada' },
-    });
+    const llegada: Llegada = {
+      aviso: original ? 'Cita reprogramada' : 'Cita agendada',
+      barbero: turno.barbero_id,
+      movida: original && quedo.celular ? quedo : undefined,
+    };
+    navegar(`/b/${barberia.slug}/panel?fecha=${fecha}`, { replace: true, state: llegada });
   }
 
   const manana = otroDia(hoy, 1);
   const cuando = fecha === hoy ? 'Hoy' : fecha === manana ? 'Mañana' : fechaLarga(fecha);
 
   return (
-    <section data-agenda data-ancha className="space-y-4">
+    <section data-agenda data-ancha={!original || undefined} className="space-y-4">
       <Volver a={`/b/${barberia.slug}/panel?fecha=${fecha}`}>Agenda</Volver>
-      <h1 className="text-2xl">Nueva cita</h1>
+      <h1 className="text-2xl">{original ? 'Reprogramar' : 'Nueva cita'}</h1>
       {choque && (
         <Caja tono="peligro" rol="alert">
           {choque}
@@ -239,13 +345,26 @@ function Formulario({ barberia, dia, fecha, cambiarFecha, recargar, ...catalogo 
         ref={formulario}
         noValidate
         // Con la boleta fija, lo enfocado no debe quedar detrás de ella.
-        className="grid gap-5 **:scroll-mb-80 min-[900px]:grid-cols-2 min-[900px]:gap-x-8"
+        className={`grid gap-5 **:scroll-mb-80 ${original ? '' : 'min-[900px]:grid-cols-2 min-[900px]:gap-x-8'}`}
         onSubmit={(e) => {
           e.preventDefault();
           void guardar();
         }}
       >
         <div className="grid min-w-0 content-start gap-5">
+          {original && (
+            <p className="break-words">
+              <b className="block">
+                {original.nombre} {original.apellido}
+              </b>
+              <span className="text-sm text-suave">
+                {original.celular
+                  ? `${celularLegible(original.celular)}. `
+                  : dia.permisos.ver_celular && 'Sin celular. '}
+                Los datos del cliente no cambian.
+              </span>
+            </p>
+          )}
           <Grupo titulo="Servicio" error={errores.servicio} id="e-servicio">
             <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))] gap-2">
               {servicios.map((s) => (
@@ -256,7 +375,7 @@ function Formulario({ barberia, dia, fecha, cambiarFecha, recargar, ...catalogo 
                   checked={f.servicio === s.id}
                   onChange={() => {
                     const loHace = catalogo.barberos.some(
-                      (b) => b.id === f.barbero && b.servicios.includes(s.id),
+                      (b) => b.id === f.barbero && loAtiende(b, s.id),
                     );
                     cambiar({ servicio: s.id, barbero: loHace ? f.barbero : '' });
                   }}
@@ -341,8 +460,9 @@ function Formulario({ barberia, dia, fecha, cambiarFecha, recargar, ...catalogo 
                   dia.citas,
                   servicio.duracion_min,
                   fecha === hoy ? alCinco(dia.ahora) : 0,
+                  original?.id,
                 )}
-                ahora={fecha === hoy ? alCinco(dia.ahora) : null}
+                ahora={!original && fecha === hoy ? alCinco(dia.ahora) : null}
                 elegida={f.minuto}
                 elegir={(minuto) => cambiar({ minuto })}
                 todas={todas}
@@ -375,66 +495,73 @@ function Formulario({ barberia, dia, fecha, cambiarFecha, recargar, ...catalogo 
             ))}
         </div>
 
-        <div className="grid min-w-0 content-start gap-5">
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
-            <Texto
-              etiqueta="Nombre"
-              error={errores.nombre}
-              id="e-nombre"
-              value={f.nombre}
-              maxLength={80}
-              cambiar={(nombre) => cambiar({ nombre })}
-            />
-            <Texto
-              etiqueta="Apellido"
-              opcional
-              value={f.apellido}
-              maxLength={80}
-              cambiar={(apellido) => cambiar({ apellido })}
-            />
-          </div>
-          <Texto
-            etiqueta="Celular"
-            opcional
-            type="tel"
-            inputMode="tel"
-            error={errores.celular}
-            id="e-celular"
-            value={f.celular}
-            maxLength={20}
-            cambiar={(celular) => cambiar({ celular })}
-          />
-          {f.celular.trim() && (
-            <div data-mal={errores.autoriza ? '' : undefined}>
-              <label className="flex min-h-11 cursor-pointer items-start gap-3 font-medium">
-                <input
-                  type="checkbox"
-                  className="size-6 shrink-0 accent-acento"
-                  checked={f.autoriza}
-                  aria-describedby={errores.autoriza ? 'e-autoriza' : undefined}
-                  onChange={(e) => cambiar({ autoriza: e.target.checked })}
-                />
-                <span>El cliente autoriza guardar sus datos</span>
-              </label>
-              <Falta id="e-autoriza" texto={errores.autoriza} />
+        {!original && (
+          <div className="grid min-w-0 content-start gap-5">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
+              <Texto
+                etiqueta="Nombre"
+                error={errores.nombre}
+                id="e-nombre"
+                value={f.nombre}
+                maxLength={80}
+                cambiar={(nombre) => cambiar({ nombre })}
+              />
+              <Texto
+                etiqueta="Apellido"
+                opcional
+                value={f.apellido}
+                maxLength={80}
+                cambiar={(apellido) => cambiar({ apellido })}
+              />
             </div>
-          )}
-          <label className="block font-bold">
-            Nota <span className="text-sm font-normal text-suave">(opcional)</span>
-            <textarea
-              rows={2}
-              maxLength={200}
-              className="campo mt-1 block resize-y py-2.5"
-              value={f.nota}
-              onChange={(e) => cambiar({ nota: e.target.value })}
+            <Texto
+              etiqueta="Celular"
+              opcional
+              type="tel"
+              inputMode="tel"
+              error={errores.celular}
+              id="e-celular"
+              value={f.celular}
+              maxLength={20}
+              cambiar={(celular) => cambiar({ celular })}
             />
-          </label>
-        </div>
+            {f.celular.trim() && (
+              <div data-mal={errores.autoriza ? '' : undefined}>
+                <label className="flex min-h-11 cursor-pointer items-start gap-3 font-medium">
+                  <input
+                    type="checkbox"
+                    className="size-6 shrink-0 accent-acento"
+                    checked={f.autoriza}
+                    aria-describedby={errores.autoriza ? 'e-autoriza' : undefined}
+                    onChange={(e) => cambiar({ autoriza: e.target.checked })}
+                  />
+                  <span>El cliente autoriza guardar sus datos</span>
+                </label>
+                <Falta id="e-autoriza" texto={errores.autoriza} />
+              </div>
+            )}
+            <label className="block font-bold">
+              Nota <span className="text-sm font-normal text-suave">(opcional)</span>
+              <textarea
+                rows={2}
+                maxLength={200}
+                className="campo mt-1 block resize-y py-2.5"
+                value={f.nota}
+                onChange={(e) => cambiar({ nota: e.target.value })}
+              />
+            </label>
+          </div>
+        )}
 
         <Boleta
           color={barbero && colorDe(barbero.color)}
           minuto={f.minuto}
-          nombre={f.nombre.trim() || 'Sin nombre todavía'}
+          nombre={
+            original
+              ? `${original.nombre} ${original.apellido}`
+              : `${f.nombre} ${f.apellido}`.trim() || 'Sin nombre todavía'
+          }
+          ancha={!original}
           detalle={
             servicio
               ? `${servicio.nombre}, ${servicio.duracion_min} min · ${pesos(servicio.precio, barberia.moneda)}`
@@ -442,13 +569,18 @@ function Formulario({ barberia, dia, fecha, cambiarFecha, recargar, ...catalogo 
           }
           cuando={barbero ? `${cuando} con ${barbero.nombre}` : cuando}
           problema={problema}
-          boton={problema && 'aviso' in problema ? 'Agendar de todas formas' : 'Agendar cita'}
+          boton={textoBoton(!!original, problema !== null && 'aviso' in problema)}
           enviando={enviando}
           error={error && !CHOQUES[error.codigo] ? error : null}
         />
       </form>
     </section>
   );
+}
+
+function textoBoton(mover: boolean, aviso: boolean) {
+  if (aviso) return mover ? 'Mover de todas formas' : 'Agendar de todas formas';
+  return mover ? 'Guardar cambio' : 'Agendar cita';
 }
 
 /** El múltiplo de 5 anterior. */
