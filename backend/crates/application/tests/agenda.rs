@@ -146,7 +146,11 @@ impl RepositorioAgenda for Repo {
     async fn cita(&self, _: &Miembro, id: Uuid) -> Result<Option<CitaAgenda>, ErrorRepositorio> {
         Ok(self.citas.iter().find(|c| c.id == id).cloned())
     }
-    async fn cambiar(&self, _: &Miembro, _: &OrdenCambio) -> Result<Resultado, ErrorRepositorio> {
+    async fn cambiar_estado(
+        &self,
+        _: &Miembro,
+        _: &OrdenCambio,
+    ) -> Result<Resultado, ErrorRepositorio> {
         *self.cambios.lock().unwrap() += 1;
         Ok(self.resultado)
     }

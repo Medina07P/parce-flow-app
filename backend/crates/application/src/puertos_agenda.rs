@@ -63,7 +63,7 @@ pub trait RepositorioAgenda: Send + Sync {
     /// Las reservadas de hoy en adelante, por fecha.
     async fn solicitudes(&self, m: &Miembro) -> Result<Vec<CitaAgenda>, ErrorRepositorio>;
     async fn cita(&self, m: &Miembro, id: Uuid) -> Result<Option<CitaAgenda>, ErrorRepositorio>;
-    async fn cambiar(
+    async fn cambiar_estado(
         &self,
         m: &Miembro,
         orden: &OrdenCambio,

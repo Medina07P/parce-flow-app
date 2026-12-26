@@ -10,6 +10,7 @@ use sqlx::{Postgres, Transaction};
 use uuid::Uuid;
 
 mod admin;
+mod agenda;
 mod catalogo;
 mod permisos;
 mod publico;

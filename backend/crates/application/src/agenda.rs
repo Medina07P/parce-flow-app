@@ -170,7 +170,7 @@ impl Agenda {
             Cambio::SinPermiso => return Err(ErrorAcceso::SinPermiso),
             Cambio::NoValido => return Err(ErrorAcceso::CitaCambio),
         }
-        match self.repositorio.cambiar(&m, &orden).await? {
+        match self.repositorio.cambiar_estado(&m, &orden).await? {
             Resultado::Hecho | Resultado::Repetido => {}
             Resultado::CambioAntes => return Err(ErrorAcceso::CitaCambio),
             Resultado::FranjaOcupada => return Err(ErrorAcceso::FranjaOcupada),
