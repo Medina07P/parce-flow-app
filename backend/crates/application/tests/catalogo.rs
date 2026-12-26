@@ -27,6 +27,9 @@ impl VerificadorIdentidad for Verificador {
 struct RelojFijo;
 
 impl Reloj for RelojFijo {
+    fn ahora(&self, zona_horaria: &str, _: i32) -> (Fecha, u16) {
+        (self.hoy(zona_horaria), 0)
+    }
     fn hoy(&self, _: &str) -> Fecha {
         Fecha::desde_dias(20_000)
     }
@@ -316,6 +319,7 @@ fn ajustes() -> Ajustes {
         intervalo_min: 30,
         confirma_sola: true,
         plazo_cancelacion_h: 2,
+        anticipacion_min: 30,
     }
 }
 
@@ -415,6 +419,8 @@ async fn cada_dato_fuera_de_limite_dice_su_campo() {
         (cambiados(|a| a.whatsapp = Some("123".into())), "whatsapp"),
         (cambiados(|a| a.intervalo_min = 5), "intervalo"),
         (cambiados(|a| a.plazo_cancelacion_h = 49), "plazo"),
+        (cambiados(|a| a.anticipacion_min = -1), "anticipacion"),
+        (cambiados(|a| a.anticipacion_min = 1441), "anticipacion"),
     ] {
         assert_eq!(campo(c.cambiar_ajustes("t", b, datos).await), esperado);
     }

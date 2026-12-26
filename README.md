@@ -65,8 +65,11 @@ Requisitos: Rust (rustup), Node 24, PostgreSQL 18, `sqlx-cli` y un proyecto de F
 
 1. Copiar `backend/.env.example` a `backend/.env` y `web/.env.example` a `web/.env.local`, y completar los datos de Firebase.
 2. En `backend/`: `psql -U postgres -f scripts/crear_base.sql` y `sqlx migrate run`.
+   Si la base se creó antes de las reservas, falta un rol: `psql -U postgres -c "CREATE ROLE parce_publico LOGIN PASSWORD 'parce_publico_local'"`.
 3. En `backend/`: `cargo run -p api --bin parce -- admin agregar tu@correo.com`
 4. `cargo run -p api --bin api` en `backend/` y `npm ci && npm run dev` en `web/`: la web queda en http://localhost:5173.
+
+Prueba de extremo a extremo (reservar en un celular): con la API arriba, cargar `web/e2e/sembrar.sql` en la base (`psql "$DATABASE_URL" -f ../web/e2e/sembrar.sql` desde `backend/`) y correr `npm run e2e` en `web/`. Si la API no usa el puerto 8080, `web/.env.local` ya lo indica con `API_URL`.
 
 Si cambian las rutas de la API: `ACTUALIZAR_CONTRATO=1 cargo test -p api --test contrato` en `backend/` y `npm run api:tipos` en `web/`.
 

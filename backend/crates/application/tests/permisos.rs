@@ -29,6 +29,9 @@ impl VerificadorIdentidad for Verificador {
 struct RelojFijo;
 
 impl Reloj for RelojFijo {
+    fn ahora(&self, zona_horaria: &str, _: i32) -> (Fecha, u16) {
+        (self.hoy(zona_horaria), 0)
+    }
     fn hoy(&self, _: &str) -> Fecha {
         Fecha::desde_dias(20_000)
     }

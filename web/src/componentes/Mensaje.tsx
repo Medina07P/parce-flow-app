@@ -5,6 +5,12 @@ const CAMPOS: Record<string, string> = {
   enlace:
     'El enlace debe tener de 3 a 40 minúsculas, números o guiones, y no ser una palabra reservada.',
   nombre: 'Escribe un nombre de hasta 80 caracteres.',
+  apellido: 'Escribe tu apellido.',
+  celular: 'Revisa el celular: 10 dígitos, o con + si es de otro país.',
+  nota: 'La nota admite hasta 200 caracteres.',
+  autorizacion: 'Marca la autorización para poder reservar.',
+  servicio: 'Ese servicio ya no está disponible. Recarga la página.',
+  barbero: 'Ese barbero ya no está disponible. Recarga la página.',
   correo: 'Ese correo no es válido o ya lo usa otra persona.',
   zona_horaria: 'Elige una zona horaria.',
   moneda: 'Elige una moneda.',
@@ -20,6 +26,7 @@ const CAMPOS: Record<string, string> = {
   whatsapp: 'El número está incompleto. Escribe al menos 10 dígitos.',
   intervalo: 'El intervalo va de 10 a 120 minutos.',
   plazo: 'El plazo va de 0 a 48 horas.',
+  anticipacion: 'La anticipación va de 0 minutos a 1 día.',
   soy_yo: 'Ya tienes tu ficha de barbero.',
   fechas:
     'Revisa las fechas: la final no puede ser antes de la inicial y una solicitud empieza desde hoy.',
@@ -36,6 +43,9 @@ const CODIGOS: Record<string, string> = {
   imagen_no_valida:
     'Ese archivo no es una imagen que podamos usar. Elige una foto JPG, PNG o WebP.',
   permiso_ya_respondido: 'Este permiso ya fue respondido. Vuelve a Permisos para ver cómo quedó.',
+  sin_verificar: 'Espera un momento a que termine la verificación.',
+  verificacion_fallida: 'No pudimos comprobar que eres una persona. Intenta de nuevo.',
+  demasiadas_peticiones: 'Hiciste muchos intentos. Espera unos minutos.',
   ultimo_dueno: 'Es el único dueño. Agrega otro antes de quitarlo.',
   sin_conexion: 'Sin conexión. Revisa tu internet y vuelve a intentarlo.',
   sin_permiso: 'No tienes permiso para hacer esto.',

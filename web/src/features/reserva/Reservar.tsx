@@ -1,0 +1,265 @@
+import { CalendarX, CirclePause, SearchX } from 'lucide-react';
+import { useCallback, useState, type FormEvent } from 'react';
+import { useParams } from 'react-router';
+import { ErrorApi, pedir } from '../../api/cliente';
+import type { CitaCreada, HorasLibres, PortadaPublica } from '../../api/tipos';
+import { AvisoError, Cargando } from '../../componentes/Estados';
+import { Mensaje } from '../../componentes/Mensaje';
+import { ControlTema } from '../../tema/ControlTema';
+import { hora12 } from '../horario/horas';
+import { Bloqueo } from './Bloqueo';
+import { PasoCuando } from './Cuando';
+import { PasoDatos, SIN_DATOS, type DatosCliente } from './Datos';
+import { CUALQUIERA, PasoBarbero, PasoServicio } from './Opciones';
+import { claveNueva, diaCorto, pesos } from './textos';
+import { Tiquete } from './Tiquete';
+import { usePublico } from './usePublico';
+
+/** La página pública `/b/{slug}`: sin sesión y con el nombre de la barbería, no la marca. */
+export function Reservar() {
+  const { slug = '' } = useParams();
+  const ruta = `/publico/barberias/${encodeURIComponent(slug)}`;
+  const [portada, recargar] = usePublico<PortadaPublica>(ruta);
+  const nombre = portada.estado === 'listo' ? portada.datos.nombre : '';
+
+  return (
+    <>
+      <header className="mx-auto flex max-w-md items-center justify-between gap-2 p-4">
+        <span className="flex min-w-0 items-center gap-3">
+          {nombre && (
+            <span
+              aria-hidden="true"
+              className="grid size-11 shrink-0 place-items-center rounded-xl bg-chiva-amarillo font-titulo font-extrabold text-[#16213a]"
+            >
+              {nombre
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((p) => p[0])
+                .join('')
+                .toUpperCase()}
+            </span>
+          )}
+          <span className="font-titulo text-lg leading-tight font-extrabold break-words">
+            {nombre}
+          </span>
+        </span>
+        <ControlTema />
+      </header>
+      <main className="mx-auto max-w-md px-4">
+        {portada.estado === 'cargando' ? (
+          <Cargando />
+        ) : portada.estado === 'listo' ? (
+          <Recorrido ruta={ruta} portada={portada.datos} />
+        ) : portada.codigo === 'no_encontrada' ? (
+          <Bloqueo
+            Icono={SearchX}
+            titulo="No encontramos esa barbería"
+            texto="Revisa el enlace o pídeselo de nuevo a la barbería."
+          />
+        ) : (
+          <AvisoError codigo={portada.codigo} reintentar={recargar} />
+        )}
+      </main>
+      <footer className="p-5 text-center text-sm text-suave">Reservas con parce-flow</footer>
+    </>
+  );
+}
+
+interface Eleccion {
+  servicio: string | null;
+  barbero: string | null;
+  dia: string | null;
+  hora: string | null;
+}
+
+const SIN_ELEGIR: Eleccion = { servicio: null, barbero: null, dia: null, hora: null };
+
+function Recorrido({ ruta, portada }: { ruta: string; portada: PortadaPublica }) {
+  const [eleccion, setEleccion] = useState(SIN_ELEGIR);
+  const [datos, setDatos] = useState<DatosCliente>(SIN_DATOS);
+  const [clave, setClave] = useState(claveNueva);
+  const [comprobante, setComprobante] = useState('');
+  const [intento, setIntento] = useState(0);
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState<ErrorApi | null>(null);
+  const [aviso, setAviso] = useState('');
+  const [cita, setCita] = useState<CitaCreada | null>(null);
+  const [lleno, setLleno] = useState(false);
+  const [cerrada, setCerrada] = useState(!portada.recibe_reservas);
+
+  const { servicio, barbero, dia, hora } = eleccion;
+  const consulta =
+    servicio && barbero && dia
+      ? new URLSearchParams({
+          servicio,
+          ...(barbero === CUALQUIERA ? {} : { barbero }),
+          fecha: dia,
+        })
+      : null;
+  const [horas, recargarHoras] = usePublico<HorasLibres>(
+    consulta && `${ruta}/disponibilidad?${consulta}`,
+  );
+  const alTener = useCallback((nuevo: string) => setComprobante(nuevo), []);
+
+  const elegido = portada.servicios.find((s) => s.id === servicio);
+  const capaces = portada.barberos.filter((b) => servicio && b.servicios.includes(servicio));
+
+  function elegir(cambio: Partial<Eleccion>) {
+    setEleccion((e) => ({ ...e, ...cambio }));
+    // Otra hora es otra cita: no puede reutilizar la clave de un envío anterior.
+    setClave(claveNueva());
+    setAviso('');
+    setError(null);
+  }
+
+  function elegirServicio(id: string) {
+    const sigue = portada.barberos.some((b) => b.id === barbero && b.servicios.includes(id));
+    const mismo = barbero === CUALQUIERA || sigue;
+    elegir({ servicio: id, barbero: mismo ? barbero : null, hora: null });
+  }
+
+  async function reservar(evento: FormEvent) {
+    evento.preventDefault();
+    if (!hora || enviando) return;
+    setAviso('');
+    if (!datos.autoriza) return setError(new ErrorApi('dato_no_valido', 'autorizacion'));
+    if (!comprobante) return setError(new ErrorApi('sin_verificar'));
+    setError(null);
+    setEnviando(true);
+    try {
+      const creada = await pedir<CitaCreada>(`${ruta}/citas`, null, {
+        metodo: 'POST',
+        cabeceras: { 'Idempotency-Key': clave },
+        cuerpo: {
+          servicio,
+          barbero: barbero === CUALQUIERA ? null : barbero,
+          fecha: dia,
+          hora,
+          ...datos,
+          turnstile: comprobante,
+        },
+      });
+      setCita(creada);
+      window.scrollTo?.(0, 0);
+    } catch (fallo) {
+      const problema = fallo instanceof ErrorApi ? fallo : new ErrorApi('sin_conexion');
+      // El comprobante ya se gastó.
+      setComprobante('');
+      setIntento((n) => n + 1);
+      if (problema.codigo === 'franja_ocupada' || problema.codigo === 'fuera_de_horario') {
+        elegir({ hora: null });
+        setAviso(
+          problema.codigo === 'franja_ocupada'
+            ? `Alguien acaba de tomar las ${hora12(hora)} Tus datos siguen aquí: elige otra hora.`
+            : 'Esa hora ya no está disponible. Elige otra.',
+        );
+        recargarHoras();
+      } else if (problema.codigo === 'limite_de_citas') {
+        setLleno(true);
+      } else if (problema.codigo === 'no_recibe_reservas') {
+        setCerrada(true);
+      } else {
+        setError(problema);
+      }
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  if (cerrada) {
+    return (
+      <Bloqueo
+        Icono={CirclePause}
+        titulo="No está recibiendo reservas"
+        texto={`${portada.nombre} no está agendando por aquí en este momento.`}
+      />
+    );
+  }
+  if (lleno) {
+    return (
+      <Bloqueo
+        Icono={CalendarX}
+        titulo="Ya tienes 3 citas"
+        texto="Para agendar otra o cambiar alguna, escríbele a la barbería."
+        whatsapp={portada.whatsapp}
+      />
+    );
+  }
+  if (cita) {
+    return (
+      <Tiquete
+        cita={cita}
+        barberia={portada.nombre}
+        whatsapp={portada.whatsapp}
+        moneda={portada.moneda}
+        aNombreDe={`${datos.nombre.trim()} ${datos.apellido.trim()}`}
+        otra={() => {
+          setCita(null);
+          elegir(SIN_ELEGIR);
+        }}
+      />
+    );
+  }
+
+  return (
+    <form noValidate className="space-y-5" onSubmit={(e) => void reservar(e)}>
+      <PasoServicio
+        servicios={portada.servicios}
+        moneda={portada.moneda}
+        elegido={servicio}
+        elegir={elegirServicio}
+      />
+      {servicio && (
+        <PasoBarbero
+          barberos={capaces}
+          elegido={barbero}
+          elegir={(id) => elegir({ barbero: id, hora: null })}
+        />
+      )}
+      {barbero && (
+        <PasoCuando
+          hoy={portada.hoy}
+          dia={dia}
+          elegirDia={(fecha) => elegir({ dia: fecha, hora: null })}
+          horas={horas}
+          recargar={recargarHoras}
+          hora={hora}
+          elegirHora={(h) => elegir({ hora: h })}
+          aviso={aviso}
+        />
+      )}
+      {hora && (
+        <PasoDatos
+          barberia={portada.nombre}
+          datos={datos}
+          cambiar={(cambio) => {
+            setDatos((d) => ({ ...d, ...cambio }));
+            setError(null);
+          }}
+          campo={error?.campo}
+          intento={intento}
+          alTener={alTener}
+        />
+      )}
+      <Mensaje error={error} />
+      {elegido && (
+        <div className="sticky bottom-0 -mx-4 border-t-2 border-texto bg-superficie px-4 py-3">
+          <p className="flex justify-between gap-3 font-bold">
+            <span>
+              {elegido.nombre}
+              {dia && hora && ` · ${diaCorto(dia)}, ${hora12(hora)}`}
+            </span>
+            <span className="font-titulo font-extrabold whitespace-nowrap">
+              {pesos(elegido.precio, portada.moneda)}
+            </span>
+          </p>
+          {hora && (
+            <button type="submit" className="boton-principal mt-2 w-full" disabled={enviando}>
+              Confirmar reserva
+            </button>
+          )}
+        </div>
+      )}
+    </form>
+  );
+}

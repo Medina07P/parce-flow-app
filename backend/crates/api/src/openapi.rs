@@ -1,6 +1,6 @@
 use utoipa::OpenApi;
 
-use crate::{admin, catalogo, identidad, permisos};
+use crate::{admin, catalogo, identidad, permisos, publico};
 
 #[derive(OpenApi)]
 #[openapi(
@@ -33,6 +33,9 @@ use crate::{admin, catalogo, identidad, permisos};
         permisos::listar,
         permisos::crear,
         permisos::responder,
+        publico::portada,
+        publico::disponibilidad,
+        publico::crear_cita,
     )
 )]
 struct Contrato;

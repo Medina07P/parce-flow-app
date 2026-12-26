@@ -1,0 +1,125 @@
+//! Puertos de la reserva en línea.
+
+use async_trait::async_trait;
+use domain::{Fecha, Jornada, Periodo};
+use uuid::Uuid;
+
+use crate::ErrorRepositorio;
+
+#[derive(Debug, Clone)]
+pub struct Local {
+    pub id: Uuid,
+    pub nombre: String,
+    pub whatsapp: Option<String>,
+    pub zona_horaria: String,
+    pub moneda: String,
+    pub paga_hasta: Fecha,
+    pub suspendida: bool,
+    pub intervalo_min: i32,
+    pub confirma_sola: bool,
+    pub anticipacion_min: i32,
+}
+
+#[derive(Debug, Clone)]
+pub struct ServicioPublico {
+    pub id: Uuid,
+    pub nombre: String,
+    pub duracion_min: i32,
+    pub precio: i64,
+}
+
+#[derive(Debug, Clone)]
+pub struct BarberoPublico {
+    pub id: Uuid,
+    pub nombre: String,
+    pub color: i32,
+    pub descripcion: String,
+    pub foto: Option<String>,
+    pub servicios: Vec<Uuid>,
+    pub jornadas: Vec<Jornada>,
+}
+
+/// Solo lo visible y activo.
+#[derive(Debug, Clone, Default)]
+pub struct Oferta {
+    pub servicios: Vec<ServicioPublico>,
+    pub barberos: Vec<BarberoPublico>,
+}
+
+/// Lo que ocupa a un barbero en una fecha, en minutos de la zona de la barbería.
+#[derive(Debug, Clone, Default)]
+pub struct Ocupacion {
+    /// Aprobados: los suyos y los de toda la barbería.
+    pub permisos: Vec<Periodo>,
+    pub ocupados: Vec<(u16, u16)>,
+    /// Citas no canceladas ese día.
+    pub citas: u32,
+}
+
+#[derive(Debug, Clone)]
+pub struct NuevaCita {
+    pub clave: Uuid,
+    pub barbero: Uuid,
+    pub servicio: Uuid,
+    pub fecha: Fecha,
+    pub inicio: u16,
+    pub duracion_min: i32,
+    pub precio: i64,
+    pub confirmada: bool,
+    pub nombre: String,
+    pub apellido: String,
+    pub celular: String,
+    pub nota: String,
+    pub autorizacion: &'static str,
+}
+
+/// Lo que se le muestra a quien reservó. Sin nombre: el rol público no puede leerlo.
+#[derive(Debug, Clone)]
+pub struct Cita {
+    pub barbero: String,
+    pub servicio: String,
+    pub fecha: Fecha,
+    pub inicio: u16,
+    /// `AAAA-MM-DDTHH:MM:SSZ`.
+    pub inicio_utc: String,
+    pub duracion_min: i32,
+    pub precio: i64,
+    pub confirmada: bool,
+}
+
+#[derive(Debug, Clone)]
+pub enum AltaDeCita {
+    /// También cuando la clave ya estaba: se devuelve la misma cita.
+    Creada(Cita),
+    FranjaOcupada,
+    /// El celular ya tiene el máximo de citas futuras.
+    Limite,
+}
+
+#[async_trait]
+pub trait RepositorioReservas: Send + Sync {
+    async fn local(&self, slug: &str) -> Result<Option<Local>, ErrorRepositorio>;
+
+    async fn oferta(&self, local: Uuid) -> Result<Oferta, ErrorRepositorio>;
+
+    async fn ocupacion(
+        &self,
+        local: Uuid,
+        barbero: Uuid,
+        fecha: Fecha,
+        zona_horaria: &str,
+    ) -> Result<Ocupacion, ErrorRepositorio>;
+
+    async fn por_clave(&self, local: Uuid, clave: Uuid) -> Result<Option<Cita>, ErrorRepositorio>;
+
+    /// Crea la ficha del cliente si no existe, la cita y su auditoría, en una transacción
+    /// que además aplica el límite de citas y la clave de idempotencia.
+    async fn crear(&self, local: &Local, nueva: &NuevaCita)
+    -> Result<AltaDeCita, ErrorRepositorio>;
+}
+
+#[async_trait]
+pub trait VerificadorHumano: Send + Sync {
+    /// `false` si el comprobante no sirve o el servicio no responde.
+    async fn verificar(&self, comprobante: &str, ip: &str) -> bool;
+}

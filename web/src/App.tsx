@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router';
 import { AvisoSinConexion } from './componentes/Estados';
 import { Franja } from './componentes/Franja';
 import { Entrar } from './features/acceso/Entrar';
@@ -20,15 +20,16 @@ import { Permisos } from './features/permisos/Permisos';
 import { Inicio } from './features/panel/Inicio';
 import { Panel } from './features/panel/Panel';
 import { Protegida } from './features/panel/Protegida';
+import { Privacidad } from './features/reserva/Privacidad';
+import { Reservar } from './features/reserva/Reservar';
 import type { Auth } from './sesion/auth';
 import { ProveedorSesion } from './sesion/contexto';
 import { ControlTema } from './tema/ControlTema';
 
-export function Rutas() {
+/** El encabezado con la marca, para todo lo que no es la página de reservas. */
+function ConMarca() {
   return (
     <>
-      <Franja />
-      <AvisoSinConexion />
       <header className="mx-auto flex max-w-md items-center justify-between p-4">
         <span className="font-titulo text-xl font-extrabold tracking-tight">
           parce<span className="text-chiva-rojo">-</span>flow
@@ -36,7 +37,21 @@ export function Rutas() {
         <ControlTema />
       </header>
       <main className="mx-auto max-w-md px-4 pb-8">
-        <Routes>
+        <Outlet />
+      </main>
+    </>
+  );
+}
+
+export function Rutas() {
+  return (
+    <>
+      <Franja />
+      <AvisoSinConexion />
+      <Routes>
+        <Route path="/b/:slug" element={<Reservar />} />
+        <Route path="/privacidad" element={<Privacidad />} />
+        <Route element={<ConMarca />}>
           <Route path="/entrar" element={<Entrar />} />
           <Route
             path="/"
@@ -199,8 +214,8 @@ export function Rutas() {
             }
           />
           <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </main>
+        </Route>
+      </Routes>
     </>
   );
 }

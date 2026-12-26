@@ -517,7 +517,8 @@ impl RepositorioCatalogo for RepositorioPostgres {
     async fn ajustes(&self, m: &Miembro) -> Result<Ajustes, ErrorRepositorio> {
         let mut tx = abrir(self, m).await?;
         let f = sqlx::query!(
-            "SELECT nombre, whatsapp, intervalo_min, confirma_sola, plazo_cancelacion_h
+            "SELECT nombre, whatsapp, intervalo_min, confirma_sola, plazo_cancelacion_h,
+                    anticipacion_min
              FROM barberia WHERE id = $1",
             m.barberia_id
         )
@@ -530,6 +531,7 @@ impl RepositorioCatalogo for RepositorioPostgres {
             intervalo_min: f.intervalo_min.into(),
             confirma_sola: f.confirma_sola,
             plazo_cancelacion_h: f.plazo_cancelacion_h.into(),
+            anticipacion_min: f.anticipacion_min.into(),
         })
     }
 
@@ -537,14 +539,15 @@ impl RepositorioCatalogo for RepositorioPostgres {
         let mut tx = abrir(self, m).await?;
         let cambiadas = sqlx::query!(
             "UPDATE barberia SET nombre = $2, whatsapp = $3, intervalo_min = $4,
-                    confirma_sola = $5, plazo_cancelacion_h = $6
+                    confirma_sola = $5, plazo_cancelacion_h = $6, anticipacion_min = $7
              WHERE id = $1",
             m.barberia_id,
             a.nombre,
             a.whatsapp,
             corto(a.intervalo_min)?,
             a.confirma_sola,
-            corto(a.plazo_cancelacion_h)?
+            corto(a.plazo_cancelacion_h)?,
+            corto(a.anticipacion_min)?
         )
         .execute(&mut *tx)
         .await

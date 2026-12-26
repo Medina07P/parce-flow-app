@@ -304,9 +304,10 @@ async fn guarda_los_ajustes(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
         (
             inicial.intervalo_min,
             inicial.confirma_sola,
-            inicial.plazo_cancelacion_h
+            inicial.plazo_cancelacion_h,
+            inicial.anticipacion_min
         ),
-        (30, true, 2)
+        (30, true, 2, 30)
     );
     let nuevos = Ajustes {
         nombre: "El Corte 2".into(),
@@ -314,6 +315,7 @@ async fn guarda_los_ajustes(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
         intervalo_min: 20,
         confirma_sola: false,
         plazo_cancelacion_h: 6,
+        anticipacion_min: 0,
     };
     base.repo.cambiar_ajustes(&ana, &nuevos).await.unwrap();
     let guardados = base.repo.ajustes(&ana).await.unwrap();
@@ -321,6 +323,7 @@ async fn guarda_los_ajustes(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
     assert_eq!(guardados.whatsapp.as_deref(), Some("3000000000"));
     assert_eq!(guardados.intervalo_min, 20);
     assert!(!guardados.confirma_sola);
+    assert_eq!(guardados.anticipacion_min, 0);
     let filas = "auditoria WHERE accion = 'ajustes_cambiados'";
     assert_eq!(base.contar(filas).await, 1);
 }

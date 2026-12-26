@@ -191,6 +191,7 @@ pub struct AjustesPeticion {
     intervalo_min: i32,
     confirma_sola: bool,
     plazo_cancelacion_h: i32,
+    anticipacion_min: i32,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -200,6 +201,7 @@ pub struct AjustesRespuesta {
     intervalo_min: i32,
     confirma_sola: bool,
     plazo_cancelacion_h: i32,
+    anticipacion_min: i32,
 }
 
 impl From<Ajustes> for AjustesRespuesta {
@@ -210,6 +212,7 @@ impl From<Ajustes> for AjustesRespuesta {
             intervalo_min: a.intervalo_min,
             confirma_sola: a.confirma_sola,
             plazo_cancelacion_h: a.plazo_cancelacion_h,
+            anticipacion_min: a.anticipacion_min,
         }
     }
 }
@@ -418,6 +421,7 @@ pub async fn cambiar_ajustes(
         intervalo_min: p.intervalo_min,
         confirma_sola: p.confirma_sola,
         plazo_cancelacion_h: p.plazo_cancelacion_h,
+        anticipacion_min: p.anticipacion_min,
     };
     Ok(Json(
         casos.cambiar_ajustes(&token, id, ajustes).await?.into(),

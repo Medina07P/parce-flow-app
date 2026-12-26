@@ -7,6 +7,8 @@ mod permisos;
 mod puertos;
 mod puertos_catalogo;
 mod puertos_permisos;
+mod puertos_reservas;
+mod reservas;
 
 pub use admin::{Administracion, Detalle, Resumen, SolicitudBarberia, SolicitudPago};
 pub use catalogo::Catalogo;
@@ -22,3 +24,8 @@ pub use puertos_catalogo::{
     RepositorioCatalogo, Servicio,
 };
 pub use puertos_permisos::{DatosPermiso, Permiso, RepositorioPermisos};
+pub use puertos_reservas::{
+    AltaDeCita, BarberoPublico, Cita, Local, NuevaCita, Ocupacion, Oferta, RepositorioReservas,
+    ServicioPublico, VerificadorHumano,
+};
+pub use reservas::{AUTORIZACION_VERSION, Portada, Reservas, SolicitudCita};

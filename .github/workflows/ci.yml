@@ -64,6 +64,63 @@ jobs:
       - run: npm run build
       - run: npm audit --audit-level=high
 
+  # Reservar en un celular, con la API, la base y la web de verdad.
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://parce_owner:parce_owner_local@localhost:5432/parce_dev
+      APP_DATABASE_URL: postgres://parce_app:parce_app_local@localhost:5432/parce_dev
+      PUBLICO_DATABASE_URL: postgres://parce_publico:parce_publico_local@localhost:5432/parce_dev
+      # Claves de prueba que publica Cloudflare: siempre aprueban.
+      TURNSTILE_SECRET: 1x0000000000000000000000000000000AA
+      FIREBASE_PROJECT_ID: e2e
+      PORT: 8080
+      # La página de reserva no usa Firebase, pero la app lo inicia al cargar.
+      VITE_FIREBASE_API_KEY: e2e
+      VITE_FIREBASE_AUTH_DOMAIN: e2e.firebaseapp.com
+      VITE_FIREBASE_PROJECT_ID: e2e
+      VITE_FIREBASE_APP_ID: e2e
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install
+        working-directory: backend
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: sqlx-cli
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: psql -v ON_ERROR_STOP=1 -h localhost -U postgres -f scripts/crear_base.sql
+        working-directory: backend
+        env:
+          PGPASSWORD: postgres
+      - run: sqlx migrate run
+        working-directory: backend
+      - run: psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f web/e2e/sembrar.sql
+      - run: cargo build --locked -p api --bin api
+        working-directory: backend
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: web
+      - name: Reservar de extremo a extremo
+        run: |
+          (cd backend && ./target/debug/api) &
+          cd web && npm run e2e
+
   secretos:
     runs-on: ubuntu-latest
     steps:

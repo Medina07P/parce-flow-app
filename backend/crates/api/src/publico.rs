@@ -1,0 +1,264 @@
+//! Rutas de reserva, sin sesión. Cada una pasa primero por el límite de su IP.
+
+use std::net::SocketAddr;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use application::{Cita, ErrorAcceso, Portada, Reservas, SolicitudCita};
+use axum::{
+    Json, Router,
+    extract::{ConnectInfo, Path, Query, State, rejection::QueryRejection},
+    http::{Extensions, HeaderMap, StatusCode},
+    routing::{get, post},
+};
+use domain::texto_hora;
+use serde::{Deserialize, Serialize};
+use utoipa::{IntoParams, ToSchema};
+use uuid::Uuid;
+
+use crate::admin::{Clave, Cuerpo};
+use crate::errores::ErrorApi;
+use crate::limite::Limitador;
+
+const MINUTO: Duration = Duration::from_secs(60);
+
+pub struct Publico {
+    casos: Arc<Reservas>,
+    /// Encabezado en el que el proxy de confianza pone la IP.
+    cabecera_ip: Option<String>,
+    reservas: Limitador,
+    consultas: Limitador,
+}
+
+type Estado = State<Arc<Publico>>;
+
+impl Publico {
+    /// Sin proxy configurado, la de la conexión: lo que mande el cliente no cuenta.
+    fn ip(&self, cabeceras: &HeaderMap, extensiones: &Extensions) -> String {
+        self.cabecera_ip
+            .as_deref()
+            .and_then(|nombre| cabeceras.get(nombre))
+            .and_then(|valor| valor.to_str().ok())
+            // El proxy agrega la suya al final; lo anterior pudo escribirlo cualquiera.
+            .and_then(|valor| valor.rsplit(',').next())
+            .map(|ip| ip.trim().to_owned())
+            .or_else(|| {
+                extensiones
+                    .get::<ConnectInfo<SocketAddr>>()
+                    .map(|c| c.0.ip().to_string())
+            })
+            .unwrap_or_else(|| "desconocida".into())
+    }
+
+    fn contar(limite: &Limitador, ip: &str) -> Result<(), ErrorApi> {
+        if limite.permitir(ip, Instant::now()) {
+            Ok(())
+        } else {
+            Err(ErrorAcceso::DemasiadasPeticiones.into())
+        }
+    }
+}
+
+pub fn publico(casos: Arc<Reservas>, cabecera_ip: Option<String>) -> Router {
+    Router::new()
+        .route("/v1/publico/barberias/{slug}", get(portada))
+        .route(
+            "/v1/publico/barberias/{slug}/disponibilidad",
+            get(disponibilidad),
+        )
+        .route("/v1/publico/barberias/{slug}/citas", post(crear_cita))
+        .with_state(Arc::new(Publico {
+            casos,
+            cabecera_ip,
+            reservas: Limitador::new(10, 10 * MINUTO),
+            consultas: Limitador::new(60, MINUTO),
+        }))
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct ServicioOfrecido {
+    id: Uuid,
+    nombre: String,
+    duracion_min: i32,
+    precio: i64,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct BarberoOfrecido {
+    id: Uuid,
+    nombre: String,
+    color: i32,
+    descripcion: String,
+    foto: Option<String>,
+    servicios: Vec<Uuid>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct PortadaRespuesta {
+    nombre: String,
+    whatsapp: Option<String>,
+    moneda: String,
+    /// En la zona de la barbería, `AAAA-MM-DD`.
+    hoy: String,
+    recibe_reservas: bool,
+    servicios: Vec<ServicioOfrecido>,
+    barberos: Vec<BarberoOfrecido>,
+}
+
+impl From<Portada> for PortadaRespuesta {
+    fn from(p: Portada) -> Self {
+        Self {
+            nombre: p.local.nombre,
+            whatsapp: p.local.whatsapp,
+            moneda: p.local.moneda,
+            hoy: p.hoy.to_string(),
+            recibe_reservas: p.recibe_reservas,
+            servicios: p
+                .oferta
+                .servicios
+                .into_iter()
+                .map(|s| ServicioOfrecido {
+                    id: s.id,
+                    nombre: s.nombre,
+                    duracion_min: s.duracion_min,
+                    precio: s.precio,
+                })
+                .collect(),
+            barberos: p
+                .oferta
+                .barberos
+                .into_iter()
+                .map(|b| BarberoOfrecido {
+                    id: b.id,
+                    nombre: b.nombre,
+                    color: b.color,
+                    descripcion: b.descripcion,
+                    foto: b.foto,
+                    servicios: b.servicios,
+                })
+                .collect(),
+        }
+    }
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct Consulta {
+    servicio: Uuid,
+    /// Sin él, «Cualquiera».
+    barbero: Option<Uuid>,
+    fecha: String,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct HorasRespuesta {
+    /// `HH:MM`.
+    horas: Vec<String>,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct CitaPeticion {
+    servicio: Uuid,
+    barbero: Option<Uuid>,
+    fecha: String,
+    hora: String,
+    nombre: String,
+    apellido: String,
+    celular: String,
+    #[serde(default)]
+    nota: String,
+    autoriza: bool,
+    /// Comprobante de Turnstile.
+    turnstile: String,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct CitaRespuesta {
+    barbero: String,
+    servicio: String,
+    fecha: String,
+    hora: String,
+    inicio_utc: String,
+    duracion_min: i32,
+    precio: i64,
+    confirmada: bool,
+}
+
+impl From<Cita> for CitaRespuesta {
+    fn from(c: Cita) -> Self {
+        Self {
+            barbero: c.barbero,
+            servicio: c.servicio,
+            fecha: c.fecha.to_string(),
+            hora: texto_hora(c.inicio),
+            inicio_utc: c.inicio_utc,
+            duracion_min: c.duracion_min,
+            precio: c.precio,
+            confirmada: c.confirmada,
+        }
+    }
+}
+
+#[utoipa::path(get, path = "/v1/publico/barberias/{slug}", params(("slug" = String, Path)),
+    responses((status = 200, body = PortadaRespuesta)))]
+pub async fn portada(
+    State(p): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Path(slug): Path<String>,
+) -> Result<Json<PortadaRespuesta>, ErrorApi> {
+    Publico::contar(&p.consultas, &p.ip(&cabeceras, &extensiones))?;
+    Ok(Json(p.casos.portada(&slug).await?.into()))
+}
+
+#[utoipa::path(get, path = "/v1/publico/barberias/{slug}/disponibilidad",
+    params(("slug" = String, Path), Consulta),
+    responses((status = 200, body = HorasRespuesta)))]
+pub async fn disponibilidad(
+    State(p): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Path(slug): Path<String>,
+    consulta: Result<Query<Consulta>, QueryRejection>,
+) -> Result<Json<HorasRespuesta>, ErrorApi> {
+    Publico::contar(&p.consultas, &p.ip(&cabeceras, &extensiones))?;
+    let Query(c) = consulta.map_err(|_| ErrorAcceso::DatoNoValido("consulta"))?;
+    let horas = p
+        .casos
+        .horas(&slug, c.servicio, c.barbero, &c.fecha)
+        .await?;
+    Ok(Json(HorasRespuesta {
+        horas: horas.into_iter().map(texto_hora).collect(),
+    }))
+}
+
+#[utoipa::path(post, path = "/v1/publico/barberias/{slug}/citas",
+    params(("slug" = String, Path), ("Idempotency-Key" = Uuid, Header)),
+    request_body = CitaPeticion,
+    responses((status = 201, body = CitaRespuesta)))]
+pub async fn crear_cita(
+    State(p): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Path(slug): Path<String>,
+    clave: Result<Clave, ErrorApi>,
+    Cuerpo(c): Cuerpo<CitaPeticion>,
+) -> Result<(StatusCode, Json<CitaRespuesta>), ErrorApi> {
+    let ip = p.ip(&cabeceras, &extensiones);
+    Publico::contar(&p.reservas, &ip)?;
+    let solicitud = SolicitudCita {
+        clave: clave?.0,
+        servicio: c.servicio,
+        barbero: c.barbero,
+        fecha: c.fecha,
+        hora: c.hora,
+        nombre: c.nombre,
+        apellido: c.apellido,
+        celular: c.celular,
+        nota: c.nota,
+        autoriza: c.autoriza,
+        comprobante: c.turnstile,
+    };
+    let cita = p.casos.reservar(&slug, &ip, solicitud).await?;
+    Ok((StatusCode::CREATED, Json(cita.into())))
+}

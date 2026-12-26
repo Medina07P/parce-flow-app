@@ -25,6 +25,18 @@ pub enum ErrorAcceso {
     ImagenNoValida,
     #[error("el permiso ya fue respondido")]
     PermisoYaRespondido,
+    #[error("alguien tomó esa hora")]
+    FranjaOcupada,
+    #[error("la barbería no está recibiendo reservas")]
+    NoRecibeReservas,
+    #[error("esa hora no está disponible")]
+    FueraDeHorario,
+    #[error("ya tienes el máximo de citas")]
+    LimiteDeCitas,
+    #[error("demasiadas peticiones, espera un momento")]
+    DemasiadasPeticiones,
+    #[error("no pudimos comprobar que eres una persona")]
+    VerificacionFallida,
     #[error("dato no válido: {0}")]
     DatoNoValido(&'static str),
     #[error(transparent)]

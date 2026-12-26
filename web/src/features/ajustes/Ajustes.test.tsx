@@ -9,6 +9,7 @@ const AJUSTES = {
   intervalo_min: 30,
   confirma_sola: true,
   plazo_cancelacion_h: 2,
+  anticipacion_min: 30,
 };
 
 function api(extra: Parameters<typeof apiFalsa>[0] = {}) {
@@ -20,7 +21,7 @@ function api(extra: Parameters<typeof apiFalsa>[0] = {}) {
   });
 }
 
-test('guarda los cinco ajustes', async () => {
+test('guarda los seis ajustes', async () => {
   const falsa = api({ 'PATCH /v1/barberias/1/ajustes': [200, AJUSTES] });
   montar('/b/el-corte/ajustes', authFalsa(ANA));
 
@@ -29,6 +30,7 @@ test('guarda los cinco ajustes', async () => {
   fireEvent.click(screen.getByLabelText('45 min'));
   fireEvent.click(screen.getByRole('switch', { name: /Confirmar reservas sola/ }));
   fireEvent.change(screen.getByLabelText(/cancelar hasta/), { target: { value: '6' } });
+  fireEvent.change(screen.getByLabelText(/Anticipación mínima/), { target: { value: '60' } });
   fireEvent.click(screen.getByRole('button', { name: 'Guardar ajustes' }));
 
   await screen.findByText('Ajustes guardados.');
@@ -39,6 +41,7 @@ test('guarda los cinco ajustes', async () => {
     intervalo_min: 45,
     confirma_sola: false,
     plazo_cancelacion_h: 6,
+    anticipacion_min: 60,
   });
 });
 

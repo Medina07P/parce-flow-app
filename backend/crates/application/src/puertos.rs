@@ -56,6 +56,9 @@ pub trait Reloj: Send + Sync {
     /// Fecha de hoy en la zona horaria indicada.
     fn hoy(&self, zona_horaria: &str) -> Fecha;
 
+    /// Fecha y minuto del día, `adelanto_min` después de ahora, en la zona indicada.
+    fn ahora(&self, zona_horaria: &str, adelanto_min: i32) -> (Fecha, u16);
+
     fn zona_valida(&self, _zona_horaria: &str) -> bool {
         false
     }
