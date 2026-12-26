@@ -37,6 +37,7 @@ Para barberías que agendan por mensajes o en papel, parce-flow permite que sus 
 - **RF-07** El dueño administra barberos: nombre, color, servicios que realiza y si está activo.
 - **RF-08** Cada barbero tiene horario semanal con un descanso por día.
 - **RF-09** El dueño define nombre, WhatsApp, intervalo de agenda (10 a 120 minutos) y si las reservas se confirman solas.
+- **RF-29 a RF-31** Días libres y permisos, pedidos por el barbero y aprobados por el dueño (agregado el 2026-12-26; [spec 07b](2026-12-26-07b-catalogo-horarios-design.md)).
 
 ### Reserva en línea
 
@@ -89,7 +90,7 @@ Metas propuestas para el MVP.
 
 ## 5. Fuera del MVP
 
-Bonos prepagados, fidelidad, pedidos de cambio del barbero, accesos temporales, notificaciones push, portafolio de cortes, calificaciones, aplicación móvil, registro autónomo, cobro automático de suscripciones, datos de ejemplo y exportación desde la interfaz.
+Bonos prepagados, fidelidad, pedidos de cambio del barbero distintos de los permisos, accesos temporales, notificaciones push, portafolio de cortes, calificaciones, aplicación móvil, registro autónomo, cobro automático de suscripciones, datos de ejemplo y exportación desde la interfaz.
 
 ## 6. Backlog inicial
 
