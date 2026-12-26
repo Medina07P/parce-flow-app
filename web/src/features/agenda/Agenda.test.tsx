@@ -39,7 +39,13 @@ function api(rol: 'dueno' | 'barbero', extra: Record<string, [number, unknown]> 
         rol,
         permisos: { confirmar: dueno, ver_celular: dueno, agendar: dueno },
         barberos: [
-          { id: 'b1', nombre: 'Santiago', color: 0, turnos: [{ desde: '09:00', hasta: '19:00' }] },
+          {
+            id: 'b1',
+            nombre: 'Santiago',
+            color: 0,
+            turnos: [{ desde: '09:00', hasta: '19:00' }],
+            permisos: [],
+          },
         ],
         citas: [
           cita('c1', '09:00', 'Camila', 'completada'),

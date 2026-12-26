@@ -143,6 +143,8 @@ impl RepositorioAgenda for Repo {
                 nombre: "B".into(),
                 color: 0,
                 turnos: vec![(540, 1140)],
+                descanso: None,
+                permisos: Vec::new(),
             })
             .to_vec())
     }

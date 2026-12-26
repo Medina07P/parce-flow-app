@@ -52,6 +52,7 @@ const PERMISO = {
 const cita = (id: string, barbero_id: string, hora: string, estado: string) => ({
   id,
   barbero_id,
+  servicio_id: 's1',
   fecha: '2026-12-26',
   hora,
   duracion_min: 120,
@@ -72,6 +73,8 @@ const COLUMNA = {
     { desde: '09:00', hasta: '12:00' },
     { desde: '14:00', hasta: '19:00' },
   ],
+  descanso: { desde: '12:00', hasta: '14:00' },
+  permisos: [],
 };
 const CITAS = [
   cita('c1', 'b1', '09:00', 'completada'),

@@ -894,6 +894,115 @@
         }
       }
     },
+    "/v1/barberias/{id}/citas": {
+      "post": {
+        "tags": [
+          "agenda"
+        ],
+        "operationId": "crear",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CitaPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CitaAgendaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/citas/{cita}": {
+      "put": {
+        "tags": [
+          "agenda"
+        ],
+        "operationId": "mover",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cita",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoverPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CitaAgendaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/citas/{cita}/estado": {
       "post": {
         "tags": [
@@ -1767,6 +1876,7 @@
         "required": [
           "id",
           "barbero_id",
+          "servicio_id",
           "fecha",
           "hora",
           "duracion_min",
@@ -1832,6 +1942,10 @@
           },
           "servicio": {
             "type": "string"
+          },
+          "servicio_id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -1933,7 +2047,8 @@
           "id",
           "nombre",
           "color",
-          "turnos"
+          "turnos",
+          "permisos"
         ],
         "properties": {
           "color": {
@@ -1941,12 +2056,30 @@
             "format": "int32",
             "minimum": 0
           },
+          "descanso": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TurnoDato",
+                "description": "Con los permisos, sirve para decir por qué una hora queda por fuera."
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "format": "uuid"
           },
           "nombre": {
             "type": "string"
+          },
+          "permisos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TurnoDato"
+            },
+            "description": "Aprobados de ese día; todo el día es de `00:00` a `24:00`."
           },
           "turnos": {
             "type": "array",
@@ -2176,6 +2309,38 @@
           },
           "salida": {
             "type": "string"
+          }
+        }
+      },
+      "MoverPeticion": {
+        "type": "object",
+        "required": [
+          "barbero_id",
+          "servicio_id",
+          "fecha",
+          "hora",
+          "visto"
+        ],
+        "properties": {
+          "barbero_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fecha": {
+            "type": "string"
+          },
+          "fuera_de_horario": {
+            "type": "boolean"
+          },
+          "hora": {
+            "type": "string"
+          },
+          "servicio_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "visto": {
+            "$ref": "#/components/schemas/VistoDato"
           }
         }
       },
@@ -2663,6 +2828,31 @@
             "type": "string"
           },
           "hasta": {
+            "type": "string"
+          }
+        }
+      },
+      "VistoDato": {
+        "type": "object",
+        "description": "Lo que mostraba la pantalla.",
+        "required": [
+          "estado",
+          "barbero_id",
+          "fecha",
+          "hora"
+        ],
+        "properties": {
+          "barbero_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "estado": {
+            "$ref": "#/components/schemas/EstadoCitaCodigo"
+          },
+          "fecha": {
+            "type": "string"
+          },
+          "hora": {
             "type": "string"
           }
         }

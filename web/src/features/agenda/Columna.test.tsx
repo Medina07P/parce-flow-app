@@ -13,7 +13,7 @@ test('una cancelada queda en su hora, antes del hueco que empieza ahí', () => {
     apellido: 'Díaz',
     servicio: 'Corte',
   } as CitaAgenda;
-  const barbero = { id: 'b1', nombre: 'Santiago', color: 0 };
+  const barbero = { id: 'b1', nombre: 'Santiago', color: 0, permisos: [] };
 
   render(
     <Columna

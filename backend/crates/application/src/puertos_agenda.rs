@@ -33,6 +33,10 @@ pub struct Columna {
     pub color: u8,
     /// Tramos en que trabaja ese día, en minutos.
     pub turnos: Vec<(u16, u16)>,
+    /// El descanso de la jornada de ese día.
+    pub descanso: Option<(u16, u16)>,
+    /// Permisos aprobados de ese día; todo el día es `(0, 1440)`.
+    pub permisos: Vec<(u16, u16)>,
 }
 
 #[derive(Debug, Clone, Copy)]

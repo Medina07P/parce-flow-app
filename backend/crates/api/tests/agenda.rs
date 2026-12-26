@@ -210,8 +210,19 @@ async fn con_clave(
     clave: Uuid,
     cuerpo: Value,
 ) -> (StatusCode, Value) {
+    con_clave_como(app, Method::POST, ruta, token, clave, cuerpo).await
+}
+
+async fn con_clave_como(
+    app: &Router,
+    metodo: Method,
+    ruta: &str,
+    token: &str,
+    clave: Uuid,
+    cuerpo: Value,
+) -> (StatusCode, Value) {
     let peticion = Request::builder()
-        .method(Method::POST)
+        .method(metodo)
         .uri(ruta)
         .header(header::AUTHORIZATION, format!("Bearer {token}"))
         .header(header::CONTENT_TYPE, "application/json")
@@ -320,4 +331,113 @@ async fn estados_y_permisos(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
     let (estado, mia_senal) = ver(&app, &senal, SANTI).await;
     assert_eq!(estado, StatusCode::OK);
     assert!(Uuid::parse_str(mia_senal["senal"].as_str().unwrap()).is_ok());
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn agendar_y_reprogramar(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let Prueba { app, mia, .. } = preparar(opciones).await;
+    let (ficha, fecha) = con_reserva(&app, &mia).await;
+    let (_, servicios) = ver(&app, &format!("{mia}/servicios"), ANA).await;
+    let servicio = servicios[0]["id"].clone();
+    let semana: Vec<Value> = (0..7)
+        .map(|dia| {
+            json!({"dia": dia, "entrada": "09:00", "salida": "18:00",
+                   "descanso_desde": "12:00", "descanso_hasta": "13:00"})
+        })
+        .collect();
+    let horario = format!("{mia}/barberos/{ficha}/horario");
+    let (estado, _) = pedir(
+        &app,
+        Method::PUT,
+        &horario,
+        ANA,
+        json!({"jornadas": semana}),
+    )
+    .await;
+    assert_eq!(estado, StatusCode::OK);
+    let agenda = format!("{mia}/agenda?fecha={fecha}");
+    let citas = format!("{mia}/citas");
+    let alta = |hora: &str| {
+        json!({"barbero_id": ficha, "servicio_id": servicio, "fecha": fecha, "hora": hora,
+               "nombre": "Julián"})
+    };
+    let pedir_alta =
+        |token: &'static str, cuerpo: Value| con_clave(&app, &citas, token, Uuid::new_v4(), cuerpo);
+
+    let clave = Uuid::new_v4();
+    let (estado, cita) = con_clave(&app, &citas, ANA, clave, alta("10:00")).await;
+    assert_eq!(estado, StatusCode::OK, "{cita}");
+    assert_eq!(cita["estado"], "confirmada");
+    assert_eq!(cita["servicio_id"], servicio);
+    assert_eq!((&cita["apellido"], cita.get("celular")), (&json!(""), None));
+    let (estado, repetida) = con_clave(&app, &citas, ANA, clave, alta("10:00")).await;
+    assert_eq!((estado, &repetida), (StatusCode::OK, &cita));
+    let (_, dia) = ver(&app, &agenda, ANA).await;
+    assert_eq!(dia["citas"].as_array().unwrap().len(), 2);
+    let columna = &dia["barberos"][0];
+    assert_eq!(
+        columna["descanso"],
+        json!({"desde": "12:00", "hasta": "13:00"})
+    );
+    assert_eq!(columna["permisos"], json!([]));
+
+    let (estado, fuera) = pedir_alta(ANA, alta("12:00")).await;
+    assert_eq!(estado, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(fuera["codigo"], "fuera_de_horario");
+    let mut aceptada = alta("12:00");
+    aceptada["fuera_de_horario"] = json!(true);
+    assert_eq!(pedir_alta(ANA, aceptada).await.0, StatusCode::OK);
+    let (estado, cruzada) = pedir_alta(ANA, alta("09:00")).await;
+    assert_eq!(estado, StatusCode::CONFLICT);
+    assert_eq!(cruzada["codigo"], "franja_ocupada");
+    for (campo, valor) in [("fecha", "26/12/2026"), ("hora", "9")] {
+        let mut mala = alta("14:00");
+        mala[campo] = json!(valor);
+        let (estado, error) = pedir_alta(ANA, mala).await;
+        assert_eq!(estado, StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(error["campo"], campo);
+    }
+    let (estado, sin) = pedir(&app, Method::POST, &citas, ANA, alta("14:00")).await;
+    assert_eq!(estado, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(sin["campo"], "idempotency_key");
+
+    let ruta = format!("{citas}/{}", cita["id"].as_str().unwrap());
+    let mover = |hora: &str, visto: &str| {
+        let mut cuerpo = alta(hora);
+        cuerpo["visto"] = json!({"estado": "confirmada", "barbero_id": ficha, "fecha": fecha,
+                                 "hora": visto});
+        cuerpo
+    };
+    let mandar = |token: &'static str, cuerpo: Value| {
+        con_clave_como(&app, Method::PUT, &ruta, token, Uuid::new_v4(), cuerpo)
+    };
+    let (estado, movida) = mandar(ANA, mover("15:00", "10:00")).await;
+    assert_eq!(estado, StatusCode::OK, "{movida}");
+    assert_eq!(movida["hora"], "15:00");
+    assert_eq!(movida["nombre"], "Julián");
+    let (estado, vieja) = mandar(ANA, mover("16:00", "10:00")).await;
+    assert_eq!(estado, StatusCode::CONFLICT);
+    assert_eq!(vieja["codigo"], "cita_cambio");
+
+    // El barbero: sin permiso no, con permiso sí y sin ver el número.
+    let (estado, no) = pedir_alta(SANTI, alta("16:00")).await;
+    assert_eq!(estado, StatusCode::FORBIDDEN, "{no}");
+    assert_eq!(
+        mandar(SANTI, mover("16:00", "15:00")).await.0,
+        StatusCode::FORBIDDEN
+    );
+    let permisos = format!("{mia}/barberos/{ficha}/permisos");
+    let dar = json!({"confirmar": false, "ver_celular": false, "agendar": true});
+    let (estado, _) = pedir(&app, Method::PUT, &permisos, ANA, dar).await;
+    assert_eq!(estado, StatusCode::OK);
+    let mut con_celular = alta("16:00");
+    con_celular["celular"] = json!("300 111 1111");
+    con_celular["autoriza"] = json!(true);
+    let (estado, suya) = pedir_alta(SANTI, con_celular).await;
+    assert_eq!(estado, StatusCode::OK, "{suya}");
+    assert!(!suya.to_string().contains("+57"), "{suya}");
+    assert_eq!(
+        mandar(SANTI, mover("17:00", "15:00")).await.0,
+        StatusCode::OK
+    );
 }

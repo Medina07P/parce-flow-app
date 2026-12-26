@@ -4,7 +4,7 @@ use application::*;
 use async_trait::async_trait;
 use axum::{
     body::Body,
-    http::{Request, StatusCode, header},
+    http::{Method, Request, StatusCode, header},
 };
 use domain::Fecha;
 use http_body_util::BodyExt;
@@ -98,6 +98,15 @@ impl RepositorioAdmin for Vacio {
 }
 
 async fn pedir(ruta: &str, token: Option<&str>) -> (StatusCode, Value) {
+    enviar(Method::GET, ruta, token, String::new()).await
+}
+
+async fn enviar(
+    metodo: Method,
+    ruta: &str,
+    token: Option<&str>,
+    cuerpo: String,
+) -> (StatusCode, Value) {
     let casos = Arc::new(Identidades::new(
         Arc::new(Verificador),
         Arc::new(Vacio),
@@ -110,7 +119,11 @@ async fn pedir(ruta: &str, token: Option<&str>) -> (StatusCode, Value) {
         Arc::new(RepositorioPostgres::new(sin_uso)),
         Arc::new(AlmacenEnDisco::new(std::env::temp_dir())),
     );
-    let mut peticion = Request::get(ruta);
+    let mut peticion = Request::builder()
+        .method(metodo)
+        .uri(ruta)
+        .header(header::CONTENT_TYPE, "application/json")
+        .header("idempotency-key", Uuid::nil().to_string());
     if let Some(token) = token {
         peticion = peticion.header(header::AUTHORIZATION, format!("Bearer {token}"));
     }
@@ -131,7 +144,7 @@ async fn pedir(ruta: &str, token: Option<&str>) -> (StatusCode, Value) {
             )),
         )),
     )
-    .oneshot(peticion.body(Body::empty()).unwrap())
+    .oneshot(peticion.body(Body::from(cuerpo)).unwrap())
     .await
     .unwrap();
     let estado = respuesta.status();
@@ -171,6 +184,27 @@ async fn toda_ruta_privada_exige_un_token_valido() {
         let (estado, cuerpo) = pedir(ruta, Some("sin-verificar@correo.com")).await;
         assert_eq!(estado, StatusCode::FORBIDDEN, "{ruta}");
         assert_eq!(cuerpo["codigo"], "correo_sin_verificar", "{ruta}");
+    }
+}
+
+#[tokio::test]
+async fn agendar_y_mover_exigen_un_token_valido() {
+    let cero = Uuid::nil();
+    let alta = json!({"barbero_id": cero, "servicio_id": cero, "fecha": "2026-12-28",
+                      "hora": "10:00", "nombre": "Julián"});
+    let mut movida = alta.clone();
+    movida["visto"] = json!({"estado": "confirmada", "barbero_id": cero, "fecha": "2026-12-28",
+                             "hora": "10:00"});
+    let base = format!("/v1/barberias/{cero}/citas");
+    for (metodo, ruta, cuerpo) in [
+        (Method::POST, base.clone(), alta),
+        (Method::PUT, format!("{base}/{cero}"), movida),
+    ] {
+        for token in [None, Some("nulo")] {
+            let (estado, error) = enviar(metodo.clone(), &ruta, token, cuerpo.to_string()).await;
+            assert_eq!(estado, StatusCode::UNAUTHORIZED, "{ruta}");
+            assert_eq!(error["codigo"], "sin_sesion", "{ruta}");
+        }
     }
 }
 

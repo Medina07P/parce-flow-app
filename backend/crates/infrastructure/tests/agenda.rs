@@ -222,6 +222,27 @@ async fn el_dia_trae_citas_y_turnos_en_la_hora_local(_: PgPoolOptions, opciones:
     assert_eq!(columnas[0].nombre, "Santiago");
     assert_eq!(columnas[0].turnos, [(540, 720), (780, 1140)]);
     assert_eq!(columnas[1].turnos, [(540, 1140)]);
+    // Para decir por qué una hora queda por fuera.
+    assert_eq!(columnas[0].permisos, [(720, 780)]);
+    assert_eq!(columnas[0].descanso, None);
+    assert!(columnas[1].permisos.is_empty());
+    ejecutar(
+        &base.dueno,
+        "UPDATE jornada SET descanso_desde = 840, descanso_hasta = 900".into(),
+    )
+    .await;
+    ejecutar(
+        &base.dueno,
+        format!(
+            "INSERT INTO permiso (barberia_id, desde, hasta, motivo, estado, solicitado_por)
+             VALUES ('{}', '{DIA}', '{DIA}', 'x', 'aprobado', '{}')",
+            base.ana.barberia_id, base.ana.usuario_id
+        ),
+    )
+    .await;
+    let cerradas = base.repo.columnas(&base.ana, dia).await.unwrap();
+    assert_eq!(cerradas[1].descanso, Some((840, 900)));
+    assert_eq!(cerradas[1].permisos, [(0, 1440)]);
     // El barbero solo alcanza sus citas, aunque el caso de uso no filtrara.
     let suyas = base.repo.citas(&base.santi, dia).await.unwrap();
     assert_eq!(suyas.len(), 1);

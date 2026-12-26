@@ -36,6 +36,8 @@ use crate::{admin, agenda, catalogo, identidad, permisos, publico};
         agenda::dia,
         agenda::solicitudes,
         agenda::cambiar_estado,
+        agenda::crear,
+        agenda::mover,
         agenda::permisos,
         agenda::guardar_permisos,
         agenda::senal,

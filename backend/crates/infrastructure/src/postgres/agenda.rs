@@ -193,6 +193,8 @@ impl RepositorioAgenda for RepositorioPostgres {
                     })
                     .collect::<Result<Vec<_>, ErrorRepositorio>>()?;
                 Ok(Columna {
+                    descanso: jornadas.first().and_then(|j| j.descanso),
+                    permisos: suyos.iter().map(|p| p.horas.unwrap_or((0, 1440))).collect(),
                     id: b.id,
                     nombre: b.nombre,
                     color: u8::try_from(b.color).map_err(|_| ilegible("color"))?,
