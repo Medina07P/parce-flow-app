@@ -20,6 +20,30 @@ pub struct PermisosBarbero {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum QuienCancela {
+    Dueno,
+    Barbero,
+    /// Desde el enlace de la cita.
+    Cliente,
+}
+
+impl QuienCancela {
+    pub fn codigo(self) -> &'static str {
+        match self {
+            Self::Dueno => "dueno",
+            Self::Barbero => "barbero",
+            Self::Cliente => "cliente",
+        }
+    }
+
+    pub fn desde_codigo(codigo: &str) -> Option<Self> {
+        [Self::Dueno, Self::Barbero, Self::Cliente]
+            .into_iter()
+            .find(|q| q.codigo() == codigo)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Cambio {
     Permitido,
     SinPermiso,
@@ -169,5 +193,17 @@ mod tests {
             assert_eq!(EstadoCita::desde_codigo(estado.codigo()), Some(estado));
         }
         assert_eq!(EstadoCita::desde_codigo("otra"), None);
+    }
+
+    #[test]
+    fn quien_cancela_va_y_vuelve() {
+        for quien in [
+            QuienCancela::Dueno,
+            QuienCancela::Barbero,
+            QuienCancela::Cliente,
+        ] {
+            assert_eq!(QuienCancela::desde_codigo(quien.codigo()), Some(quien));
+        }
+        assert_eq!(QuienCancela::desde_codigo("otro"), None);
     }
 }
