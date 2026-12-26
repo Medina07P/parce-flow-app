@@ -5,6 +5,10 @@ use jiff::{Timestamp, civil::date, tz::TimeZone};
 pub struct RelojSistema;
 
 impl Reloj for RelojSistema {
+    fn zona_valida(&self, zona_horaria: &str) -> bool {
+        TimeZone::get(zona_horaria).is_ok()
+    }
+
     fn hoy(&self, zona_horaria: &str) -> Fecha {
         fecha_en(Timestamp::now(), zona_horaria)
     }

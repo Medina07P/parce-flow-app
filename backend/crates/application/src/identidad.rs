@@ -15,6 +15,14 @@ pub enum ErrorAcceso {
     NoEncontrada,
     #[error("la barbería está suspendida")]
     BarberiaSuspendida,
+    #[error("no tienes permiso")]
+    SinPermiso,
+    #[error("el enlace ya está ocupado")]
+    EnlaceOcupado,
+    #[error("la barbería debe tener al menos un dueño")]
+    UltimoDueno,
+    #[error("dato no válido: {0}")]
+    DatoNoValido(&'static str),
     #[error(transparent)]
     Repositorio(#[from] ErrorRepositorio),
 }
@@ -89,6 +97,14 @@ impl Identidades {
             rol: b.rol,
             estado,
         })
+    }
+
+    /// Quién es, solo si es superadministrador.
+    pub async fn superadmin(&self, token: &str) -> Result<Usuario, ErrorAcceso> {
+        let (_, usuario) = self.ingresar(token).await?;
+        usuario
+            .filter(|u| u.es_superadmin)
+            .ok_or(ErrorAcceso::SinPermiso)
     }
 
     /// Valida el token. Solo registra a quien ya existe o fue invitado.

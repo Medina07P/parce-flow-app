@@ -1,5 +1,5 @@
 use async_trait::async_trait;
-use domain::{Fecha, Rol};
+use domain::{Fecha, MedioPago, Rol, Slug};
 use uuid::Uuid;
 
 /// Lo que dice un token ya validado.
@@ -54,6 +54,10 @@ pub trait VerificadorIdentidad: Send + Sync {
 pub trait Reloj: Send + Sync {
     /// Fecha de hoy en la zona horaria indicada.
     fn hoy(&self, zona_horaria: &str) -> Fecha;
+
+    fn zona_valida(&self, _zona_horaria: &str) -> bool {
+        false
+    }
 }
 
 /// Los correos llegan siempre en minúsculas.
@@ -72,4 +76,111 @@ pub trait RepositorioIdentidad: Send + Sync {
         usuario: Uuid,
         barberia: Uuid,
     ) -> Result<Option<BarberiaDeUsuario>, ErrorRepositorio>;
+}
+
+#[derive(Debug, Clone)]
+pub struct DatosBarberia {
+    pub id: Uuid,
+    pub slug: String,
+    pub nombre: String,
+    pub zona_horaria: String,
+    pub moneda: String,
+    pub paga_hasta: Fecha,
+    pub suspendida: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct Dueno {
+    /// Identificador de la membresía.
+    pub id: Uuid,
+    pub correo: String,
+    /// Ya entró al menos una vez.
+    pub activo: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct Pago {
+    pub fecha: Fecha,
+    pub valor: i64,
+    pub moneda: String,
+    pub medio: MedioPago,
+    pub paga_hasta: Fecha,
+}
+
+#[derive(Debug, Clone)]
+pub struct Expediente {
+    pub barberia: DatosBarberia,
+    pub duenos: Vec<Dueno>,
+    pub pagos: Vec<Pago>,
+}
+
+#[derive(Debug, Clone)]
+pub struct NuevaBarberia {
+    pub slug: Slug,
+    pub nombre: String,
+    pub zona_horaria: String,
+    pub moneda: String,
+    pub correo_dueno: String,
+    pub paga_hasta: Fecha,
+}
+
+#[derive(Debug, Clone)]
+pub struct Cambios {
+    pub suspendida: Option<bool>,
+    pub paga_hasta: Option<Fecha>,
+}
+
+#[derive(Debug, Clone)]
+pub struct PagoNuevo {
+    pub clave: Uuid,
+    pub fecha: Fecha,
+    pub valor: i64,
+    pub medio: MedioPago,
+    pub paga_hasta: Fecha,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Alta {
+    Creada(Uuid),
+    EnlaceOcupado,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Retiro {
+    Quitado,
+    NoExiste,
+    UltimoDueno,
+}
+
+/// Solo lo usa el superadministrador. Cada escritura queda auditada a nombre de `actor`,
+/// en la misma transacción. `false` significa que la barbería no existe.
+#[async_trait]
+pub trait RepositorioAdmin: Send + Sync {
+    async fn listar(&self) -> Result<Vec<DatosBarberia>, ErrorRepositorio>;
+    async fn ver(&self, id: Uuid) -> Result<Option<Expediente>, ErrorRepositorio>;
+    async fn crear(&self, actor: Uuid, nueva: &NuevaBarberia) -> Result<Alta, ErrorRepositorio>;
+    async fn cambiar(
+        &self,
+        actor: Uuid,
+        id: Uuid,
+        cambios: &Cambios,
+    ) -> Result<bool, ErrorRepositorio>;
+    async fn agregar_dueno(
+        &self,
+        actor: Uuid,
+        id: Uuid,
+        correo: &str,
+    ) -> Result<bool, ErrorRepositorio>;
+    async fn quitar_dueno(
+        &self,
+        actor: Uuid,
+        id: Uuid,
+        membresia: Uuid,
+    ) -> Result<Retiro, ErrorRepositorio>;
+    async fn registrar_pago(
+        &self,
+        actor: Uuid,
+        id: Uuid,
+        pago: &PagoNuevo,
+    ) -> Result<bool, ErrorRepositorio>;
 }

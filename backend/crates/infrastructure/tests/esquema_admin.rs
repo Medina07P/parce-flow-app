@@ -46,11 +46,10 @@ async fn solo_el_superadmin_escribe_y_los_pagos_no_se_tocan(
             .fetch_one(&dueno)
             .await
             .unwrap();
-    let mut api = PgConnection::connect_with(
-        &opciones.username("parce_app").password("parce_app_local"),
-    )
-    .await
-    .unwrap();
+    let mut api =
+        PgConnection::connect_with(&opciones.username("parce_app").password("parce_app_local"))
+            .await
+            .unwrap();
 
     let altas = [
         "INSERT INTO barberia (slug, nombre, zona_horaria, moneda, paga_hasta)

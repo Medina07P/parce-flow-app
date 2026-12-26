@@ -9,6 +9,8 @@ use sqlx::postgres::{PgPool, PgPoolOptions};
 use sqlx::{Postgres, Transaction};
 use uuid::Uuid;
 
+mod admin;
+
 /// No conecta hasta la primera consulta, para que `/v1/salud` no dependa de la base.
 pub fn conectar(url: &str) -> Result<PgPool, sqlx::Error> {
     PgPoolOptions::new()
