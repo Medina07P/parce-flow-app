@@ -292,6 +292,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/publico/barberias/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["portada"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/publico/barberias/{slug}/citas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["crear_cita"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/publico/barberias/{slug}/disponibilidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["disponibilidad"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/yo": {
         parameters: {
             query?: never;
@@ -359,6 +407,16 @@ export interface components {
             rol: components["schemas"]["RolCodigo"];
             slug: string;
         };
+        BarberoOfrecido: {
+            /** Format: int32 */
+            color: number;
+            descripcion: string;
+            foto?: string | null;
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            servicios: string[];
+        };
         BarberoPeticion: {
             activo: boolean;
             /** Format: int32 */
@@ -386,6 +444,33 @@ export interface components {
         CambioPeticion: {
             paga_hasta?: string | null;
             suspendida?: boolean | null;
+        };
+        CitaPeticion: {
+            apellido: string;
+            autoriza: boolean;
+            /** Format: uuid */
+            barbero?: string | null;
+            celular: string;
+            fecha: string;
+            hora: string;
+            nombre: string;
+            nota?: string;
+            /** Format: uuid */
+            servicio: string;
+            /** @description Comprobante de Turnstile. */
+            turnstile: string;
+        };
+        CitaRespuesta: {
+            barbero: string;
+            confirmada: boolean;
+            /** Format: int32 */
+            duracion_min: number;
+            fecha: string;
+            hora: string;
+            inicio_utc: string;
+            /** Format: int64 */
+            precio: number;
+            servicio: string;
         };
         DetalleRespuesta: {
             duenos: components["schemas"]["DuenoRespuesta"][];
@@ -418,6 +503,10 @@ export interface components {
         EstadoPermisoCodigo: "pendiente" | "aprobado" | "rechazado" | "anulado";
         HorarioPeticion: {
             jornadas: components["schemas"]["JornadaDato"][];
+        };
+        HorasRespuesta: {
+            /** @description `HH:MM`. */
+            horas: string[];
         };
         /** @description Turno de un día, de 0 (lunes) a 6 (domingo). Las horas son `HH:MM`. */
         JornadaDato: {
@@ -496,6 +585,16 @@ export interface components {
             respuesta: string;
             solicitado_en: string;
         };
+        PortadaRespuesta: {
+            barberos: components["schemas"]["BarberoOfrecido"][];
+            /** @description En la zona de la barbería, `AAAA-MM-DD`. */
+            hoy: string;
+            moneda: string;
+            nombre: string;
+            recibe_reservas: boolean;
+            servicios: components["schemas"]["ServicioOfrecido"][];
+            whatsapp?: string | null;
+        };
         RespuestaPeticion: {
             accion: components["schemas"]["Accion"];
             respuesta?: string;
@@ -505,6 +604,15 @@ export interface components {
          * @enum {string}
          */
         RolCodigo: "dueno" | "barbero";
+        ServicioOfrecido: {
+            /** Format: int32 */
+            duracion_min: number;
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            /** Format: int64 */
+            precio: number;
+        };
         ServicioPeticion: {
             activo: boolean;
             /** Format: int32 */
@@ -1149,6 +1257,80 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    portada: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortadaRespuesta"];
+                };
+            };
+        };
+    };
+    crear_cita: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CitaPeticion"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitaRespuesta"];
+                };
+            };
+        };
+    };
+    disponibilidad: {
+        parameters: {
+            query: {
+                servicio: string;
+                /** @description Sin él, «Cualquiera». */
+                barbero?: string;
+                fecha: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HorasRespuesta"];
+                };
             };
         };
     };

@@ -32,7 +32,7 @@ impl<S: Send + Sync, T: DeserializeOwned> FromRequest<S> for Cuerpo<T> {
 }
 
 /// Cabecera `Idempotency-Key`: un UUID que identifica el envío.
-pub struct Clave(Uuid);
+pub struct Clave(pub(crate) Uuid);
 
 impl<S: Send + Sync> FromRequestParts<S> for Clave {
     type Rejection = ErrorApi;

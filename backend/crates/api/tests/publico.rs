@@ -1,0 +1,295 @@
+//! Reserva de punta a punta, con PostgreSQL real y el rol público.
+
+use std::sync::Arc;
+
+use application::{Reservas, VerificadorHumano};
+use async_trait::async_trait;
+use axum::{
+    Router,
+    body::Body,
+    http::{Method, Request, StatusCode, header},
+};
+use domain::Fecha;
+use http_body_util::BodyExt;
+use infrastructure::postgres::RepositorioPublico;
+use infrastructure::reloj::RelojSistema;
+use serde_json::{Value, json};
+use sqlx::AssertSqlSafe;
+use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions};
+use tower::ServiceExt;
+use uuid::Uuid;
+
+/// Aprueba solo el comprobante `ok`.
+struct Humano;
+
+#[async_trait]
+impl VerificadorHumano for Humano {
+    async fn verificar(&self, comprobante: &str, _: &str) -> bool {
+        comprobante == "ok"
+    }
+}
+
+struct Prueba {
+    app: Router,
+    /// La misma, detrás de un proxy que pone `x-real-ip`.
+    tras_proxy: Router,
+    dueno: PgPool,
+    servicio: Uuid,
+    ajeno: Uuid,
+}
+
+async fn id(dueno: &PgPool, sentencia: String) -> Uuid {
+    sqlx::query_scalar(AssertSqlSafe(sentencia))
+        .fetch_one(dueno)
+        .await
+        .unwrap()
+}
+
+/// Devuelve el servicio de una barbería con un barbero que trabaja todos los días.
+async fn sembrar(dueno: &PgPool, slug: &str) -> Uuid {
+    let barberia = id(
+        dueno,
+        format!(
+            "INSERT INTO barberia (slug, nombre, zona_horaria, moneda, paga_hasta)
+             VALUES ('{slug}', '{slug}', 'America/Bogota', 'COP', current_date + 7) RETURNING id"
+        ),
+    )
+    .await;
+    let sede = id(
+        dueno,
+        format!("INSERT INTO sede (barberia_id, nombre) VALUES ('{barberia}', 'P') RETURNING id"),
+    )
+    .await;
+    let barbero = id(
+        dueno,
+        format!(
+            "INSERT INTO barbero (barberia_id, sede_id, nombre, color)
+             VALUES ('{barberia}', '{sede}', 'Santi', 0) RETURNING id"
+        ),
+    )
+    .await;
+    let servicio = id(
+        dueno,
+        format!(
+            "INSERT INTO servicio (barberia_id, nombre, duracion_min, precio)
+             VALUES ('{barberia}', 'Corte', 30, 20000) RETURNING id"
+        ),
+    )
+    .await;
+    sqlx::raw_sql(AssertSqlSafe(format!(
+        "INSERT INTO barbero_servicio VALUES ('{barberia}', '{barbero}', '{servicio}');
+         INSERT INTO jornada (barberia_id, barbero_id, dia, entrada, salida)
+         SELECT '{barberia}', '{barbero}', d, 540, 1080 FROM generate_series(0, 6) d;"
+    )))
+    .execute(dueno)
+    .await
+    .unwrap();
+    servicio
+}
+
+async fn preparar(opciones: PgConnectOptions) -> Prueba {
+    let dueno = PgPool::connect_with(opciones.clone()).await.unwrap();
+    let servicio = sembrar(&dueno, "el-corte").await;
+    let ajeno = sembrar(&dueno, "otra").await;
+    let publico = PgPool::connect_with(
+        opciones
+            .username("parce_publico")
+            .password("parce_publico_local"),
+    )
+    .await
+    .unwrap();
+    let casos = Arc::new(Reservas::new(
+        Arc::new(RepositorioPublico::new(publico)),
+        Arc::new(Humano),
+        Arc::new(RelojSistema),
+    ));
+    Prueba {
+        app: api::publico(casos.clone(), None),
+        tras_proxy: api::publico(casos, Some("x-real-ip".into())),
+        dueno,
+        servicio,
+        ajeno,
+    }
+}
+
+async fn enviar(app: &Router, peticion: Request<Body>) -> (StatusCode, Value) {
+    let respuesta = app.clone().oneshot(peticion).await.unwrap();
+    let estado = respuesta.status();
+    let cuerpo = respuesta.into_body().collect().await.unwrap().to_bytes();
+    (
+        estado,
+        serde_json::from_slice(&cuerpo).unwrap_or(Value::Null),
+    )
+}
+
+async fn ver(app: &Router, ruta: &str) -> (StatusCode, Value) {
+    let peticion = Request::get(format!("/v1/publico/barberias/{ruta}"))
+        .body(Body::empty())
+        .unwrap();
+    enviar(app, peticion).await
+}
+
+async fn reservar(
+    app: &Router,
+    slug: &str,
+    clave: Option<Uuid>,
+    cuerpo: &Value,
+    cabecera: Option<(&str, &str)>,
+) -> (StatusCode, Value) {
+    let mut peticion = Request::builder()
+        .method(Method::POST)
+        .uri(format!("/v1/publico/barberias/{slug}/citas"))
+        .header(header::CONTENT_TYPE, "application/json");
+    if let Some(clave) = clave {
+        peticion = peticion.header("idempotency-key", clave.to_string());
+    }
+    if let Some((nombre, valor)) = cabecera {
+        peticion = peticion.header(nombre, valor);
+    }
+    enviar(app, peticion.body(Body::from(cuerpo.to_string())).unwrap()).await
+}
+
+/// Dentro de una semana: no depende de la hora a la que corra la prueba.
+async fn fecha_futura(app: &Router) -> String {
+    let (_, portada) = ver(app, "el-corte").await;
+    let hoy = Fecha::desde_iso(portada["hoy"].as_str().unwrap()).unwrap();
+    hoy.mas_dias(7).to_string()
+}
+
+fn solicitud(servicio: Uuid, fecha: &str) -> Value {
+    json!({"servicio": servicio, "barbero": null, "fecha": fecha, "hora": "09:00",
+           "nombre": "Camila", "apellido": "Rojas", "celular": "300 000 0000",
+           "nota": "puerta azul", "autoriza": true, "turnstile": "ok"})
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn un_cliente_reserva(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let p = preparar(opciones).await;
+    let (estado, portada) = ver(&p.app, "el-corte").await;
+    assert_eq!(estado, StatusCode::OK, "{portada}");
+    assert_eq!(portada["recibe_reservas"], true);
+    assert_eq!(portada["servicios"][0]["precio"], 20000);
+    assert_eq!(portada["barberos"][0]["nombre"], "Santi");
+
+    let fecha = fecha_futura(&p.app).await;
+    let horas = format!(
+        "el-corte/disponibilidad?servicio={}&fecha={fecha}",
+        p.servicio
+    );
+    let (_, antes) = ver(&p.app, &horas).await;
+    assert_eq!(antes["horas"][0], "09:00", "{antes}");
+
+    let clave = Uuid::new_v4();
+    let pedido = solicitud(p.servicio, &fecha);
+    let (estado, cita) = reservar(&p.app, "el-corte", Some(clave), &pedido, None).await;
+    assert_eq!(estado, StatusCode::CREATED, "{cita}");
+    assert_eq!(cita["barbero"], "Santi");
+    assert_eq!(cita["hora"], "09:00");
+    assert_eq!(cita["confirmada"], true);
+    let (estado, repetida) = reservar(&p.app, "el-corte", Some(clave), &pedido, None).await;
+    assert_eq!((estado, &repetida), (StatusCode::CREATED, &cita));
+
+    let (_, despues) = ver(&p.app, &horas).await;
+    assert_eq!(despues["horas"][0], "09:30", "{despues}");
+    let (estado, ocupada) = reservar(&p.app, "el-corte", Some(Uuid::new_v4()), &pedido, None).await;
+    assert_eq!(estado, StatusCode::CONFLICT);
+    assert_eq!(ocupada["codigo"], "franja_ocupada");
+
+    let todo = format!("{portada}{cita}{antes}{despues}{ocupada}");
+    for dato in ["Camila", "Rojas", "3000000000", "puerta"] {
+        assert!(!todo.contains(dato), "{dato}");
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn rechaza_lo_que_no_sirve(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let p = preparar(opciones).await;
+    let fecha = fecha_futura(&p.app).await;
+    let pedido = solicitud(p.servicio, &fecha);
+    let (estado, cuerpo) = reservar(&p.app, "el-corte", None, &pedido, None).await;
+    assert_eq!(estado, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(cuerpo["campo"], "idempotency_key", "{cuerpo}");
+
+    let mut bot = pedido.clone();
+    bot["turnstile"] = json!("malo");
+    let (estado, cuerpo) = reservar(&p.app, "el-corte", Some(Uuid::new_v4()), &bot, None).await;
+    assert_eq!(estado, StatusCode::FORBIDDEN);
+    assert_eq!(cuerpo["codigo"], "verificacion_fallida");
+
+    let de_otra = solicitud(p.ajeno, &fecha);
+    let (estado, cuerpo) = reservar(&p.app, "el-corte", Some(Uuid::new_v4()), &de_otra, None).await;
+    assert_eq!(estado, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(cuerpo["campo"], "servicio", "{cuerpo}");
+
+    assert_eq!(ver(&p.app, "no-existe").await.0, StatusCode::NOT_FOUND);
+
+    sqlx::query("UPDATE barberia SET suspendida_en = now() WHERE slug = 'el-corte'")
+        .execute(&p.dueno)
+        .await
+        .unwrap();
+    let (estado, portada) = ver(&p.app, "el-corte").await;
+    assert_eq!(estado, StatusCode::OK);
+    assert_eq!(portada["recibe_reservas"], false);
+    assert_eq!(portada["servicios"], json!([]));
+    let horas = format!(
+        "el-corte/disponibilidad?servicio={}&fecha={fecha}",
+        p.servicio
+    );
+    let (estado, cuerpo) = ver(&p.app, &horas).await;
+    assert_eq!(estado, StatusCode::CONFLICT);
+    assert_eq!(cuerpo["codigo"], "no_recibe_reservas");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn limita_por_ip_sin_creer_al_cliente(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let p = preparar(opciones).await;
+    let mut pedido = solicitud(p.servicio, "2000-01-01");
+    pedido["autoriza"] = json!(false);
+    // Sin proxy de confianza, inventar la cabecera no sirve de nada.
+    for i in 0..10 {
+        let ip = format!("10.0.0.{i}");
+        let (estado, _) = reservar(
+            &p.app,
+            "el-corte",
+            Some(Uuid::new_v4()),
+            &pedido,
+            Some(("x-forwarded-for", &ip)),
+        )
+        .await;
+        assert_eq!(estado, StatusCode::UNPROCESSABLE_ENTITY);
+    }
+    let (estado, cuerpo) = reservar(
+        &p.app,
+        "el-corte",
+        Some(Uuid::new_v4()),
+        &pedido,
+        Some(("x-forwarded-for", "10.0.0.99")),
+    )
+    .await;
+    assert_eq!(estado, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(cuerpo["codigo"], "demasiadas_peticiones");
+
+    // Detrás del proxy, cada IP cuenta aparte; vale la última, que es la que él agrega.
+    let desde = |ip: &'static str| {
+        let (app, pedido) = (&p.tras_proxy, &pedido);
+        async move {
+            reservar(
+                app,
+                "el-corte",
+                Some(Uuid::new_v4()),
+                pedido,
+                Some(("x-real-ip", ip)),
+            )
+            .await
+            .0
+        }
+    };
+    for _ in 0..10 {
+        assert_eq!(desde("1.1.1.1").await, StatusCode::UNPROCESSABLE_ENTITY);
+    }
+    assert_eq!(
+        desde("9.9.9.9, 1.1.1.1").await,
+        StatusCode::TOO_MANY_REQUESTS
+    );
+    assert_eq!(desde("2.2.2.2").await, StatusCode::UNPROCESSABLE_ENTITY);
+}

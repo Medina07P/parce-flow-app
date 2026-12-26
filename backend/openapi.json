@@ -1035,6 +1035,142 @@
         }
       }
     },
+    "/v1/publico/barberias/{slug}": {
+      "get": {
+        "tags": [
+          "publico"
+        ],
+        "operationId": "portada",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortadaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/publico/barberias/{slug}/citas": {
+      "post": {
+        "tags": [
+          "publico"
+        ],
+        "operationId": "crear_cita",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CitaPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CitaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/publico/barberias/{slug}/disponibilidad": {
+      "get": {
+        "tags": [
+          "publico"
+        ],
+        "operationId": "disponibilidad",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "servicio",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "barbero",
+            "in": "query",
+            "description": "Sin él, «Cualquiera».",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fecha",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HorasRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/yo": {
       "get": {
         "tags": [
@@ -1221,6 +1357,45 @@
           }
         }
       },
+      "BarberoOfrecido": {
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "color",
+          "descripcion",
+          "servicios"
+        ],
+        "properties": {
+          "color": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "descripcion": {
+            "type": "string"
+          },
+          "foto": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "servicios": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
       "BarberoPeticion": {
         "type": "object",
         "required": [
@@ -1332,6 +1507,98 @@
               "boolean",
               "null"
             ]
+          }
+        }
+      },
+      "CitaPeticion": {
+        "type": "object",
+        "required": [
+          "servicio",
+          "fecha",
+          "hora",
+          "nombre",
+          "apellido",
+          "celular",
+          "autoriza",
+          "turnstile"
+        ],
+        "properties": {
+          "apellido": {
+            "type": "string"
+          },
+          "autoriza": {
+            "type": "boolean"
+          },
+          "barbero": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "celular": {
+            "type": "string"
+          },
+          "fecha": {
+            "type": "string"
+          },
+          "hora": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "nota": {
+            "type": "string"
+          },
+          "servicio": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "turnstile": {
+            "type": "string",
+            "description": "Comprobante de Turnstile."
+          }
+        }
+      },
+      "CitaRespuesta": {
+        "type": "object",
+        "required": [
+          "barbero",
+          "servicio",
+          "fecha",
+          "hora",
+          "inicio_utc",
+          "duracion_min",
+          "precio",
+          "confirmada"
+        ],
+        "properties": {
+          "barbero": {
+            "type": "string"
+          },
+          "confirmada": {
+            "type": "boolean"
+          },
+          "duracion_min": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fecha": {
+            "type": "string"
+          },
+          "hora": {
+            "type": "string"
+          },
+          "inicio_utc": {
+            "type": "string"
+          },
+          "precio": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "servicio": {
+            "type": "string"
           }
         }
       },
@@ -1450,6 +1717,21 @@
             "items": {
               "$ref": "#/components/schemas/JornadaDato"
             }
+          }
+        }
+      },
+      "HorasRespuesta": {
+        "type": "object",
+        "required": [
+          "horas"
+        ],
+        "properties": {
+          "horas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "`HH:MM`."
           }
         }
       },
@@ -1737,6 +2019,50 @@
           }
         }
       },
+      "PortadaRespuesta": {
+        "type": "object",
+        "required": [
+          "nombre",
+          "moneda",
+          "hoy",
+          "recibe_reservas",
+          "servicios",
+          "barberos"
+        ],
+        "properties": {
+          "barberos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BarberoOfrecido"
+            }
+          },
+          "hoy": {
+            "type": "string",
+            "description": "En la zona de la barbería, `AAAA-MM-DD`."
+          },
+          "moneda": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "recibe_reservas": {
+            "type": "boolean"
+          },
+          "servicios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServicioOfrecido"
+            }
+          },
+          "whatsapp": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "RespuestaPeticion": {
         "type": "object",
         "required": [
@@ -1758,6 +2084,32 @@
           "dueno",
           "barbero"
         ]
+      },
+      "ServicioOfrecido": {
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "duracion_min",
+          "precio"
+        ],
+        "properties": {
+          "duracion_min": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "precio": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
       },
       "ServicioPeticion": {
         "type": "object",

@@ -1,11 +1,12 @@
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 
-use application::{Administracion, Catalogo, Identidades, Permisos};
+use application::{Administracion, Catalogo, Identidades, Permisos, Reservas};
 use infrastructure::disco::AlmacenEnDisco;
 use infrastructure::firebase::{ClavesDeGoogle, VerificadorFirebase};
-use infrastructure::postgres::{RepositorioPostgres, conectar};
+use infrastructure::postgres::{RepositorioPostgres, RepositorioPublico, conectar};
 use infrastructure::reloj::RelojSistema;
+use infrastructure::turnstile::Turnstile;
 
 fn variable(nombre: &str) -> Result<String, String> {
     std::env::var(nombre)
@@ -46,6 +47,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         identidades.clone(),
         Arc::new(RepositorioPostgres::new(base)),
     );
+    let reservas = Reservas::new(
+        Arc::new(RepositorioPublico::new(conectar(&variable(
+            "PUBLICO_DATABASE_URL",
+        )?)?)),
+        Arc::new(Turnstile::new(variable("TURNSTILE_SECRET")?)),
+        Arc::new(RelojSistema),
+    );
     let direccion = SocketAddr::from((Ipv4Addr::UNSPECIFIED, puerto));
     let escucha = tokio::net::TcpListener::bind(direccion).await?;
     let app = api::app(
@@ -53,7 +61,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Arc::new(administracion),
         Arc::new(catalogo),
         Arc::new(permisos),
-    );
-    axum::serve(escucha, app).await?;
+    )
+    .merge(api::publico(
+        Arc::new(reservas),
+        variable("CABECERA_IP").ok(),
+    ));
+    // La IP de la conexión es la que limita las reservas si no hay proxy.
+    let servicio = app.into_make_service_with_connect_info::<SocketAddr>();
+    axum::serve(escucha, servicio).await?;
     Ok(())
 }

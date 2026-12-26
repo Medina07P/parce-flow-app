@@ -4,8 +4,10 @@ mod admin;
 mod catalogo;
 mod errores;
 mod identidad;
+mod limite;
 mod openapi;
 mod permisos;
+mod publico;
 
 use std::sync::Arc;
 
@@ -23,6 +25,7 @@ struct Salud {
 }
 
 pub use openapi::contrato;
+pub use publico::publico;
 
 /// Algo más que la foto más grande; lo que pase ni se lee.
 const MAX_CUERPO_FOTO: usize = 600_000;

@@ -451,9 +451,9 @@ El error `23P01` (exclusión) es `FranjaOcupada`; `23505` sobre `(barberia_id, c
 
 ### Task 6: Rutas públicas y límite por IP
 
-**Files:** Create `api/src/{publico,limite}.rs`, `api/tests/publico.rs`; modify `api/src/{lib,main,openapi}.rs`, los `api::app(...)` de `api/tests/*.rs`, `backend/openapi.json`, `web/src/api/{esquema.d.ts,tipos.ts}`.
+**Files:** Create `api/src/{publico,limite}.rs`, `api/tests/publico.rs`; modify `api/src/{lib,main,openapi}.rs`, `backend/openapi.json`, `web/src/api/{esquema.d.ts,tipos.ts}`.
 
-**Produces:** `api::app(identidades, administracion, catalogo, permisos, reservas: Arc<Reservas>, cabecera_ip: Option<String>)`; tipos web `PortadaPublica`, `HorasLibres`, `CitaCreada`.
+**Produces:** `api::publico(reservas: Arc<Reservas>, cabecera_ip: Option<String>) -> Router`, que `main` une con `api::app`; tipos web `PortadaPublica`, `HorasLibres`, `CitaCreada`.
 
 | Método y ruta | Cuerpo / respuesta |
 |---|---|
@@ -461,7 +461,7 @@ El error `23P01` (exclusión) es `FranjaOcupada`; `23505` sobre `(barberia_id, c
 | `GET …/{slug}/disponibilidad?servicio&barbero&fecha` | `{horas: ["09:00"]}` |
 | `POST …/{slug}/citas` + `Idempotency-Key` (UUID) | `{servicio, barbero?, fecha, hora, nombre, apellido, celular, nota, autoriza, turnstile}` → 201 `{barbero, servicio, fecha, hora, inicio_utc, duracion_min, precio, confirmada}` |
 
-- [ ] **Paso 1: pruebas que fallan.** `limite.rs`:
+- [x] **Paso 1: pruebas que fallan.** `limite.rs`:
 
 ```rust
 #[test]
@@ -478,8 +478,8 @@ fn deja_pasar_hasta_el_tope_y_vuelve_a_abrir_al_salir_de_la_ventana() {
 
 `tests/publico.rs` (base real, verificador falso que acepta solo `"ok"`): recorrido completo (portada → horas → 201 → la hora ya no está); misma clave → 201 con lo mismo; sin clave → 422 `dato_no_valido` campo `clave`; comprobante malo → 403; slug inexistente → 404; suspendida → portada 200 y horas 409; servicio de otra barbería → 422; ninguna respuesta contiene nombres, celular ni motivo; el undécimo `POST` desde una IP → 429 `demasiadas_peticiones` y otra IP pasa; con `cabecera_ip = None` un `x-forwarded-for` inventado no cambia el conteo.
 
-- [ ] **Paso 2:** fallan.
-- [ ] **Paso 3:** implementar.
+- [x] **Paso 2:** fallan.
+- [x] **Paso 3:** implementar.
 
 ```rust
 pub struct Limitador { tope: usize, ventana: Duration, marcas: Mutex<HashMap<String, VecDeque<Instant>>> }
@@ -509,7 +509,7 @@ impl Limitador {
 
 La IP: si hay `cabecera_ip`, su valor; si no, `ConnectInfo<SocketAddr>` de `Extensions`; si tampoco, `"desconocida"`. `main.rs` sirve con `into_make_service_with_connect_info::<SocketAddr>()`, crea el pool con `PUBLICO_DATABASE_URL` y exige `TURNSTILE_SECRET`. Límites: `Limitador::new(10, 600 s)` para `POST`, `Limitador::new(60, 60 s)` para los dos `GET`.
 
-- [ ] **Paso 4:** pasan; actualizar contrato y tipos. Commit `feat: exponer las rutas públicas de reserva`.
+- [x] **Paso 4:** pasan; actualizar contrato y tipos. Commit `feat: exponer las rutas públicas de reserva`.
 
 ### Task 7: Página de reserva
 
