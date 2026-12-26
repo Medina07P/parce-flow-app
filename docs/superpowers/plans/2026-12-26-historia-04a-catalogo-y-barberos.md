@@ -297,9 +297,9 @@ Cada método abre una transacción, fija `app.usuario_id`, `app.barberia_id` y `
 
 `GET /v1/fotos/{nombre}` responde los bytes con su `Content-Type`, `X-Content-Type-Options: nosniff` y `Cache-Control: public, max-age=31536000, immutable`; 404 si no existe. `BarberoRespuesta.foto` es la ruta completa `/v1/fotos/{nombre}` o `null`. Error nuevo: `imagen_no_valida` (422).
 
-- [ ] Pruebas de punta a punta: flujo del dueño (servicio, barbero, acceso, foto, ajustes); el barbero invitado entra, ve solo lo suyo y sube su foto; 403 al barbero en cada escritura ajena; sin token, 401; por cada ruta nueva, el dueño de otra barbería recibe 404 sin datos; un archivo de texto da 422; `openapi.json` coincide con el generado.
-- [ ] Fallan, se implementa, pasan. `ACTUALIZAR_CONTRATO=1 cargo test -p api --test contrato` y `npm run api:tipos`.
-- [ ] Commit `feat: agregar rutas de catalogo y barberos`.
+- [x] Pruebas de punta a punta: flujo del dueño (servicio, barbero, acceso, foto, ajustes); el barbero invitado entra, ve solo lo suyo y sube su foto; 403 al barbero en cada escritura ajena; sin token, 401; por cada ruta nueva, el dueño de otra barbería recibe 404 sin datos; un archivo de texto da 422; `openapi.json` coincide con el generado.
+- [x] Fallan, se implementa, pasan. `ACTUALIZAR_CONTRATO=1 cargo test -p api --test contrato` y `npm run api:tipos`.
+- [x] Commit `feat: agregar rutas de catalogo y barberos`.
 
 ### Task 6: Pantallas de servicios y ajustes
 

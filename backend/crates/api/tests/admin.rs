@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use application::{
-    Administracion, IdentidadExterna, Identidades, TokenInvalido, VerificadorIdentidad,
+    Administracion, Catalogo, IdentidadExterna, Identidades, TokenInvalido, VerificadorIdentidad,
 };
 use async_trait::async_trait;
 use axum::{
@@ -12,6 +12,7 @@ use axum::{
     http::{Method, Request, StatusCode, header},
 };
 use http_body_util::BodyExt;
+use infrastructure::disco::AlmacenEnDisco;
 use infrastructure::postgres::{RepositorioPostgres, agregar_superadmin};
 use infrastructure::reloj::RelojSistema;
 use serde_json::{Value, json};
@@ -46,10 +47,15 @@ async fn aplicacion(opciones: PgConnectOptions) -> Router {
     ));
     let administracion = Administracion::new(
         identidades.clone(),
-        Arc::new(RepositorioPostgres::new(api)),
+        Arc::new(RepositorioPostgres::new(api.clone())),
         Arc::new(RelojSistema),
     );
-    api::app(identidades, Arc::new(administracion))
+    let catalogo = Catalogo::new(
+        identidades.clone(),
+        Arc::new(RepositorioPostgres::new(api)),
+        Arc::new(AlmacenEnDisco::new(std::env::temp_dir())),
+    );
+    api::app(identidades, Arc::new(administracion), Arc::new(catalogo))
 }
 
 async fn pedir(

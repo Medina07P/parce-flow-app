@@ -1,16 +1,18 @@
 //! Adaptador de entrada HTTP.
 
 mod admin;
+mod catalogo;
 mod errores;
 mod identidad;
 mod openapi;
 
 use std::sync::Arc;
 
-use application::{Administracion, Identidades};
+use application::{Administracion, Catalogo, Identidades};
 use axum::{
     Json, Router,
-    routing::{delete, get, post},
+    extract::DefaultBodyLimit,
+    routing::{delete, get, patch, post, put},
 };
 use serde::Serialize;
 
@@ -21,7 +23,51 @@ struct Salud {
 
 pub use openapi::contrato;
 
-pub fn app(identidades: Arc<Identidades>, administracion: Arc<Administracion>) -> Router {
+/// Algo más que la foto más grande; lo que pase ni se lee.
+const MAX_CUERPO_FOTO: usize = 600_000;
+
+pub fn app(
+    identidades: Arc<Identidades>,
+    administracion: Arc<Administracion>,
+    catalogo: Arc<Catalogo>,
+) -> Router {
+    let barberia = Router::new()
+        .route(
+            "/v1/barberias/{id}/servicios",
+            get(catalogo::servicios).post(catalogo::crear_servicio),
+        )
+        .route(
+            "/v1/barberias/{id}/servicios/{sid}",
+            patch(catalogo::cambiar_servicio),
+        )
+        .route(
+            "/v1/barberias/{id}/barberos",
+            get(catalogo::barberos).post(catalogo::crear_barbero),
+        )
+        .route(
+            "/v1/barberias/{id}/barberos/{bid}",
+            patch(catalogo::cambiar_barbero),
+        )
+        .route(
+            "/v1/barberias/{id}/barberos/{bid}/acceso",
+            put(catalogo::dar_acceso).delete(catalogo::quitar_acceso),
+        )
+        .route(
+            "/v1/barberias/{id}/barberos/{bid}/perfil",
+            patch(catalogo::cambiar_perfil),
+        )
+        .route(
+            "/v1/barberias/{id}/barberos/{bid}/foto",
+            put(catalogo::poner_foto)
+                .delete(catalogo::quitar_foto)
+                .layer(DefaultBodyLimit::max(MAX_CUERPO_FOTO)),
+        )
+        .route(
+            "/v1/barberias/{id}/ajustes",
+            get(catalogo::ajustes).patch(catalogo::cambiar_ajustes),
+        )
+        .route("/v1/fotos/{nombre}", get(catalogo::foto))
+        .with_state(catalogo);
     let admin = Router::new()
         .route("/v1/admin/barberias", get(admin::listar).post(admin::crear))
         .route(
@@ -47,6 +93,7 @@ pub fn app(identidades: Arc<Identidades>, administracion: Arc<Administracion>) -
         .route("/v1/barberias/{id}", get(identidad::panel))
         .with_state(identidades)
         .merge(admin)
+        .merge(barberia)
 }
 
 /// No consulta la base de datos, para que un monitor no la despierte.

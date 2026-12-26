@@ -8,6 +8,8 @@ use axum::{
 };
 use domain::Fecha;
 use http_body_util::BodyExt;
+use infrastructure::disco::AlmacenEnDisco;
+use infrastructure::postgres::{RepositorioPostgres, conectar};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 use uuid::Uuid;
@@ -99,11 +101,17 @@ async fn pedir(ruta: &str, token: Option<&str>) -> (StatusCode, Value) {
         Arc::new(Vacio),
     ));
     let administracion = Administracion::new(casos.clone(), Arc::new(Vacio), Arc::new(Vacio));
+    let sin_uso = conectar("postgres://nadie@localhost/nada").unwrap();
+    let catalogo = Catalogo::new(
+        casos.clone(),
+        Arc::new(RepositorioPostgres::new(sin_uso)),
+        Arc::new(AlmacenEnDisco::new(std::env::temp_dir())),
+    );
     let mut peticion = Request::get(ruta);
     if let Some(token) = token {
         peticion = peticion.header(header::AUTHORIZATION, format!("Bearer {token}"));
     }
-    let respuesta = api::app(casos, Arc::new(administracion))
+    let respuesta = api::app(casos, Arc::new(administracion), Arc::new(catalogo))
         .oneshot(peticion.body(Body::empty()).unwrap())
         .await
         .unwrap();
@@ -112,11 +120,14 @@ async fn pedir(ruta: &str, token: Option<&str>) -> (StatusCode, Value) {
     (estado, serde_json::from_slice(&cuerpo).unwrap())
 }
 
-const PRIVADAS: [&str; 4] = [
+const PRIVADAS: [&str; 7] = [
     "/v1/yo",
     "/v1/barberias/00000000-0000-0000-0000-000000000000",
     "/v1/admin/barberias",
     "/v1/admin/barberias/00000000-0000-0000-0000-000000000000",
+    "/v1/barberias/00000000-0000-0000-0000-000000000000/servicios",
+    "/v1/barberias/00000000-0000-0000-0000-000000000000/barberos",
+    "/v1/barberias/00000000-0000-0000-0000-000000000000/ajustes",
 ];
 
 #[tokio::test]
