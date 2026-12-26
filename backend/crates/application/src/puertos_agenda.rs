@@ -1,0 +1,84 @@
+//! Lo que necesitan los casos de uso de la agenda.
+
+use async_trait::async_trait;
+use domain::{EstadoCita, Fecha, PermisosBarbero, Rol};
+use uuid::Uuid;
+
+use crate::Miembro;
+use crate::puertos::ErrorRepositorio;
+
+#[derive(Debug, Clone)]
+pub struct CitaAgenda {
+    pub id: Uuid,
+    pub barbero_id: Uuid,
+    /// Fecha y minuto de inicio en la zona de la barbería.
+    pub fecha: Fecha,
+    pub minuto: u16,
+    pub duracion_min: u16,
+    pub nombre: String,
+    pub apellido: String,
+    pub servicio: String,
+    pub precio: i64,
+    pub nota: String,
+    pub estado: EstadoCita,
+    pub celular: Option<String>,
+    pub cancelada_por: Option<Rol>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Columna {
+    pub id: Uuid,
+    pub nombre: String,
+    pub color: u8,
+    /// Tramos en que trabaja ese día, en minutos.
+    pub turnos: Vec<(u16, u16)>,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct OrdenCambio {
+    pub cita: Uuid,
+    /// El estado que la pantalla tenía.
+    pub visto: EstadoCita,
+    pub hacia: EstadoCita,
+    /// Identificador del dispositivo: se aplica una sola vez.
+    pub clave: Uuid,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Resultado {
+    Hecho,
+    Repetido,
+    CambioAntes,
+    FranjaOcupada,
+}
+
+/// El permiso ya lo comprobó el caso de uso. Cada escritura queda auditada.
+#[async_trait]
+pub trait RepositorioAgenda: Send + Sync {
+    /// Ficha y permisos de quien pide, si es barbero y tiene ficha.
+    async fn yo(&self, m: &Miembro) -> Result<Option<(Uuid, PermisosBarbero)>, ErrorRepositorio>;
+    async fn columnas(&self, m: &Miembro, fecha: Fecha) -> Result<Vec<Columna>, ErrorRepositorio>;
+    /// Las del día, por hora.
+    async fn citas(&self, m: &Miembro, fecha: Fecha) -> Result<Vec<CitaAgenda>, ErrorRepositorio>;
+    /// Las reservadas de hoy en adelante, por fecha.
+    async fn solicitudes(&self, m: &Miembro) -> Result<Vec<CitaAgenda>, ErrorRepositorio>;
+    async fn cita(&self, m: &Miembro, id: Uuid) -> Result<Option<CitaAgenda>, ErrorRepositorio>;
+    async fn cambiar_estado(
+        &self,
+        m: &Miembro,
+        orden: &OrdenCambio,
+    ) -> Result<Resultado, ErrorRepositorio>;
+    /// `None` si el barbero no tiene acceso de barbero.
+    async fn permisos_de(
+        &self,
+        m: &Miembro,
+        barbero: Uuid,
+    ) -> Result<Option<PermisosBarbero>, ErrorRepositorio>;
+    async fn guardar_permisos(
+        &self,
+        m: &Miembro,
+        barbero: Uuid,
+        permisos: PermisosBarbero,
+    ) -> Result<bool, ErrorRepositorio>;
+    async fn senal(&self, m: &Miembro) -> Result<Uuid, ErrorRepositorio>;
+}

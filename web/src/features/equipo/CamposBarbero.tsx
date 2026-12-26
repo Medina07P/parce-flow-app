@@ -40,7 +40,7 @@ export function CamposBarbero({ datos, servicios, nombreMalo, cambiar }: Props) 
       </label>
       <fieldset>
         <legend className="font-bold">Color en la agenda</legend>
-        <div className="mt-1 grid grid-cols-8 gap-1">
+        <div className="mt-1 grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1">
           {COLORES.map(([nombre, fondo], i) => (
             <label
               key={fondo}

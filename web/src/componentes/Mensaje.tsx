@@ -49,6 +49,8 @@ const CODIGOS: Record<string, string> = {
   ultimo_dueno: 'Es el único dueño. Agrega otro antes de quitarlo.',
   sin_conexion: 'Sin conexión. Revisa tu internet y vuelve a intentarlo.',
   sin_permiso: 'No tienes permiso para hacer esto.',
+  cita_cambio: 'Esta cita ya cambió. Revisa cómo quedó.',
+  franja_ocupada: 'Esa hora ya está ocupada, así que no se puede reactivar.',
 };
 
 export function Mensaje({ error, id }: { error: ErrorApi | null; id?: string }) {

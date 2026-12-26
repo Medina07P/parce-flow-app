@@ -25,6 +25,8 @@ pub enum ErrorAcceso {
     ImagenNoValida,
     #[error("el permiso ya fue respondido")]
     PermisoYaRespondido,
+    #[error("esa cita ya cambió")]
+    CitaCambio,
     #[error("alguien tomó esa hora")]
     FranjaOcupada,
     #[error("la barbería no está recibiendo reservas")]
@@ -66,6 +68,8 @@ pub struct Miembro {
     pub rol: Rol,
     /// Hoy en la zona de la barbería.
     pub hoy: Fecha,
+    /// Minuto del día en esa zona.
+    pub minuto: u16,
 }
 
 /// Casos de uso de identidad y acceso.
@@ -119,11 +123,13 @@ impl Identidades {
     /// Quién actúa en una barbería. Base de todo permiso dentro de ella.
     pub async fn miembro(&self, token: &str, barberia: Uuid) -> Result<Miembro, ErrorAcceso> {
         let (usuario, b, _) = self.entrar(token, barberia).await?;
+        let (hoy, minuto) = self.reloj.ahora(&b.zona_horaria, 0);
         Ok(Miembro {
             usuario_id: usuario.id,
             barberia_id: b.id,
             rol: b.rol,
-            hoy: self.reloj.hoy(&b.zona_horaria),
+            hoy,
+            minuto,
         })
     }
 

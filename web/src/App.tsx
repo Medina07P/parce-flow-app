@@ -17,6 +17,8 @@ import { Horario, MiHorario } from './features/horario/Horario';
 import { FormPermiso } from './features/permisos/FormPermiso';
 import { Permiso } from './features/permisos/Permiso';
 import { Permisos } from './features/permisos/Permisos';
+import { Agenda } from './features/agenda/Agenda';
+import { Solicitudes } from './features/agenda/Solicitudes';
 import { Inicio } from './features/panel/Inicio';
 import { Panel } from './features/panel/Panel';
 import { Protegida } from './features/panel/Protegida';
@@ -29,17 +31,18 @@ import { ControlTema } from './tema/ControlTema';
 /** El encabezado con la marca, para todo lo que no es la página de reservas. */
 function ConMarca() {
   return (
-    <>
-      <header className="mx-auto flex max-w-md items-center justify-between p-4">
+    <div className="group/marco">
+      <header className="mx-auto flex max-w-md items-center justify-between p-4 min-[900px]:group-has-data-ancha/marco:max-w-6xl">
         <span className="font-titulo text-xl font-extrabold tracking-tight">
           parce<span className="text-chiva-rojo">-</span>flow
         </span>
         <ControlTema />
       </header>
-      <main className="mx-auto max-w-md px-4 pb-8">
+      {/* La agenda pide más ancho y el menú del panel, espacio abajo; en la agenda, «Salir» está en «Más». */}
+      <main className="mx-auto max-w-md px-4 pb-8 has-data-agenda:*:data-salir:hidden has-data-menu:pb-[calc(6rem+env(safe-area-inset-bottom))] min-[900px]:has-data-ancha:max-w-6xl">
         <Outlet />
       </main>
-    </>
+    </div>
   );
 }
 
@@ -63,6 +66,22 @@ export function Rutas() {
           />
           <Route
             path="/b/:slug/panel"
+            element={
+              <Protegida>
+                <Agenda />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/solicitudes"
+            element={
+              <Protegida>
+                <Solicitudes />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/mas"
             element={
               <Protegida>
                 <Panel />

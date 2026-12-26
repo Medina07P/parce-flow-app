@@ -1,0 +1,101 @@
+import type { CitaAgenda, DiaAgenda, EstadoCita } from '../../api/tipos';
+
+/** «14:30» son 870 minutos desde la medianoche. */
+export function minutos(hora: string) {
+  const [h, m] = hora.split(':').map(Number);
+  return h * 60 + m;
+}
+
+export const textoHora = (m: number) =>
+  `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+/** Menos que esto no alcanza para atender a nadie. */
+const HUECO_MINIMO = 20;
+
+export interface Hueco {
+  desde: number;
+  hasta: number;
+}
+
+/** Los tramos libres de cada turno. Una cancelada no ocupa, pero parte el tramo en su hora. */
+export function huecos(
+  turnos: { desde: string; hasta: string }[],
+  citas: Pick<CitaAgenda, 'hora' | 'duracion_min' | 'estado'>[],
+): Hueco[] {
+  const ordenadas = [...citas].sort((a, b) => a.hora.localeCompare(b.hora));
+  return turnos.flatMap((turno) => {
+    const fin = minutos(turno.hasta);
+    let desde = minutos(turno.desde);
+    const libres: Hueco[] = [];
+    const cortar = (hasta: number) => {
+      if (hasta - desde >= HUECO_MINIMO) libres.push({ desde, hasta });
+    };
+    for (const cita of ordenadas) {
+      const inicio = minutos(cita.hora);
+      const ocupa = cita.estado === 'cancelada' ? 0 : cita.duracion_min;
+      if (inicio >= fin || inicio + ocupa < desde) continue;
+      cortar(inicio);
+      desde = Math.max(desde, inicio + ocupa);
+    }
+    cortar(fin);
+    return libres;
+  });
+}
+
+export interface Accion {
+  hacia: EstadoCita;
+  texto: string;
+}
+
+/** Si ya llegó la hora de inicio, en el reloj de la barbería. */
+export const yaEmpezo = (cita: CitaAgenda, dia: DiaAgenda) =>
+  `${cita.fecha} ${cita.hora}` <= `${dia.hoy} ${dia.ahora}`;
+
+export const puedeConfirmar = (dia: DiaAgenda) => dia.rol === 'dueno' || dia.permisos.confirmar;
+
+/** Los botones de una cita según su estado y quién la mira (spec 07d, §3 y §4). */
+export function acciones(cita: CitaAgenda, dia: DiaAgenda): Accion[] {
+  const manda = puedeConfirmar(dia);
+  const lista: Accion[] = [];
+  const poner = (hacia: EstadoCita, texto: string) => lista.push({ hacia, texto });
+  switch (cita.estado) {
+    case 'reservada':
+    case 'confirmada':
+      if (cita.estado === 'reservada' && manda) poner('confirmada', 'Confirmar');
+      if (yaEmpezo(cita, dia)) {
+        poner('completada', 'Atendida');
+        poner('no_asistio', 'No asistió');
+      }
+      if (manda) poner('cancelada', 'Cancelar la cita');
+      break;
+    case 'cancelada':
+      if (manda) poner('confirmada', 'Reactivar');
+      break;
+    default:
+      if (cita.fecha === dia.hoy) poner('confirmada', 'Deshacer');
+  }
+  return lista;
+}
+
+const SEMANA = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+/** Se cuenta en UTC para que la zona del celular no corra los días. */
+const leer = (fecha: string) => new Date(`${fecha}T00:00:00Z`);
+
+export function otroDia(fecha: string, n: number) {
+  const d = leer(fecha);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** «Hoy, 26 dic». */
+export function tituloDia(fecha: string, hoy: string) {
+  const d = leer(fecha);
+  const cerca = [
+    [hoy, 'Hoy'],
+    [otroDia(hoy, -1), 'Ayer'],
+    [otroDia(hoy, 1), 'Mañana'],
+  ].find(([f]) => f === fecha);
+  return `${cerca?.[1] ?? SEMANA[d.getUTCDay()]}, ${d.getUTCDate()} ${MESES[d.getUTCMonth()]}`;
+}

@@ -18,6 +18,8 @@ pub struct Local {
     pub intervalo_min: i32,
     pub confirma_sola: bool,
     pub anticipacion_min: i32,
+    /// Documento de la señal de cambios.
+    pub senal: Uuid,
 }
 
 #[derive(Debug, Clone)]

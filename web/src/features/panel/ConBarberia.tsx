@@ -3,6 +3,7 @@ import { useParams } from 'react-router';
 import type { PanelBarberia, Yo } from '../../api/tipos';
 import { useRecurso } from '../../api/useRecurso';
 import { AvisoError, Cargando } from '../../componentes/Estados';
+import { MenuPanel } from '../../componentes/MenuPanel';
 
 type Pintar = (barberia: PanelBarberia) => ReactNode;
 
@@ -25,5 +26,10 @@ function Cargada({ id, children }: { id: string; children: Pintar }) {
   const [panel, reintentar] = useRecurso<PanelBarberia>(`/barberias/${id}`);
   if (panel.estado === 'cargando') return <Cargando />;
   if (panel.estado === 'error') return <AvisoError codigo={panel.codigo} reintentar={reintentar} />;
-  return children(panel.datos);
+  return (
+    <>
+      {children(panel.datos)}
+      <MenuPanel barberia={panel.datos} />
+    </>
+  );
 }

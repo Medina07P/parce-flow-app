@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { calendario, diasDesde, enlaceWhatsapp, pesos, porJornada } from './textos';
+import { enlaceWhatsapp } from '../../api/whatsapp';
+import { calendario, diasDesde, pesos, porJornada } from './textos';
 
 test('ofrece hoy y los 45 días siguientes', () => {
   const dias = diasDesde('2026-12-26');

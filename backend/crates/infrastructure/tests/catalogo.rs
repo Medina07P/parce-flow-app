@@ -96,6 +96,7 @@ async fn sembrar(dueno: &PgPool, slug: &str, correo: &str) -> Miembro {
         barberia_id: barberia,
         rol: Rol::Dueno,
         hoy: domain::Fecha::desde_dias(20_000),
+        minuto: 0,
     }
 }
 
@@ -236,6 +237,7 @@ async fn el_acceso_se_da_y_se_quita(_grupo: PgPoolOptions, opciones: PgConnectOp
         barberia_id: ana.barberia_id,
         rol: Rol::Barbero,
         hoy: domain::Fecha::desde_dias(20_000),
+        minuto: 0,
     };
     assert!(base.ver(&santiago, santi).await.es_mio);
     assert!(base.ver(&ana, santi).await.acceso.unwrap().activo);

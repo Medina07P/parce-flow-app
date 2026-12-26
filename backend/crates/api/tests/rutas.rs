@@ -124,6 +124,12 @@ async fn pedir(ruta: &str, token: Option<&str>) -> (StatusCode, Value) {
                 conectar("postgres://nadie@localhost/nada").unwrap(),
             )),
         )),
+        Arc::new(Agenda::new(
+            casos.clone(),
+            Arc::new(RepositorioPostgres::new(
+                conectar("postgres://nadie@localhost/nada").unwrap(),
+            )),
+        )),
     )
     .oneshot(peticion.body(Body::empty()).unwrap())
     .await
@@ -133,7 +139,7 @@ async fn pedir(ruta: &str, token: Option<&str>) -> (StatusCode, Value) {
     (estado, serde_json::from_slice(&cuerpo).unwrap())
 }
 
-const PRIVADAS: [&str; 8] = [
+const PRIVADAS: [&str; 10] = [
     "/v1/yo",
     "/v1/barberias/00000000-0000-0000-0000-000000000000",
     "/v1/admin/barberias",
@@ -142,6 +148,8 @@ const PRIVADAS: [&str; 8] = [
     "/v1/barberias/00000000-0000-0000-0000-000000000000/barberos",
     "/v1/barberias/00000000-0000-0000-0000-000000000000/ajustes",
     "/v1/barberias/00000000-0000-0000-0000-000000000000/permisos",
+    "/v1/barberias/00000000-0000-0000-0000-000000000000/agenda",
+    "/v1/barberias/00000000-0000-0000-0000-000000000000/solicitudes",
 ];
 
 #[tokio::test]

@@ -85,6 +85,7 @@ async fn sembrar(dueno: &PgPool, slug: &str, correo: &str) -> Miembro {
         barberia_id: barberia,
         rol: Rol::Dueno,
         hoy: domain::Fecha::desde_dias(20_000),
+        minuto: 0,
     }
 }
 

@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { enlaceWhatsapp } from './textos';
+import { enlaceWhatsapp } from '../../api/whatsapp';
 
 export function Bloqueo({
   Icono,

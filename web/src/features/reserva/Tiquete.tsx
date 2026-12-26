@@ -1,7 +1,8 @@
 import { CalendarPlus, Check, Clock } from 'lucide-react';
 import type { CitaCreada } from '../../api/tipos';
 import { hora12 } from '../horario/horas';
-import { calendario, enlaceWhatsapp, fechaLarga, pesos } from './textos';
+import { enlaceWhatsapp } from '../../api/whatsapp';
+import { calendario, fechaLarga, pesos } from './textos';
 
 export function Tiquete({
   cita,
