@@ -229,7 +229,7 @@ service cloud.firestore {
 
 ## Tarea 9: de extremo a extremo y CI
 
-- [ ] `web/e2e/agenda.spec.ts`: un cliente reserva en `/b/e2e` contra la API real y la prueba comprueba, con la sesión de dueño, que la cita sale en la agenda. La identidad de Firebase no se puede fingir contra la API real, así que la cita se comprueba en `api/tests/agenda.rs`: reservar por la ruta pública y leerla por `GET .../agenda`. En el navegador, la agenda se prueba con la API de mentira de `pantallas`.
+- [ ] De extremo a extremo en `api/tests/agenda.rs`: reservar por la ruta pública y leer la cita, con la sesión de dueño, por `GET .../agenda`. No va en el navegador porque la identidad de Firebase no se puede fingir contra la API real; allí la agenda se prueba con la API de mentira de `pantallas`.
 - [ ] El job `e2e` de CI ya corre `npm run e2e` (incluye `pantallas`); comprobar su duración y subir `workers` si pasa de 5 minutos.
 - [ ] Commit `test: probar la agenda de extremo a extremo`.
 
