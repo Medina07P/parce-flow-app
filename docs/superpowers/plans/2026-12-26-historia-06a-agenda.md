@@ -189,9 +189,9 @@ impl Agenda {
 - `useRecurso` gana recargar sin volver a «cargando», para no parpadear al actualizar.
 - Cambiar estado: `useEnvio` con `Idempotency-Key` de `claveNueva()` (moverla a `src/api/clave.ts`); `cita_cambio` avisa «Esta cita ya cambió» y recarga. Mensajes nuevos en `Mensaje.tsx`.
 
-- [ ] Pruebas de `textos` y de la pantalla (patrón `montar`/`apiFalsa`): pinta día, resumen y huecos; barbero sin ingresos; la hoja muestra las acciones según estado y permiso; confirmar envía estado visto y clave; cancelar pide confirmación; verlas fallar.
-- [ ] Implementar. Agregar a `pantallas.spec.ts`: agenda (dueño y barbero), la hoja abierta, el diálogo de cancelar y `/mas`.
-- [ ] Capturas a 360 px claro y oscuro frente al prototipo. Commit `feat: agregar la agenda del día`.
+- [x] Pruebas de `textos` y de la pantalla (patrón `montar`/`apiFalsa`): pinta día, resumen y huecos; barbero sin ingresos; la hoja muestra las acciones según estado y permiso; confirmar envía estado visto y clave; cancelar pide confirmación; verlas fallar.
+- [x] Implementar. Agregar a `pantallas.spec.ts`: agenda (dueño y barbero), la hoja abierta, el diálogo de cancelar y `/mas`.
+- [x] Capturas a 360 px claro y oscuro frente al prototipo. Commit `feat: agregar la agenda del día`.
 
 ## Tarea 7: solicitudes, WhatsApp y permisos
 

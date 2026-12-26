@@ -20,10 +20,10 @@ import { EstadoPermiso } from '../permisos/EstadoPermiso';
 import { ConBarberia } from './ConBarberia';
 
 export function Panel() {
-  return <ConBarberia>{(barberia) => <Inicio barberia={barberia} />}</ConBarberia>;
+  return <ConBarberia>{(barberia) => <InicioPanel barberia={barberia} />}</ConBarberia>;
 }
 
-function Inicio({ barberia }: { barberia: PanelBarberia }) {
+export function InicioPanel({ barberia }: { barberia: PanelBarberia }) {
   const { nombre, rol, estado } = barberia;
   return (
     <section className="space-y-4">
@@ -183,7 +183,6 @@ function DelDueno({ barberia: { id, slug } }: { barberia: PanelBarberia }) {
         </Renglon>
         {ajustes}
       </ul>
-      <p className="text-sm text-suave">La agenda llega en una entrega posterior.</p>
     </>
   );
 }

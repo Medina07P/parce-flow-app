@@ -1,0 +1,215 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useCallback, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import type { Barbero, CitaAgenda, DiaAgenda, PanelBarberia, Servicio } from '../../api/tipos';
+import { useRecurso } from '../../api/useRecurso';
+import { CopiarEnlace } from '../../componentes/CopiarEnlace';
+import { AvisoError, Cargando } from '../../componentes/Estados';
+import { Insignia } from '../../componentes/Insignia';
+import { Mensaje } from '../../componentes/Mensaje';
+import { Tostada } from '../../componentes/Tostada';
+import { ConBarberia } from '../panel/ConBarberia';
+import { InicioPanel } from '../panel/Panel';
+import { Columna, Punto } from './Columna';
+import { HojaCita } from './HojaCita';
+import { Resumen } from './Resumen';
+import { otroDia, tituloDia } from './textos';
+import { useCambiarCita } from './useCambiarCita';
+
+export function Agenda() {
+  return (
+    <ConBarberia>
+      {(barberia) =>
+        barberia.rol === 'dueno' ? <DelDueno barberia={barberia} /> : <Dia barberia={barberia} />
+      }
+    </ConBarberia>
+  );
+}
+
+/** Mientras falte algo para poder reservar, al dueño se le muestran los pasos. */
+function DelDueno({ barberia }: { barberia: PanelBarberia }) {
+  const [servicios, repetirServicios] = useRecurso<Servicio[]>(
+    `/barberias/${barberia.id}/servicios`,
+  );
+  const [barberos, repetirBarberos] = useRecurso<Barbero[]>(`/barberias/${barberia.id}/barberos`);
+  if (servicios.estado === 'error') {
+    return <AvisoError codigo={servicios.codigo} reintentar={repetirServicios} />;
+  }
+  if (barberos.estado === 'error') {
+    return <AvisoError codigo={barberos.codigo} reintentar={repetirBarberos} />;
+  }
+  if (servicios.estado === 'cargando' || barberos.estado === 'cargando') return <Cargando />;
+  const activos = barberos.datos.filter((b) => b.activo);
+  const lista =
+    servicios.datos.some((s) => s.activo) &&
+    activos.length > 0 &&
+    activos.every((b) => b.horario.length > 0);
+  return lista ? <Dia barberia={barberia} /> : <InicioPanel barberia={barberia} />;
+}
+
+interface Abierta {
+  id: string;
+  cancelando: boolean;
+}
+
+function Dia({ barberia }: { barberia: PanelBarberia }) {
+  const [busqueda, setBusqueda] = useSearchParams();
+  const pedida = busqueda.get('fecha');
+  const [dia, reintentar, recargar] = useRecurso<DiaAgenda>(
+    `/barberias/${barberia.id}/agenda${pedida ? `?fecha=${pedida}` : ''}`,
+  );
+  const { cambiar, enviando, error, olvidar } = useCambiarCita(barberia.id);
+  const [abierta, setAbierta] = useState<Abierta | null>(null);
+  const [elegido, setElegido] = useState<string>();
+  const [aviso, setAviso] = useState('');
+  const quitarAviso = useCallback(() => setAviso(''), []);
+
+  if (dia.estado === 'error') return <AvisoError codigo={dia.codigo} reintentar={reintentar} />;
+  if (dia.estado === 'cargando') return <Cargando />;
+  const datos = dia.datos;
+  // Mientras llega otro día siguen en la mano los datos del anterior.
+  const fecha = pedida ?? datos.hoy;
+  const llegando = datos.fecha !== fecha;
+  const ir = (nueva: string) => {
+    olvidar();
+    setBusqueda(nueva === datos.hoy ? {} : { fecha: nueva }, { replace: true });
+  };
+
+  const { barberos } = datos;
+  const activo = barberos.find((b) => b.id === elegido) ?? barberos[0];
+  const cita = abierta && datos.citas.find((c) => c.id === abierta.id);
+  const cerrar = () => {
+    olvidar();
+    setAbierta(null);
+  };
+  const abrir = ({ id }: CitaAgenda) => {
+    olvidar();
+    setAbierta({ id, cancelando: false });
+    // La hora de la barbería decide qué se puede marcar: se pone al día al abrir.
+    recargar();
+  };
+
+  return (
+    <section data-agenda data-ancha={barberos.length > 1 || undefined} className="space-y-4">
+      {barberia.estado !== 'al_dia' && <Insignia estado={barberia.estado} />}
+      <div className="max-w-md space-y-3">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-label="Día anterior"
+            className="boton w-12 shrink-0 px-0"
+            onClick={() => ir(otroDia(fecha, -1))}
+          >
+            <ChevronLeft aria-hidden />
+          </button>
+          <h1 className="min-w-0 flex-1 text-center text-2xl">{tituloDia(fecha, datos.hoy)}</h1>
+          <button
+            type="button"
+            aria-label="Día siguiente"
+            className="boton w-12 shrink-0 px-0"
+            onClick={() => ir(otroDia(fecha, 1))}
+          >
+            <ChevronRight aria-hidden />
+          </button>
+        </div>
+        {fecha !== datos.hoy && (
+          <button type="button" className="boton w-full" onClick={() => ir(datos.hoy)}>
+            Volver a hoy
+          </button>
+        )}
+        {!llegando && <Resumen resumen={datos.resumen} moneda={barberia.moneda} />}
+      </div>
+      {/* Un error con la hoja abierta se dice dentro de ella. */}
+      {!cita && <Mensaje error={error} />}
+      {llegando ? (
+        <Cargando />
+      ) : datos.citas.length === 0 ? (
+        <div className="max-w-md space-y-3 pt-4 text-center">
+          <h2 className="text-xl">Sin citas este día</h2>
+          <p className="text-suave">Las reservas que lleguen aparecen aquí.</p>
+          <CopiarEnlace texto="Copiar enlace de reservas" ruta={`/b/${barberia.slug}`} />
+        </div>
+      ) : (
+        <>
+          {barberos.length > 1 && (
+            <div
+              role="group"
+              aria-label="Barbero"
+              className="flex gap-2 overflow-x-auto p-1 min-[900px]:hidden"
+            >
+              {barberos.map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  aria-pressed={b.id === activo?.id}
+                  onClick={() => setElegido(b.id)}
+                  className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-2xl border-2 border-borde bg-superficie px-3 aria-pressed:border-texto aria-pressed:font-bold aria-pressed:shadow-[inset_0_0_0_1px_var(--texto)]"
+                >
+                  <Punto color={b.color} />
+                  <span className="max-w-40 truncate">{b.nombre}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <div
+            className={
+              barberos.length > 1
+                ? 'min-[900px]:grid min-[900px]:grid-cols-[repeat(auto-fit,minmax(17rem,1fr))] min-[900px]:items-start min-[900px]:gap-4'
+                : ''
+            }
+          >
+            {barberos.map((b) => (
+              <div
+                key={b.id}
+                className={`min-w-0 ${b.id === activo?.id ? '' : 'hidden min-[900px]:block'}`}
+              >
+                {barberos.length > 1 && (
+                  <h2 className="mb-2 hidden items-center gap-2 text-xl min-[900px]:flex">
+                    <Punto color={b.color} />
+                    {b.nombre}
+                  </h2>
+                )}
+                <Columna
+                  barbero={b}
+                  citas={datos.citas.filter((c) => c.barbero_id === b.id)}
+                  ahora={datos.fecha === datos.hoy ? datos.ahora : undefined}
+                  abrir={abrir}
+                />
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      {cita && (
+        <HojaCita
+          cita={cita}
+          dia={datos}
+          barbero={barberos.find((b) => b.id === cita.barbero_id)?.nombre ?? ''}
+          moneda={barberia.moneda}
+          cancelando={abierta.cancelando}
+          enviando={enviando}
+          error={error}
+          cerrar={cerrar}
+          pedirCancelar={() => {
+            olvidar();
+            setAbierta({ id: cita.id, cancelando: true });
+          }}
+          cambiar={(hacia) =>
+            void cambiar(cita, hacia, (fallo) => {
+              // Otro la cambió primero: se cierra, se dice y se muestra cómo quedó.
+              if (fallo.codigo !== 'cita_cambio') return;
+              setAbierta(null);
+              recargar();
+            }).then((hecho) => {
+              if (!hecho) return;
+              setAbierta(null);
+              setAviso(hecho);
+              recargar();
+            })
+          }
+        />
+      )}
+      <Tostada aviso={aviso} quitar={quitarAviso} />
+    </section>
+  );
+}

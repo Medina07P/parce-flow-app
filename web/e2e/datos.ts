@@ -49,6 +49,55 @@ const PERMISO = {
   respuesta: '',
 };
 
+const cita = (id: string, barbero_id: string, hora: string, estado: string) => ({
+  id,
+  barbero_id,
+  fecha: '2026-12-26',
+  hora,
+  duracion_min: 120,
+  nombre: 'Maximiliano José',
+  apellido: 'Buenaventura-Etxeberria',
+  servicio: SERVICIO.nombre,
+  precio: SERVICIO.precio,
+  nota: 'Llego cinco minutos tarde porque salgo del trabajo a esa misma hora.',
+  estado,
+  celular: '573000000000',
+  ...(estado === 'cancelada' && { cancelada_por: 'barbero' }),
+});
+const COLUMNA = {
+  id: 'b1',
+  nombre: PERSONA,
+  color: 0,
+  turnos: [
+    { desde: '09:00', hasta: '12:00' },
+    { desde: '14:00', hasta: '19:00' },
+  ],
+};
+const CITAS = [
+  cita('c1', 'b1', '09:00', 'completada'),
+  cita('c2', 'b1', '14:00', 'reservada'),
+  cita('c3', 'b1', '17:00', 'cancelada'),
+  cita('c4', 'b2', '10:00', 'confirmada'),
+  cita('c5', 'b3', '10:00', 'no_asistio'),
+];
+
+function agenda(rol: 'dueno' | 'barbero') {
+  const dueno = rol === 'dueno';
+  return {
+    fecha: '2026-12-26',
+    hoy: '2026-12-26',
+    ahora: '15:00',
+    rol,
+    permisos: { confirmar: true, ver_celular: true },
+    barberos: dueno
+      ? [COLUMNA, { ...COLUMNA, id: 'b2', color: 6 }, { ...COLUMNA, id: 'b3', color: 4 }]
+      : [COLUMNA],
+    citas: dueno ? CITAS : CITAS.filter((c) => c.barbero_id === 'b1'),
+    // Cifras grandes a propósito.
+    resumen: { citas: 48, por_confirmar: 12, atendidas: 30, ...(dueno && { ingresos: 145000000 }) },
+  };
+}
+
 export type Caso = 'dueno' | 'barbero' | 'sin-configurar';
 
 function respuestas(caso: Caso): Record<string, unknown> {
@@ -68,6 +117,8 @@ function respuestas(caso: Caso): Record<string, unknown> {
     '/v1/barberias/1/servicios': vacia ? [] : [SERVICIO, { ...SERVICIO, id: 's2', activo: false }],
     '/v1/barberias/1/barberos': vacia ? [] : [BARBERO],
     '/v1/barberias/1/permisos': [PERMISO, { ...PERMISO, id: 'p2', estado: 'aprobado' }],
+    '/v1/barberias/1/agenda': agenda(rol),
+    '/v1/barberias/1/solicitudes': CITAS.filter((c) => c.estado === 'reservada'),
     '/v1/barberias/1/ajustes': {
       nombre: NOMBRE,
       whatsapp: '3000000000',

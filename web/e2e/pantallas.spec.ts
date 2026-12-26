@@ -30,12 +30,24 @@ async function reservaCompleta(page: Page) {
   await tocar('hora');
 }
 
+const abrirCita = (page: Page) =>
+  page.getByRole('button', { name: /Por confirmar/ }).click();
+
+async function pedirCancelar(page: Page) {
+  await abrirCita(page);
+  await page.getByRole('button', { name: 'Cancelar la cita' }).click();
+}
+
 const PANTALLAS: Pantalla[] = [
   { ruta: '/entrar', sinSesion: true },
   { ruta: '/' },
   { ruta: `${B}/panel` },
   { ruta: `${B}/panel`, caso: 'sin-configurar' },
   { ruta: `${B}/panel`, caso: 'barbero' },
+  { ruta: `${B}/panel`, antes: abrirCita },
+  { ruta: `${B}/panel`, antes: pedirCancelar },
+  { ruta: `${B}/mas` },
+  { ruta: `${B}/mas`, caso: 'barbero' },
   { ruta: `${B}/servicios` },
   { ruta: `${B}/servicios/nuevo` },
   { ruta: `${B}/servicios/s1` },
