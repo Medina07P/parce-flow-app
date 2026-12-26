@@ -154,8 +154,7 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--acento)}
 .dia-barra h1{flex:1;text-align:center;font-size:1.35rem}
 .dia-barra .boton{width:48px;padding:0;flex:none}
 .atras svg{transform:rotate(180deg)}
-.resumen-dia{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:8px;padding:10px 0;border-block:2px solid var(--borde)}
-.resumen-dia.tres{grid-template-columns:repeat(3,auto)}
+.resumen-dia{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:10px 0;border-block:2px solid var(--borde)}
 .resumen-dia div{display:flex;flex-direction:column-reverse}
 .resumen-dia dt{font-size:.8rem;color:var(--suave)}
 .resumen-dia dd{font:800 1.2rem/1.2 var(--titulo);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -191,7 +190,7 @@ nav.abajo span{position:relative}
 .app{display:flex;flex-direction:column;padding-bottom:64px}
 .app main{flex:1}
 .sin-controles .app{padding-bottom:0}
-.sin-controles nav.abajo{bottom:0}
+.sin-controles nav.abajo{bottom:0;padding-bottom:env(safe-area-inset-bottom)}
 .sin-controles .toast{bottom:76px}
 .toast{bottom:140px}
 dialog{width:min(28rem,100%);max-width:100%;max-height:92dvh;margin:auto auto 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));border:2px solid var(--texto);border-bottom:0;border-radius:24px 24px 0 0;background:var(--fondo);color:var(--texto);overflow:auto}

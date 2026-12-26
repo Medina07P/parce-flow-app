@@ -103,13 +103,24 @@ Según el ADR 009: después de guardar un cambio de cita (también una reserva e
 - El panel actualiza también al volver a primer plano y con un botón.
 - Sin la cuenta de servicio configurada (desarrollo), la API no envía la señal.
 
-## 9. Pruebas
+## 9. Móvil
+
+Requisito de todas las pantallas de la agenda:
+
+- Sin desplazamiento horizontal de 320 px a pantallas anchas, también en horizontal y con la letra del sistema ampliada. Las pestañas de barberos son lo único que se desliza de lado.
+- Controles de 44 px como mínimo.
+- El menú inferior y las hojas respetan el área segura del teléfono.
+- Una hoja más alta que la pantalla se desplaza por dentro.
+- Las columnas por barbero aparecen desde 900 px; antes, pestañas.
+
+## 10. Pruebas
 
 - Dominio: la tabla de estados y la de permisos.
 - API: un barbero no ve ni cambia citas ajenas, no actúa sin permiso ni recibe el celular; repetir una operación no la aplica dos veces.
-- Extremo a extremo: un cliente reserva y la cita aparece en la agenda.
+- Extremo a extremo: un cliente reserva y la cita aparece en la agenda, en una pantalla de celular.
+- Antes de cerrar cada tanda, revisar las pantallas a 320, 360, 430 y 768 px y en horizontal.
 
-## 10. Antes de programar
+## 11. Antes de programar
 
 - Prototipo navegable en `docs/prototipos/07d/`, aprobado antes del plan.
 - El usuario crea la base Firestore, publica sus reglas y genera la cuenta de servicio de la API. La clave no se guarda en el repositorio.
