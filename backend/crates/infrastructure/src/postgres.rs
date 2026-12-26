@@ -12,6 +12,7 @@ use uuid::Uuid;
 mod admin;
 mod agenda;
 mod catalogo;
+mod enlace;
 mod permisos;
 mod publico;
 

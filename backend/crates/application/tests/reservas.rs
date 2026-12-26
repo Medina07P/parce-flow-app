@@ -81,6 +81,8 @@ impl Default for Repo {
 
 fn cita(nueva: &NuevaCita) -> Cita {
     Cita {
+        id: Uuid::from_u128(90),
+        barberia_id: Uuid::from_u128(91),
         barbero: nueva.barbero.to_string(),
         servicio: "Corte".into(),
         fecha: nueva.fecha,
@@ -409,6 +411,8 @@ async fn si_la_barberia_no_confirma_sola_queda_pendiente() {
 #[tokio::test]
 async fn repetir_la_clave_devuelve_la_misma_sin_verificar() {
     let previa = Cita {
+        id: Uuid::from_u128(90),
+        barberia_id: Uuid::from_u128(91),
         barbero: "Santi".into(),
         servicio: "Corte".into(),
         fecha: lunes(),

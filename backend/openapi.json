@@ -1575,6 +1575,116 @@
         }
       }
     },
+    "/v1/publico/cita": {
+      "get": {
+        "tags": [
+          "enlace"
+        ],
+        "operationId": "ver",
+        "parameters": [
+          {
+            "name": "X-Codigo-Cita",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnlaceRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/publico/cita/asistencia": {
+      "post": {
+        "tags": [
+          "enlace"
+        ],
+        "operationId": "asistencia",
+        "parameters": [
+          {
+            "name": "X-Codigo-Cita",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccionPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnlaceRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/publico/cita/cancelacion": {
+      "post": {
+        "tags": [
+          "enlace"
+        ],
+        "operationId": "cancelacion",
+        "parameters": [
+          {
+            "name": "X-Codigo-Cita",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccionPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnlaceRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/yo": {
       "get": {
         "tags": [
@@ -1636,6 +1746,18 @@
           "anular",
           "retirar"
         ]
+      },
+      "AccionPeticion": {
+        "type": "object",
+        "required": [
+          "visto"
+        ],
+        "properties": {
+          "visto": {
+            "type": "string",
+            "description": "El `inicio_utc` que mostraba la página."
+          }
+        }
       },
       "AjustesPeticion": {
         "type": "object",
@@ -2063,6 +2185,7 @@
       "CitaRespuesta": {
         "type": "object",
         "required": [
+          "codigo",
           "barbero",
           "servicio",
           "fecha",
@@ -2075,6 +2198,10 @@
         "properties": {
           "barbero": {
             "type": "string"
+          },
+          "codigo": {
+            "type": "string",
+            "description": "Del enlace de la cita."
           },
           "confirmada": {
             "type": "boolean"
@@ -2277,6 +2404,109 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "EnlaceRespuesta": {
+        "type": "object",
+        "required": [
+          "slug",
+          "barberia",
+          "moneda",
+          "nombre",
+          "servicio",
+          "barbero",
+          "precio",
+          "duracion_min",
+          "fecha",
+          "hora",
+          "inicio_utc",
+          "hoy",
+          "estado",
+          "asiste",
+          "movida",
+          "pasada",
+          "en_plazo",
+          "cancelar_hasta_fecha",
+          "cancelar_hasta_hora"
+        ],
+        "properties": {
+          "asiste": {
+            "type": "boolean"
+          },
+          "barberia": {
+            "type": "string"
+          },
+          "barbero": {
+            "type": "string"
+          },
+          "cancelada_por": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/QuienCancelaCodigo"
+              }
+            ]
+          },
+          "cancelar_hasta_fecha": {
+            "type": "string"
+          },
+          "cancelar_hasta_hora": {
+            "type": "string"
+          },
+          "duracion_min": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "en_plazo": {
+            "type": "boolean"
+          },
+          "estado": {
+            "$ref": "#/components/schemas/EstadoCitaCodigo"
+          },
+          "fecha": {
+            "type": "string"
+          },
+          "hora": {
+            "type": "string"
+          },
+          "hoy": {
+            "type": "string",
+            "description": "Hoy en la zona de la barbería."
+          },
+          "inicio_utc": {
+            "type": "string"
+          },
+          "moneda": {
+            "type": "string"
+          },
+          "movida": {
+            "type": "boolean"
+          },
+          "nombre": {
+            "type": "string",
+            "description": "Solo el primer nombre."
+          },
+          "pasada": {
+            "type": "boolean"
+          },
+          "precio": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "servicio": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "whatsapp": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

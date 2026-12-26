@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use application::{
-    Administracion, Agenda, Catalogo, IdentidadExterna, Identidades, Permisos, Reservas,
+    Administracion, Agenda, Catalogo, Enlaces, IdentidadExterna, Identidades, Permisos, Reservas,
     TokenInvalido, VerificadorHumano, VerificadorIdentidad,
 };
 use async_trait::async_trait;
@@ -117,12 +117,10 @@ async fn preparar(opciones: PgConnectOptions) -> Prueba {
     );
     let firma = Arc::new(FirmaHmac::new("secreto-de-prueba-de-32-caracteres!!").unwrap());
     let agenda = Agenda::new(identidades.clone(), Arc::new(RepositorioPostgres::new(api)))
-        .con_enlaces(firma);
-    let reservas = Reservas::new(
-        Arc::new(RepositorioPublico::new(publico)),
-        Arc::new(Humano),
-        Arc::new(RelojSistema),
-    );
+        .con_enlaces(firma.clone());
+    let repositorio = Arc::new(RepositorioPublico::new(publico));
+    let enlaces = Enlaces::new(repositorio.clone(), firma, Arc::new(RelojSistema));
+    let reservas = Reservas::new(repositorio, Arc::new(Humano), Arc::new(RelojSistema));
     let app = api::app(
         identidades,
         Arc::new(administracion),
@@ -130,7 +128,7 @@ async fn preparar(opciones: PgConnectOptions) -> Prueba {
         Arc::new(permisos),
         Arc::new(agenda),
     )
-    .merge(api::publico(Arc::new(reservas), None));
+    .merge(api::publico(Arc::new(reservas), Arc::new(enlaces), None));
     Prueba { app, mia, ajena }
 }
 

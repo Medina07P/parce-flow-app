@@ -2,7 +2,7 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 
 use application::{
-    Administracion, Agenda, Catalogo, FirmaDeEnlaces, Identidades, Permisos, Reservas,
+    Administracion, Agenda, Catalogo, Enlaces, FirmaDeEnlaces, Identidades, Permisos, Reservas,
     SenalDeCambios, SinSenal,
 };
 use infrastructure::disco::AlmacenEnDisco;
@@ -64,14 +64,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     )
     .con_senal(senal.clone())
     .con_enlaces(firma.clone());
+    let publico = Arc::new(RepositorioPublico::new(conectar(&variable(
+        "PUBLICO_DATABASE_URL",
+    )?)?));
     let reservas = Reservas::new(
-        Arc::new(RepositorioPublico::new(conectar(&variable(
-            "PUBLICO_DATABASE_URL",
-        )?)?)),
+        publico.clone(),
         Arc::new(Turnstile::new(variable("TURNSTILE_SECRET")?)),
         Arc::new(RelojSistema),
     )
-    .con_senal(senal);
+    .con_senal(senal.clone());
+    let enlaces = Enlaces::new(publico, firma, Arc::new(RelojSistema)).con_senal(senal);
     let direccion = SocketAddr::from((Ipv4Addr::UNSPECIFIED, puerto));
     let escucha = tokio::net::TcpListener::bind(direccion).await?;
     let app = api::app(
@@ -83,6 +85,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     )
     .merge(api::publico(
         Arc::new(reservas),
+        Arc::new(enlaces),
         variable("CABECERA_IP").ok(),
     ));
     // La IP de la conexión es la que limita las reservas si no hay proxy.

@@ -468,6 +468,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/publico/cita": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ver"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/publico/cita/asistencia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["asistencia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/publico/cita/cancelacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/yo": {
         parameters: {
             query?: never;
@@ -498,6 +546,10 @@ export interface components {
         };
         /** @enum {string} */
         Accion: "aprobar" | "rechazar" | "anular" | "retirar";
+        AccionPeticion: {
+            /** @description El `inicio_utc` que mostraba la página. */
+            visto: string;
+        };
         AjustesPeticion: {
             /** Format: int32 */
             anticipacion_min: number;
@@ -620,6 +672,8 @@ export interface components {
         };
         CitaRespuesta: {
             barbero: string;
+            /** @description Del enlace de la cita. */
+            codigo: string;
             confirmada: boolean;
             /** Format: int32 */
             duracion_min: number;
@@ -673,6 +727,33 @@ export interface components {
             correo: string;
             /** Format: uuid */
             id: string;
+        };
+        EnlaceRespuesta: {
+            asiste: boolean;
+            barberia: string;
+            barbero: string;
+            cancelada_por?: null | components["schemas"]["QuienCancelaCodigo"];
+            cancelar_hasta_fecha: string;
+            cancelar_hasta_hora: string;
+            /** Format: int32 */
+            duracion_min: number;
+            en_plazo: boolean;
+            estado: components["schemas"]["EstadoCitaCodigo"];
+            fecha: string;
+            hora: string;
+            /** @description Hoy en la zona de la barbería. */
+            hoy: string;
+            inicio_utc: string;
+            moneda: string;
+            movida: boolean;
+            /** @description Solo el primer nombre. */
+            nombre: string;
+            pasada: boolean;
+            /** Format: int64 */
+            precio: number;
+            servicio: string;
+            slug: string;
+            whatsapp?: string | null;
         };
         /** @enum {string} */
         EstadoCitaCodigo: "reservada" | "confirmada" | "completada" | "no_asistio" | "cancelada";
@@ -1800,6 +1881,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HorasRespuesta"];
+                };
+            };
+        };
+    };
+    ver: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Codigo-Cita": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnlaceRespuesta"];
+                };
+            };
+        };
+    };
+    asistencia: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Codigo-Cita": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccionPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnlaceRespuesta"];
+                };
+            };
+        };
+    };
+    cancelacion: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Codigo-Cita": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccionPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnlaceRespuesta"];
                 };
             };
         };

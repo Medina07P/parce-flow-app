@@ -1,0 +1,132 @@
+//! El enlace de la cita: rol `parce_publico`, con la barbería y la cita que dice el código.
+
+use application::{AccionEnlace, CitaEnlace, ErrorRepositorio, RepositorioEnlace};
+use async_trait::async_trait;
+use domain::{EstadoCita, QuienCancela, leer_hora};
+use uuid::Uuid;
+
+use super::publico::{RepositorioPublico, fecha};
+use super::{fallo, fijar};
+
+fn ilegible(dato: &str) -> ErrorRepositorio {
+    ErrorRepositorio(format!("dato ilegible: {dato}"))
+}
+
+#[async_trait]
+impl RepositorioEnlace for RepositorioPublico {
+    async fn cita(
+        &self,
+        barberia: Uuid,
+        cita: Uuid,
+    ) -> Result<Option<CitaEnlace>, ErrorRepositorio> {
+        let mut tx = self.abrir(barberia).await?;
+        let fila = sqlx::query!(
+            r#"SELECT n.slug, n.nombre AS barberia, n.whatsapp, n.zona_horaria, n.moneda,
+                      n.plazo_cancelacion_h, n.senal, c.nombre, s.nombre AS servicio,
+                      b.nombre AS barbero, c.precio, c.duracion_min,
+                      to_char(lower(c.periodo) AT TIME ZONE n.zona_horaria, 'YYYY-MM-DD') AS "fecha!",
+                      to_char(lower(c.periodo) AT TIME ZONE n.zona_horaria, 'HH24:MI') AS "hora!",
+                      to_char(lower(c.periodo) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+                        AS "inicio_utc!",
+                      c.estado, c.cancelada_por, (c.asistencia_en IS NOT NULL) AS "asiste!",
+                      c.movida
+               FROM cita c
+               JOIN barbero b ON b.id = c.barbero_id
+               JOIN servicio s ON s.id = c.servicio_id
+               JOIN barberia n ON n.id = c.barberia_id
+               WHERE c.barberia_id = $1 AND c.id = $2"#,
+            barberia,
+            cita
+        )
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(fallo)?;
+        fila.map(|f| {
+            Ok(CitaEnlace {
+                slug: f.slug,
+                barberia: f.barberia,
+                whatsapp: f.whatsapp,
+                zona_horaria: f.zona_horaria,
+                moneda: f.moneda,
+                plazo_h: f.plazo_cancelacion_h.into(),
+                senal: f.senal,
+                nombre: f.nombre,
+                servicio: f.servicio,
+                barbero: f.barbero,
+                precio: f.precio,
+                duracion_min: f.duracion_min.into(),
+                fecha: fecha(&f.fecha)?,
+                inicio: leer_hora(&f.hora).ok_or_else(|| ilegible("hora"))?,
+                inicio_utc: f.inicio_utc,
+                estado: EstadoCita::desde_codigo(&f.estado).ok_or_else(|| ilegible("estado"))?,
+                cancelada_por: f
+                    .cancelada_por
+                    .as_deref()
+                    .map(|q| QuienCancela::desde_codigo(q).ok_or_else(|| ilegible("cancelada_por")))
+                    .transpose()?,
+                asiste: f.asiste,
+                movida: f.movida,
+            })
+        })
+        .transpose()
+    }
+
+    async fn aplicar(
+        &self,
+        barberia: Uuid,
+        cita: Uuid,
+        accion: AccionEnlace,
+        inicio_utc: &str,
+    ) -> Result<bool, ErrorRepositorio> {
+        let mut tx = self.abrir(barberia).await?;
+        fijar(&mut tx, "app.cita", &cita.to_string()).await?;
+        let (cambio, auditoria) = match accion {
+            AccionEnlace::Asistir => (
+                sqlx::query!(
+                    r#"UPDATE cita SET asistencia_en = now()
+                       WHERE barberia_id = $1 AND id = $2 AND asistencia_en IS NULL
+                         AND estado IN ('reservada', 'confirmada')
+                         AND to_char(lower(periodo) AT TIME ZONE 'UTC',
+                                     'YYYY-MM-DD"T"HH24:MI:SS"Z"') = $3"#,
+                    barberia,
+                    cita,
+                    inicio_utc
+                )
+                .execute(&mut *tx)
+                .await,
+                "asistencia_confirmada",
+            ),
+            AccionEnlace::Cancelar => (
+                sqlx::query!(
+                    r#"UPDATE cita SET estado = 'cancelada', cancelada_por = 'cliente'
+                       WHERE barberia_id = $1 AND id = $2
+                         AND estado IN ('reservada', 'confirmada')
+                         AND to_char(lower(periodo) AT TIME ZONE 'UTC',
+                                     'YYYY-MM-DD"T"HH24:MI:SS"Z"') = $3"#,
+                    barberia,
+                    cita,
+                    inicio_utc
+                )
+                .execute(&mut *tx)
+                .await,
+                "cita_cancelada",
+            ),
+        };
+        if cambio.map_err(fallo)?.rows_affected() == 0 {
+            return Ok(false);
+        }
+        let detalle = format!(r#"{{"id":"{cita}"}}"#);
+        sqlx::query!(
+            "INSERT INTO auditoria (barberia_id, accion, detalle)
+             VALUES ($1, $2, $3::text::jsonb)",
+            barberia,
+            auditoria,
+            detalle
+        )
+        .execute(&mut *tx)
+        .await
+        .map_err(fallo)?;
+        tx.commit().await.map_err(fallo)?;
+        Ok(true)
+    }
+}

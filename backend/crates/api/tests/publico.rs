@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use application::{Reservas, VerificadorHumano};
+use application::{Enlaces, Reservas, VerificadorHumano};
 use async_trait::async_trait;
 use axum::{
     Router,
@@ -11,6 +11,7 @@ use axum::{
 };
 use domain::Fecha;
 use http_body_util::BodyExt;
+use infrastructure::enlace::FirmaHmac;
 use infrastructure::postgres::RepositorioPublico;
 use infrastructure::reloj::RelojSistema;
 use serde_json::{Value, json};
@@ -98,14 +99,20 @@ async fn preparar(opciones: PgConnectOptions) -> Prueba {
     )
     .await
     .unwrap();
+    let repositorio = Arc::new(RepositorioPublico::new(publico));
     let casos = Arc::new(Reservas::new(
-        Arc::new(RepositorioPublico::new(publico)),
+        repositorio.clone(),
         Arc::new(Humano),
         Arc::new(RelojSistema),
     ));
+    let enlaces = Arc::new(Enlaces::new(
+        repositorio,
+        Arc::new(FirmaHmac::new("secreto-de-prueba-de-32-caracteres!!").unwrap()),
+        Arc::new(RelojSistema),
+    ));
     Prueba {
-        app: api::publico(casos.clone(), None),
-        tras_proxy: api::publico(casos, Some("x-real-ip".into())),
+        app: api::publico(casos.clone(), enlaces.clone(), None),
+        tras_proxy: api::publico(casos, enlaces, Some("x-real-ip".into())),
         dueno,
         servicio,
         ajeno,
@@ -292,4 +299,122 @@ async fn limita_por_ip_sin_creer_al_cliente(_grupo: PgPoolOptions, opciones: PgC
         StatusCode::TOO_MANY_REQUESTS
     );
     assert_eq!(desde("2.2.2.2").await, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+async fn enlace(
+    app: &Router,
+    que: &str,
+    codigo: &str,
+    visto: Option<&Value>,
+) -> (StatusCode, Value) {
+    let metodo = if visto.is_some() {
+        Method::POST
+    } else {
+        Method::GET
+    };
+    let peticion = Request::builder()
+        .method(metodo)
+        .uri(format!("/v1/publico/cita{que}"))
+        .header(header::CONTENT_TYPE, "application/json")
+        .header("x-codigo-cita", codigo);
+    let cuerpo = visto.map(Value::to_string).unwrap_or_default();
+    enviar(app, peticion.body(Body::from(cuerpo)).unwrap()).await
+}
+
+/// Reserva a las 09:00 dentro de una semana y devuelve (código, fecha).
+async fn con_enlace(p: &Prueba) -> (String, String) {
+    let fecha = fecha_futura(&p.app).await;
+    let pedido = solicitud(p.servicio, &fecha);
+    let (estado, cita) = reservar(&p.app, "el-corte", Some(Uuid::new_v4()), &pedido, None).await;
+    assert_eq!(estado, StatusCode::CREATED, "{cita}");
+    (cita["codigo"].as_str().unwrap().to_owned(), fecha)
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn desde_el_enlace_se_confirma_y_se_cancela(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let p = preparar(opciones).await;
+    let (codigo, fecha) = con_enlace(&p).await;
+
+    let (estado, vista) = enlace(&p.app, "", &codigo, None).await;
+    assert_eq!(estado, StatusCode::OK, "{vista}");
+    assert_eq!(vista["nombre"], "Camila");
+    assert_eq!(vista["barbero"], "Santi");
+    assert_eq!(vista["hora"], "09:00");
+    assert_eq!(vista["estado"], "confirmada");
+    assert_eq!(vista["asiste"], false);
+    assert_eq!(vista["en_plazo"], true);
+    for dato in ["Rojas", "3000000000", "puerta"] {
+        assert!(!vista.to_string().contains(dato), "{dato}");
+    }
+
+    let visto = json!({"visto": vista["inicio_utc"]});
+    for _ in 0..2 {
+        let (estado, vista) = enlace(&p.app, "/asistencia", &codigo, Some(&visto)).await;
+        assert_eq!((estado, &vista["asiste"]), (StatusCode::OK, &json!(true)));
+    }
+    let vieja = json!({"visto": "2000-01-01T00:00:00Z"});
+    let (estado, error) = enlace(&p.app, "/cancelacion", &codigo, Some(&vieja)).await;
+    assert_eq!(estado, StatusCode::CONFLICT);
+    assert_eq!(error["codigo"], "cita_cambio");
+    for _ in 0..2 {
+        let (estado, vista) = enlace(&p.app, "/cancelacion", &codigo, Some(&visto)).await;
+        assert_eq!(estado, StatusCode::OK, "{vista}");
+        assert_eq!(vista["estado"], "cancelada");
+        assert_eq!(vista["cancelada_por"], "cliente");
+    }
+    let horas = format!(
+        "el-corte/disponibilidad?servicio={}&fecha={fecha}",
+        p.servicio
+    );
+    let (_, libres) = ver(&p.app, &horas).await;
+    assert_eq!(libres["horas"][0], "09:00", "{libres}");
+    let auditadas: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM auditoria
+         WHERE accion IN ('cita_cancelada', 'asistencia_confirmada') AND usuario_id IS NULL",
+    )
+    .fetch_one(&p.dueno)
+    .await
+    .unwrap();
+    assert_eq!(auditadas, 2);
+
+    let alterado = format!(
+        "{}{}",
+        &codigo[..85],
+        if codigo.ends_with('A') { "Q" } else { "A" }
+    );
+    for malo in [alterado.as_str(), "", "cualquiera"] {
+        let (estado, error) = enlace(&p.app, "", malo, None).await;
+        assert_eq!(estado, StatusCode::NOT_FOUND, "{malo}");
+        assert_eq!(error["codigo"], "cita_no_encontrada");
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn fuera_de_plazo_no_se_cancela_y_suspendida_sigue_abriendo(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let p = preparar(opciones).await;
+    let (codigo, _) = con_enlace(&p).await;
+    sqlx::raw_sql(
+        "UPDATE cita SET periodo = tstzrange(now() + interval '1 hour',
+                                             now() + interval '90 minutes');
+         UPDATE barberia SET suspendida_en = now();",
+    )
+    .execute(&p.dueno)
+    .await
+    .unwrap();
+    let (estado, vista) = enlace(&p.app, "", &codigo, None).await;
+    assert_eq!(estado, StatusCode::OK, "{vista}");
+    assert_eq!(vista["en_plazo"], false);
+    assert_eq!(vista["movida"], true);
+    let visto = json!({"visto": vista["inicio_utc"]});
+    let (estado, error) = enlace(&p.app, "/cancelacion", &codigo, Some(&visto)).await;
+    assert_eq!(estado, StatusCode::CONFLICT);
+    assert_eq!(error["codigo"], "plazo_vencido");
+    let (estado, vista) = enlace(&p.app, "/asistencia", &codigo, Some(&visto)).await;
+    assert_eq!((estado, &vista["asiste"]), (StatusCode::OK, &json!(true)));
 }
