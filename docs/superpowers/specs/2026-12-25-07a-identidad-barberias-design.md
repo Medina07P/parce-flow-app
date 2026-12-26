@@ -1,6 +1,6 @@
 # Spec 07a: Identidad y barberías
 
-**Fecha:** 2026-12-25 · **Estado:** en revisión. Cubre las historias 2 y 3 del backlog (RF-01 a RF-05 y RF-25).
+**Fecha:** 2026-12-25 · **Estado:** aprobado el 2026-12-25. Cubre las historias 2 y 3 del backlog (RF-01 a RF-05 y RF-25).
 
 Parte del [Núcleo](2026-12-25-plan-maestro-design.md). Se apoya en los specs [02](2026-12-25-02-arquitectura-design.md), [03](2026-12-25-03-seguridad-cumplimiento-design.md), [04](2026-12-25-04-dominio-diseno-design.md) y [05](2026-12-25-05-experiencia-usuario-design.md).
 
