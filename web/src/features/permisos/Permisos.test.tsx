@@ -61,7 +61,7 @@ const enviado = (falsa: ReturnType<typeof apiFalsa>, metodo: string) =>
 
 test('el inicio del dueño cuenta los permisos por responder', async () => {
   api();
-  montar('/b/el-corte/panel', authFalsa(ANA));
+  montar('/b/el-corte/mas', authFalsa(ANA));
 
   const fila = await screen.findByRole('link', { name: /Permisos/ });
   expect(await within(fila).findByText('1 por responder')).toBeTruthy();

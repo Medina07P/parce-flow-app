@@ -51,6 +51,31 @@ pub fn franjas_libres(c: &Consulta) -> Vec<u16> {
         .collect()
 }
 
+/// Tramos en que se trabaja ese día: la jornada sin el descanso ni los permisos aprobados.
+pub fn turnos(jornadas: &[Jornada], permisos: &[Periodo], fecha: Fecha) -> Vec<(u16, u16)> {
+    let dia = fecha.dia_semana();
+    let Some(jornada) = jornadas.iter().find(|j| j.dia == dia) else {
+        return Vec::new();
+    };
+    let mut tramos = match jornada.descanso {
+        Some((desde, hasta)) => vec![(jornada.entrada, desde), (hasta, jornada.salida)],
+        None => vec![(jornada.entrada, jornada.salida)],
+    };
+    for p in permisos {
+        if p.desde <= fecha && fecha <= p.hasta {
+            let Some((a, b)) = p.horas else {
+                return Vec::new();
+            };
+            tramos = tramos
+                .into_iter()
+                .flat_map(|(desde, hasta)| [(desde, hasta.min(a)), (desde.max(b), hasta)])
+                .filter(|(desde, hasta)| desde < hasta)
+                .collect();
+        }
+    }
+    tramos
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -149,5 +174,27 @@ mod tests {
             ..consulta(&[], &[])
         };
         assert!(franjas_libres(&sin_duracion).is_empty());
+    }
+
+    #[test]
+    fn los_turnos_quitan_el_descanso_y_los_permisos() {
+        let turnos_de = |fecha, permisos: &[Periodo]| turnos(&JORNADA, permisos, fecha);
+        assert_eq!(turnos_de(lunes(), &[]), [(540, 600), (630, 720)]);
+        assert!(turnos_de(lunes().mas_dias(1), &[]).is_empty());
+        let permiso = |horas| Periodo {
+            desde: lunes(),
+            hasta: lunes(),
+            horas,
+        };
+        assert!(turnos_de(lunes(), &[permiso(None)]).is_empty());
+        // Parte un tramo en dos, y recorta los que solo toca.
+        assert_eq!(
+            turnos_de(lunes(), &[permiso(Some((660, 690)))]),
+            [(540, 600), (630, 660), (690, 720)]
+        );
+        assert_eq!(
+            turnos_de(lunes(), &[permiso(Some((570, 645)))]),
+            [(540, 570), (645, 720)]
+        );
     }
 }

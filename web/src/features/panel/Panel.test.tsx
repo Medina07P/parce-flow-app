@@ -13,6 +13,9 @@ test('con una barbería entra directo a su panel y muestra el estado', async () 
   apiFalsa({
     '/v1/yo': yo([CORTE]),
     '/v1/barberias/1': [200, { ...CORTE, estado: 'en_gracia' }],
+    // Sin configurar, el panel del dueño muestra los pasos y no la agenda.
+    '/v1/barberias/1/servicios': [200, []],
+    '/v1/barberias/1/barberos': [200, []],
   });
   montar('/', authFalsa(ANA));
 

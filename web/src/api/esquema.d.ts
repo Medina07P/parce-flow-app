@@ -100,6 +100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/agenda": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["dia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/ajustes": {
         parameters: {
             query?: never;
@@ -212,6 +228,38 @@ export interface paths {
         patch: operations["cambiar_perfil"];
         trace?: never;
     };
+    "/v1/barberias/{id}/barberos/{bid}/permisos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["permisos"];
+        put: operations["guardar_permisos"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/citas/{cita}/estado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cambiar_estado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/permisos": {
         parameters: {
             query?: never;
@@ -244,6 +292,22 @@ export interface paths {
         patch: operations["responder"];
         trace?: never;
     };
+    "/v1/barberias/{id}/senal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["senal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/servicios": {
         parameters: {
             query?: never;
@@ -274,6 +338,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["cambiar_servicio"];
+        trace?: never;
+    };
+    "/v1/barberias/{id}/solicitudes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["solicitudes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/fotos/{nombre}": {
@@ -442,8 +522,30 @@ export interface components {
             servicios: string[];
         };
         CambioPeticion: {
-            paga_hasta?: string | null;
-            suspendida?: boolean | null;
+            estado: components["schemas"]["EstadoCitaCodigo"];
+            /** @description El estado que mostraba la pantalla. */
+            estado_visto: components["schemas"]["EstadoCitaCodigo"];
+        };
+        /** @description La fecha es `AAAA-MM-DD` y la hora `HH:MM`, en la zona de la barbería. */
+        CitaAgendaRespuesta: {
+            apellido: string;
+            /** Format: uuid */
+            barbero_id: string;
+            cancelada_por?: null | components["schemas"]["RolCodigo"];
+            /** @description Solo para quien puede verlo. */
+            celular?: string | null;
+            /** Format: int32 */
+            duracion_min: number;
+            estado: components["schemas"]["EstadoCitaCodigo"];
+            fecha: string;
+            hora: string;
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            nota: string;
+            /** Format: int64 */
+            precio: number;
+            servicio: string;
         };
         CitaPeticion: {
             apellido: string;
@@ -472,6 +574,14 @@ export interface components {
             precio: number;
             servicio: string;
         };
+        ColumnaRespuesta: {
+            /** Format: int32 */
+            color: number;
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            turnos: components["schemas"]["TurnoDato"][];
+        };
         DetalleRespuesta: {
             duenos: components["schemas"]["DuenoRespuesta"][];
             estado: components["schemas"]["EstadoCodigo"];
@@ -485,6 +595,17 @@ export interface components {
             slug: string;
             zona_horaria: string;
         };
+        DiaRespuesta: {
+            /** @description La hora actual en la barbería. */
+            ahora: string;
+            barberos: components["schemas"]["ColumnaRespuesta"][];
+            citas: components["schemas"]["CitaAgendaRespuesta"][];
+            fecha: string;
+            hoy: string;
+            permisos: components["schemas"]["PermisosDato"];
+            resumen: components["schemas"]["ResumenDiaRespuesta"];
+            rol: components["schemas"]["RolCodigo"];
+        };
         DuenoPeticion: {
             correo: string;
         };
@@ -494,6 +615,8 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        /** @enum {string} */
+        EstadoCitaCodigo: "reservada" | "confirmada" | "completada" | "no_asistio" | "cancelada";
         /**
          * @description Solo describe en el contrato los valores de `estado`.
          * @enum {string}
@@ -585,6 +708,12 @@ export interface components {
             respuesta: string;
             solicitado_en: string;
         };
+        PermisosDato: {
+            /** @description Confirmar y cancelar sus citas. */
+            confirmar: boolean;
+            /** @description Ver el celular del cliente y escribirle. */
+            ver_celular: boolean;
+        };
         PortadaRespuesta: {
             barberos: components["schemas"]["BarberoOfrecido"][];
             /** @description En la zona de la barbería, `AAAA-MM-DD`. */
@@ -599,11 +728,31 @@ export interface components {
             accion: components["schemas"]["Accion"];
             respuesta?: string;
         };
+        ResumenDiaRespuesta: {
+            /** Format: int32 */
+            atendidas: number;
+            /** Format: int32 */
+            citas: number;
+            /**
+             * Format: int64
+             * @description Solo para el dueño.
+             */
+            ingresos?: number | null;
+            /** Format: int32 */
+            por_confirmar: number;
+        };
         /**
          * @description Solo describe en el contrato los valores de `rol`.
          * @enum {string}
          */
         RolCodigo: "dueno" | "barbero";
+        SenalRespuesta: {
+            /**
+             * Format: uuid
+             * @description Documento de la señal de cambios.
+             */
+            senal: string;
+        };
         ServicioOfrecido: {
             /** Format: int32 */
             duracion_min: number;
@@ -632,6 +781,10 @@ export interface components {
             /** Format: int64 */
             precio: number;
             visible: boolean;
+        };
+        TurnoDato: {
+            desde: string;
+            hasta: string;
         };
         YoRespuesta: {
             barberias: components["schemas"]["BarberiaResumen"][];
@@ -826,6 +979,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PanelRespuesta"];
+                };
+            };
+        };
+    };
+    dia: {
+        parameters: {
+            query?: {
+                /** @description Sin ella, hoy. */
+                fecha?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiaRespuesta"];
                 };
             };
         };
@@ -1096,6 +1273,82 @@ export interface operations {
             };
         };
     };
+    permisos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermisosDato"];
+                };
+            };
+        };
+    };
+    guardar_permisos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermisosDato"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermisosDato"];
+                };
+            };
+        };
+    };
+    cambiar_estado: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+                cita: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CambioPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitaAgendaRespuesta"];
+                };
+            };
+        };
+    };
     listar: {
         parameters: {
             query?: never;
@@ -1168,6 +1421,27 @@ export interface operations {
             };
         };
     };
+    senal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SenalRespuesta"];
+                };
+            };
+        };
+    };
     servicios: {
         parameters: {
             query?: never;
@@ -1236,6 +1510,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ServicioRespuesta"];
+                };
+            };
+        };
+    };
+    solicitudes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitaAgendaRespuesta"][];
                 };
             };
         };

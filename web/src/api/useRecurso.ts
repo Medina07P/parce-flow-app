@@ -3,14 +3,16 @@ import { useSesion } from '../sesion/contexto';
 import { ErrorApi, pedir } from './cliente';
 
 export type Recurso<T> =
-  | { estado: 'cargando' }
-  | { estado: 'error'; codigo: string }
-  | { estado: 'listo'; datos: T };
+  { estado: 'cargando' } | { estado: 'error'; codigo: string } | { estado: 'listo'; datos: T };
 
-export function useRecurso<T>(ruta: string): [Recurso<T>, () => void] {
+/** `reintentar` vuelve a «cargando»; `recargar` actualiza sin parpadear. */
+export function useRecurso<T>(ruta: string): [Recurso<T>, () => void, () => void] {
   const { auth } = useSesion();
-  const [recurso, setRecurso] = useState<Recurso<T>>({ estado: 'cargando' });
-  const [intento, setIntento] = useState(0);
+  const [{ recurso }, setGuardado] = useState<{ ruta: string; recurso: Recurso<T> }>({
+    ruta,
+    recurso: { estado: 'cargando' },
+  });
+  const [intento, setIntento] = useState({ n: 0, callado: false });
 
   useEffect(() => {
     let vigente = true;
@@ -18,13 +20,17 @@ export function useRecurso<T>(ruta: string): [Recurso<T>, () => void] {
       .token()
       .then((token) => pedir<T>(ruta, token))
       .then(
-        (datos) => vigente && setRecurso({ estado: 'listo', datos }),
-        (error: unknown) =>
-          vigente &&
-          setRecurso({
-            estado: 'error',
-            codigo: error instanceof ErrorApi ? error.codigo : 'sin_conexion',
-          }),
+        (datos) => vigente && setGuardado({ ruta, recurso: { estado: 'listo', datos } }),
+        (error: unknown) => {
+          if (!vigente) return;
+          const codigo = error instanceof ErrorApi ? error.codigo : 'sin_conexion';
+          // Si falla una actualización callada, queda a la vista lo que ya había.
+          setGuardado((antes) =>
+            intento.callado && antes.ruta === ruta && antes.recurso.estado === 'listo'
+              ? antes
+              : { ruta, recurso: { estado: 'error', codigo } },
+          );
+        },
       );
     return () => {
       vigente = false;
@@ -32,9 +38,10 @@ export function useRecurso<T>(ruta: string): [Recurso<T>, () => void] {
   }, [auth, ruta, intento]);
 
   const reintentar = useCallback(() => {
-    setRecurso({ estado: 'cargando' });
-    setIntento((n) => n + 1);
+    setGuardado((antes) => ({ ruta: antes.ruta, recurso: { estado: 'cargando' } }));
+    setIntento(({ n }) => ({ n: n + 1, callado: false }));
   }, []);
+  const recargar = useCallback(() => setIntento(({ n }) => ({ n: n + 1, callado: true })), []);
 
-  return [recurso, reintentar];
+  return [recurso, reintentar, recargar];
 }

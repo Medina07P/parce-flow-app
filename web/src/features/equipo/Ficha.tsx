@@ -14,6 +14,7 @@ import { ConBarberia } from '../panel/ConBarberia';
 import { Acceso } from './Acceso';
 import { Avatar } from './Avatar';
 import { CamposBarbero, type DatosBarbero } from './CamposBarbero';
+import { PermisosBarbero } from './PermisosBarbero';
 import { useEquipo } from './useEquipo';
 
 export function Ficha() {
@@ -119,6 +120,7 @@ function Editar({
         </Renglon>
       </ul>
       <Acceso ruta={ruta} barbero={barbero} cambiado={setBarbero} />
+      {barbero.acceso && !barbero.acceso.es_dueno && <PermisosBarbero ruta={ruta} />}
       <div className="space-y-2 border-t-2 border-borde pt-4">
         {barbero.activo ? (
           <button

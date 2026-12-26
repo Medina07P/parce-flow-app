@@ -86,7 +86,7 @@ impl RepositorioReservas for RepositorioPublico {
             r#"SELECT id, nombre, whatsapp, zona_horaria, moneda,
                       to_char(paga_hasta, 'YYYY-MM-DD') AS "paga_hasta!",
                       (suspendida_en IS NOT NULL) AS "suspendida!",
-                      intervalo_min, confirma_sola, anticipacion_min
+                      intervalo_min, confirma_sola, anticipacion_min, senal
                FROM barberia WHERE slug = $1"#,
             slug
         )
@@ -105,6 +105,7 @@ impl RepositorioReservas for RepositorioPublico {
                 intervalo_min: f.intervalo_min.into(),
                 confirma_sola: f.confirma_sola,
                 anticipacion_min: f.anticipacion_min.into(),
+                senal: f.senal,
             })
         })
         .transpose()

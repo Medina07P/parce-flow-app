@@ -11,6 +11,7 @@ const OCULTO: Uuid = Uuid::from_u128(2);
 const SANTI: Uuid = Uuid::from_u128(10);
 const MATEO: Uuid = Uuid::from_u128(11);
 const SIN_HORARIO: Uuid = Uuid::from_u128(12);
+const SENAL: Uuid = Uuid::from_u128(77);
 const LUNES: &str = "2026-12-28";
 
 fn lunes() -> Fecha {
@@ -29,6 +30,7 @@ fn local() -> Local {
         intervalo_min: 30,
         confirma_sola: true,
         anticipacion_min: 0,
+        senal: SENAL,
     }
 }
 
@@ -471,4 +473,38 @@ async fn con_tres_citas_no_agenda_otra() {
         m.reservar(solicitud()).await,
         Err(ErrorAcceso::LimiteDeCitas)
     ));
+}
+
+#[derive(Default)]
+struct Avisos(Mutex<Vec<Uuid>>);
+
+#[async_trait]
+impl SenalDeCambios for Avisos {
+    async fn avisar(&self, senal: Uuid) {
+        self.0.lock().unwrap().push(senal);
+    }
+}
+
+#[tokio::test]
+async fn avisa_al_reservar_y_no_si_no_se_guardo() {
+    let oidos = Arc::new(Avisos::default());
+    let m = mundo(Repo::default());
+    let casos = m.casos.con_senal(oidos.clone());
+
+    casos
+        .reservar("el-corte", "1.2.3.4", solicitud())
+        .await
+        .unwrap();
+    assert_eq!(*oidos.0.lock().unwrap(), [SENAL]);
+
+    let mut sin_permiso = solicitud();
+    sin_permiso.clave = Uuid::from_u128(501);
+    sin_permiso.autoriza = false;
+    assert!(
+        casos
+            .reservar("el-corte", "1.2.3.4", sin_permiso)
+            .await
+            .is_err()
+    );
+    assert_eq!(oidos.0.lock().unwrap().len(), 1);
 }

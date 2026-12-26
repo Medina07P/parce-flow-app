@@ -1,9 +1,10 @@
-import { LogIn, MailCheck } from 'lucide-react';
+import { MailCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router';
 import { Aviso, Cargando } from '../../componentes/Estados';
 import { useSesion } from '../../sesion/contexto';
 import { CampoClave } from './CampoClave';
+import { IconoGoogle } from './IconoGoogle';
 
 type Modo = 'entrar' | 'crear' | 'recuperar';
 
@@ -115,7 +116,7 @@ export function Entrar() {
           disabled={ocupado}
           onClick={() => void intentar(() => auth.entrarConGoogle())}
         >
-          <LogIn aria-hidden size={18} />
+          <IconoGoogle />
           Continuar con Google
         </button>
       )}

@@ -1,0 +1,323 @@
+//! La agenda de punta a punta: una reserva pública llega al panel. PostgreSQL real.
+
+use std::sync::Arc;
+
+use application::{
+    Administracion, Agenda, Catalogo, IdentidadExterna, Identidades, Permisos, Reservas,
+    TokenInvalido, VerificadorHumano, VerificadorIdentidad,
+};
+use async_trait::async_trait;
+use axum::{
+    Router,
+    body::Body,
+    http::{Method, Request, StatusCode, header},
+};
+use domain::Fecha;
+use http_body_util::BodyExt;
+use infrastructure::disco::AlmacenEnDisco;
+use infrastructure::postgres::{RepositorioPostgres, RepositorioPublico};
+use infrastructure::reloj::RelojSistema;
+use serde_json::{Value, json};
+use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions};
+use tower::ServiceExt;
+use uuid::Uuid;
+
+const ANA: &str = "ana@b.co";
+const LUIS: &str = "luis@b.co";
+const SANTI: &str = "santi@b.co";
+
+struct Humano;
+
+#[async_trait]
+impl VerificadorHumano for Humano {
+    async fn verificar(&self, _: &str, _: &str) -> bool {
+        true
+    }
+}
+
+/// El token de prueba es el correo.
+struct Verificador;
+
+#[async_trait]
+impl VerificadorIdentidad for Verificador {
+    async fn verificar(&self, token: &str) -> Result<IdentidadExterna, TokenInvalido> {
+        Ok(IdentidadExterna {
+            uid: token.into(),
+            correo: token.into(),
+            nombre: String::new(),
+            correo_verificado: true,
+        })
+    }
+}
+
+async fn barberia(dueno: &PgPool, slug: &str, correo: &str) -> String {
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO barberia (slug, nombre, zona_horaria, moneda, paga_hasta)
+         VALUES ($1, $1, 'America/Bogota', 'COP', current_date + 7) RETURNING id",
+    )
+    .bind(slug)
+    .fetch_one(dueno)
+    .await
+    .unwrap();
+    sqlx::query("INSERT INTO sede (barberia_id, nombre) VALUES ($1, 'Principal')")
+        .bind(id)
+        .execute(dueno)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO membresia (barberia_id, correo, rol) VALUES ($1, $2, 'dueno')")
+        .bind(id)
+        .bind(correo)
+        .execute(dueno)
+        .await
+        .unwrap();
+    format!("/v1/barberias/{id}")
+}
+
+struct Prueba {
+    app: Router,
+    mia: String,
+    ajena: String,
+}
+
+async fn preparar(opciones: PgConnectOptions) -> Prueba {
+    let dueno = PgPool::connect_with(opciones.clone()).await.unwrap();
+    let mia = barberia(&dueno, "la-mia", ANA).await;
+    let ajena = barberia(&dueno, "la-ajena", LUIS).await;
+    let publico = PgPool::connect_with(
+        opciones
+            .clone()
+            .username("parce_publico")
+            .password("parce_publico_local"),
+    )
+    .await
+    .unwrap();
+    let api = PgPool::connect_with(opciones.username("parce_app").password("parce_app_local"))
+        .await
+        .unwrap();
+    let identidades = Arc::new(Identidades::new(
+        Arc::new(Verificador),
+        Arc::new(RepositorioPostgres::new(api.clone())),
+        Arc::new(RelojSistema),
+    ));
+    let administracion = Administracion::new(
+        identidades.clone(),
+        Arc::new(RepositorioPostgres::new(api.clone())),
+        Arc::new(RelojSistema),
+    );
+    let carpeta = std::env::temp_dir().join(format!("parce-fotos-{}", Uuid::new_v4()));
+    let catalogo = Catalogo::new(
+        identidades.clone(),
+        Arc::new(RepositorioPostgres::new(api.clone())),
+        Arc::new(AlmacenEnDisco::new(carpeta)),
+    );
+    let permisos = Permisos::new(
+        identidades.clone(),
+        Arc::new(RepositorioPostgres::new(api.clone())),
+    );
+    let agenda = Agenda::new(identidades.clone(), Arc::new(RepositorioPostgres::new(api)));
+    let reservas = Reservas::new(
+        Arc::new(RepositorioPublico::new(publico)),
+        Arc::new(Humano),
+        Arc::new(RelojSistema),
+    );
+    let app = api::app(
+        identidades,
+        Arc::new(administracion),
+        Arc::new(catalogo),
+        Arc::new(permisos),
+        Arc::new(agenda),
+    )
+    .merge(api::publico(Arc::new(reservas), None));
+    Prueba { app, mia, ajena }
+}
+
+async fn enviar(
+    app: &Router,
+    metodo: Method,
+    ruta: &str,
+    token: &str,
+    cuerpo: Vec<u8>,
+) -> (StatusCode, Value) {
+    let peticion = Request::builder()
+        .method(metodo)
+        .uri(ruta)
+        .header(header::AUTHORIZATION, format!("Bearer {token}"))
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(cuerpo))
+        .unwrap();
+    let respuesta = app.clone().oneshot(peticion).await.unwrap();
+    let estado = respuesta.status();
+    let cuerpo = respuesta.into_body().collect().await.unwrap().to_bytes();
+    (
+        estado,
+        serde_json::from_slice(&cuerpo).unwrap_or(Value::Null),
+    )
+}
+
+async fn pedir(
+    app: &Router,
+    metodo: Method,
+    ruta: &str,
+    token: &str,
+    cuerpo: Value,
+) -> (StatusCode, Value) {
+    enviar(app, metodo, ruta, token, cuerpo.to_string().into_bytes()).await
+}
+
+async fn crear(app: &Router, ruta: &str, cuerpo: Value) -> Value {
+    let (estado, creado) = pedir(app, Method::POST, ruta, ANA, cuerpo).await;
+    assert_eq!(estado, StatusCode::CREATED, "{creado}");
+    creado
+}
+
+/// Santiago, con cuenta, atiende un corte todos los días; hay una reserva para dentro de una
+/// semana. Devuelve (ficha, fecha).
+async fn con_reserva(app: &Router, mia: &str) -> (String, String) {
+    let corte = json!({"nombre": "Corte", "duracion_min": 30, "precio": 20000,
+                       "visible": true, "activo": true});
+    let servicio = crear(app, &format!("{mia}/servicios"), corte).await;
+    let santiago = json!({"nombre": "Santiago", "color": 0, "servicios": [servicio["id"]],
+                          "activo": true, "soy_yo": false});
+    let ficha = crear(app, &format!("{mia}/barberos"), santiago).await;
+    let ficha = ficha["id"].as_str().unwrap().to_owned();
+    let semana: Vec<Value> = (0..7)
+        .map(|dia| json!({"dia": dia, "entrada": "09:00", "salida": "18:00"}))
+        .collect();
+    let horario = format!("{mia}/barberos/{ficha}/horario");
+    let (estado, _) = pedir(app, Method::PUT, &horario, ANA, json!({"jornadas": semana})).await;
+    assert_eq!(estado, StatusCode::OK);
+    let acceso = format!("{mia}/barberos/{ficha}/acceso");
+    let (estado, _) = pedir(app, Method::PUT, &acceso, ANA, json!({"correo": SANTI})).await;
+    assert_eq!(estado, StatusCode::OK);
+
+    let publico = "/v1/publico/barberias/la-mia";
+    let (_, portada) = pedir(app, Method::GET, publico, ANA, Value::Null).await;
+    let hoy = Fecha::desde_iso(portada["hoy"].as_str().unwrap()).unwrap();
+    let fecha = hoy.mas_dias(7).to_string();
+    let reserva = json!({"servicio": servicio["id"], "barbero": ficha, "fecha": fecha,
+        "hora": "09:00", "nombre": "Camila", "apellido": "Rojas", "celular": "300 000 0000",
+        "nota": "puerta azul", "autoriza": true, "turnstile": "ok"});
+    let ruta = format!("{publico}/citas");
+    let (estado, cita) = con_clave(app, &ruta, ANA, Uuid::new_v4(), reserva).await;
+    assert_eq!(estado, StatusCode::CREATED, "{cita}");
+    (ficha, fecha)
+}
+
+async fn con_clave(
+    app: &Router,
+    ruta: &str,
+    token: &str,
+    clave: Uuid,
+    cuerpo: Value,
+) -> (StatusCode, Value) {
+    let peticion = Request::builder()
+        .method(Method::POST)
+        .uri(ruta)
+        .header(header::AUTHORIZATION, format!("Bearer {token}"))
+        .header(header::CONTENT_TYPE, "application/json")
+        .header("idempotency-key", clave.to_string())
+        .body(Body::from(cuerpo.to_string()))
+        .unwrap();
+    let respuesta = app.clone().oneshot(peticion).await.unwrap();
+    let estado = respuesta.status();
+    let cuerpo = respuesta.into_body().collect().await.unwrap().to_bytes();
+    (
+        estado,
+        serde_json::from_slice(&cuerpo).unwrap_or(Value::Null),
+    )
+}
+
+async fn ver(app: &Router, ruta: &str, token: &str) -> (StatusCode, Value) {
+    pedir(app, Method::GET, ruta, token, Value::Null).await
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn una_reserva_publica_llega_a_la_agenda(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let Prueba { app, mia, ajena } = preparar(opciones).await;
+    let (ficha, fecha) = con_reserva(&app, &mia).await;
+    let agenda = format!("{mia}/agenda?fecha={fecha}");
+
+    let (estado, dia) = ver(&app, &agenda, ANA).await;
+    assert_eq!(estado, StatusCode::OK, "{dia}");
+    assert_eq!(dia["fecha"], fecha);
+    assert_eq!(dia["rol"], "dueno");
+    assert_eq!(
+        dia["barberos"][0]["turnos"][0],
+        json!({"desde": "09:00", "hasta": "18:00"})
+    );
+    let cita = &dia["citas"][0];
+    assert_eq!(cita["hora"], "09:00");
+    assert_eq!(cita["barbero_id"], ficha);
+    assert_eq!(cita["estado"], "confirmada");
+    assert_eq!(cita["celular"], "+573000000000");
+    assert_eq!(cita["nota"], "puerta azul");
+    assert_eq!(dia["resumen"]["citas"], 1);
+    assert_eq!(dia["resumen"]["ingresos"], 0);
+
+    let (estado, hoy) = ver(&app, &format!("{mia}/agenda"), ANA).await;
+    assert_eq!(estado, StatusCode::OK);
+    assert_eq!(hoy["fecha"], hoy["hoy"]);
+    let (estado, mala) = ver(&app, &format!("{mia}/agenda?fecha=ayer"), ANA).await;
+    assert_eq!(estado, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(mala["campo"], "fecha");
+    let (estado, _) = ver(&app, &format!("{ajena}/agenda"), ANA).await;
+    assert_eq!(estado, StatusCode::NOT_FOUND);
+
+    // El barbero, sin permisos: ni celular ni ingresos.
+    let (_, suya) = ver(&app, &agenda, SANTI).await;
+    assert_eq!(suya["citas"].as_array().unwrap().len(), 1);
+    assert!(!suya.to_string().contains("+57"), "{suya}");
+    assert!(suya["resumen"].get("ingresos").is_none());
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn estados_y_permisos(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let Prueba { app, mia, .. } = preparar(opciones).await;
+    let (ficha, fecha) = con_reserva(&app, &mia).await;
+    let (_, dia) = ver(&app, &format!("{mia}/agenda?fecha={fecha}"), ANA).await;
+    let cambio = format!(
+        "{mia}/citas/{}/estado",
+        dia["citas"][0]["id"].as_str().unwrap()
+    );
+    let cancelar = json!({"estado": "cancelada", "estado_visto": "confirmada"});
+
+    let (estado, no) = con_clave(&app, &cambio, SANTI, Uuid::new_v4(), cancelar.clone()).await;
+    assert_eq!(estado, StatusCode::FORBIDDEN, "{no}");
+    let solicitudes = format!("{mia}/solicitudes");
+    assert_eq!(
+        ver(&app, &solicitudes, SANTI).await.0,
+        StatusCode::FORBIDDEN
+    );
+
+    let permisos = format!("{mia}/barberos/{ficha}/permisos");
+    let dar = json!({"confirmar": true, "ver_celular": false});
+    let (estado, _) = pedir(&app, Method::PUT, &permisos, SANTI, dar.clone()).await;
+    assert_eq!(estado, StatusCode::FORBIDDEN);
+    let (estado, dados) = pedir(&app, Method::PUT, &permisos, ANA, dar.clone()).await;
+    assert_eq!((estado, &dados), (StatusCode::OK, &dar));
+    assert_eq!(ver(&app, &permisos, ANA).await.1, dar);
+    assert_eq!(
+        ver(&app, &solicitudes, SANTI).await,
+        (StatusCode::OK, json!([]))
+    );
+
+    let clave = Uuid::new_v4();
+    let (estado, cita) = con_clave(&app, &cambio, SANTI, clave, cancelar.clone()).await;
+    assert_eq!(estado, StatusCode::OK, "{cita}");
+    assert_eq!(cita["estado"], "cancelada");
+    assert_eq!(cita["cancelada_por"], "barbero");
+    assert!(cita.get("celular").is_none());
+    let (estado, repetida) = con_clave(&app, &cambio, SANTI, clave, cancelar.clone()).await;
+    assert_eq!((estado, &repetida), (StatusCode::OK, &cita));
+    let (estado, vieja) = con_clave(&app, &cambio, ANA, Uuid::new_v4(), cancelar.clone()).await;
+    assert_eq!(estado, StatusCode::CONFLICT);
+    assert_eq!(vieja["codigo"], "cita_cambio");
+    let (estado, sin) = pedir(&app, Method::POST, &cambio, ANA, cancelar).await;
+    assert_eq!(estado, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(sin["campo"], "idempotency_key");
+
+    let senal = format!("{mia}/senal");
+    let (estado, mia_senal) = ver(&app, &senal, SANTI).await;
+    assert_eq!(estado, StatusCode::OK);
+    assert!(Uuid::parse_str(mia_senal["senal"].as_str().unwrap()).is_ok());
+}

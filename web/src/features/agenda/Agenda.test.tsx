@@ -1,0 +1,198 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { expect, test } from 'vitest';
+import { ANA, apiFalsa, authFalsa, montar } from '../../pruebas/montar';
+
+const CORTE = { id: '1', slug: 'el-corte', nombre: 'El Corte', rol: 'dueno' };
+
+const cita = (id: string, hora: string, nombre: string, estado: string) => ({
+  id,
+  barbero_id: 'b1',
+  fecha: '2026-12-26',
+  hora,
+  duracion_min: 30,
+  nombre,
+  apellido: 'Rojas',
+  servicio: 'Corte',
+  precio: 20000,
+  nota: '',
+  estado,
+  celular: '573000000001',
+});
+
+function api(rol: 'dueno' | 'barbero', extra: Record<string, [number, unknown]> = {}) {
+  const dueno = rol === 'dueno';
+  return apiFalsa({
+    '/v1/yo': [200, { correo: ANA.correo, es_superadmin: false, barberias: [{ ...CORTE, rol }] }],
+    '/v1/barberias/1': [200, { ...CORTE, rol, estado: 'al_dia', moneda: 'COP' }],
+    '/v1/barberias/1/servicios': [200, [{ id: 's1', activo: true }]],
+    '/v1/barberias/1/barberos': [
+      200,
+      [{ id: 'b1', nombre: 'Santiago', activo: true, horario: [{}] }],
+    ],
+    '/v1/barberias/1/solicitudes': dueno ? [200, [{}, {}]] : [403, { codigo: 'sin_permiso' }],
+    '/v1/barberias/1/agenda': [
+      200,
+      {
+        fecha: '2026-12-26',
+        hoy: '2026-12-26',
+        ahora: '11:00',
+        rol,
+        permisos: { confirmar: dueno, ver_celular: dueno },
+        barberos: [
+          { id: 'b1', nombre: 'Santiago', color: 0, turnos: [{ desde: '09:00', hasta: '19:00' }] },
+        ],
+        citas: [
+          cita('c1', '09:00', 'Camila', 'completada'),
+          cita('c2', '11:30', 'Julián', 'reservada'),
+        ],
+        resumen: { citas: 2, por_confirmar: 1, atendidas: 1, ...(dueno && { ingresos: 20000 }) },
+      },
+    ],
+    ...extra,
+  });
+}
+
+const abrir = async (nombre: RegExp) => {
+  fireEvent.click(await screen.findByRole('button', { name: nombre }));
+  return within(screen.getByRole('dialog'));
+};
+
+test('pinta el día, el resumen, las citas, los huecos y el menú', async () => {
+  api('dueno');
+  montar('/b/el-corte/panel', authFalsa(ANA));
+
+  await screen.findByRole('heading', { name: 'Hoy, 26 dic' });
+  expect(screen.getByText(/20\.000/)).toBeTruthy();
+  expect(screen.getByRole('button', { name: /Julián Rojas/ }).textContent).toContain(
+    'Por confirmar',
+  );
+  expect(screen.getByText('9:30 a. m. a 11:30 a. m.')).toBeTruthy();
+  const menu = within(screen.getByRole('navigation', { name: 'Panel' }));
+  expect(menu.getByRole('link', { name: /Agenda/ }).getAttribute('aria-current')).toBe('page');
+  await waitFor(() =>
+    expect(menu.getByRole('link', { name: /Solicitudes/ }).textContent).toContain('2'),
+  );
+});
+
+test('el barbero sin permiso no ve ingresos, solicitudes ni acciones antes de la hora', async () => {
+  api('barbero');
+  montar('/b/el-corte/panel', authFalsa(ANA));
+
+  const hoja = await abrir(/Julián Rojas/);
+  expect(screen.queryByText('Ingresos')).toBeNull();
+  expect(screen.queryByRole('link', { name: /Solicitudes/ })).toBeNull();
+  expect(hoja.queryByRole('button', { name: 'Confirmar' })).toBeNull();
+  expect(hoja.getByText('La asistencia se marca desde las 11:30 a. m.')).toBeTruthy();
+});
+
+test('confirmar envía el estado visto y la clave, y avisa', async () => {
+  const fetchFalso = api('dueno', {
+    'POST /v1/barberias/1/citas/c2/estado': [200, cita('c2', '11:30', 'Julián', 'confirmada')],
+  });
+  montar('/b/el-corte/panel', authFalsa(ANA));
+
+  const hoja = await abrir(/Julián Rojas/);
+  fireEvent.click(hoja.getByRole('button', { name: 'Confirmar' }));
+
+  await screen.findByText('Cita confirmada');
+  const [, opciones] = fetchFalso.mock.calls.find(([, o]) => o?.method === 'POST')!;
+  expect(JSON.parse(opciones!.body as string)).toEqual({
+    estado: 'confirmada',
+    estado_visto: 'reservada',
+  });
+  expect((opciones!.headers as Record<string, string>)['Idempotency-Key']).toMatch(
+    /^[0-9a-f-]{36}$/,
+  );
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+test('cancelar pide confirmación antes de enviar', async () => {
+  const fetchFalso = api('dueno', {
+    'POST /v1/barberias/1/citas/c2/estado': [200, cita('c2', '11:30', 'Julián', 'cancelada')],
+  });
+  montar('/b/el-corte/panel', authFalsa(ANA));
+
+  fireEvent.click((await abrir(/Julián Rojas/)).getByRole('button', { name: 'Cancelar la cita' }));
+  const hoja = within(screen.getByRole('dialog'));
+  expect(hoja.getByRole('heading', { name: '¿Cancelar la cita de Julián?' })).toBeTruthy();
+  expect(fetchFalso.mock.calls.every(([, o]) => o?.method !== 'POST')).toBe(true);
+  fireEvent.click(hoja.getByRole('button', { name: 'Sí, cancelar la cita' }));
+
+  await screen.findByText('Cita cancelada');
+});
+
+test('si la cita ya cambió, lo dice y vuelve a pedir el día', async () => {
+  const fetchFalso = api('dueno', {
+    'POST /v1/barberias/1/citas/c2/estado': [409, { codigo: 'cita_cambio' }],
+  });
+  montar('/b/el-corte/panel', authFalsa(ANA));
+
+  fireEvent.click((await abrir(/Julián Rojas/)).getByRole('button', { name: 'Confirmar' }));
+
+  expect((await screen.findByRole('alert')).textContent).toContain('Esta cita ya cambió');
+  await waitFor(() =>
+    expect(
+      fetchFalso.mock.calls.filter(([url]) => url === '/v1/barberias/1/agenda').length,
+    ).toBeGreaterThan(2),
+  );
+});
+
+test('las flechas piden el día siguiente', async () => {
+  const fetchFalso = api('dueno', {
+    '/v1/barberias/1/agenda?fecha=2026-12-27': [
+      200,
+      {
+        fecha: '2026-12-27',
+        hoy: '2026-12-26',
+        ahora: '11:00',
+        rol: 'dueno',
+        permisos: { confirmar: true, ver_celular: true },
+        barberos: [],
+        citas: [],
+        resumen: { citas: 0, por_confirmar: 0, atendidas: 0, ingresos: 0 },
+      },
+    ],
+  });
+  montar('/b/el-corte/panel', authFalsa(ANA));
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Día siguiente' }));
+
+  await waitFor(() =>
+    expect(fetchFalso).toHaveBeenCalledWith(
+      '/v1/barberias/1/agenda?fecha=2026-12-27',
+      expect.anything(),
+    ),
+  );
+  expect(screen.getByRole('button', { name: 'Volver a hoy' })).toBeTruthy();
+});
+
+test('un día sin citas ofrece copiar el enlace de reservas', async () => {
+  api('dueno', {
+    '/v1/barberias/1/agenda': [
+      200,
+      {
+        fecha: '2026-12-26',
+        hoy: '2026-12-26',
+        ahora: '11:00',
+        rol: 'dueno',
+        permisos: { confirmar: true, ver_celular: true },
+        barberos: [],
+        citas: [],
+        resumen: { citas: 0, por_confirmar: 0, atendidas: 0, ingresos: 0 },
+      },
+    ],
+  });
+  montar('/b/el-corte/panel', authFalsa(ANA));
+
+  await screen.findByRole('heading', { name: 'Sin citas este día' });
+  expect(screen.getByRole('button', { name: 'Copiar enlace de reservas' })).toBeTruthy();
+});
+
+test('la hoja ofrece escribir al cliente por WhatsApp', async () => {
+  api('dueno');
+  montar('/b/el-corte/panel', authFalsa(ANA));
+
+  const hoja = await abrir(/Julián Rojas/);
+  const enlace = hoja.getByRole('link', { name: 'Escribir para confirmar por WhatsApp' });
+  expect(enlace.getAttribute('href')).toContain('https://wa.me/573000000001?text=');
+});

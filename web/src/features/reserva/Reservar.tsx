@@ -11,7 +11,8 @@ import { Bloqueo } from './Bloqueo';
 import { PasoCuando } from './Cuando';
 import { PasoDatos, SIN_DATOS, type DatosCliente } from './Datos';
 import { CUALQUIERA, PasoBarbero, PasoServicio } from './Opciones';
-import { claveNueva, diaCorto, pesos } from './textos';
+import { claveNueva } from '../../api/clave';
+import { diaCorto, pesos } from './textos';
 import { Tiquete } from './Tiquete';
 import { usePublico } from './usePublico';
 

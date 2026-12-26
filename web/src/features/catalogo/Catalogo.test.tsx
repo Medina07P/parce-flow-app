@@ -43,7 +43,7 @@ const enviado = (falsa: ReturnType<typeof apiFalsa>, metodo: string) => {
 
 test('el panel del dueño lleva a servicios, barberos y ajustes', async () => {
   api();
-  montar('/b/el-corte/panel', authFalsa(ANA));
+  montar('/b/el-corte/mas', authFalsa(ANA));
 
   const servicios = await screen.findByRole('link', { name: /Servicios/ });
   expect(servicios.getAttribute('href')).toBe('/b/el-corte/servicios');
@@ -65,7 +65,7 @@ test('en el primer uso dice lo que falta', async () => {
 
 test('el panel del barbero solo ofrece lo suyo', async () => {
   api({}, 'barbero');
-  montar('/b/el-corte/panel', authFalsa(ANA));
+  montar('/b/el-corte/mas', authFalsa(ANA));
 
   await screen.findByRole('link', { name: /Mi perfil/ });
   expect(screen.getByRole('link', { name: /Servicios/ })).toBeTruthy();

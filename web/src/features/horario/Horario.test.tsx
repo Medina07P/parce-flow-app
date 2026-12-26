@@ -170,7 +170,7 @@ test('el primer uso pide los horarios que faltan', async () => {
 test('el inicio del barbero muestra su turno de hoy', async () => {
   const semana = [0, 1, 2, 3, 4, 5, 6].map((dia) => ({ ...SABADO, dia }));
   api({ [BARBEROS]: [200, [{ ...SANTI, es_mio: true, horario: semana }]] }, 'barbero');
-  montar('/b/el-corte/panel', authFalsa(ANA));
+  montar('/b/el-corte/mas', authFalsa(ANA));
 
   const deHoy = await screen.findByText('Hoy: 8:00 a. m. a 6:00 p. m.');
   expect(deHoy.closest('a')!.getAttribute('href')).toBe('/b/el-corte/horario');

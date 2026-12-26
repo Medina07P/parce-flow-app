@@ -1,0 +1,34 @@
+import type { CitaAgenda } from '../../api/tipos';
+import { enlaceE164 } from '../../api/whatsapp';
+import { hora12 } from '../horario/horas';
+import { fechaLarga } from '../reserva/textos';
+
+/** El mensaje que toca según el estado de la cita (spec 07d, §5). Se abre escrito, sin enviar. */
+export function mensaje(cita: CitaAgenda, barberia: string) {
+  if (!cita.celular) return null;
+  const { nombre, servicio } = cita;
+  const dia = fechaLarga(cita.fecha).toLowerCase();
+  // «p. m.» ya trae el punto que cierra la frase.
+  const hora = hora12(cita.hora);
+  const partes = {
+    reservada: [
+      'Escribir para confirmar',
+      `tu cita de ${servicio} quedó confirmada para el ${dia} a las ${hora}`,
+    ],
+    confirmada: [
+      'Enviar recordatorio',
+      `te recordamos tu cita de ${servicio} el ${dia} a las ${hora}`,
+    ],
+    cancelada: [
+      'Avisar que se canceló',
+      `tu cita de ${servicio} del ${dia} a las ${hora} quedó cancelada.`,
+    ],
+  } as Partial<Record<CitaAgenda['estado'], string[]>>;
+  const parte = partes[cita.estado];
+  if (!parte) return null;
+  const [accion, frase] = parte;
+  return {
+    etiqueta: `${accion} por WhatsApp`,
+    enlace: enlaceE164(cita.celular, `Hola ${nombre}, ${frase} ${barberia}`),
+  };
+}

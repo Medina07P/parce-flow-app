@@ -71,8 +71,21 @@ Requisitos: Rust (rustup), Node 24, PostgreSQL 18, `sqlx-cli` y un proyecto de F
 
 Prueba de extremo a extremo (reservar en un celular): con la API arriba, cargar `web/e2e/sembrar.sql` en la base (`psql "$DATABASE_URL" -f ../web/e2e/sembrar.sql` desde `backend/`) y correr `npm run e2e` en `web/`. Si la API no usa el puerto 8080, `web/.env.local` ya lo indica con `API_URL`.
 
+`e2e/pantallas.spec.ts` revisa que cada pantalla quepa de 320 a 1280 px y con letra grande; usa datos de mentira (`e2e/vitrina.html`), así que no necesita API. Toda pantalla nueva se agrega a su lista.
+
 Si cambian las rutas de la API: `ACTUALIZAR_CONTRATO=1 cargo test -p api --test contrato` en `backend/` y `npm run api:tipos` en `web/`.
 
 Las fotos de los barberos quedan en `backend/datos/fotos` (se cambia con `CARPETA_FOTOS`). Esa carpeta no está en git: hay que respaldarla junto con la base.
 
 La API usa el puerto 8080. Si está ocupado, cambiar `PORT` en `backend/.env` y `API_URL` en `web/.env.local`.
+
+### Que las reservas aparezcan solas
+
+El panel escucha un documento de Firestore que la API sube en uno cada vez que cambia una cita ([ADR 009](docs/adr/009-senal-de-cambios.md)). Sin estos pasos todo funciona igual, pero la agenda solo se actualiza al volver a la app. En el mismo proyecto de Firebase de `web/.env.local`:
+
+1. En la consola de Firebase, crear la base de Firestore en modo de producción.
+2. En la pestaña «Reglas», pegar el contenido de [`firebase/firestore.rules`](firebase/firestore.rules) y publicar.
+3. En «Configuración del proyecto», «Cuentas de servicio», generar una clave privada nueva. Guardar el JSON **fuera del repositorio**.
+4. En `backend/.env`, poner en `FIREBASE_CUENTA_SERVICIO` la ruta de ese archivo y reiniciar la API.
+
+La clave da acceso al proyecto: no se comparte ni se sube a git.

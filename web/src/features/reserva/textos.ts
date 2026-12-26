@@ -83,12 +83,6 @@ export function pesos(valor: number, moneda: string) {
   }).format(valor);
 }
 
-/** Diez dígitos que empiezan por 3 son de Colombia y les falta el indicativo. */
-export function enlaceWhatsapp(numero: string, texto: string) {
-  const completo = numero.length === 10 && numero.startsWith('3') ? `57${numero}` : numero;
-  return `https://wa.me/${completo}?text=${encodeURIComponent(texto)}`;
-}
-
 /** Un evento `.ics` para el calendario del celular. */
 export function calendario(cita: CitaCreada, barberia: string) {
   const marca = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, '');
@@ -110,14 +104,4 @@ export function calendario(cita: CitaCreada, barberia: string) {
     'END:VCALENDAR',
     '',
   ].join('\r\n');
-}
-
-/** UUID v4. `randomUUID` solo existe en contextos seguros (https o localhost). */
-export function claveNueva() {
-  if (crypto.randomUUID) return crypto.randomUUID();
-  const b = crypto.getRandomValues(new Uint8Array(16));
-  b[6] = (b[6] & 0x0f) | 0x40;
-  b[8] = (b[8] & 0x3f) | 0x80;
-  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
