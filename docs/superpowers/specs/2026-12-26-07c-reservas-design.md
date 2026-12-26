@@ -105,4 +105,6 @@ Un reintento con la misma `Idempotency-Key` devuelve la misma cita. La clave se 
 
 ## 10. Antes de programar
 
+El prototipo de la tanda 1 (`docs/prototipos/07c/reservar.html`) se aprobó el 2026-12-26. Fija además: el encabezado muestra la barbería y no la marca; la cita final se presenta como un tiquete; y las horas se agrupan en mañana y tarde.
+
 Prototipo navegable en `docs/prototipos/07c/`, aprobado antes del plan. El spec 05 pide además que lo prueben un barbero y tres clientes: reservar en menos de 2 minutos sin ayuda (RNF-05).
