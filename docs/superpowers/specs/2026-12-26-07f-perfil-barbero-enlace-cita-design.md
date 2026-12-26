@@ -1,6 +1,6 @@
 # Spec 07f: Perfil del barbero y enlace de la cita
 
-**Fecha:** 2026-12-26 · **Estado:** diseño aprobado el 2026-12-26; pendiente la revisión de este documento. Entra en el MVP.
+**Fecha:** 2026-12-26 · **Estado:** diseño aprobado el 2026-12-26; revisado y con prototipo del enlace aprobado el 2026-12-26 (`docs/prototipos/07c/enlace.html`). Entra en el MVP.
 
 Amplía los specs [01](2026-12-25-01-vision-requisitos-design.md), [04](2026-12-25-04-dominio-diseno-design.md) y [05](2026-12-25-05-experiencia-usuario-design.md). No es una historia aparte: se construye dentro de 07b, 07c y 07d.
 
@@ -43,7 +43,7 @@ La foto es un dato personal que se publica. La sube el propio barbero, o el due�
 
 ### Qué muestra
 
-Barbería, servicio, barbero, día, hora y estado. No muestra celular, apellido ni nota, porque el enlace se puede reenviar.
+Barbería, servicio, barbero, día, hora, estado, valor y el primer nombre de quien reservó. No muestra celular, apellido ni nota, porque el enlace se puede reenviar. Una cita cancelada o pasada ofrece reservar otra.
 
 ### Acciones
 
@@ -61,6 +61,8 @@ Barbería, servicio, barbero, día, hora y estado. No muestra celular, apellido 
 4. Repetir una acción no es un error.
 5. Si el equipo reprograma, el enlace muestra la hora nueva y se borra la asistencia confirmada.
 6. Si se anonimiza al cliente, el enlace deja de funcionar.
+7. El enlace sigue funcionando, para consultar, confirmar y cancelar, aunque la barbería esté suspendida o vencida: el cliente no queda atado a una cita que no puede soltar.
+8. Se puede confirmar la asistencia de una cita pendiente; el enlace la sigue mostrando como pendiente.
 
 ### Código y seguridad
 
@@ -92,7 +94,7 @@ Errores nuevos: `plazo_vencido` (409), `cita_no_encontrada` (404) e `imagen_no_v
 |---|---|
 | 07b | Perfil, carga de la foto, `AlmacenDeImagenes` y ajuste del plazo de cancelación |
 | 07c | Tarjetas al reservar, página del enlace y sus acciones |
-| 07d | Badge de asistencia y enlace en los mensajes de WhatsApp |
+| 07d | Badge de asistencia y enlace en los mensajes de WhatsApp (se construyen con la tanda 2 de 07c, porque la agenda se hizo antes que el enlace) |
 
 ## 6. Pruebas
 
