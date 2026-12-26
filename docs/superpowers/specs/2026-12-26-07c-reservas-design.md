@@ -1,6 +1,6 @@
 # Spec 07c: Reservas en línea
 
-**Fecha:** 2026-12-26 · **Estado:** diseño aprobado el 2026-12-26; pendiente la revisión de este documento. Cubre la historia 5 del backlog (RF-10 a RF-15, RF-27 y RF-28).
+**Fecha:** 2026-12-26 · **Estado:** aprobado el 2026-12-26. Cubre la historia 5 del backlog (RF-10 a RF-15, RF-27 y RF-28).
 
 Parte del [Núcleo](2026-12-25-plan-maestro-design.md). Se apoya en los specs [02](2026-12-25-02-arquitectura-design.md), [03](2026-12-25-03-seguridad-cumplimiento-design.md), [04](2026-12-25-04-dominio-diseno-design.md), [05](2026-12-25-05-experiencia-usuario-design.md), [07b](2026-12-26-07b-catalogo-horarios-design.md) y [07f](2026-12-26-07f-perfil-barbero-enlace-cita-design.md).
 
