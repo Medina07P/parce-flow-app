@@ -7,12 +7,13 @@ use axum::{
     http::{header, request::Parts},
 };
 use serde::Serialize;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::errores::ErrorApi;
 
 /// Token de la cabecera `Authorization: Bearer`. Sin él no hay acceso.
-pub struct Token(String);
+pub struct Token(pub(crate) String);
 
 impl<S: Send + Sync> FromRequestParts<S> for Token {
     type Rejection = ErrorApi;
@@ -28,30 +29,54 @@ impl<S: Send + Sync> FromRequestParts<S> for Token {
     }
 }
 
-#[derive(Serialize)]
+/// Solo describe en el contrato los valores de `estado`.
+#[derive(ToSchema)]
+#[schema(rename_all = "snake_case")]
+#[allow(dead_code)]
+pub enum EstadoCodigo {
+    AlDia,
+    EnGracia,
+    Vencida,
+    Suspendida,
+}
+
+/// Solo describe en el contrato los valores de `rol`.
+#[derive(ToSchema)]
+#[schema(rename_all = "snake_case")]
+#[allow(dead_code)]
+pub enum RolCodigo {
+    Dueno,
+    Barbero,
+}
+
+#[derive(Serialize, ToSchema)]
 pub struct BarberiaResumen {
     id: Uuid,
     slug: String,
     nombre: String,
+    #[schema(value_type = RolCodigo)]
     rol: &'static str,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct YoRespuesta {
     correo: String,
     es_superadmin: bool,
     barberias: Vec<BarberiaResumen>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct PanelRespuesta {
     id: Uuid,
     slug: String,
     nombre: String,
+    #[schema(value_type = RolCodigo)]
     rol: &'static str,
+    #[schema(value_type = EstadoCodigo)]
     estado: &'static str,
 }
 
+#[utoipa::path(get, path = "/v1/yo", responses((status = 200, body = YoRespuesta)))]
 pub async fn yo(
     State(casos): State<Arc<Identidades>>,
     Token(token): Token,
@@ -74,6 +99,8 @@ pub async fn yo(
     }))
 }
 
+#[utoipa::path(get, path = "/v1/barberias/{id}", params(("id" = Uuid, Path)),
+    responses((status = 200, body = PanelRespuesta)))]
 pub async fn panel(
     State(casos): State<Arc<Identidades>>,
     token: Token,

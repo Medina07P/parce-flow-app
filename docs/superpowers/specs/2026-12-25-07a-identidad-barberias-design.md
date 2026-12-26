@@ -74,6 +74,7 @@ Reglas:
 - Cada caso de uso comprueba el permiso y niega por defecto.
 - Quien pide una barbería ajena recibe 404, para no revelar que existe.
 - Una barbería siempre tiene al menos un dueño.
+- Registrar un pago exige la cabecera `Idempotency-Key`; repetirla no registra otro. Un pago no quita la suspensión.
 
 | Código | HTTP | Cuándo |
 |---|---|---|
@@ -85,6 +86,7 @@ Reglas:
 | `barberia_suspendida` | 403 | El equipo de una barbería suspendida intenta entrar |
 | `enlace_ocupado` | 409 | El `slug` ya existe |
 | `ultimo_dueno` | 409 | Se intenta quitar el único dueño |
+| `dato_no_valido` | 422 | Un dato no sirve; `campo` dice cuál |
 
 Si la base de datos no responde, la API devuelve 503 y la web ofrece reintentar.
 

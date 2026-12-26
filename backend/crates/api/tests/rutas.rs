@@ -61,13 +61,49 @@ impl Reloj for Vacio {
     }
 }
 
+/// Sin permiso no se llega al repositorio.
+#[async_trait]
+impl RepositorioAdmin for Vacio {
+    async fn listar(&self) -> Result<Vec<DatosBarberia>, ErrorRepositorio> {
+        unreachable!()
+    }
+    async fn ver(&self, _: Uuid) -> Result<Option<Expediente>, ErrorRepositorio> {
+        unreachable!()
+    }
+    async fn crear(&self, _: Uuid, _: &NuevaBarberia) -> Result<Alta, ErrorRepositorio> {
+        unreachable!()
+    }
+    async fn cambiar(&self, _: Uuid, _: Uuid, _: &Cambios) -> Result<bool, ErrorRepositorio> {
+        unreachable!()
+    }
+    async fn agregar_dueno(&self, _: Uuid, _: Uuid, _: &str) -> Result<bool, ErrorRepositorio> {
+        unreachable!()
+    }
+    async fn quitar_dueno(&self, _: Uuid, _: Uuid, _: Uuid) -> Result<Retiro, ErrorRepositorio> {
+        unreachable!()
+    }
+    async fn registrar_pago(
+        &self,
+        _: Uuid,
+        _: Uuid,
+        _: &PagoNuevo,
+    ) -> Result<bool, ErrorRepositorio> {
+        unreachable!()
+    }
+}
+
 async fn pedir(ruta: &str, token: Option<&str>) -> (StatusCode, Value) {
-    let casos = Identidades::new(Arc::new(Verificador), Arc::new(Vacio), Arc::new(Vacio));
+    let casos = Arc::new(Identidades::new(
+        Arc::new(Verificador),
+        Arc::new(Vacio),
+        Arc::new(Vacio),
+    ));
+    let administracion = Administracion::new(casos.clone(), Arc::new(Vacio), Arc::new(Vacio));
     let mut peticion = Request::get(ruta);
     if let Some(token) = token {
         peticion = peticion.header(header::AUTHORIZATION, format!("Bearer {token}"));
     }
-    let respuesta = api::app(Arc::new(casos))
+    let respuesta = api::app(casos, Arc::new(administracion))
         .oneshot(peticion.body(Body::empty()).unwrap())
         .await
         .unwrap();
@@ -76,9 +112,11 @@ async fn pedir(ruta: &str, token: Option<&str>) -> (StatusCode, Value) {
     (estado, serde_json::from_slice(&cuerpo).unwrap())
 }
 
-const PRIVADAS: [&str; 2] = [
+const PRIVADAS: [&str; 4] = [
     "/v1/yo",
     "/v1/barberias/00000000-0000-0000-0000-000000000000",
+    "/v1/admin/barberias",
+    "/v1/admin/barberias/00000000-0000-0000-0000-000000000000",
 ];
 
 #[tokio::test]

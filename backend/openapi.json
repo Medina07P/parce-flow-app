@@ -1,0 +1,627 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "parce-flow",
+    "description": "",
+    "license": {
+      "name": ""
+    },
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/v1/admin/barberias": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "listar",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BarberiaFila"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "crear",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NuevaPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalleRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/barberias/{id}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "ver",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalleRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "cambiar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CambioPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalleRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/barberias/{id}/duenos": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "agregar_dueno",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DuenoPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalleRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/barberias/{id}/duenos/{membresia}": {
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "quitar_dueno",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "membresia",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalleRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/barberias/{id}/pagos": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "registrar_pago",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PagoPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalleRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}": {
+      "get": {
+        "tags": [
+          "identidad"
+        ],
+        "operationId": "panel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/yo": {
+      "get": {
+        "tags": [
+          "identidad"
+        ],
+        "operationId": "yo",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YoRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BarberiaFila": {
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "nombre",
+          "paga_hasta",
+          "estado"
+        ],
+        "properties": {
+          "estado": {
+            "$ref": "#/components/schemas/EstadoCodigo"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "paga_hasta": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        }
+      },
+      "BarberiaResumen": {
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "nombre",
+          "rol"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "rol": {
+            "$ref": "#/components/schemas/RolCodigo"
+          },
+          "slug": {
+            "type": "string"
+          }
+        }
+      },
+      "CambioPeticion": {
+        "type": "object",
+        "properties": {
+          "paga_hasta": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "suspendida": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      },
+      "DetalleRespuesta": {
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "nombre",
+          "zona_horaria",
+          "moneda",
+          "paga_hasta",
+          "siguiente_paga_hasta",
+          "estado",
+          "duenos",
+          "pagos"
+        ],
+        "properties": {
+          "duenos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DuenoRespuesta"
+            }
+          },
+          "estado": {
+            "$ref": "#/components/schemas/EstadoCodigo"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "moneda": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "paga_hasta": {
+            "type": "string"
+          },
+          "pagos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PagoRespuesta"
+            }
+          },
+          "siguiente_paga_hasta": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "zona_horaria": {
+            "type": "string"
+          }
+        }
+      },
+      "DuenoPeticion": {
+        "type": "object",
+        "required": [
+          "correo"
+        ],
+        "properties": {
+          "correo": {
+            "type": "string"
+          }
+        }
+      },
+      "DuenoRespuesta": {
+        "type": "object",
+        "required": [
+          "id",
+          "correo",
+          "activo"
+        ],
+        "properties": {
+          "activo": {
+            "type": "boolean"
+          },
+          "correo": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "EstadoCodigo": {
+        "type": "string",
+        "description": "Solo describe en el contrato los valores de `estado`.",
+        "enum": [
+          "al_dia",
+          "en_gracia",
+          "vencida",
+          "suspendida"
+        ]
+      },
+      "NuevaPeticion": {
+        "type": "object",
+        "required": [
+          "slug",
+          "nombre",
+          "zona_horaria",
+          "moneda",
+          "correo_dueno"
+        ],
+        "properties": {
+          "correo_dueno": {
+            "type": "string"
+          },
+          "moneda": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "paga_hasta": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "zona_horaria": {
+            "type": "string"
+          }
+        }
+      },
+      "PagoPeticion": {
+        "type": "object",
+        "required": [
+          "fecha",
+          "valor",
+          "medio",
+          "paga_hasta"
+        ],
+        "properties": {
+          "fecha": {
+            "type": "string"
+          },
+          "medio": {
+            "type": "string"
+          },
+          "paga_hasta": {
+            "type": "string"
+          },
+          "valor": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PagoRespuesta": {
+        "type": "object",
+        "required": [
+          "fecha",
+          "valor",
+          "moneda",
+          "medio",
+          "paga_hasta"
+        ],
+        "properties": {
+          "fecha": {
+            "type": "string"
+          },
+          "medio": {
+            "type": "string"
+          },
+          "moneda": {
+            "type": "string"
+          },
+          "paga_hasta": {
+            "type": "string"
+          },
+          "valor": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PanelRespuesta": {
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "nombre",
+          "rol",
+          "estado"
+        ],
+        "properties": {
+          "estado": {
+            "$ref": "#/components/schemas/EstadoCodigo"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "rol": {
+            "$ref": "#/components/schemas/RolCodigo"
+          },
+          "slug": {
+            "type": "string"
+          }
+        }
+      },
+      "RolCodigo": {
+        "type": "string",
+        "description": "Solo describe en el contrato los valores de `rol`.",
+        "enum": [
+          "dueno",
+          "barbero"
+        ]
+      },
+      "YoRespuesta": {
+        "type": "object",
+        "required": [
+          "correo",
+          "es_superadmin",
+          "barberias"
+        ],
+        "properties": {
+          "barberias": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BarberiaResumen"
+            }
+          },
+          "correo": {
+            "type": "string"
+          },
+          "es_superadmin": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}
