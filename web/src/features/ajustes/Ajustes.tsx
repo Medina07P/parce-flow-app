@@ -9,6 +9,7 @@ import { Hecho } from '../../componentes/Hecho';
 import { Mensaje } from '../../componentes/Mensaje';
 import { Volver } from '../../componentes/Volver';
 import { ConBarberia } from '../panel/ConBarberia';
+import { PaginaDeReservas } from './PaginaDeReservas';
 
 const INTERVALOS = [15, 20, 30, 45, 60];
 const PLAZOS = [0, 1, 2, 3, 6, 12, 24, 48];
@@ -164,6 +165,7 @@ function Formulario({ barberia, inicial }: { barberia: PanelBarberia; inicial: A
           Guardar ajustes
         </button>
       </form>
+      <PaginaDeReservas slug={barberia.slug} />
     </section>
   );
 }

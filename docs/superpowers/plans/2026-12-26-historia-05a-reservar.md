@@ -547,10 +547,10 @@ Las horas se muestran con `hora12` de `features/horario/horas`. La clave de idem
 
 **Files:** Create `web/src/features/ajustes/PaginaDeReservas.tsx` y su prueba; modify `Ajustes.tsx`, `web/package.json`.
 
-- [ ] `npm install qrcode-generator`.
-- [ ] Prueba: muestra `{origin}/b/el-corte`; «Copiar enlace» llama a `navigator.clipboard.writeText` y avisa «Enlace copiado»; hay un botón «Descargar QR» y una imagen con nombre «Código QR de la página de reservas».
-- [ ] Implementar la sección «Tu página de reservas» del prototipo, debajo del formulario. El QR en pantalla es un SVG hecho con `qr.isDark(y, x)`; la descarga pinta los mismos módulos en un `canvas` de 1024 px, fondo blanco y margen de 4 módulos, y baja `qr-{slug}.png`. Sin portapapeles disponible, se avisa «Copia el enlace a mano».
-- [ ] Pasa. Commit `feat: compartir el enlace y el QR de reservas`.
+- [x] `npm install qrcode-generator`.
+- [x] Prueba: muestra `{origin}/b/el-corte`; «Copiar enlace» llama a `navigator.clipboard.writeText` y avisa «Enlace copiado»; hay un botón «Descargar QR» y una imagen con nombre «Código QR de la página de reservas».
+- [x] Implementar la sección «Tu página de reservas» del prototipo, debajo del formulario. El QR en pantalla es un SVG hecho con `qr.isDark(y, x)`; la descarga pinta los mismos módulos en un `canvas` de 1024 px, fondo blanco y margen de 4 módulos, y baja `qr-{slug}.png`. Sin portapapeles disponible, se avisa «Copia el enlace a mano».
+- [x] Pasa. Commit `feat: compartir el enlace y el QR de reservas`.
 
 ### Task 9: Prueba de extremo a extremo y CI
 
