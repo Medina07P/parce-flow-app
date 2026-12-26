@@ -46,13 +46,7 @@ function Traer({ barberia }: { barberia: PanelBarberia }) {
   return <Formulario barberia={barberia} inicial={ajustes.datos} />;
 }
 
-function Formulario({
-  barberia,
-  inicial,
-}: {
-  barberia: PanelBarberia;
-  inicial: AjustesBarberia;
-}) {
+function Formulario({ barberia, inicial }: { barberia: PanelBarberia; inicial: AjustesBarberia }) {
   const { enviar, enviando, error } = useEnvio();
   const [datos, setDatos] = useState(inicial);
   const [aviso, setAviso] = useState('');
