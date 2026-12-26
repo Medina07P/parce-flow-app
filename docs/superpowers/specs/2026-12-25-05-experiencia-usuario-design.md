@@ -105,7 +105,7 @@ Lista de barberías con estado, fecha hasta la que está paga y acciones: crear,
 - **Componentes:** Tailwind CSS con componentes accesibles de Radix (shadcn/ui).
 - **Marca:** parce-flow es neutra para que cada barbería se sienta propia; se muestra su nombre y sus iniciales. Logo y colores por barbería quedan para después.
 - **Color:** base neutra, un color de acento y colores de estado que siempre van con texto o icono.
-- **Temas:** claro y oscuro, con variables de diseño.
+- **Temas:** claro y oscuro, con variables de diseño. Hay un control para elegir entre claro, oscuro o el del sistema (por defecto), disponible en la reserva y en los paneles; la elección se recuerda en el dispositivo.
 - **Accesibilidad:** WCAG 2.2 AA, navegación con teclado, foco visible y etiquetas en todos los campos.
 
 El diseño y la implementación de la interfaz se hacen con las skills `frontend-design` e `impeccable`.
