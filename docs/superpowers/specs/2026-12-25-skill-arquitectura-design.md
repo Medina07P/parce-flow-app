@@ -1,6 +1,6 @@
 # Skill `arquitectura-base`
 
-**Fecha:** 2026-12-25 · **Estado:** diseño aprobado, sin construir
+**Fecha:** 2026-12-25 · **Estado:** construida y probada en los dos modos (`~/.claude/skills/arquitectura-base/`)
 
 ## Objetivo
 
