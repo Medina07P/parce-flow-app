@@ -82,6 +82,7 @@ async fn leer_citas(
                 estado: EstadoCita::desde_codigo(&f.estado).ok_or_else(|| ilegible("estado"))?,
                 celular: f.celular,
                 cancelada_por: f.cancelada_por.as_deref().map(leer_rol).transpose()?,
+                en_permiso: false,
             })
         })
         .collect()

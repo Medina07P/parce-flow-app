@@ -28,3 +28,23 @@ test('una cancelada queda en su hora, antes del hueco que empieza ahí', () => {
   expect(filas[1]).toContain('Laura Díaz');
   expect(filas[2]).toContain('10:00 a. m. a 12:00 p. m.');
 });
+
+test('la que quedó dentro de un permiso lo dice junto a su estado', () => {
+  const cita = {
+    id: 'c1',
+    hora: '10:00',
+    duracion_min: 30,
+    estado: 'confirmada',
+    nombre: 'Laura',
+    apellido: 'Díaz',
+    servicio: 'Corte',
+    en_permiso: true,
+  } as CitaAgenda;
+  const barbero = { id: 'b1', nombre: 'Santiago', color: 0, turnos: [], permisos: [] };
+
+  render(<Columna barbero={barbero} citas={[cita]} abrir={() => {}} />);
+
+  const boton = screen.getByRole('button', { name: /Laura Díaz/ });
+  expect(boton.textContent).toContain('Confirmada');
+  expect(boton.textContent).toContain('En permiso');
+});

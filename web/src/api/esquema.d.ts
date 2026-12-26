@@ -568,6 +568,8 @@ export interface components {
             celular?: string | null;
             /** Format: int32 */
             duracion_min: number;
+            /** @description Sigue en pie dentro de un permiso aprobado. Solo lo dicen la agenda y las afectadas. */
+            en_permiso: boolean;
             estado: components["schemas"]["EstadoCitaCodigo"];
             fecha: string;
             hora: string;

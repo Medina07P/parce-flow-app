@@ -94,6 +94,7 @@ fn cita(id: Uuid, barbero: Uuid, minuto: u16, estado: EstadoCita) -> CitaAgenda 
         estado,
         celular: Some("+573000000000".into()),
         cancelada_por: None,
+        en_permiso: false,
     }
 }
 
@@ -108,6 +109,8 @@ struct Repo {
     alta: AltaPanel,
     creadas: Mutex<Vec<NuevaCitaPanel>>,
     movidas: Mutex<Vec<Movida>>,
+    /// Permisos aprobados de ese día, en todas las columnas.
+    bloqueos: Vec<(u16, u16)>,
 }
 
 impl Default for Repo {
@@ -127,6 +130,7 @@ impl Default for Repo {
             alta: AltaPanel::Creada(MIA),
             creadas: Mutex::default(),
             movidas: Mutex::default(),
+            bloqueos: Vec::new(),
         }
     }
 }
@@ -144,7 +148,7 @@ impl RepositorioAgenda for Repo {
                 color: 0,
                 turnos: vec![(540, 1140)],
                 descanso: None,
-                permisos: Vec::new(),
+                permisos: self.bloqueos.clone(),
             })
             .to_vec())
     }
@@ -265,6 +269,24 @@ async fn el_dueno_ve_todo_con_ingresos_y_celular() {
     assert_eq!(dia.resumen.atendidas, 1);
     assert_eq!(dia.resumen.ingresos, Some(20_000));
     assert!(dia.citas.iter().all(|c| c.celular.is_some()));
+}
+
+#[tokio::test]
+async fn con_permiso_en_la_columna_solo_las_que_faltan_quedan_en_el() {
+    let repo = Repo {
+        bloqueos: vec![(0, 1440)],
+        ..Repo::default()
+    };
+    let (agenda, _) = casos(Rol::Dueno, repo);
+    let dia = agenda.dia("t", B, None).await.unwrap();
+    let dentro: Vec<Uuid> = dia
+        .citas
+        .iter()
+        .filter(|c| c.en_permiso)
+        .map(|c| c.id)
+        .collect();
+    // La completada, la cancelada y la de las 10:30, que ya empezó, no.
+    assert_eq!(dentro, [MIA]);
 }
 
 #[tokio::test]

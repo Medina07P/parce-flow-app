@@ -441,3 +441,23 @@ async fn agendar_y_reprogramar(_grupo: PgPoolOptions, opciones: PgConnectOptions
         StatusCode::OK
     );
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn un_permiso_marca_las_citas_que_quedan_dentro(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let Prueba { app, mia, .. } = preparar(opciones).await;
+    let (ficha, fecha) = con_reserva(&app, &mia).await;
+    let agenda = format!("{mia}/agenda?fecha={fecha}");
+    let (_, antes) = ver(&app, &agenda, ANA).await;
+    assert_eq!(antes["citas"][0]["en_permiso"], false);
+
+    let libre =
+        json!({"barbero_id": ficha, "desde": fecha, "hasta": fecha, "motivo": "Cita médica"});
+    crear(&app, &format!("{mia}/permisos"), libre).await;
+
+    let (_, dia) = ver(&app, &agenda, ANA).await;
+    assert_eq!(dia["citas"][0]["en_permiso"], true);
+    assert_eq!(dia["citas"][0]["estado"], "confirmada", "no cancela nada");
+}

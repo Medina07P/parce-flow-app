@@ -63,6 +63,8 @@ const cita = (id: string, barbero_id: string, hora: string, estado: string) => (
   nota: 'Llego cinco minutos tarde porque salgo del trabajo a esa misma hora.',
   estado,
   celular: '573000000000',
+  // Una por resolver: la marca tiene que caber junto a la de estado.
+  en_permiso: id === 'c2',
   ...(estado === 'cancelada' && { cancelada_por: 'barbero' }),
 });
 const COLUMNA = {

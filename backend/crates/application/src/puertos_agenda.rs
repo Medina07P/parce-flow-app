@@ -24,6 +24,8 @@ pub struct CitaAgenda {
     pub estado: EstadoCita,
     pub celular: Option<String>,
     pub cancelada_por: Option<Rol>,
+    /// Sigue en pie dentro de un permiso aprobado. Lo calcula el caso de uso.
+    pub en_permiso: bool,
 }
 
 #[derive(Debug, Clone)]

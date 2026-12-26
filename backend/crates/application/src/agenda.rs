@@ -2,7 +2,9 @@
 
 use std::sync::Arc;
 
-use domain::{Cambio, EstadoCita, Fecha, Momento, PermisosBarbero, Rol, cambiar_cita};
+use domain::{
+    Cambio, EstadoCita, Fecha, Momento, Periodo, PermisosBarbero, Rol, afectada, cambiar_cita,
+};
 use uuid::Uuid;
 
 use crate::puertos_agenda::*;
@@ -48,6 +50,17 @@ impl Actor {
         }
         cita
     }
+}
+
+fn queda_en(cita: &CitaAgenda, ahora: (Fecha, u16), permiso: &Periodo) -> bool {
+    afectada(
+        cita.estado,
+        cita.fecha,
+        cita.minuto,
+        cita.duracion_min,
+        ahora,
+        permiso,
+    )
 }
 
 pub struct Agenda {
@@ -102,6 +115,21 @@ impl Agenda {
         barberos.retain(|c| actor.alcanza(&m, c.id));
         let mut citas = self.repositorio.citas(&m, fecha).await?;
         citas.retain(|c| actor.alcanza(&m, c.barbero_id));
+        for cita in &mut citas {
+            // Los permisos de la columna ya son de su barbero y de este día.
+            cita.en_permiso = barberos
+                .iter()
+                .filter(|b| b.id == cita.barbero_id)
+                .flat_map(|b| &b.permisos)
+                .any(|&horas| {
+                    let permiso = Periodo {
+                        desde: fecha,
+                        hasta: fecha,
+                        horas: Some(horas),
+                    };
+                    queda_en(cita, (m.hoy, m.minuto), &permiso)
+                });
+        }
         let cuantas = |estado| citas.iter().filter(|c| c.estado == estado).count() as u32;
         let atendidas = cuantas(EstadoCita::Completada);
         let resumen = ResumenDia {

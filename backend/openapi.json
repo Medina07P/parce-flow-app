@@ -1885,7 +1885,8 @@
           "servicio",
           "precio",
           "nota",
-          "estado"
+          "estado",
+          "en_permiso"
         ],
         "properties": {
           "apellido": {
@@ -1916,6 +1917,10 @@
             "type": "integer",
             "format": "int32",
             "minimum": 0
+          },
+          "en_permiso": {
+            "type": "boolean",
+            "description": "Sigue en pie dentro de un permiso aprobado. Solo lo dicen la agenda y las afectadas."
           },
           "estado": {
             "$ref": "#/components/schemas/EstadoCitaCodigo"

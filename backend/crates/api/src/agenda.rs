@@ -75,6 +75,8 @@ pub struct CitaAgendaRespuesta {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(value_type = Option<RolCodigo>)]
     cancelada_por: Option<&'static str>,
+    /// Sigue en pie dentro de un permiso aprobado. Solo lo dicen la agenda y las afectadas.
+    en_permiso: bool,
 }
 
 impl From<CitaAgenda> for CitaAgendaRespuesta {
@@ -94,6 +96,7 @@ impl From<CitaAgenda> for CitaAgendaRespuesta {
             estado: c.estado.into(),
             celular: c.celular,
             cancelada_por: c.cancelada_por.map(Rol::codigo),
+            en_permiso: c.en_permiso,
         }
     }
 }
