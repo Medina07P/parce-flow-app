@@ -231,6 +231,6 @@ Reglas: el dueño crea `Aprobado`, para cualquiera o para toda la barbería, con
 
 ### Cierre
 
-- [ ] `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo llvm-cov -p domain --fail-under-lines 90`, `cargo deny check`; en web, `npm run lint`, `npm test`, `npm run build`.
-- [ ] Revisión de la rama.
-- [ ] Subir `feature/horarios-permisos`; el usuario abre el pull request.
+- [x] `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo llvm-cov -p domain --fail-under-lines 90`, `cargo deny check`; en web, `npm run lint`, `npm test`, `npm run build`.
+- [x] Revisión de la rama.
+- [x] Subir `feature/horarios-permisos`; el usuario abre el pull request.
