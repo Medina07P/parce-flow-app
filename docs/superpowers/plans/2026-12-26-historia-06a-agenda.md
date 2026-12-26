@@ -107,9 +107,9 @@ CREATE POLICY equipo ON operacion TO parce_app
   USING (barberia_id = ctx_barberia()) WITH CHECK (barberia_id = ctx_barberia());
 ```
 
-- [ ] Pruebas con el rol `parce_app` (patrón de `esquema_reservas.rs`), verlas fallar: el dueño ve todas las citas de su barbería y ninguna ajena; el barbero solo las suyas y no puede cambiar otra; un barbero no puede cambiar sus propios permisos; `parce_publico` no puede cambiar citas.
-- [ ] Migrar (`sqlx migrate run`), `touch` a las pruebas (las migraciones se incrustan al compilar) y ver pasar.
-- [ ] Commit `feat: agregar el esquema de la agenda`.
+- [x] Pruebas con el rol `parce_app` (patrón de `esquema_reservas.rs`), verlas fallar: el dueño ve todas las citas de su barbería y ninguna ajena; el barbero solo las suyas y no puede cambiar otra; un barbero no puede cambiar sus propios permisos; `parce_publico` no puede cambiar citas.
+- [x] Migrar (`sqlx migrate run`), `touch` a las pruebas (las migraciones se incrustan al compilar) y ver pasar.
+- [x] Commit `feat: agregar el esquema de la agenda`.
 
 ## Tarea 4: casos de uso
 
