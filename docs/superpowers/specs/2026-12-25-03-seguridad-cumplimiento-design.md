@@ -9,6 +9,7 @@
 | Nombre, celular, nota de la cita | Cliente | Gestionar la reserva | Anonimizar tras 24 meses sin citas |
 | Historial y preferencias | Cliente | Atención en la barbería | Igual que el anterior |
 | Correo y nombre | Dueño y barbero | Acceso | Mientras exista la cuenta |
+| Foto y descripción, publicadas ([07f](2026-12-26-07f-perfil-barbero-enlace-cita-design.md)) | Barbero | Que el cliente lo elija | Hasta que se quiten o el barbero salga de la barbería |
 | Pagos (referencias, estado, valor) | Dueño | Cobro y contabilidad | Lo que exija la norma tributaria |
 | Registros técnicos e IP | Todos | Seguridad | 90 días |
 

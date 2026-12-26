@@ -14,7 +14,7 @@ Para barberías que agendan por mensajes o en papel, parce-flow permite que sus 
 
 | Actor | Acceso | Puede |
 |---|---|---|
-| Cliente | Sin cuenta | Reservar |
+| Cliente | Sin cuenta | Reservar y, con el enlace de su cita, confirmar o cancelar |
 | Barbero | Con cuenta | Ver su horario y sus citas |
 | Dueño | Con cuenta | Administrar su barbería |
 | Superadministrador | Con cuenta | Crear y suspender barberías y asignar dueños |
@@ -46,6 +46,14 @@ Para barberías que agendan por mensajes o en papel, parce-flow permite que sus 
 - **RF-13** El cliente deja nombre, apellido, celular y una nota opcional, y autoriza el tratamiento de sus datos.
 - **RF-14** La cita queda confirmada o pendiente según el ajuste de la barbería.
 - **RF-15** El cliente puede agregar la cita a su calendario y escribir a la barbería por WhatsApp.
+
+### Perfil del barbero y enlace de la cita
+
+Agregado el 2026-12-26; detalle en el [spec 07f](2026-12-26-07f-perfil-barbero-enlace-cita-design.md).
+
+- **RF-26** Cada barbero tiene un perfil con foto y descripción, que el cliente ve al elegirlo.
+- **RF-27** Cada cita tiene un enlace privado para consultarla sin cuenta.
+- **RF-28** Desde ese enlace el cliente confirma que asiste o cancela, dentro del plazo de la barbería.
 
 ### Agenda
 
@@ -81,7 +89,7 @@ Metas propuestas para el MVP.
 
 ## 5. Fuera del MVP
 
-Bonos prepagados, fidelidad, pedidos de cambio del barbero, accesos temporales, notificaciones push, aplicación móvil, registro autónomo, cobro automático de suscripciones, datos de ejemplo y exportación desde la interfaz.
+Bonos prepagados, fidelidad, pedidos de cambio del barbero, accesos temporales, notificaciones push, portafolio de cortes, calificaciones, aplicación móvil, registro autónomo, cobro automático de suscripciones, datos de ejemplo y exportación desde la interfaz.
 
 ## 6. Backlog inicial
 
@@ -101,6 +109,6 @@ Trabajo en iteraciones de dos semanas, con un tablero Kanban y el perfil Básico
 ## 7. Supuestos confirmados
 
 1. El equipo entra con Google o correo y contraseña. Para iOS habrá que sumar Sign in with Apple.
-2. En el MVP el cliente cancela escribiendo a la barbería, no desde la web.
+2. El cliente cancela desde el enlace de su cita hasta el plazo de la barbería; después, escribiéndole (cambiado el 2026-12-26).
 3. Cada barbero trabaja en una sola sede.
 4. La barbería piloto empieza con agenda vacía; no se migran datos de la aplicación anterior.

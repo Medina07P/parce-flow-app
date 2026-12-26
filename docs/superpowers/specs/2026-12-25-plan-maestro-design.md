@@ -43,13 +43,15 @@ Este documento es el índice del proyecto: qué se va a especificar, en qué ord
 | 07c | Reservas | Disponibilidad y reserva en línea (historia 5) | 07b |
 | 07d | Agenda | Agenda del dueño y del barbero (historia 6) | 07c |
 | 07e | [Sin conexión](2026-12-25-07e-sin-conexion-design.md) (aprobado) | El panel guarda y sincroniza cuando vuelve la conexión | 07d |
+| 07f | [Perfil del barbero y enlace de la cita](2026-12-26-07f-perfil-barbero-enlace-cita-design.md) (en revisión) | Foto y descripción del barbero; confirmar o cancelar desde un enlace. Se construye dentro de 07b a 07d | 07a |
 | 08 | Clientes y equipo | Ficha, historial, bonos, fidelidad, accesos temporales, pedidos, avisos | 07 |
 | 09 | Móvil | Aplicación Android, publicación, luego iOS | 07 |
 | 10 | Comercialización ([cobros](2026-12-25-10-cobros-design.md), preliminar) | Registro autónomo, planes, cobros, facturación, soporte | 07, 03 |
 | 11 | [Reportes](2026-12-25-11-reportes-design.md), preliminar | 07 |
+| 12 | Portafolio, calificaciones y recordatorios (sin spec; después del piloto) | Fotos cargadas y videos por enlace con vista previa; estrellas y comentario opcional después del corte; push antes de la cita para confirmar o cancelar | 07f |
 | S | Skill de arquitectura | Auditar un proyecto existente y definir uno nuevo | se alimenta de 01–06 |
 
-Los specs 01 a 06 cierran la planeación. El 07 (Núcleo) se dividió en 07a a 07d; donde la tabla diga 07, se refiere a los cuatro. Del 07a al 11 cada uno tiene su propio ciclo: spec, plan, código y verificación.
+Los specs 01 a 06 cierran la planeación. El 07 (Núcleo) se dividió en 07a a 07d; donde la tabla diga 07, se refiere a los cuatro, y 07f se reparte entre ellos. Del 07a al 11 cada uno tiene su propio ciclo: spec, plan, código y verificación.
 
 Documento de apoyo: [costos, escalabilidad y margen](../../costos-escalabilidad.md).
 
