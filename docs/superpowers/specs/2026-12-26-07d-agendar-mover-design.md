@@ -1,6 +1,6 @@
 # Spec 07d, tanda 2: agendar y mover
 
-**Fecha:** 2026-12-26 · **Estado:** diseño aprobado en conversación; pendiente la revisión de este documento. Cubre RF-17 (crear y reprogramar), RF-18 y RF-31.
+**Fecha:** 2026-12-26 · **Estado:** aprobado el 2026-12-26. Sigue el prototipo de pantallas. Cubre RF-17 (crear y reprogramar), RF-18 y RF-31.
 
 Completa el [spec 07d](2026-12-26-07d-agenda-design.md). Se apoya en los specs [07b](2026-12-26-07b-catalogo-horarios-design.md) (horarios y permisos), [07c](2026-12-26-07c-reservas-design.md) (citas y clientes), [07e](2026-12-25-07e-sin-conexion-design.md) y [03](2026-12-25-03-seguridad-cumplimiento-design.md).
 
