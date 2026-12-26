@@ -70,4 +70,6 @@ Requisitos: Rust (rustup), Node 24, PostgreSQL 18, `sqlx-cli` y un proyecto de F
 
 Si cambian las rutas de la API: `ACTUALIZAR_CONTRATO=1 cargo test -p api --test contrato` en `backend/` y `npm run api:tipos` en `web/`.
 
+Las fotos de los barberos quedan en `backend/datos/fotos` (se cambia con `CARPETA_FOTOS`). Esa carpeta no está en git: hay que respaldarla junto con la base.
+
 La API usa el puerto 8080. Si está ocupado, cambiar `PORT` en `backend/.env` y `API_URL` en `web/.env.local`.

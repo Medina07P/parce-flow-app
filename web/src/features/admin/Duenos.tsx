@@ -1,8 +1,9 @@
-import { CircleCheck, Clock, Copy, Plus } from 'lucide-react';
+import { CircleCheck, Clock, Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { DetalleBarberia } from '../../api/tipos';
 import { useEnvio } from '../../api/useEnvio';
 import { Confirmar } from '../../componentes/Confirmar';
+import { CopiarEnlace } from '../../componentes/CopiarEnlace';
 import { Mensaje } from '../../componentes/Mensaje';
 
 interface Props {
@@ -14,7 +15,6 @@ export function Duenos({ barberia, cambiada }: Props) {
   const { enviar, enviando, error } = useEnvio();
   const [correo, setCorreo] = useState('');
   const [porQuitar, setPorQuitar] = useState<{ id: string; correo: string } | null>(null);
-  const [copiado, setCopiado] = useState<string | null>(null);
   const unico = barberia.duenos.length === 1;
   const ruta = `/admin/barberias/${barberia.id}/duenos`;
 
@@ -31,16 +31,6 @@ export function Duenos({ barberia, cambiada }: Props) {
     setPorQuitar(null);
     const detalle = await enviar<DetalleBarberia>(`${ruta}/${id}`, { metodo: 'DELETE' });
     if (detalle) cambiada(detalle);
-  }
-
-  async function copiar() {
-    const enlace = `${window.location.origin}/entrar`;
-    try {
-      await navigator.clipboard.writeText(enlace);
-      setCopiado('Enlace copiado.');
-    } catch {
-      setCopiado(enlace);
-    }
   }
 
   return (
@@ -101,15 +91,7 @@ export function Duenos({ barberia, cambiada }: Props) {
         </button>
       </form>
       <Mensaje error={error} />
-      <button type="button" className="boton w-full" onClick={() => void copiar()}>
-        <Copy aria-hidden size={18} />
-        Copiar enlace de invitación
-      </button>
-      {copiado && (
-        <p role="status" className="font-bold break-all text-bien">
-          {copiado}
-        </p>
-      )}
+      <CopiarEnlace texto="Copiar enlace de invitación" />
       <p className="text-suave">Envíaselo al dueño. Entra con ese mismo correo.</p>
       {porQuitar && (
         <Confirmar

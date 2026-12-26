@@ -303,7 +303,7 @@ Cada método abre una transacción, fija `app.usuario_id`, `app.barberia_id` y `
 
 ### Task 6: Pantallas de servicios y ajustes
 
-**Files:** Create `web/src/features/catalogo/{Servicios,FormServicio,Catalogo.test}.tsx`, `web/src/features/ajustes/{Ajustes,Ajustes.test}.tsx`, `web/src/features/panel/{useBarberia.ts,Volver.tsx}`; Modify `web/src/{App.tsx,api/cliente.ts,api/useEnvio.ts,features/panel/Panel.tsx}`; Move `features/admin/{Mensaje,Confirmar}.tsx` a `componentes/`.
+**Files:** Create `web/src/features/catalogo/{Servicios,FormServicio,Catalogo.test}.tsx`, `web/src/features/ajustes/{Ajustes,Ajustes.test}.tsx`, `web/src/features/panel/ConBarberia.tsx`, `web/src/componentes/{Volver,Renglon,campos,Hecho}.tsx`; Modify `web/src/{App.tsx,api/cliente.ts,api/useEnvio.ts,features/panel/Panel.tsx}`; Move `features/admin/{Mensaje,Confirmar}.tsx` a `componentes/`.
 
 **Consumes:** rutas y tipos de la Task 5.
 
@@ -313,15 +313,15 @@ Cada método abre una transacción, fija `app.usuario_id`, `app.barberia_id` y `
 - Rutas web `/b/:slug/{servicios,servicios/nuevo,servicios/:sid,ajustes}`.
 - `Panel`: renglones según el rol; lista de primer uso mientras falten servicios o barberos, con «Horarios» como pendiente.
 
-- [ ] Pruebas: lista y estado vacío; crear y editar; el error muestra su campo sin perder lo escrito; desactivar pide confirmación; el barbero consulta sin botones de edición; ajustes guarda los cinco campos; el primer uso desaparece al haber servicios y barberos.
-- [ ] Fallan, se implementa como el prototipo, pasan.
-- [ ] Commit `feat: agregar pantallas de servicios y ajustes`.
+- [x] Pruebas: lista y estado vacío; crear y editar; el error muestra su campo sin perder lo escrito; desactivar pide confirmación; el barbero consulta sin botones de edición; ajustes guarda los cinco campos; el primer uso desaparece al haber servicios y barberos.
+- [x] Fallan, se implementa como el prototipo, pasan.
+- [x] Commit `feat: agregar pantallas de servicios y ajustes`.
 
 ### Task 7: Pantallas de barberos y perfil
 
-**Files:** Create `web/src/features/equipo/{Barberos,NuevoBarbero,Ficha,Acceso,Perfil,Recorte,Avatar}.tsx`, `web/src/features/equipo/{colores,recorte}.ts`, `web/src/features/equipo/{Equipo,recorte}.test.ts(x)`; Modify `web/src/App.tsx`, `README.md`.
+**Files:** Create `web/src/features/equipo/{Barberos,NuevoBarbero,Ficha,Acceso,Perfil,Recorte,Avatar}.tsx`, `web/src/features/equipo/{colores,foto}.ts`, `web/src/features/equipo/{Equipo.test.tsx,foto.test.ts}`; Modify `web/src/App.tsx`, `README.md`.
 
-**Consumes:** Task 6 (`useBarberia`, `Volver`, `Mensaje`, `Confirmar`, cliente con `Blob`).
+**Consumes:** Task 6 (`ConBarberia`, `Volver`, `Mensaje`, `Confirmar`, cliente con `Blob`).
 
 **Produces:**
 - `COLORES`: `#ffc21a #ff9a4d #ff8a8a #f59ac8 #b9a2ff #8fb4ff #5fd3c4 #8fd46a`, con su nombre para lectores de pantalla.
@@ -329,9 +329,9 @@ Cada método abre una transacción, fija `app.usuario_id`, `app.barberia_id` y `
 - `exportarFoto(imagen: ImageBitmap, zoom: number) -> Promise<Blob>`: JPEG de 512 px.
 - Rutas web `/b/:slug/{barberos,barberos/nuevo,barberos/:bid,barberos/:bid/perfil,perfil}`.
 
-- [ ] Pruebas: `areaDeRecorte` con foto ancha, alta y cuadrada, con zoom 1 y 2; lista con sus badges; «Yo también corto» envía `soy_yo`; dar acceso muestra el enlace para copiar; quitar acceso pide confirmación y no aparece en la ficha del dueño; el barbero ve «Mi perfil»; un archivo rechazado muestra el aviso de `imagen_no_valida`.
-- [ ] Fallan, se implementa como el prototipo, pasan. Revisión en el navegador a 360 px en claro y oscuro, incluida la carga real de una foto.
-- [ ] Commit `feat: agregar pantallas de barberos y perfil`.
+- [x] Pruebas: `areaDeRecorte` con foto ancha, alta y cuadrada, con zoom 1 y 2; lista con sus badges; «Yo también corto» envía `soy_yo`; dar acceso muestra el enlace para copiar; quitar acceso pide confirmación y no aparece en la ficha del dueño; el barbero ve «Mi perfil»; un archivo rechazado muestra el aviso de `imagen_no_valida`.
+- [x] Fallan, se implementa como el prototipo, pasan. Revisión en el navegador a 360 px en claro y oscuro, incluida la carga real de una foto.
+- [x] Commit `feat: agregar pantallas de barberos y perfil`.
 
 ### Cierre
 
