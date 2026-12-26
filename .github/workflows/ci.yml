@@ -12,6 +12,18 @@ concurrency:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://parce_owner:parce_owner_local@localhost:5432/parce_dev
     defaults:
       run:
         working-directory: backend
@@ -23,7 +35,11 @@ jobs:
           workspaces: backend
       - uses: taiki-e/install-action@v2
         with:
-          tool: cargo-llvm-cov,cargo-deny
+          tool: cargo-llvm-cov,cargo-deny,sqlx-cli
+      - run: psql -v ON_ERROR_STOP=1 -h localhost -U postgres -f scripts/crear_base.sql
+        env:
+          PGPASSWORD: postgres
+      - run: sqlx migrate run
       - run: cargo fmt --all -- --check
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo test --locked
