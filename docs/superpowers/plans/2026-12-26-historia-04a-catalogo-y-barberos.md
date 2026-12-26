@@ -309,7 +309,7 @@ Cada método abre una transacción, fija `app.usuario_id`, `app.barberia_id` y `
 
 **Produces:**
 - `cliente.ts`: `metodo` admite `'PUT'`; un `cuerpo` de tipo `Blob` se envía sin convertir, con su `Content-Type`.
-- `useBarberia(slug) -> Recurso<{ id, nombre, rol, estado }>`
+- `ConBarberia` entrega el panel de la barbería (`{ id, slug, nombre, rol, estado, moneda }`)
 - Rutas web `/b/:slug/{servicios,servicios/nuevo,servicios/:sid,ajustes}`.
 - `Panel`: renglones según el rol; lista de primer uso mientras falten servicios o barberos, con «Horarios» como pendiente.
 
@@ -335,6 +335,6 @@ Cada método abre una transacción, fija `app.usuario_id`, `app.barberia_id` y `
 
 ### Cierre
 
-- [ ] `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo llvm-cov -p domain --fail-under-lines 90`, `cargo deny check`; en web, `npm run lint`, `npm test`, `npm run build`.
-- [ ] Revisión de la rama (superpowers:requesting-code-review).
-- [ ] Subir `feature/catalogo-barberos`; el usuario abre el pull request.
+- [x] `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo llvm-cov -p domain --fail-under-lines 90`, `cargo deny check`; en web, `npm run lint`, `npm test`, `npm run build`.
+- [x] Revisión de la rama (superpowers:requesting-code-review).
+- [x] Subir `feature/catalogo-barberos`; el usuario abre el pull request.
