@@ -348,3 +348,42 @@ async fn los_permisos_los_maneja_solo_el_dueno() {
         Err(ErrorAcceso::NoEncontrada)
     ));
 }
+
+#[derive(Default)]
+struct Avisos(Mutex<Vec<Uuid>>);
+
+#[async_trait]
+impl SenalDeCambios for Avisos {
+    async fn avisar(&self, senal: Uuid) {
+        self.0.lock().unwrap().push(senal);
+    }
+}
+
+#[tokio::test]
+async fn solo_avisa_de_lo_que_quedo_guardado() {
+    let confirmar = orden(MIA, EstadoCita::Reservada, EstadoCita::Confirmada);
+    for (resultado, avisos) in [
+        (Resultado::Hecho, 1),
+        (Resultado::Repetido, 1),
+        (Resultado::CambioAntes, 0),
+        (Resultado::FranjaOcupada, 0),
+    ] {
+        let (agenda, _) = casos(
+            Rol::Dueno,
+            Repo {
+                resultado,
+                ..Repo::default()
+            },
+        );
+        let oidos = Arc::new(Avisos::default());
+        let _ = agenda
+            .con_senal(oidos.clone())
+            .cambiar("t", B, confirmar)
+            .await;
+        assert_eq!(
+            *oidos.0.lock().unwrap(),
+            vec![Uuid::from_u128(7); avisos],
+            "{resultado:?}"
+        );
+    }
+}

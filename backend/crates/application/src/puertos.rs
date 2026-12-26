@@ -188,3 +188,19 @@ pub trait RepositorioAdmin: Send + Sync {
         pago: &PagoNuevo,
     ) -> Result<bool, ErrorRepositorio>;
 }
+
+/// Le dice al panel que las citas cambiaron (ADR 009). No devuelve error: un aviso
+/// perdido no puede deshacer lo que ya se guardó.
+#[async_trait]
+pub trait SenalDeCambios: Send + Sync {
+    /// `senal` identifica el documento de la barbería; no lleva datos personales.
+    async fn avisar(&self, senal: Uuid);
+}
+
+/// Cuando no hay a quién avisar.
+pub struct SinSenal;
+
+#[async_trait]
+impl SenalDeCambios for SinSenal {
+    async fn avisar(&self, _: Uuid) {}
+}

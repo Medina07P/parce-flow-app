@@ -13,8 +13,10 @@ import { InicioPanel } from '../panel/Panel';
 import { Columna, Punto } from './Columna';
 import { HojaCita } from './HojaCita';
 import { Resumen } from './Resumen';
+import { SinSenal } from './SinSenal';
 import { otroDia, tituloDia } from './textos';
 import { useCambiarCita } from './useCambiarCita';
+import { useSenal } from './useSenal';
 
 export function Agenda() {
   return (
@@ -63,6 +65,7 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
   const [elegido, setElegido] = useState<string>();
   const [aviso, setAviso] = useState('');
   const quitarAviso = useCallback(() => setAviso(''), []);
+  const sinSenal = useSenal(barberia.id, recargar);
 
   if (dia.estado === 'error') return <AvisoError codigo={dia.codigo} reintentar={reintentar} />;
   if (dia.estado === 'cargando') return <Cargando />;
@@ -92,6 +95,7 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
   return (
     <section data-agenda data-ancha={barberos.length > 1 || undefined} className="space-y-4">
       {barberia.estado !== 'al_dia' && <Insignia estado={barberia.estado} />}
+      {sinSenal && <SinSenal actualizar={reintentar} />}
       <div className="max-w-md space-y-3">
         <div className="flex items-center gap-2">
           <button
@@ -126,7 +130,7 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
       ) : datos.citas.length === 0 ? (
         <div className="max-w-md space-y-3 pt-4 text-center">
           <h2 className="text-xl">Sin citas este día</h2>
-          <p className="text-suave">Las reservas que lleguen aparecen aquí.</p>
+          <p className="text-suave">Las reservas que lleguen aparecen aquí solas.</p>
           <CopiarEnlace texto="Copiar enlace de reservas" ruta={`/b/${barberia.slug}`} />
         </div>
       ) : (

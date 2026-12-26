@@ -6,7 +6,7 @@ use domain::{Cambio, EstadoCita, Fecha, Momento, PermisosBarbero, Rol, cambiar_c
 use uuid::Uuid;
 
 use crate::puertos_agenda::*;
-use crate::{ErrorAcceso, Identidades, Miembro};
+use crate::{ErrorAcceso, Identidades, Miembro, SenalDeCambios, SinSenal};
 
 #[derive(Debug, Clone)]
 pub struct ResumenDia {
@@ -53,6 +53,7 @@ impl Actor {
 pub struct Agenda {
     identidades: Arc<Identidades>,
     repositorio: Arc<dyn RepositorioAgenda>,
+    senal: Arc<dyn SenalDeCambios>,
 }
 
 impl Agenda {
@@ -60,7 +61,13 @@ impl Agenda {
         Self {
             identidades,
             repositorio,
+            senal: Arc::new(SinSenal),
         }
+    }
+
+    pub fn con_senal(mut self, senal: Arc<dyn SenalDeCambios>) -> Self {
+        self.senal = senal;
+        self
     }
 
     async fn actor(&self, m: &Miembro) -> Result<Actor, ErrorAcceso> {
@@ -174,6 +181,10 @@ impl Agenda {
             Resultado::Hecho | Resultado::Repetido => {}
             Resultado::CambioAntes => return Err(ErrorAcceso::CitaCambio),
             Resultado::FranjaOcupada => return Err(ErrorAcceso::FranjaOcupada),
+        }
+        // Ya quedó guardado: si no se sabe a quién avisar, se sigue.
+        if let Ok(senal) = self.repositorio.senal(&m).await {
+            self.senal.avisar(senal).await;
         }
         let cita = self.suya(&m, &actor, orden.cita).await?;
         Ok(actor.mostrar(cita))

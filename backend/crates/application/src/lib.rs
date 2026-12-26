@@ -20,7 +20,8 @@ pub use permisos::Permisos;
 pub use puertos::{
     Alta, BarberiaDeUsuario, Cambios, DatosBarberia, Dueno, ErrorRepositorio, Expediente,
     IdentidadExterna, Membresia, NuevaBarberia, Pago, PagoNuevo, Reloj, RepositorioAdmin,
-    RepositorioIdentidad, Retiro, TokenInvalido, Usuario, VerificadorIdentidad,
+    RepositorioIdentidad, Retiro, SenalDeCambios, SinSenal, TokenInvalido, Usuario,
+    VerificadorIdentidad,
 };
 pub use puertos_agenda::{CitaAgenda, Columna, OrdenCambio, RepositorioAgenda, Resultado};
 pub use puertos_catalogo::{

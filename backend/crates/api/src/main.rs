@@ -1,11 +1,14 @@
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 
-use application::{Administracion, Agenda, Catalogo, Identidades, Permisos, Reservas};
+use application::{
+    Administracion, Agenda, Catalogo, Identidades, Permisos, Reservas, SenalDeCambios, SinSenal,
+};
 use infrastructure::disco::AlmacenEnDisco;
 use infrastructure::firebase::{ClavesDeGoogle, VerificadorFirebase};
 use infrastructure::postgres::{RepositorioPostgres, RepositorioPublico, conectar};
 use infrastructure::reloj::RelojSistema;
+use infrastructure::senal::SenalFirestore;
 use infrastructure::turnstile::Turnstile;
 
 fn variable(nombre: &str) -> Result<String, String> {
@@ -47,17 +50,24 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         identidades.clone(),
         Arc::new(RepositorioPostgres::new(base.clone())),
     );
+    // Sin la cuenta de servicio (desarrollo), el panel solo se actualiza al volver a él.
+    let senal: Arc<dyn SenalDeCambios> = match variable("FIREBASE_CUENTA_SERVICIO") {
+        Ok(ruta) => Arc::new(SenalFirestore::new(&std::fs::read_to_string(ruta)?)?),
+        Err(_) => Arc::new(SinSenal),
+    };
     let agenda = Agenda::new(
         identidades.clone(),
         Arc::new(RepositorioPostgres::new(base)),
-    );
+    )
+    .con_senal(senal.clone());
     let reservas = Reservas::new(
         Arc::new(RepositorioPublico::new(conectar(&variable(
             "PUBLICO_DATABASE_URL",
         )?)?)),
         Arc::new(Turnstile::new(variable("TURNSTILE_SECRET")?)),
         Arc::new(RelojSistema),
-    );
+    )
+    .con_senal(senal);
     let direccion = SocketAddr::from((Ipv4Addr::UNSPECIFIED, puerto));
     let escucha = tokio::net::TcpListener::bind(direccion).await?;
     let app = api::app(

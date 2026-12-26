@@ -8,8 +8,10 @@ import { Tostada } from '../../componentes/Tostada';
 import { hora12 } from '../horario/horas';
 import { ConBarberia } from '../panel/ConBarberia';
 import { ConfirmarCancelar } from './ConfirmarCancelar';
+import { SinSenal } from './SinSenal';
 import { tituloDia } from './textos';
 import { useCambiarCita } from './useCambiarCita';
+import { useSenal } from './useSenal';
 
 export function Solicitudes() {
   return <ConBarberia>{(barberia) => <Lista barberia={barberia} />}</ConBarberia>;
@@ -25,6 +27,7 @@ function Lista({ barberia }: { barberia: PanelBarberia }) {
   const [cancelando, setCancelando] = useState<CitaAgenda | null>(null);
   const [aviso, setAviso] = useState('');
   const quitarAviso = useCallback(() => setAviso(''), []);
+  const sinSenal = useSenal(barberia.id, recargar);
 
   if (lista.estado === 'error') {
     return <AvisoError codigo={lista.codigo} reintentar={reintentar} />;
@@ -53,6 +56,7 @@ function Lista({ barberia }: { barberia: PanelBarberia }) {
     <section className="space-y-3">
       <h1 className="text-2xl">Solicitudes</h1>
       <p className="text-suave">Citas que esperan tu confirmación.</p>
+      {sinSenal && <SinSenal actualizar={reintentar} />}
       {!cancelando && <Mensaje error={error} />}
       {lista.datos.length === 0 ? (
         <p className="pt-4">No hay solicitudes pendientes.</p>

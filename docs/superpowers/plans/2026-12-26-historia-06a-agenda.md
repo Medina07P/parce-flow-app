@@ -224,8 +224,8 @@ service cloud.firestore {
 
 - `useSenal(barberia, recargar)`: pide `/senal`, escucha el documento con `onSnapshot` (importación diferida de `firebase/firestore`); además recarga al volver a primer plano. Si escuchar falla, muestra «No se está actualizando sola.» con «Actualizar».
 
-- [ ] Pruebas: adaptador contra un servidor HTTP local (patrón de `tests/turnstile.rs`, con clave RSA generada en la prueba); el caso de uso avisa al reservar y al cambiar, y no avisa si no se guardó; la pantalla recarga cuando cambia la señal (módulo simulado).
-- [ ] Implementar. Escribir en el README los pasos de Firebase del usuario: crear Firestore, publicar las reglas, generar la cuenta de servicio. Commit `feat: avisar al panel cuando cambian las citas`.
+- [x] Pruebas: adaptador contra un servidor HTTP local (patrón de `tests/turnstile.rs`, con clave RSA generada en la prueba); el caso de uso avisa al reservar y al cambiar, y no avisa si no se guardó; la pantalla recarga cuando cambia la señal (módulo simulado).
+- [x] Implementar. Escribir en el README los pasos de Firebase del usuario: crear Firestore, publicar las reglas, generar la cuenta de servicio. Commit `feat: avisar al panel cuando cambian las citas`.
 
 ## Tarea 9: de extremo a extremo y CI
 

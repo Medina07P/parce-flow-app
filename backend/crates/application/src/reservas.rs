@@ -10,7 +10,7 @@ use uuid::Uuid;
 
 use crate::{
     AltaDeCita, BarberoPublico, Cita, ErrorAcceso, Local, NuevaCita, Ocupacion, Oferta, Reloj,
-    RepositorioReservas, ServicioPublico, VerificadorHumano,
+    RepositorioReservas, SenalDeCambios, ServicioPublico, SinSenal, VerificadorHumano,
 };
 
 /// Versión del texto de autorización que acepta el cliente.
@@ -44,6 +44,7 @@ pub struct Reservas {
     repositorio: Arc<dyn RepositorioReservas>,
     humano: Arc<dyn VerificadorHumano>,
     reloj: Arc<dyn Reloj>,
+    senal: Arc<dyn SenalDeCambios>,
 }
 
 /// El servicio pedido y quienes pueden hacerlo.
@@ -62,7 +63,13 @@ impl Reservas {
             repositorio,
             humano,
             reloj,
+            senal: Arc::new(SinSenal),
         }
+    }
+
+    pub fn con_senal(mut self, senal: Arc<dyn SenalDeCambios>) -> Self {
+        self.senal = senal;
+        self
     }
 
     pub async fn portada(&self, slug: &str) -> Result<Portada, ErrorAcceso> {
@@ -157,7 +164,10 @@ impl Reservas {
                 autorizacion: AUTORIZACION_VERSION,
             };
             match self.repositorio.crear(&local, &nueva).await? {
-                AltaDeCita::Creada(cita) => return Ok(cita),
+                AltaDeCita::Creada(cita) => {
+                    self.senal.avisar(local.senal).await;
+                    return Ok(cita);
+                }
                 AltaDeCita::Limite => return Err(ErrorAcceso::LimiteDeCitas),
                 AltaDeCita::FranjaOcupada => {}
             }
