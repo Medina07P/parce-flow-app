@@ -8,6 +8,7 @@ mod fecha;
 mod horario;
 mod imagen;
 mod permiso;
+mod reserva;
 mod rol;
 mod slug;
 
@@ -22,5 +23,9 @@ pub use fecha::Fecha;
 pub use horario::{Jornada, leer_hora, semana_valida, texto_hora};
 pub use imagen::{MAX_FOTO, TipoImagen};
 pub use permiso::{AccionPermiso, EstadoPermiso, Periodo, nota_valida, tras};
+pub use reserva::{
+    DIAS_ADELANTE, Libre, MAX_CITAS_FUTURAS, anticipacion_valida, candidatos, fecha_reservable,
+    leer_celular, union_de_horas,
+};
 pub use rol::Rol;
 pub use slug::{Slug, SlugInvalido};
