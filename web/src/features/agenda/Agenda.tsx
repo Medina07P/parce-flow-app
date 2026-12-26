@@ -1,6 +1,6 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useCallback, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import type { Barbero, CitaAgenda, DiaAgenda, PanelBarberia, Servicio } from '../../api/tipos';
 import { useRecurso } from '../../api/useRecurso';
 import { CopiarEnlace } from '../../componentes/CopiarEnlace';
@@ -14,7 +14,7 @@ import { Columna, Punto } from './Columna';
 import { HojaCita } from './HojaCita';
 import { Resumen } from './Resumen';
 import { SinSenal } from './SinSenal';
-import { otroDia, tituloDia } from './textos';
+import { minutos, otroDia, textoHora, tituloDia } from './textos';
 import { useCambiarCita } from './useCambiarCita';
 import { useSenal } from './useSenal';
 
@@ -63,7 +63,9 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
   const { cambiar, enviando, error, olvidar } = useCambiarCita(barberia.id);
   const [abierta, setAbierta] = useState<Abierta | null>(null);
   const [elegido, setElegido] = useState<string>();
-  const [aviso, setAviso] = useState('');
+  // Lo que se acaba de guardar en otra pantalla se avisa aquí.
+  const llegada = useLocation().state as { aviso?: string } | null;
+  const [aviso, setAviso] = useState(llegada?.aviso ?? '');
   const quitarAviso = useCallback(() => setAviso(''), []);
   const sinSenal = useSenal(barberia.id, recargar);
 
@@ -79,6 +81,15 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
   };
 
   const { barberos } = datos;
+  const { agendar } = datos.permisos;
+  const nueva = `/b/${barberia.slug}/citas/nueva?fecha=${fecha < datos.hoy ? datos.hoy : fecha}`;
+  // Desde un hueco: hoy, desde la hora actual; en días pasados no se agenda.
+  const desdeHueco =
+    !agendar || datos.fecha < datos.hoy
+      ? undefined
+      : datos.fecha === datos.hoy
+        ? Math.floor(minutos(datos.ahora) / 5) * 5
+        : 0;
   const activo = barberos.find((b) => b.id === elegido) ?? barberos[0];
   const cita = abierta && datos.citas.find((c) => c.id === abierta.id);
   const cerrar = () => {
@@ -178,6 +189,14 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
                   citas={datos.citas.filter((c) => c.barbero_id === b.id)}
                   ahora={datos.fecha === datos.hoy ? datos.ahora : undefined}
                   abrir={abrir}
+                  agendar={
+                    desdeHueco === undefined
+                      ? undefined
+                      : {
+                          desde: desdeHueco,
+                          a: (inicio) => `${nueva}&barbero=${b.id}&hora=${textoHora(inicio)}`,
+                        }
+                  }
                 />
               </div>
             ))}
@@ -213,6 +232,28 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
             })
           }
         />
+      )}
+      {agendar && (
+        <>
+          {/* Deja libre lo que tapa el botón al llegar al final. */}
+          <div aria-hidden="true" className="h-16" />
+          <div
+            data-flotante
+            className="pointer-events-none fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10"
+          >
+            <div
+              className={`mx-auto flex justify-end px-4 ${barberos.length > 1 ? 'max-w-md min-[900px]:max-w-6xl' : 'max-w-md'}`}
+            >
+              <Link
+                to={nueva}
+                className="boton-principal pointer-events-auto min-h-14 rounded-full pr-6 pl-5 shadow-[0_6px_18px_rgb(9_13_28/0.28)]"
+              >
+                <Plus aria-hidden />
+                Nueva cita
+              </Link>
+            </div>
+          </div>
+        </>
       )}
       <Tostada aviso={aviso} quitar={quitarAviso} />
     </section>

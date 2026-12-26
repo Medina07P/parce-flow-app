@@ -11,7 +11,7 @@ export function Tostada({ aviso, quitar }: { aviso: string; quitar: () => void }
   return (
     <p
       role="status"
-      className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-1/2 z-10 flex w-max max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-2 rounded-full bg-texto px-4 py-2 font-bold text-fondo empty:hidden"
+      className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-1/2 z-10 flex w-max max-w-[calc(100%-2rem)] -translate-x-1/2 group-has-data-flotante/marco:bottom-[calc(9rem+env(safe-area-inset-bottom))] items-center gap-2 rounded-full bg-texto px-4 py-2 font-bold text-fondo empty:hidden"
     >
       {aviso && (
         <>

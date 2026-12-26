@@ -7,6 +7,7 @@ const CAMPOS: Record<string, string> = {
   nombre: 'Escribe un nombre de hasta 80 caracteres.',
   apellido: 'Escribe tu apellido.',
   celular: 'Revisa el celular: 10 dígitos, o con + si es de otro país.',
+  hora: 'Revisa la hora: va de 5 en 5 minutos.',
   nota: 'La nota admite hasta 200 caracteres.',
   autorizacion: 'Marca la autorización para poder reservar.',
   servicio: 'Ese servicio ya no está disponible. Recarga la página.',

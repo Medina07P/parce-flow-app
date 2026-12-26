@@ -18,6 +18,7 @@ import { FormPermiso } from './features/permisos/FormPermiso';
 import { Permiso } from './features/permisos/Permiso';
 import { Permisos } from './features/permisos/Permisos';
 import { Agenda } from './features/agenda/Agenda';
+import { NuevaCita } from './features/agenda/FormCita';
 import { Solicitudes } from './features/agenda/Solicitudes';
 import { Inicio } from './features/panel/Inicio';
 import { Panel } from './features/panel/Panel';
@@ -69,6 +70,14 @@ export function Rutas() {
             element={
               <Protegida>
                 <Agenda />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/citas/nueva"
+            element={
+              <Protegida>
+                <NuevaCita />
               </Protegida>
             }
           />

@@ -38,6 +38,24 @@ async function pedirCancelar(page: Page) {
   await page.getByRole('button', { name: 'Cancelar la cita' }).click();
 }
 
+const desdeHueco = (page: Page) =>
+  page.getByRole('link', { name: /Agendar, libre/ }).first().click();
+
+/** Todo elegido y escrito largo: la boleta con su texto más alto. */
+async function citaLlena(page: Page) {
+  await page.locator('label:has(input[name=servicio])').first().click();
+  const barbero = page.locator('label:has(input[name=barbero])');
+  if (await barbero.count()) await barbero.first().click();
+  await page.getByLabel('Nombre').fill('Maximiliano José');
+  await page.getByLabel(/Celular/).fill('3000000000');
+  await page.getByLabel('Otra hora').fill('12:30');
+}
+
+async function sinLlenar(page: Page) {
+  await page.getByRole('button', { name: 'Agendar cita' }).click();
+  await expect(page.getByText('Elige un servicio.')).toBeVisible();
+}
+
 const PANTALLAS: Pantalla[] = [
   { ruta: '/entrar', sinSesion: true },
   { ruta: '/' },
@@ -46,6 +64,12 @@ const PANTALLAS: Pantalla[] = [
   { ruta: `${B}/panel`, caso: 'barbero' },
   { ruta: `${B}/panel`, antes: abrirCita },
   { ruta: `${B}/panel`, antes: pedirCancelar },
+  { ruta: `${B}/citas/nueva` },
+  { ruta: `${B}/citas/nueva`, caso: 'barbero' },
+  { ruta: `${B}/citas/nueva`, antes: citaLlena },
+  { ruta: `${B}/citas/nueva`, caso: 'barbero', antes: citaLlena },
+  { ruta: `${B}/citas/nueva`, antes: sinLlenar },
+  { ruta: `${B}/panel`, antes: desdeHueco },
   { ruta: `${B}/solicitudes` },
   { ruta: `${B}/mas` },
   { ruta: `${B}/mas`, caso: 'barbero' },
