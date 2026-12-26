@@ -16,7 +16,12 @@ export interface Opciones {
   cabeceras?: Record<string, string>;
 }
 
-export async function pedir<T>(ruta: string, token: string, opciones: Opciones = {}): Promise<T> {
+/** Con `token` nulo, la petición va sin sesión (rutas públicas). */
+export async function pedir<T>(
+  ruta: string,
+  token: string | null,
+  opciones: Opciones = {},
+): Promise<T> {
   const { metodo, cuerpo, cabeceras } = opciones;
   // Un archivo viaja tal cual; lo demás, como JSON.
   const archivo = cuerpo instanceof Blob;
@@ -24,7 +29,7 @@ export async function pedir<T>(ruta: string, token: string, opciones: Opciones =
     method: metodo,
     body: cuerpo === undefined ? undefined : archivo ? cuerpo : JSON.stringify(cuerpo),
     headers: {
-      Authorization: `Bearer ${token}`,
+      ...(token === null ? {} : { Authorization: `Bearer ${token}` }),
       ...(cuerpo === undefined
         ? {}
         : { 'Content-Type': archivo ? cuerpo.type : 'application/json' }),

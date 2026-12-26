@@ -530,7 +530,7 @@ export function calendario(cita: CitaCreada, barberia: string): string; // texto
 
 Las horas se muestran con `hora12` de `features/horario/horas`. La clave de idempotencia es `crypto.randomUUID()`, una por intento: se renueva al cambiar servicio, barbero, día u hora, y se conserva al reintentar lo mismo.
 
-- [ ] **Paso 1: pruebas que fallan.** `textos.test.ts`: 46 días desde «2026-12-26» (el primero «Hoy», el último 2027-02-09); 11:40 es mañana y 14:00 tarde; `https://wa.me/573001234567?text=…`; el `.ics` de 30 min desde `2026-12-29T20:00:00Z` tiene `DTSTART:20261229T200000Z` y `DTEND:20261229T203000Z` y escapa comas. `Reservar.test.tsx` (con `fetch` simulado):
+- [x] **Paso 1: pruebas que fallan.** `textos.test.ts`: 46 días desde «2026-12-26» (el primero «Hoy», el último 2027-02-09); 11:40 es mañana y 14:00 tarde; `https://wa.me/573001234567?text=…`; el `.ics` de 30 min desde `2026-12-29T20:00:00Z` tiene `DTSTART:20261229T200000Z` y `DTEND:20261229T203000Z` y escapa comas. `Reservar.test.tsx` (con `fetch` simulado):
   - Cada paso aparece al completar el anterior.
   - Elegir todo, autorizar y confirmar envía el cuerpo y `Idempotency-Key` esperados y muestra «Tu cita quedó lista».
   - `confirmada: false` muestra «Solicitud enviada».
@@ -539,9 +539,9 @@ Las horas se muestran con `hora12` de `features/horario/horas`. La clave de idem
   - Día sin horas, `recibe_reservas: false`, 404, `limite_de_citas` con botón de WhatsApp.
   - La página no pide sesión.
 
-- [ ] **Paso 2:** fallan.
-- [ ] **Paso 3:** implementar según el prototipo: encabezado con iniciales y nombre de la barbería y `ControlTema`; secciones numeradas; tarjetas como `radio`; tira de días; horas en tres columnas; resumen `sticky bottom-0`; tiquete con línea de corte; foto del barbero desde `/v1/fotos/{foto}` o iniciales con su color (la paleta de `features/equipo`). Al aparecer un paso, `scrollIntoView` (suave solo sin `prefers-reduced-motion`). `Turnstile.tsx` carga `https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit` una vez, pinta el widget y entrega el comprobante por `onToken`; tras cada envío fallido se reinicia, porque sirve una sola vez. Sin `VITE_TURNSTILE_SITE_KEY`, en desarrollo se usa `1x00000000000000000000AA`; en producción se avisa que no se puede reservar. `/privacidad`: «La política de tratamiento todavía no está publicada.»
-- [ ] **Paso 4:** pasan; `npm run lint && npm run build`; capturas a 360 px en claro y oscuro comparadas con el prototipo. Commit `feat: agregar la página de reserva`.
+- [x] **Paso 2:** fallan.
+- [x] **Paso 3:** implementar según el prototipo: encabezado con iniciales y nombre de la barbería y `ControlTema`; secciones numeradas; tarjetas como `radio`; tira de días; horas en tres columnas; resumen `sticky bottom-0`; tiquete con línea de corte; foto del barbero desde `/v1/fotos/{foto}` o iniciales con su color (la paleta de `features/equipo`). Al aparecer un paso, `scrollIntoView` (suave solo sin `prefers-reduced-motion`). `Turnstile.tsx` carga `https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit` una vez, pinta el widget y entrega el comprobante por `onToken`; tras cada envío fallido se reinicia, porque sirve una sola vez. Sin `VITE_TURNSTILE_SITE_KEY`, en desarrollo se usa `1x00000000000000000000AA`; en producción se avisa que no se puede reservar. `/privacidad`: «La política de tratamiento todavía no está publicada.»
+- [x] **Paso 4:** pasan; `npm run lint && npm run build`; capturas a 360 px en claro y oscuro comparadas con el prototipo. Commit `feat: agregar la página de reserva`.
 
 ### Task 8: Enlace y QR en Ajustes
 

@@ -1,0 +1,85 @@
+import { Users } from 'lucide-react';
+import type { BarberoOfrecido, ServicioOfrecido } from '../../api/tipos';
+import { Paso, Tarjeta } from './Paso';
+import { Retrato } from './Retrato';
+import { pesos } from './textos';
+
+export const CUALQUIERA = 'cualquiera';
+
+export function PasoServicio({
+  servicios,
+  moneda,
+  elegido,
+  elegir,
+}: {
+  servicios: ServicioOfrecido[];
+  moneda: string;
+  elegido: string | null;
+  elegir: (id: string) => void;
+}) {
+  return (
+    <Paso numero={1} titulo="Servicio">
+      <div className="space-y-2">
+        {servicios.map((s) => (
+          <Tarjeta
+            key={s.id}
+            name="servicio"
+            checked={elegido === s.id}
+            onChange={() => elegir(s.id)}
+            titulo={s.nombre}
+            detalle={`${s.duracion_min} min · ${pesos(s.precio, moneda)}`}
+          />
+        ))}
+      </div>
+    </Paso>
+  );
+}
+
+export function PasoBarbero({
+  barberos,
+  elegido,
+  elegir,
+}: {
+  /** Solo quienes hacen el servicio elegido. */
+  barberos: BarberoOfrecido[];
+  elegido: string | null;
+  elegir: (id: string) => void;
+}) {
+  const opcion = (id: string) => ({
+    name: 'barbero',
+    checked: elegido === id,
+    onChange: () => elegir(id),
+  });
+  return (
+    <Paso numero={2} titulo="Barbero">
+      {barberos.length === 0 ? (
+        <p>Por ahora nadie ofrece este servicio. Elige otro.</p>
+      ) : (
+        <div className="space-y-2">
+          <Tarjeta
+            {...opcion(CUALQUIERA)}
+            inicio={
+              <span
+                aria-hidden="true"
+                className="grid size-12 shrink-0 place-items-center rounded-2xl bg-texto text-fondo"
+              >
+                <Users size={24} />
+              </span>
+            }
+            titulo="Cualquiera"
+            detalle="El que esté libre a esa hora"
+          />
+          {barberos.map((b) => (
+            <Tarjeta
+              key={b.id}
+              {...opcion(b.id)}
+              inicio={<Retrato barbero={b} />}
+              titulo={b.nombre}
+              detalle={b.descripcion}
+            />
+          ))}
+        </div>
+      )}
+    </Paso>
+  );
+}
