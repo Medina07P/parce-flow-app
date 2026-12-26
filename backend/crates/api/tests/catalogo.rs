@@ -147,7 +147,7 @@ fn barbero(servicios: Value) -> Value {
 
 fn ajustes() -> Value {
     json!({"nombre": "La Mía", "whatsapp": "300 000 0000", "intervalo_min": 20,
-           "confirma_sola": false, "plazo_cancelacion_h": 3})
+           "confirma_sola": false, "plazo_cancelacion_h": 3, "anticipacion_min": 60})
 }
 
 #[sqlx::test(migrations = "../../migrations")]

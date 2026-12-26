@@ -214,7 +214,7 @@ pub fn candidatos(inicio: u16, libres: &[Libre]) -> Vec<usize>; // índices: men
 
 `domain` no tiene `Uuid`: `Libre` va sin identificador y `candidatos` devuelve índices.
 
-- [ ] **Paso 1: pruebas que fallan**, en `reserva.rs`:
+- [x] **Paso 1: pruebas que fallan**, en `reserva.rs`:
 
 ```rust
 #[test]
@@ -257,9 +257,9 @@ fn la_anticipacion_va_de_cero_a_un_dia() {
 }
 ```
 
-- [ ] **Paso 2:** `cargo test -p domain reserva`. Espera: no compila.
-- [ ] **Paso 3:** implementar. `leer_celular`: quitar espacios, `-`, `(`, `)`; con `+`: 8 a 15 dígitos, el primero distinto de 0; sin `+`: exactamente 10 dígitos que empiezan por `3`, con `+57` delante. `candidatos`: índices con la hora, `sort_by_key(citas)` (estable).
-- [ ] **Paso 4:** pasan; `cargo llvm-cov -p domain --fail-under-lines 90` si la herramienta está. Commit `feat: agregar reglas de reserva en el dominio`.
+- [x] **Paso 2:** `cargo test -p domain reserva`. Espera: no compila.
+- [x] **Paso 3:** implementar. `leer_celular`: quitar espacios, `-`, `(`, `)`; con `+`: 8 a 15 dígitos, el primero distinto de 0; sin `+`: exactamente 10 dígitos que empiezan por `3`, con `+57` delante. `candidatos`: índices con la hora, `sort_by_key(citas)` (estable).
+- [x] **Paso 4:** pasan; `cargo llvm-cov -p domain --fail-under-lines 90` si la herramienta está. Commit `feat: agregar reglas de reserva en el dominio`.
 
 ### Task 3: Anticipación mínima en Ajustes
 
@@ -267,9 +267,9 @@ fn la_anticipacion_va_de_cero_a_un_dia() {
 
 **Produces:** `Ajustes.anticipacion_min: i32`; en la API, `anticipacion_min`; campo de error `anticipacion`.
 
-- [ ] Pruebas: caso de uso rechaza -1 y 1441 con `DatoNoValido("anticipacion")`; la API guarda 60 y lo devuelve; la web muestra el selector con 30 y envía el valor elegido.
-- [ ] Fallan; se implementa. En `cambiar_ajustes`: `exigir(anticipacion_valida(a.anticipacion_min), "anticipacion")?;` y la columna en `SELECT` y `UPDATE`.
-- [ ] Web, bajo el selector del plazo (opciones `0, 15, 30, 60, 120, 240, 720, 1440` más la guardada):
+- [x] Pruebas: caso de uso rechaza -1 y 1441 con `DatoNoValido("anticipacion")`; la API guarda 60 y lo devuelve; la web muestra el selector con 30 y envía el valor elegido.
+- [x] Fallan; se implementa. En `cambiar_ajustes`: `exigir(anticipacion_valida(a.anticipacion_min), "anticipacion")?;` y la columna en `SELECT` y `UPDATE`.
+- [x] Web, bajo el selector del plazo (opciones `0, 15, 30, 60, 120, 240, 720, 1440` más la guardada):
 
 ```tsx
 <label className="block font-bold">
@@ -293,7 +293,7 @@ fn la_anticipacion_va_de_cero_a_un_dia() {
 
 `anticipacion`: `0` → «Sin mínimo»; menos de 60 → «N minutos»; `60` → «1 hora»; `1440` → «1 día»; el resto → «N horas» (o «N minutos» si no es exacto). Mensaje: «La anticipación va de 0 minutos a 1 día.»
 
-- [ ] `ACTUALIZAR_CONTRATO=1 cargo test -p api --test contrato`; `npm run api:tipos`; todo pasa. Commit `feat: agregar anticipación mínima a los ajustes`.
+- [x] `ACTUALIZAR_CONTRATO=1 cargo test -p api --test contrato`; `npm run api:tipos`; todo pasa. Commit `feat: agregar anticipación mínima a los ajustes`.
 
 ### Task 4: Caso de uso `Reservas`
 

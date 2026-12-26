@@ -1103,9 +1103,14 @@
           "nombre",
           "intervalo_min",
           "confirma_sola",
-          "plazo_cancelacion_h"
+          "plazo_cancelacion_h",
+          "anticipacion_min"
         ],
         "properties": {
+          "anticipacion_min": {
+            "type": "integer",
+            "format": "int32"
+          },
           "confirma_sola": {
             "type": "boolean"
           },
@@ -1134,9 +1139,14 @@
           "nombre",
           "intervalo_min",
           "confirma_sola",
-          "plazo_cancelacion_h"
+          "plazo_cancelacion_h",
+          "anticipacion_min"
         ],
         "properties": {
+          "anticipacion_min": {
+            "type": "integer",
+            "format": "int32"
+          },
           "confirma_sola": {
             "type": "boolean"
           },

@@ -323,6 +323,8 @@ export interface components {
         /** @enum {string} */
         Accion: "aprobar" | "rechazar" | "anular" | "retirar";
         AjustesPeticion: {
+            /** Format: int32 */
+            anticipacion_min: number;
             confirma_sola: boolean;
             /** Format: int32 */
             intervalo_min: number;
@@ -332,6 +334,8 @@ export interface components {
             whatsapp?: string | null;
         };
         AjustesRespuesta: {
+            /** Format: int32 */
+            anticipacion_min: number;
             confirma_sola: boolean;
             /** Format: int32 */
             intervalo_min: number;

@@ -12,6 +12,7 @@ import { ConBarberia } from '../panel/ConBarberia';
 
 const INTERVALOS = [15, 20, 30, 45, 60];
 const PLAZOS = [0, 1, 2, 3, 6, 12, 24, 48];
+const ANTICIPACIONES = [0, 15, 30, 60, 120, 240, 720, 1440];
 
 /** Las opciones de siempre más la guardada, por si vino de otra parte. */
 const conLaGuardada = (opciones: number[], guardada: number) =>
@@ -19,6 +20,13 @@ const conLaGuardada = (opciones: number[], guardada: number) =>
 
 const plazo = (horas: number) =>
   horas === 0 ? 'La hora de la cita' : horas === 1 ? '1 hora antes' : `${horas} horas antes`;
+
+function anticipacion(minutos: number) {
+  if (minutos === 0) return 'Sin mínimo';
+  if (minutos === 1440) return '1 día';
+  if (minutos < 60 || minutos % 60 !== 0) return `${minutos} minutos`;
+  return minutos === 60 ? '1 hora' : `${minutos / 60} horas`;
+}
 
 export function Ajustes() {
   return <ConBarberia>{(barberia) => <Cargar barberia={barberia} />}</ConBarberia>;
@@ -136,6 +144,26 @@ function Formulario({
             ))}
           </select>
         </label>
+        <div>
+          <label className="block font-bold">
+            Anticipación mínima para reservar
+            <select
+              className="campo mt-1"
+              aria-describedby="ayuda-anticipacion"
+              value={datos.anticipacion_min}
+              onChange={(e) => cambiar({ anticipacion_min: Number(e.target.value) })}
+            >
+              {conLaGuardada(ANTICIPACIONES, inicial.anticipacion_min).map((minutos) => (
+                <option key={minutos} value={minutos}>
+                  {anticipacion(minutos)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p id="ayuda-anticipacion" className="mt-1 text-sm text-suave">
+            Un cliente no puede reservar más cerca de la hora que esto. Tú sí puedes.
+          </p>
+        </div>
         <Mensaje error={error} />
         <Hecho aviso={aviso} />
         <button type="submit" className="boton-principal w-full" disabled={enviando}>

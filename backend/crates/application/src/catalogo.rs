@@ -1,8 +1,9 @@
 use std::sync::Arc;
 
 use domain::{
-    Jornada, MAX_FOTO, Rol, TipoImagen, color_valido, descripcion_valida, duracion_valida,
-    intervalo_valido, leer_whatsapp, nombre_valido, plazo_valido, precio_valido, semana_valida,
+    Jornada, MAX_FOTO, Rol, TipoImagen, anticipacion_valida, color_valido, descripcion_valida,
+    duracion_valida, intervalo_valido, leer_whatsapp, nombre_valido, plazo_valido, precio_valido,
+    semana_valida,
 };
 use uuid::Uuid;
 
@@ -323,6 +324,7 @@ impl Catalogo {
             .map_err(|_| ErrorAcceso::DatoNoValido("whatsapp"))?;
         exigir(intervalo_valido(a.intervalo_min), "intervalo")?;
         exigir(plazo_valido(a.plazo_cancelacion_h), "plazo")?;
+        exigir(anticipacion_valida(a.anticipacion_min), "anticipacion")?;
         self.repositorio.cambiar_ajustes(&m, &a).await?;
         Ok(self.repositorio.ajustes(&m).await?)
     }

@@ -65,6 +65,7 @@ pub struct Ajustes {
     pub intervalo_min: i32,
     pub confirma_sola: bool,
     pub plazo_cancelacion_h: i32,
+    pub anticipacion_min: i32,
 }
 
 /// Resultado de crear o cambiar un barbero.

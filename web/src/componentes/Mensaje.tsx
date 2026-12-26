@@ -20,6 +20,7 @@ const CAMPOS: Record<string, string> = {
   whatsapp: 'El número está incompleto. Escribe al menos 10 dígitos.',
   intervalo: 'El intervalo va de 10 a 120 minutos.',
   plazo: 'El plazo va de 0 a 48 horas.',
+  anticipacion: 'La anticipación va de 0 minutos a 1 día.',
   soy_yo: 'Ya tienes tu ficha de barbero.',
   fechas:
     'Revisa las fechas: la final no puede ser antes de la inicial y una solicitud empieza desde hoy.',
