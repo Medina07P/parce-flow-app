@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { ANA, apiFalsa, authFalsa, montar } from '../../pruebas/montar';
 
@@ -139,4 +139,147 @@ test.each([
 
   await screen.findByRole('heading', { name: 'Historial' });
   expect(screen.queryByRole('link', { name: 'Ver citas afectadas' })).toBeNull();
+});
+
+const dia = (citas: unknown[] = []) => ({
+  fecha: '2099-01-09',
+  hoy: '2026-12-26',
+  ahora: '11:00',
+  rol: 'dueno',
+  permisos: { confirmar: true, ver_celular: true, agendar: true },
+  barberos: [
+    { id: 'b1', nombre: 'Santiago', color: 0, turnos: [], permisos: [] },
+    {
+      id: 'b2',
+      nombre: 'Mateo',
+      color: 1,
+      turnos: [{ desde: '09:00', hasta: '18:00' }],
+      permisos: [],
+    },
+  ],
+  citas,
+  resumen: { citas: 0, por_confirmar: 0, atendidas: 0 },
+});
+const CAMILA = { ...cita('c1', '09:00', 'Camila'), celular: '573000000000' };
+const EQUIPO = [
+  { id: 'b1', nombre: 'Santiago', color: 0, activo: true, servicios: ['s1'], horario: [{}] },
+  { id: 'b2', nombre: 'Mateo', color: 1, activo: true, servicios: ['s1'], horario: [{}] },
+];
+const SERVICIO = { id: 's1', nombre: 'Corte', duracion_min: 30, precio: 20000, activo: true };
+
+const resolver = (respuestas: Parameters<typeof apiFalsa>[0] = {}) =>
+  api({
+    '/v1/barberias/1/barberos': [200, EQUIPO],
+    '/v1/barberias/1/servicios': [200, [SERVICIO]],
+    '/v1/barberias/1/agenda?fecha=2099-01-09': [200, dia([CAMILA])],
+    [`${PERMISOS}/p1/citas`]: [200, [CAMILA]],
+    ...respuestas,
+  });
+
+const pulsar = async (nombre: string | RegExp) =>
+  fireEvent.click(await screen.findByRole('button', { name: nombre, hidden: true }));
+const pedidos = (falsa: ReturnType<typeof apiFalsa>, url: string) =>
+  falsa.mock.calls.filter(([u]) => u === url).length;
+
+test('pasar a otro barbero envía el mismo día y hora, lo visto y una clave', async () => {
+  const falsa = resolver({
+    'PUT /v1/barberias/1/citas/c1': [200, { ...CAMILA, barbero_id: 'b2' }],
+  });
+  abrir();
+
+  await pulsar('Pasar a otro barbero');
+  expect(await screen.findByText('Camila Rojas · Viernes 9 de enero, 9:00 a. m.')).toBeTruthy();
+  await pulsar(/Mateo/);
+
+  await screen.findByText('Pasó a Mateo');
+  const [, opciones] = falsa.mock.calls.find(([, o]) => o?.method === 'PUT')!;
+  expect(JSON.parse(opciones!.body as string)).toEqual({
+    barbero_id: 'b2',
+    servicio_id: 's1',
+    fecha: '2099-01-09',
+    hora: '09:00',
+    fuera_de_horario: false,
+    visto: { estado: 'confirmada', barbero_id: 'b1', fecha: '2099-01-09', hora: '09:00' },
+  });
+  const cabeceras = opciones!.headers as Record<string, string>;
+  expect(cabeceras['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/);
+  expect(screen.getByText('Cita pasada a Mateo')).toBeTruthy();
+  expect(screen.getByText('Todas quedaron resueltas.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Pasar a otro barbero' })).toBeNull();
+  // Sale la hoja para avisarle y queda el botón para después.
+  expect(screen.getByRole('heading', { name: 'Avísale a Camila', hidden: true })).toBeTruthy();
+  await pulsar('Ahora no');
+  expect(screen.getByRole('button', { name: 'Avisar por WhatsApp' })).toBeTruthy();
+});
+
+test.each([
+  ['está ocupado', { '/v1/barberias/1/agenda?fecha=2099-01-09': [200, dia([CAMILA, OCUPA()])] }],
+  [
+    'el servicio ya no se ofrece',
+    { '/v1/barberias/1/servicios': [200, [{ ...SERVICIO, activo: false }]] },
+  ],
+] as [string, Parameters<typeof apiFalsa>[0]][])(
+  'sin nadie porque %s, ofrece reprogramar',
+  async (_, respuestas) => {
+    resolver(respuestas);
+    abrir();
+
+    await pulsar('Pasar a otro barbero');
+
+    await screen.findByText('Nadie que haga corte está libre a esa hora.');
+    const hoja = screen.getByRole('dialog', { hidden: true });
+    const enlace = within(hoja).getByRole('link', { name: 'Reprogramar', hidden: true });
+    expect(enlace.getAttribute('href')).toBe('/b/el-corte/citas/c1?fecha=2099-01-09&permiso=p1');
+  },
+);
+
+function OCUPA() {
+  return { ...cita('c9', '09:00', 'Otro'), barbero_id: 'b2' };
+}
+
+test('reprogramar vuelve a la lista con lo que quedó', async () => {
+  const movida = { ...CAMILA, hora: '15:00' };
+  resolver({ 'PUT /v1/barberias/1/citas/c1': [200, movida] });
+  abrir();
+
+  fireEvent.click(await screen.findByRole('link', { name: 'Reprogramar' }));
+  await screen.findByRole('heading', { name: 'Reprogramar' });
+  expect(screen.getByRole('link', { name: 'Citas en el permiso' })).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('Otra hora'), { target: { value: '15:00' } });
+  await pulsar(/Guardar cambio|de todas formas/);
+
+  await screen.findByRole('heading', { name: 'Citas en el permiso' });
+  expect(await screen.findByText('Pasó a viernes 9 de enero, 3:00 p. m.')).toBeTruthy();
+  expect(screen.getByText('Cita reprogramada')).toBeTruthy();
+});
+
+test('cancelar pide confirmación y deja la marca', async () => {
+  const falsa = resolver({
+    'POST /v1/barberias/1/citas/c1/estado': [200, { ...CAMILA, estado: 'cancelada' }],
+  });
+  abrir();
+
+  await pulsar('Cancelar');
+  expect(falsa.mock.calls.some(([, o]) => o?.method === 'POST')).toBe(false);
+  await pulsar('Sí, cancelar la cita');
+
+  await screen.findByText('Cancelada');
+  expect(screen.getByText('Todas quedaron resueltas.')).toBeTruthy();
+});
+
+test.each([
+  ['cita_cambio', /Esa cita ya cambió/],
+  ['franja_ocupada', /acaba de tomar esa hora/],
+])('con %s lo dice y vuelve a pedir la lista y el día', async (codigo, texto) => {
+  const falsa = resolver({ 'PUT /v1/barberias/1/citas/c1': [409, { codigo }] });
+  abrir();
+  await pulsar('Pasar a otro barbero');
+  await pulsar(/Mateo/);
+
+  expect((await screen.findByRole('alert')).textContent).toMatch(texto);
+  await waitFor(() => expect(pedidos(falsa, `${PERMISOS}/p1/citas`)).toBe(2));
+  const agenda = '/v1/barberias/1/agenda?fecha=2099-01-09';
+  expect(pedidos(falsa, agenda)).toBe(1);
+  await pulsar('Pasar a otro barbero');
+  await waitFor(() => expect(pedidos(falsa, agenda)).toBe(2));
 });

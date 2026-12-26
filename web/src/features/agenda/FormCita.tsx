@@ -1,6 +1,6 @@
 import { CircleAlert, Clock } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { claveNueva } from '../../api/clave';
 import type {
   Barbero,
@@ -18,6 +18,8 @@ import { AvisoError, Cargando } from '../../componentes/Estados';
 import { Volver } from '../../componentes/Volver';
 import { hora12 } from '../horario/horas';
 import { ConBarberia } from '../panel/ConBarberia';
+import type { Resuelta } from '../permisos/libres';
+import { diaCerca } from '../permisos/textos';
 import { fechaLarga, pesos } from '../reserva/textos';
 import { horasSugeridas, problema as revisarHora } from './agendar';
 import { Boleta } from './Boleta';
@@ -199,6 +201,10 @@ function Formulario({
 }: Props) {
   const [busqueda] = useSearchParams();
   const navegar = useNavigate();
+  // Si se llegó desde las citas de un permiso, se vuelve allí con lo ya resuelto.
+  const permiso = busqueda.get('permiso');
+  const citasDelPermiso = permiso && `/b/${barberia.slug}/permisos/${permiso}/citas`;
+  const previo = useLocation().state as { resueltas?: Resuelta[] } | null;
   const [f, setF] = useState(() => inicial(busqueda, original));
   const [errores, setErrores] = useState<Errores>({});
   const [choque, setChoque] = useState(choqueInicial ?? '');
@@ -321,6 +327,19 @@ function Formulario({
       },
     );
     if (!quedo) return;
+    if (citasDelPermiso) {
+      const que = `Pasó a ${diaCerca(quedo.fecha, hoy)}, ${hora12(quedo.hora)}`;
+      const resueltas = [
+        ...(previo?.resueltas ?? []).filter((r) => r.cita.id !== quedo.id),
+        { cita: quedo, que },
+      ];
+      const movida = quedo.celular ? quedo : undefined;
+      navegar(citasDelPermiso, {
+        replace: true,
+        state: { aviso: 'Cita reprogramada', resueltas, movida },
+      });
+      return;
+    }
     const llegada: Llegada = {
       aviso: original ? 'Cita reprogramada' : 'Cita agendada',
       barbero: turno.barbero_id,
@@ -334,7 +353,9 @@ function Formulario({
 
   return (
     <section data-agenda data-ancha={!original || undefined} className="space-y-4">
-      <Volver a={`/b/${barberia.slug}/panel?fecha=${fecha}`}>Agenda</Volver>
+      <Volver a={citasDelPermiso || `/b/${barberia.slug}/panel?fecha=${fecha}`} state={previo}>
+        {citasDelPermiso ? 'Citas en el permiso' : 'Agenda'}
+      </Volver>
       <h1 className="text-2xl">{original ? 'Reprogramar' : 'Nueva cita'}</h1>
       {choque && (
         <Caja tono="peligro" rol="alert">

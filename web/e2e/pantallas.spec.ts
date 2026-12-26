@@ -65,6 +65,25 @@ async function reprogramar(page: Page) {
   await expect(page.getByRole('heading', { name: /Avísale a/ })).toBeVisible();
 }
 
+/** La hoja de una cita del permiso: la primera no tiene a quién pasar; la segunda sí. */
+async function pasar(page: Page, fila: number) {
+  await page.getByRole('button', { name: 'Pasar a otro barbero' }).nth(fila).click();
+}
+const sinNadie = async (page: Page) => {
+  await pasar(page, 0);
+  await expect(page.getByText(/Nadie que haga/)).toBeVisible();
+};
+const conBarberos = async (page: Page) => {
+  await pasar(page, 1);
+  await expect(page.getByText(/Libre a esa hora/).first()).toBeVisible();
+};
+async function resuelta(page: Page) {
+  await conBarberos(page);
+  await page.getByRole('button', { name: /Libre a esa hora/ }).click();
+  await page.getByRole('button', { name: 'Ahora no' }).click();
+  await expect(page.getByText(/^Pasó a/)).toBeVisible();
+}
+
 const PANTALLAS: Pantalla[] = [
   { ruta: '/entrar', sinSesion: true },
   { ruta: '/' },
@@ -103,6 +122,9 @@ const PANTALLAS: Pantalla[] = [
   { ruta: `${B}/permisos/p1` },
   { ruta: `${B}/permisos/p1/citas` },
   { ruta: `${B}/permisos/p2/citas` },
+  { ruta: `${B}/permisos/p1/citas`, antes: conBarberos },
+  { ruta: `${B}/permisos/p1/citas`, antes: sinNadie },
+  { ruta: `${B}/permisos/p1/citas`, antes: resuelta },
   { ruta: `${B}/perfil`, caso: 'barbero' },
   { ruta: '/admin' },
   { ruta: '/admin/barberias/nueva' },
