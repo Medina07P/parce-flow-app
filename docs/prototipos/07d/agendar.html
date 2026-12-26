@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="es" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>parce-flow · prototipo 07d, agendar y mover</title>
+<meta name="claude:search" content="Prototipo navegable de parce-flow: agendar, reprogramar y resolver las citas afectadas por un permiso.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --fondo:#f5f7fc;--superficie:#ffffff;--texto:#16213a;--suave:#4d5875;--borde:#c9d1e4;
+  --acento:#1f3fb8;--sobre-acento:#ffffff;--bien:#146c43;--alerta:#8a4b00;--peligro:#b3232f;
+  --chiva-amarillo:#ffc21a;--chiva-rojo:#e0393e;--chiva-verde:#168a5f;--chiva-azul:#1f3fb8;
+  --titulo:'Bricolage Grotesque',system-ui,sans-serif;--cuerpo:'Figtree',system-ui,sans-serif;
+}
+:root[data-tema='oscuro']{
+  color-scheme:dark;
+  --fondo:#0f1426;--superficie:#19203a;--texto:#eef1fb;--suave:#a9b3d1;--borde:#38436c;
+  --acento:#ffc21a;--sobre-acento:#16213a;--bien:#6fdca6;--alerta:#ffc763;--peligro:#ff9a9f;
+  --chiva-azul:#6d8bff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--fondo);color:var(--texto);font:400 16px/1.5 var(--cuerpo)}
+h1,h2{font-family:var(--titulo);font-weight:800;line-height:1.1;letter-spacing:-.015em;text-wrap:balance}
+h1{font-size:1.85rem}
+h2{font-size:1.25rem}
+svg{flex:none}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
+.franja{display:block;width:100%;height:22px}
+.app{max-width:28rem;margin:0 auto;min-height:100vh;padding-bottom:88px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
+.marca{font:800 1.25rem/1 var(--titulo);letter-spacing:-.02em}
+.marca i{font-style:normal;color:var(--chiva-rojo)}
+.temas{display:flex;gap:4px}
+main{padding:4px 16px 24px}
+.pila>*+*{margin-top:16px}
+.junto>*+*{margin-top:6px}
+.suave{color:var(--suave)}
+.chico{font-size:.875rem}
+
+.boton{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;
+  border:2px solid var(--borde);border-radius:16px;background:var(--superficie);font-weight:700;cursor:pointer;text-decoration:none;color:var(--texto)}
+.boton:hover{border-color:var(--texto)}
+.boton:active{transform:translateY(1px)}
+.boton:disabled{opacity:.6;cursor:default;transform:none}
+.principal{background:var(--acento);border-color:var(--acento);color:var(--sobre-acento)}
+.quitar{color:var(--peligro);border-color:currentColor}
+.quitar:hover{border-color:var(--texto)}
+.ancho{width:100%}
+.tema{min-height:44px;width:44px;padding:0}
+.tema[aria-pressed='true']{border-color:var(--acento);color:var(--acento)}
+.volver{display:inline-flex;align-items:center;gap:4px;min-height:44px;color:var(--acento);font-weight:700;text-decoration:none}
+.volver svg{transform:rotate(180deg)}
+.fila{display:flex;flex-wrap:wrap;gap:8px}
+
+label,legend{display:block;font-weight:700}
+.campo{display:block;width:100%;min-height:48px;margin-top:4px;padding:0 12px;border:2px solid var(--borde);border-radius:16px;background:var(--superficie);font-weight:400}
+textarea.campo{padding:10px 12px;resize:vertical}
+.campo[aria-invalid='true']{border-color:var(--peligro)}
+fieldset{border:0}
+.ayuda{display:block;margin-top:4px;font-weight:400;font-size:.875rem;color:var(--suave)}
+.mensaje{display:flex;gap:8px;align-items:flex-start;color:var(--peligro);font-weight:500}
+.mensaje svg{margin-top:2px}
+
+.placa{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;background:var(--superficie);border:2px solid var(--texto)}
+.iniciales{display:grid;place-items:center;width:60px;height:60px;flex:none;border-radius:16px;background:var(--chiva-amarillo);color:#16213a;font:800 1.4rem/1 var(--titulo);overflow:hidden}
+.iniciales.grande{width:112px;height:112px;font-size:2.4rem;border-radius:24px}
+.iniciales svg{width:100%;height:100%}
+.apagado .iniciales{filter:grayscale(1);opacity:.65}
+
+.insignia{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;border:2px solid currentColor;font-weight:700;font-size:.8rem;white-space:nowrap;line-height:1.4}
+.peligro{color:var(--peligro)}.bien{color:var(--bien)}.alerta{color:var(--alerta)}.neutra{color:var(--suave)}
+
+/* Filas: cada ítem es un renglón de la tabla, sin tarjetas sueltas. */
+.lista{list-style:none;border-top:2px solid var(--borde)}
+.lista li{border-bottom:2px solid var(--borde)}
+.renglon{display:flex;align-items:center;gap:12px;min-height:72px;padding:10px 0;color:inherit;text-decoration:none}
+a.renglon:hover b{text-decoration:underline;text-underline-offset:3px}
+.renglon .medio{flex:1;min-width:0}
+.renglon b{display:block;font:800 1.1rem/1.25 var(--titulo);overflow-wrap:anywhere}
+.renglon small{display:block;color:var(--suave);font-size:.875rem}
+.precio{font:800 1.1rem var(--titulo);font-variant-numeric:tabular-nums;white-space:nowrap}
+.apagado b,.apagado .precio{color:var(--suave)}
+
+/* Primer uso: es una secuencia, por eso se numera. */
+.pasos{list-style:none;counter-reset:paso;border-top:2px solid var(--borde)}
+.pasos li{counter-increment:paso;border-bottom:2px solid var(--borde)}
+.pasos .num{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;border:2px solid var(--texto);font:800 1.1rem var(--titulo)}
+.pasos .num::before{content:counter(paso)}
+.pasos .hecho .num{background:var(--chiva-verde);border-color:var(--chiva-verde);color:#fff}
+.pasos .hecho .num::before{content:none}
+.pasos .luego .num{border:2px dashed var(--borde);color:var(--suave)}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chips label{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:2px solid var(--borde);border-radius:14px;background:var(--superficie);font-weight:500;cursor:pointer}
+.chips input{position:absolute;opacity:0}
+.chips label:has(:checked){border-color:var(--texto);background:var(--texto);color:var(--fondo);font-weight:700}
+.chips label:has(:focus-visible){outline:3px solid var(--acento);outline-offset:2px}
+.chips label svg{display:none}
+.chips label:has(:checked) svg{display:block}
+
+.colores{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-top:6px}
+.colores label{position:relative;display:grid;place-items:center;height:44px;border-radius:12px;cursor:pointer;color:#16213a}
+.colores input{position:absolute;opacity:0}
+.colores svg{display:none}
+.colores label:has(:checked){outline:3px solid var(--texto);outline-offset:-3px}
+.colores label:has(:checked) svg{display:block}
+.colores label:has(:focus-visible){outline:3px solid var(--acento);outline-offset:2px}
+
+.interruptor{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;cursor:pointer}
+.interruptor input{appearance:none;flex:none;width:56px;height:32px;border-radius:999px;border:2px solid var(--suave);background:var(--superficie);position:relative;cursor:pointer}
+.interruptor input::after{content:'';position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:var(--suave);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.interruptor input:checked{background:var(--acento);border-color:var(--acento)}
+.interruptor input:checked::after{transform:translateX(24px);background:var(--sobre-acento)}
+
+.paso-a-paso{display:flex;align-items:center;gap:8px;margin-top:6px}
+.paso-a-paso .boton{width:48px;padding:0}
+.paso-a-paso output{flex:1;text-align:center;font:800 1.2rem var(--titulo);font-variant-numeric:tabular-nums}
+
+.seccion{padding-top:20px;border-top:2px solid var(--borde);margin-top:24px}
+.pila>.lista+.seccion,.pila>.pasos+.lista{border-top:0;margin-top:0}
+.aviso{padding:16px;border-radius:18px;background:var(--superficie);border:2px solid var(--borde)}
+.aviso h2{display:flex;align-items:center;gap:8px}
+.centro{display:grid;justify-items:center;text-align:center;gap:10px}
+
+.recorte{position:relative;aspect-ratio:1;border-radius:24px;overflow:hidden;background:var(--borde);touch-action:none}
+.recorte svg{width:100%;height:100%;transition:transform .15s ease-out}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--acento)}
+
+.toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:var(--texto);color:var(--fondo);font-weight:700;white-space:nowrap}
+.toast[hidden]{display:none}
+.hueso{border-radius:14px;background:var(--borde);animation:pulso 1.4s ease-in-out infinite}
+@keyframes pulso{50%{opacity:.45}}
+
+.proto{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--texto);color:var(--fondo)}
+.proto label{display:flex;align-items:center;gap:10px;max-width:28rem;margin:0 auto;font-size:.85rem}
+.proto select{flex:1;min-height:44px;border-radius:10px;border:0;padding:0 10px;background:var(--fondo);color:var(--texto)}
+.sin-controles .proto{display:none}
+@media (min-width:700px){
+  body{padding:24px 0 96px}
+  .app{max-width:24rem;min-height:760px;padding-bottom:0;border:2px solid var(--borde);border-radius:32px;overflow:hidden}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+
+/* Agenda: la hora es la banca de la chiva; su color dice de quién es. */
+[hidden]{display:none!important}
+.dia-barra{display:flex;align-items:center;gap:8px}
+.dia-barra h1{flex:1;text-align:center;font-size:1.35rem}
+.dia-barra .boton{width:48px;padding:0;flex:none}
+.atras svg{transform:rotate(180deg)}
+.resumen-dia{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:10px 0;border-block:2px solid var(--borde)}
+.resumen-dia div{display:flex;flex-direction:column-reverse}
+.resumen-dia dt{font-size:.8rem;color:var(--suave)}
+.resumen-dia dd{font:800 1.2rem/1.2 var(--titulo);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pestanas{display:flex;gap:8px;overflow-x:auto;padding:2px}
+.pestanas button{display:flex;align-items:center;gap:8px;flex:none;min-height:44px;padding:0 14px;border:2px solid var(--borde);border-radius:14px;background:var(--superficie);font-weight:500;cursor:pointer}
+.pestanas button[aria-pressed='true']{border-color:var(--texto);box-shadow:inset 0 0 0 1px var(--texto);font-weight:700}
+.punto{width:14px;height:14px;border-radius:5px;background:var(--color)}
+.columna{display:none}
+.columna.activa{display:block}
+.columna>h2{display:none;align-items:center;gap:8px;margin-bottom:8px}
+.citas{list-style:none;display:grid;gap:8px}
+.cita,.libre{display:flex;align-items:stretch;gap:12px;width:100%;text-align:left;border-radius:16px}
+.cita{min-height:72px;padding:6px;border:2px solid var(--borde);background:var(--superficie);cursor:pointer}
+.cita:hover{border-color:var(--texto)}
+.banca{display:grid;place-content:center;justify-items:center;width:68px;flex:none;border-radius:11px;background:var(--color);color:#16213a;font-variant-numeric:tabular-nums}
+.banca b{font:800 1.2rem/1 var(--titulo)}
+.banca small{font-size:.72rem;font-weight:700}
+.cita .medio{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.cita .medio>b{font:800 1.05rem/1.25 var(--titulo);overflow-wrap:anywhere}
+.cita .medio>small{color:var(--suave);font-size:.875rem}
+.cita .insignia{align-self:flex-start;margin-top:2px}
+.cita.cancelada .banca{background:var(--borde);color:var(--texto)}
+.cita.cancelada .medio>b,.cita.cancelada .banca b{text-decoration:line-through}
+.libre{align-items:center;min-height:40px;padding:0 6px;border:2px dashed var(--borde);color:var(--suave);font-size:.875rem}
+.libre span:first-child{width:68px;flex:none;text-align:center;font-weight:700}
+.ahora{display:flex;align-items:center;gap:8px;font-size:.8rem;font-weight:700;color:var(--peligro)}
+.ahora::after{content:'';flex:1;border-top:2px solid currentColor}
+nav.abajo{position:sticky;bottom:64px;display:grid;grid-template-columns:repeat(3,1fr);background:var(--superficie);border-top:2px solid var(--texto)}
+nav.abajo a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;text-decoration:none;color:var(--suave);font-size:.8rem;font-weight:700}
+nav.abajo a[aria-current]{color:var(--acento)}
+nav.abajo span{position:relative}
+.globo{position:absolute;top:-6px;left:14px;min-width:20px;padding:0 5px;border-radius:999px;background:var(--peligro);color:var(--fondo);font-size:.72rem;line-height:20px;text-align:center;font-style:normal}
+.app{display:flex;flex-direction:column;padding-bottom:64px}
+.app main{flex:1}
+.sin-controles .app{padding-bottom:0}
+.sin-controles nav.abajo{bottom:0;padding-bottom:env(safe-area-inset-bottom)}
+.sin-controles .toast{bottom:76px}
+.toast{bottom:140px}
+dialog{width:min(28rem,100%);max-width:100%;max-height:92dvh;margin:auto auto 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));border:2px solid var(--texto);border-bottom:0;border-radius:24px 24px 0 0;background:var(--fondo);color:var(--texto);overflow:auto}
+dialog::backdrop{background:rgb(9 13 28/.6)}
+dialog .cabeza{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+dialog .cabeza .boton{width:44px;min-height:44px;padding:0;flex:none}
+dialog dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px}
+dialog dt{color:var(--suave)}
+dialog dd{text-align:right;font-weight:700;overflow-wrap:anywhere}
+.dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.solicitud{padding:14px 0;border-bottom:2px solid var(--borde)}
+.interruptor{font-weight:700}
+.interruptor span small{display:block;font-weight:400;color:var(--suave);font-size:.875rem}
+.centro{display:grid;justify-items:center;text-align:center;gap:10px}
+@media (min-width:700px){.app{overflow:clip;padding-bottom:0}nav.abajo{bottom:0}body{padding-bottom:96px}}
+@media (min-width:900px){
+  .app.ancha{max-width:68rem}
+  .app.ancha .pestanas{display:none}
+  .app.ancha .columnas{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:16px;align-items:start}
+  .app.ancha .columna{display:block}
+  .app.ancha .columna>h2{display:flex}
+  .app.ancha .cabecera-dia{max-width:28rem}
+}
+
+/* Tanda 2: agendar y mover. */
+.pie{position:sticky;bottom:64px;z-index:2}
+.pie nav.abajo{position:static}
+.sin-controles .pie{bottom:0}
+.sin-controles .pie nav.abajo{padding-bottom:env(safe-area-inset-bottom)}
+.flotante{display:flex;justify-content:flex-end;padding:0 16px 12px;pointer-events:none}
+.flotante .boton{pointer-events:auto;border-radius:999px;padding:0 22px 0 18px;min-height:56px;box-shadow:0 6px 18px rgb(9 13 28/.28)}
+.toast{bottom:212px;white-space:normal;width:max-content;max-width:calc(100% - 32px);z-index:3}
+.sin-controles .toast{bottom:148px}
+button.libre{background:transparent;cursor:pointer;min-height:48px;font:inherit;font-size:.875rem;color:var(--suave)}
+button.libre:hover{border-color:var(--texto);color:var(--texto)}
+button.libre svg{margin-left:auto;align-self:center}
+.marcas{display:flex;flex-wrap:wrap;gap:4px}
+.chips label{min-width:0}
+.chips label small{font-weight:400;opacity:.85}
+.servicios{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,9rem),1fr))}
+.chips.servicios label{justify-content:space-between;padding:8px 14px;line-height:1.25}
+.horas{display:grid;grid-template-columns:repeat(auto-fill,minmax(5.5rem,1fr));gap:8px;margin-top:6px}
+.horas button{min-height:44px;border:2px solid var(--borde);border-radius:14px;background:var(--superficie);font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer}
+.horas button[aria-pressed='true']{border-color:var(--texto);background:var(--texto);color:var(--fondo);font-weight:700}
+.otra{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px}
+.otra .campo{width:auto;flex:1;min-width:8rem;margin:0}
+.par{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:12px}
+.casilla{display:flex;gap:12px;align-items:flex-start;min-height:44px;font-weight:500;cursor:pointer}
+.casilla input{width:24px;height:24px;flex:none;margin-top:0;accent-color:var(--acento)}
+.caja{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:2px solid currentColor;border-radius:16px;font-weight:700}
+.caja svg{margin-top:2px}
+.caja small{display:block;font-weight:400;color:var(--texto);font-size:.875rem}
+.form-cita{display:grid;gap:20px;align-content:start}
+.form-cita fieldset{min-width:0}
+.bloque>.pila:empty{display:none}
+.bloque{display:grid;gap:20px;align-content:start;min-width:0}
+/* El pie del formulario es la cita como va a quedar en la agenda. */
+.boleta{display:grid;gap:10px;padding:12px 16px;background:var(--superficie);border-top:2px solid var(--texto)}
+.sin-controles .boleta{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.nota-pie{display:flex;gap:6px;align-items:flex-start;font-weight:700;font-size:.875rem;line-height:1.35}
+.nota-pie svg{margin-top:1px}
+.vistazo{display:flex;align-items:stretch;gap:12px;min-height:56px}
+.vistazo .banca{transition:background-color .25s cubic-bezier(.2,.8,.2,1)}
+.vistazo .medio{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.vistazo .medio b{font:800 1.05rem/1.25 var(--titulo);overflow-wrap:anywhere}
+.vistazo .medio small{color:var(--suave);font-size:.875rem}
+.vistazo.sin .banca{background:var(--borde);color:var(--texto)}
+.afectada{padding:14px 0;border-bottom:2px solid var(--borde);display:grid;gap:10px}
+.afectada .vistazo .insignia{align-self:flex-start;margin-top:4px}
+.tres-acciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:8px}
+.tres-acciones .boton:first-child{grid-column:1/-1}
+.destino{width:100%;justify-content:flex-start;min-height:64px}
+.destino span:last-child{display:grid;text-align:left;line-height:1.3}
+.destino small{font-weight:400;color:var(--suave)}
+.mensaje-wa{padding:12px 14px;border-radius:16px 16px 16px 4px;background:var(--superficie);border:2px solid var(--borde)}
+@media (min-width:700px){.app .pie{bottom:0}.boleta{padding-bottom:12px}}
+@media (min-width:900px){
+  .app.ancha .form-cita{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+  .app.ancha .boleta{grid-template-columns:minmax(0,1fr) 20rem;align-items:center}
+  .app.ancha .boleta .nota-pie{grid-row:2}
+  .app.ancha .boleta #guardar{grid-column:2;grid-row:1/span 2}
+}
+@media (max-height:500px){.app.formando .pie{position:static}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></symbol>
+  <symbol id="i-luna" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-flecha" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-ojono" viewBox="0 0 24 24"><path d="M10.7 5.1A11 11 0 0 1 22 12a11 11 0 0 1-1.4 2.5M6.6 6.6A11 11 0 0 0 2 12a11 11 0 0 0 15.4 5.4M14.1 14.1a3 3 0 0 1-4.2-4.2M2 2l20 20"/></symbol>
+  <symbol id="i-pausa" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M10 9v6M14 9v6"/></symbol>
+  <symbol id="i-llave" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m11.4 11.6 9.1-9.1M16 7l3 3"/></symbol>
+  <symbol id="i-copiar" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-camara" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-tijeras" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></symbol>
+  <symbol id="i-gente" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M16 3.1a4 4 0 0 1 0 7.8M22 21v-2a4 4 0 0 0-3-3.9"/></symbol>
+  <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-persona" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2"/></symbol>
+  <symbol id="i-circulo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-calendario" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-local" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10M19 21V10M3 10l2-7h14l2 7ZM9 21v-6h6v6"/></symbol>
+  <symbol id="i-lista" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-actualizar" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></symbol>
+</svg>
+
+<div class="app">
+  <svg class="franja" aria-hidden="true">
+    <rect width="100%" height="6" fill="var(--chiva-amarillo)"/>
+    <rect y="6" width="100%" height="4" fill="var(--chiva-azul)"/>
+    <rect y="10" width="100%" height="4" fill="var(--chiva-rojo)"/>
+    <pattern id="greca" width="16" height="8" patternUnits="userSpaceOnUse" y="14"><path d="M0 0h16L8 8Z" fill="var(--chiva-verde)"/></pattern>
+    <rect y="14" width="100%" height="8" fill="url(#greca)"/>
+  </svg>
+  <header><span class="marca">El Corte</span><div class="temas" role="group" aria-label="Tema"><button class="boton tema" data-t="claro" aria-label="Claro"></button><button class="boton tema" data-t="oscuro" aria-label="Oscuro"></button><button class="boton tema" data-t="sistema" aria-label="Sistema"></button></div></header>
+  <main id="vista"></main>
+  <div class="pie"><div id="accion"></div><nav class="abajo" id="abajo" aria-label="Panel"></nav></div>
+</div>
+<dialog id="hoja"></dialog>
+<p class="toast" id="toast" role="status" hidden></p>
+<div class="proto"><label>Pantalla <select id="selector"></select></label></div>
+<script>
+const ico = (n, t = 20) => `<svg width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const pesos = (v) => '$' + v.toLocaleString('es-CO');
+const partes = (m) => [`${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')}`, m < 720 ? 'a. m.' : 'p. m.'];
+const hora = (m) => partes(m).join(' ');
+const AHORA = 660; // 11:00 a. m.
+const BARBEROS = [['Santiago', '#ffc21a'], ['Mateo', '#5fd3c4'], ['Andrés', '#b9a2ff']];
+const HOY = Date.UTC(2026, 11, 26);
+const corta = (d) => new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(HOY + d * 864e5).replace(/\./g, '').replace(' de ', ' ');
+const nombreDia = (d) => ({ '-1': 'ayer', 0: 'hoy', 1: 'mañana' })[d] || new Intl.DateTimeFormat('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(HOY + d * 864e5).replace(',', '');
+const titulo = (d) => d >= -1 && d <= 1 ? `${mayus(nombreDia(d))}, ${corta(d)}` : mayus(new Intl.DateTimeFormat('es-CO', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(HOY + d * 864e5).replace(/\./g, ''));
+const mayus = (t) => t[0].toUpperCase() + t.slice(1);
+const iso = (d) => new Date(HOY + d * 864e5).toISOString().slice(0, 10);
+const SERVICIOS = { 'Corte': { dur: 30, valor: 20000, hacen: [0, 1, 2] }, 'Barba': { dur: 20, valor: 12000, hacen: [0, 2] }, 'Corte y barba': { dur: 50, valor: 30000, hacen: [0, 1] } };
+const ABRE = 540, CIERRA = 1140, DESCANSO = [780, 840];
+const c = (id, b, ini, dur, nombre, servicio, valor, estado, nota = '', dia = 0) => ({ id, b, ini, dur, nombre, servicio, valor, estado, nota, dia, cel: '300 000 00' + String(id).padStart(2, '0') });
+const INICIAL = [
+  c(1, 0, 540, 30, 'Camila Rojas', 'Corte', 20000, 'completada'),
+  c(2, 0, 600, 50, 'Felipe Gómez', 'Corte y barba', 30000, 'confirmada'),
+  c(3, 0, 690, 30, 'Julián Pérez', 'Corte', 20000, 'reservada', 'Llego 5 minutos tarde.'),
+  c(4, 0, 900, 30, 'Laura Díaz', 'Corte', 20000, 'cancelada'),
+  c(5, 0, 960, 20, 'Óscar Ruiz', 'Barba', 12000, 'confirmada'),
+  c(6, 1, 570, 30, 'Sara Muñoz', 'Corte', 20000, 'no_asistio'),
+  c(7, 1, 660, 50, 'Daniel Torres', 'Corte y barba', 30000, 'confirmada'),
+  c(8, 1, 1020, 30, 'Nicolás Vargas', 'Corte', 20000, 'reservada'),
+  c(9, 2, 600, 30, 'Esteban Castro', 'Corte', 20000, 'completada'),
+  c(10, 0, 570, 30, 'Mariana López', 'Corte', 20000, 'reservada', '', 1),
+  c(12, 1, 960, 30, 'Valentina Ríos', 'Corte', 20000, 'confirmada'),
+  c(13, 1, 1080, 50, 'Andrés Felipe Cárdenas Montoya', 'Corte y barba', 30000, 'confirmada'),
+];
+const ESTADOS = { reservada: ['alerta', 'reloj', 'Por confirmar'], confirmada: ['neutra', 'check', 'Confirmada'], completada: ['bien', 'check', 'Atendida'], no_asistio: ['peligro', 'ojono', 'No asistió'], cancelada: ['neutra', 'x', 'Cancelada'] };
+
+let citas, dia, barbero, quien, permisos, hoja = null, licencias, f = null, foco = 1, choque = null, resueltas;
+function reiniciar() { citas = INICIAL.map((x) => ({ ...x })); dia = 0; barbero = 0; quien = 'dueno'; permisos = { confirmar: false, celular: false, agendar: false };
+  licencias = [{ id: 1, b: 1, dia: 0, ini: 900, fin: 1140, motivo: 'Cita médica', estado: 'pedido' }, { id: 2, b: 2, dia: 1, ini: ABRE, fin: CIERRA, motivo: 'Viaje', estado: 'aprobado' }];
+  resueltas = {}; f = null; foco = 1; choque = null; }
+const esDueno = () => quien === 'dueno';
+const puede = (p) => esDueno() || permisos[p];
+const mias = () => citas.filter((x) => esDueno() || x.b === 0);
+const pendientes = () => mias().filter((x) => x.estado === 'reservada' && (x.dia > 0 || (x.dia === 0 && x.ini > AHORA))).sort((a, b) => a.dia - b.dia || a.ini - b.ini);
+const insignia = (e) => { const [tono, icono, texto] = ESTADOS[e]; return `<span class="insignia ${tono}">${ico(icono, 12)}${texto}</span>`; };
+
+
+/* Reglas de agendar (spec 07d, tanda 2). */
+const abierta = (x) => x.estado === 'reservada' || x.estado === 'confirmada';
+const sinEmpezar = (x) => x.dia > 0 || (x.dia === 0 && x.ini > AHORA);
+const pisa = (a, b, c2, d) => a < d && b > c2;
+const licenciaDe = (b, d, ini, fin) => licencias.find((p) => p.estado === 'aprobado' && p.b === b && p.dia === d && pisa(ini, fin, p.ini, p.fin));
+const enPermiso = (x) => abierta(x) && sinEmpezar(x) && !!licenciaDe(x.b, x.dia, x.ini, x.ini + x.dur);
+const rango = (a, b) => `${hora(a)} a ${hora(b)}`;
+const cruce = (b, d, ini, dur, sin) => citas.find((y) => y.id !== sin && y.b === b && y.dia === d && y.estado !== 'cancelada' && pisa(ini, ini + dur, y.ini, y.ini + y.dur));
+function advertencia(b, d, ini, dur) {
+  const p = licenciaDe(b, d, ini, ini + dur);
+  if (p) return `${BARBEROS[b][0]} tiene permiso de ${rango(p.ini, p.fin)}.`;
+  if (ini < ABRE || ini + dur > CIERRA) return `Queda fuera del horario de ${BARBEROS[b][0]}, ${rango(ABRE, CIERRA)}.`;
+  if (pisa(ini, ini + dur, ...DESCANSO)) return `Cae en el descanso de ${BARBEROS[b][0]}, ${rango(...DESCANSO)}.`;
+  return '';
+}
+function libres(b, d, dur, sin) {
+  const desde = d === 0 ? AHORA : ABRE, sale = [];
+  for (let m = Math.max(ABRE, Math.ceil(desde / 5) * 5); m + dur <= CIERRA; m += 5) {
+    if (cruce(b, d, m, dur, sin) || advertencia(b, d, m, dur)) continue;
+    if (sale.length && m - sale[sale.length - 1] < 30) continue;
+    sale.push(m);
+  }
+  return sale;
+}
+
+/* El formulario: uno solo para crear y para reprogramar. */
+const mias2 = (b) => esDueno() ? b : 0;
+function abrirNueva(b, ini) {
+  f = { modo: 'crear', servicio: '', b: b ?? (esDueno() ? null : 0), dia: Math.max(0, dia), ini: ini ?? null, nombre: '', apellido: '', cel: '', consiente: false, nota: '', errores: {}, mas: false, volver: agenda };
+}
+function abrirMover(x, volver = agenda, permiso = null) {
+  f = { modo: 'mover', id: x.id, servicio: x.servicio, b: x.b, dia: x.dia, ini: x.ini, nombre: x.nombre, cel: x.cel, errores: {}, mas: false, volver, permiso,
+    visto: [x.estado, x.b, x.dia, x.ini].join() };
+}
+function medidas() {
+  const x = f.modo === 'mover' && citas.find((y) => y.id === f.id);
+  if (x && x.servicio === f.servicio) return { dur: x.dur, valor: x.valor };
+  return SERVICIOS[f.servicio] || null;
+}
+const error = (k) => f.errores[k] ? `<span class="mensaje chico" id="e-${k}">${ico('circulo', 16)}${f.errores[k]}</span>` : '';
+const marca = (k) => f.errores[k] ? `aria-invalid="true" aria-describedby="e-${k}"` : '';
+const chip = (nombre, valor, marcado, texto) => `<label><input type="radio" name="${nombre}" id="${nombre}-${String(valor).replace(/ /g, '-')}" value="${valor}" ${marcado ? 'checked' : ''}>${texto}</label>`;
+function problema() {
+  const m = medidas();
+  if (!m || f.b === null || f.ini === null) return null;
+  if (f.ini % 5) return { grave: 'La hora va de 5 en 5 minutos.' };
+  if (f.dia < 0) return { grave: 'No se agenda en días anteriores.' };
+  const y = cruce(f.b, f.dia, f.ini, m.dur, f.id);
+  if (y) return { grave: `Se cruza con ${y.nombre.split(' ')[0]}, ${rango(y.ini, y.ini + y.dur)}` };
+  const a = advertencia(f.b, f.dia, f.ini, m.dur);
+  return a ? { aviso: a.replace('..', '.') } : null;
+}
+function formulario() {
+  const m = medidas(), mover = f.modo === 'mover';
+  const hacen = f.servicio ? SERVICIOS[f.servicio].hacen : [0, 1, 2];
+  const p = problema();
+  let horas = '<p class="ayuda">Elige el servicio y el barbero para ver las horas libres.</p>';
+  if (m && f.b !== null) {
+    const todas = libres(f.b, f.dia, m.dur, f.id);
+    const ahora = f.dia === 0 && !mover ? [AHORA] : [];
+    const lista = [...ahora, ...todas.filter((h) => !ahora.includes(h))];
+    const ver = f.mas ? lista : lista.slice(0, 8);
+    horas = (lista.length ? `<div class="horas">${ver.map((h) => `<button type="button" data-hora="${h}" id="h-${h}" aria-pressed="${h === f.ini}" aria-label="${ahora.includes(h) ? 'Ahora, ' : ''}${hora(h)}">${ahora.includes(h) ? 'Ahora' : partes(h)[0] + ' <small>' + partes(h)[1] + '</small>'}</button>`).join('')}</div>` : '<p class="ayuda">No quedan horas libres ese día para este servicio.</p>')
+      + (lista.length > 8 ? `<button type="button" class="volver" data-mas style="border:0;background:none;cursor:pointer">${f.mas ? 'Ver menos horas' : `Ver ${lista.length - 8} horas más`}</button>` : '');
+  }
+  const hh = f.ini === null ? '' : `${String(Math.floor(f.ini / 60)).padStart(2, '0')}:${String(f.ini % 60).padStart(2, '0')}`;
+  return `<div class="pila"><a class="volver" href="#" data-salir>${ico('flecha', 18)}${f.permiso ? 'Citas en el permiso' : 'Agenda'}</a><h1>${mover ? 'Reprogramar' : 'Nueva cita'}</h1>
+  ${choque ? `<p class="caja peligro" role="alert">${ico('circulo', 18)}<span>${choque}</span></p>` : ''}
+  <form id="f-cita" class="form-cita" novalidate>
+  <div class="bloque">
+    ${mover ? `<p><b>${f.nombre}</b><span class="ayuda">${f.cel ? (puede('celular') ? f.cel + '. ' : '') : 'Sin celular. '}Los datos del cliente no cambian.</span></p>` : ''}
+    <fieldset ${marca('servicio')}><legend>Servicio</legend><div class="chips servicios">${Object.entries(SERVICIOS).map(([n, v]) => chip('servicio', n, f.servicio === n, `<span>${n}<small style="display:block">${v.dur} min · ${pesos(v.valor)}</small></span>${ico('check', 18)}`)).join('')}</div>${error('servicio')}</fieldset>
+    ${esDueno() ? `<fieldset ${marca('b')}><legend>Barbero</legend><div class="chips">${hacen.map((i) => chip('barbero', i, f.b === i, `<span class="punto" style="--color:${BARBEROS[i][1]}"></span>${BARBEROS[i][0]}`)).join('')}</div>${hacen.length < 3 ? `<span class="ayuda">Solo quienes hacen ${f.servicio.toLowerCase()}.</span>` : ''}${error('b')}</fieldset>` : ''}
+    <fieldset><legend>Día</legend><div class="chips">${chip('cuando', 0, f.dia === 0, 'Hoy')}${chip('cuando', 1, f.dia === 1, 'Mañana')}<input class="campo" style="width:auto;margin:0;flex:1;min-width:9.5rem" type="date" id="fecha" aria-label="Otro día" min="${iso(0)}" max="${iso(365)}" value="${iso(f.dia)}"></div></fieldset>
+    <fieldset ${marca('ini')}><legend>Hora</legend><div id="horas-zona">${horas}</div><label class="otra"><span class="chico" style="font-weight:500">Otra hora</span><input class="campo" type="time" id="otra" step="300" value="${hh}"></label>${error('ini')}</fieldset>
+    <div id="problema" class="pila">${p?.grave ? `<p class="caja peligro" role="alert">${ico('circulo', 18)}<span>${p.grave}<small>Elige otra hora para guardar.</small></span></p>` : ''}
+    ${p?.aviso ? `<p class="caja alerta" role="status">${ico('reloj', 18)}<span>${p.aviso}<small>Puedes guardarla si ya lo hablaste.</small></span></p>` : ''}</div>
+  </div>
+  ${mover ? '' : `<div class="bloque">
+    <div class="par"><label>Nombre<input class="campo" id="nombre" autocomplete="off" value="${f.nombre}" ${marca('nombre')}>${error('nombre')}</label>
+    <label>Apellido <span class="suave chico">(opcional)</span><input class="campo" id="apellido" autocomplete="off" value="${f.apellido}"></label></div>
+    <label>Celular <span class="suave chico">(opcional)</span><input class="campo" id="cel" type="tel" inputmode="numeric" autocomplete="off" value="${f.cel}" ${marca('cel')}>${error('cel')}</label>
+    <div id="consentimiento" ${f.cel.trim() ? '' : 'hidden'}><label class="casilla"><input type="checkbox" id="consiente" ${f.consiente ? 'checked' : ''} ${marca('consiente')}><span>El cliente autoriza guardar sus datos</span></label>${error('consiente')}</div>
+    <label>Nota <span class="suave chico">(opcional)</span><textarea class="campo" id="nota" rows="2">${f.nota}</textarea></label>
+  </div>`}
+  </form></div>`;
+}
+/* Al escribir una fecha u hora no se repinta el campo, para no perder el cursor. */
+function repintarHora() {
+  const nuevo = document.createElement('div');
+  nuevo.innerHTML = formulario();
+  for (const id of ['horas-zona', 'problema']) document.getElementById(id).innerHTML = nuevo.querySelector('#' + id).innerHTML;
+  document.querySelectorAll('[name=cuando]').forEach((r) => { r.checked = +r.value === f.dia; });
+  document.getElementById('accion').innerHTML = boleta();
+}
+function boleta() {
+  const m = medidas(), p = problema(), listo = m && f.b !== null && f.ini !== null;
+  const [h, ap] = f.ini === null ? ['--:--', 'hora'] : partes(f.ini);
+  const texto = f.modo === 'mover' ? (p?.aviso ? 'Mover de todas formas' : 'Guardar cambio') : (p?.aviso ? 'Agendar de todas formas' : 'Agendar cita');
+  return `<div class="boleta" aria-live="polite"><div class="vistazo ${listo ? '' : 'sin'}" style="--color:${f.b === null ? 'var(--borde)' : BARBEROS[f.b][1]}">
+    <span class="banca"><b>${h}</b><small>${ap}</small></span><span class="medio"><b id="v-nombre">${f.nombre.trim() || 'Sin nombre todavía'}</b><small>${m ? `${f.servicio}, ${m.dur} min · ${pesos(m.valor)}` : 'Sin servicio'}</small><small>${mayus(nombreDia(f.dia))}${f.b === null ? '' : ' con ' + BARBEROS[f.b][0]}</small></span></div>
+    ${p ? `<p class="nota-pie ${p.grave ? 'peligro' : 'alerta'}">${ico(p.grave ? 'circulo' : 'reloj', 16)}<span>${p.grave || p.aviso}</span></p>` : ''}
+    <button class="boton principal ancho" type="submit" form="f-cita" id="guardar">${ico('check', 18)}${texto}</button></div>`;
+}
+function guardar() {
+  const e = {}, mover = f.modo === 'mover';
+  if (!f.servicio) e.servicio = 'Elige un servicio.';
+  if (f.b === null) e.b = 'Elige quién atiende.';
+  if (f.ini === null) e.ini = 'Elige una hora.';
+  if (!mover) {
+    if (!f.nombre.trim()) e.nombre = 'Escribe el nombre.';
+    const n = f.cel.replace(/\s/g, '');
+    if (n && !/^3\d{9}$/.test(n)) e.cel = 'El celular tiene 10 dígitos y empieza por 3.';
+    if (n && !f.consiente) e.consiente = 'Marca la autorización o borra el celular.';
+  }
+  f.errores = e; choque = null;
+  const grave = problema()?.grave;
+  if (Object.keys(e).length || grave) { pintar(); document.querySelector('[aria-invalid], .caja')?.scrollIntoView({ block: 'center' }); return; }
+  const b = document.getElementById('guardar');
+  b.disabled = true; b.textContent = 'Guardando…';
+  const m = medidas();
+  setTimeout(() => {
+    if (actual === 'ocupada' && !f.reintento) { f.reintento = true; citas.push(c(20, f.b, f.ini, m.dur, 'Juan Mesa', f.servicio, m.valor, 'reservada', '', f.dia)); f.ini = null; choque = 'Alguien acaba de tomar esa hora. Elige otra.'; pintar(); scrollTo(0, 0); return; }
+    if (actual === 'cambio' && !f.reintento) { const x = citas.find((y) => y.id === f.id); x.ini = 720; const volver = f.volver; abrirMover(x, volver); f.reintento = true; choque = 'Esta cita cambió mientras la editabas. Así quedó; revisa y vuelve a guardar.'; pintar(); scrollTo(0, 0); return; }
+    const hecho = f;
+    let x;
+    if (mover) {
+      x = citas.find((y) => y.id === hecho.id);
+      Object.assign(x, { servicio: hecho.servicio, b: hecho.b, dia: hecho.dia, ini: hecho.ini, dur: m.dur, valor: m.valor });
+    } else {
+      x = c(Math.max(...citas.map((y) => y.id)) + 1, hecho.b, hecho.ini, m.dur, `${hecho.nombre.trim()} ${hecho.apellido.trim()}`.trim(), hecho.servicio, m.valor, 'confirmada', hecho.nota.trim(), hecho.dia);
+      x.cel = hecho.cel.trim();
+      citas.push(x);
+    }
+    if (hecho.permiso) (resueltas[hecho.permiso] ||= {})[x.id] = `Pasó a ${nombreDia(x.dia)}, ${hora(x.ini)}`;
+    dia = x.dia; barbero = x.b; f = null; vista = hecho.volver;
+    if (mover && puede('celular') && x.cel) hoja = ['avisar', x.id];
+    pintar(); scrollTo(0, 0);
+    avisar(mover ? 'Cita reprogramada' : 'Cita agendada');
+  }, 500);
+}
+function hojaAvisar(x) {
+  return `<div class="pila"><div class="cabeza"><h2>Avísale a ${x.nombre.split(' ')[0]}</h2><button class="boton" data-cerrar aria-label="Cerrar">${ico('x')}</button></div>
+    <p class="mensaje-wa">Hola ${x.nombre.split(' ')[0]}, tu cita de ${x.servicio.toLowerCase()} quedó para ${x.dia > 1 ? 'el ' : ''}${nombreDia(x.dia)} a las ${hora(x.ini)} El Corte</p>
+    <button class="boton ancho principal" data-wa>Avisar el cambio por WhatsApp</button><button class="boton ancho" data-cerrar>Ahora no</button></div>`;
+}
+function hojaPasar(x) {
+  const otros = SERVICIOS[x.servicio].hacen.filter((i) => i !== x.b && !cruce(i, x.dia, x.ini, x.dur, x.id) && !advertencia(i, x.dia, x.ini, x.dur));
+  return `<div class="pila"><div class="cabeza"><div class="junto"><h2>Pasar a otro barbero</h2><p class="suave">${x.nombre} · ${mayus(nombreDia(x.dia))}, ${hora(x.ini)}</p></div><button class="boton" data-cerrar aria-label="Cerrar">${ico('x')}</button></div>
+    ${otros.length ? otros.map((i) => `<button class="boton destino" data-destino="${i}" data-id="${x.id}"><span class="punto" style="--color:${BARBEROS[i][1]}"></span><span>${BARBEROS[i][0]}<small>Libre a esa hora. Mismo precio y duración.</small></span></button>`).join('')
+    : `<p>Nadie que haga ${x.servicio.toLowerCase()} está libre a esa hora.</p><button class="boton ancho principal" data-mover="${x.id}">Reprogramar</button>`}</div>`;
+}
+
+/* Permisos y sus citas afectadas. */
+const cuandoLicencia = (p) => `${mayus(nombreDia(p.dia))}, ${p.ini === ABRE && p.fin === CIERRA ? 'todo el día' : rango(p.ini, p.fin)}`;
+const afectadas = (p) => citas.filter((x) => (resueltas[p.id] || {})[x.id] || (x.b === p.b && x.dia === p.dia && abierta(x) && sinEmpezar(x) && pisa(x.ini, x.ini + x.dur, p.ini, p.fin))).sort((a, b) => a.ini - b.ini);
+const pendiente = (p, x) => x.b === p.b && x.dia === p.dia && abierta(x) && sinEmpezar(x) && pisa(x.ini, x.ini + x.dur, p.ini, p.fin);
+function listaPermisos() {
+  return `<div class="pila"><a class="volver" href="#mas">${ico('flecha', 18)}Más</a><h1>Permisos</h1><div>${licencias.map((p) => {
+    const n = afectadas(p).filter((x) => pendiente(p, x)).length;
+    return `<article class="solicitud junto"><p><b>${BARBEROS[p.b][0]}</b> · ${p.motivo}</p><p class="suave">${cuandoLicencia(p)}</p>
+    ${p.estado === 'pedido' ? `<p><span class="insignia alerta">${ico('reloj', 12)}Por aprobar</span></p><div class="dos"><button class="boton" data-aviso="Permiso rechazado">Rechazar</button><button class="boton principal" data-aprobar="${p.id}">${ico('check', 18)}Aprobar</button></div>`
+    : `<p><span class="insignia bien">${ico('check', 12)}Aprobado</span></p><button class="boton ancho" data-ver="${p.id}">${n ? `Resolver ${n} ${n === 1 ? 'cita' : 'citas'}` : 'Ver citas afectadas'}</button>`}</article>`;
+  }).join('')}</div></div>`;
+}
+function resolver() {
+  const p = licencias.find((y) => y.id === foco), lista = afectadas(p), n = lista.filter((x) => pendiente(p, x)).length;
+  return `<div class="pila"><a class="volver" href="#horarios">${ico('flecha', 18)}Permisos</a>
+    <div class="junto"><h1>Citas en el permiso</h1><p class="suave">${BARBEROS[p.b][0]} · ${cuandoLicencia(p)}</p></div>
+    ${!lista.length ? '<p>Este permiso no toca ninguna cita.</p>' : n ? `<p><span class="insignia alerta">${ico('reloj', 12)}${n} sin resolver</span></p><p class="chico suave">Aprobar no cancela nada. Lo que dejes sin resolver sigue en la agenda, marcado «En permiso».</p>` : `<p class="caja bien">${ico('check', 18)}<span>Todas quedaron resueltas.</span></p>`}
+    <div>${lista.map((x) => {
+      const [h, ap] = partes(x.ini), queda = pendiente(p, x);
+      return `<article class="afectada"><div class="vistazo" style="--color:${BARBEROS[x.b][1]}"><span class="banca"><b>${h}</b><small>${ap}</small></span><span class="medio"><b>${x.nombre}</b><small>${x.servicio}, ${x.dur} min</small>${queda ? '' : `<span class="insignia bien">${ico('check', 12)}${resueltas[p.id][x.id]}</span>`}</span></div>
+      ${queda ? `<div class="tres-acciones"><button class="boton principal" data-pasar="${x.id}">${ico('gente', 18)}Pasar a otro barbero</button><button class="boton" data-mover="${x.id}">Reprogramar</button><button class="boton quitar" data-pedir="${x.id}">Cancelar</button></div>`
+      : puede('celular') && x.cel ? `<button class="boton ancho" data-hoja="avisar" data-id="${x.id}">Avisar por WhatsApp</button>` : ''}</article>`;
+    }).join('')}</div></div>`;
+}
+
+function fila(x) {
+  const [h, ap] = partes(x.ini);
+  return `<li><button class="cita ${x.estado}" data-cita="${x.id}" style="--color:${BARBEROS[x.b][1]}">
+    <span class="banca"><b>${h}</b><small>${ap}</small></span>
+    <span class="medio"><b>${x.nombre}</b><small>${x.servicio} · ${x.dur} min</small><span class="marcas">${insignia(x.estado)}${enPermiso(x) ? `<span class="insignia alerta">${ico('reloj', 12)}En permiso</span>` : ''}</span>${x.por ? `<small>Canceló ${x.por}</small>` : ''}</span></button></li>`;
+}
+function columna(i) {
+  const del = citas.filter((x) => x.b === i && x.dia === dia).sort((a, b) => a.ini - b.ini);
+  let desde = 540, html = '', marcada = dia !== 0;
+  const marcar = (hasta) => { if (!marcada && hasta > AHORA) { html += `<li class="ahora">${hora(AHORA)}</li>`; marcada = true; } };
+  const hueco = (a, b) => {
+    if (b - a < 20) return;
+    const dentro = `<span>Libre</span><span>${hora(a)} a ${hora(b)}</span>`;
+    const desdeAqui = dia === 0 && a < AHORA && b > AHORA ? AHORA : a;
+    html += puede('agendar') && (dia > 0 || (dia === 0 && b > AHORA)) ? `<li><button class="libre" data-hueco="${i},${desdeAqui}" aria-label="Agendar, libre de ${rango(a, b)}">${dentro}${ico('mas', 18)}</button></li>` : `<li class="libre">${dentro}</li>`;
+  };
+  for (const x of del) {
+    hueco(desde, x.ini);
+    marcar(x.ini);
+    html += fila(x);
+    desde = Math.max(desde, x.estado === 'cancelada' ? x.ini : x.ini + x.dur);
+  }
+  hueco(desde, 1140);
+  return `<div class="columna ${i === barbero ? 'activa' : ''}"><h2><span class="punto" style="--color:${BARBEROS[i][1]}"></span>${BARBEROS[i][0]}</h2><ul class="citas">${html}</ul></div>`;
+}
+function agenda(vacio) {
+  const del = vacio ? [] : mias().filter((x) => x.dia === dia);
+  const cuenta = (e) => del.filter((x) => x.estado === e).length;
+  const ingresos = del.filter((x) => x.estado === 'completada').reduce((s, x) => s + x.valor, 0);
+  const dato = (t, v) => `<div><dt>${t}</dt><dd>${v}</dd></div>`;
+  const cabeza = `<div class="cabecera-dia pila">
+    <div class="dia-barra"><button class="boton atras" data-dia="-1" aria-label="Día anterior" ${dia <= -1 ? 'disabled' : ''}>${ico('flecha')}</button><h1>${vacio ? 'Lun, 28 dic' : titulo(dia)}</h1><button class="boton" data-dia="1" aria-label="Día siguiente" ${dia >= 365 ? 'disabled' : ''}>${ico('flecha')}</button></div>
+    ${dia !== 0 || vacio ? '<button class="boton ancho" data-hoy>Volver a hoy</button>' : ''}
+    <dl class="resumen-dia ${esDueno() ? '' : 'tres'}">${dato('Citas', del.length - cuenta('cancelada'))}${dato('Por confirmar', cuenta('reservada'))}${dato('Atendidas', cuenta('completada'))}${esDueno() ? dato('Ingresos', pesos(ingresos)) : ''}</dl></div>`;
+  if (vacio) return `<div class="pila">${cabeza}<div class="centro" style="padding-top:24px"><h2>Sin citas este día</h2><p class="suave">Las reservas que lleguen aparecen aquí solas.</p><button class="boton" data-aviso="Enlace copiado">${ico('copiar')}Copiar enlace de reservas</button></div></div>`;
+  const quienes = esDueno() ? [0, 1, 2] : [0];
+  if (!esDueno()) barbero = 0;
+  const pestanas = esDueno() ? `<div class="pestanas" role="group" aria-label="Barbero">${quienes.map((i) => `<button data-barbero="${i}" aria-pressed="${i === barbero}"><span class="punto" style="--color:${BARBEROS[i][1]}"></span>${BARBEROS[i][0]}</button>`).join('')}</div>` : '';
+  return `<div class="pila">${cabeza}${pestanas}<div class="columnas" style="--n:${quienes.length}">${quienes.map(columna).join('')}</div></div>`;
+}
+function solicitudes() {
+  const lista = pendientes();
+  return `<div class="junto"><h1>Solicitudes</h1><p class="suave">Citas que esperan tu confirmación.</p>${lista.length ? '' : '<p style="padding-top:24px">No hay solicitudes pendientes.</p>'}${lista.map((x) => `<article class="solicitud junto">
+    <p><b>${mayus(nombreDia(x.dia))}, ${hora(x.ini)}</b></p>
+    <p>${x.nombre} · ${x.servicio}${esDueno() ? ` con ${BARBEROS[x.b][0]}` : ''}</p>
+    <div class="dos"><button class="boton quitar" data-pedir="${x.id}">Cancelar</button><button class="boton principal" data-pasa="confirmada" data-id="${x.id}">${ico('check', 18)}Confirmar</button></div></article>`).join('')}</div>`;
+}
+const interruptor = (p, titulo, detalle) => `<label class="interruptor"><span>${titulo}<small>${detalle}</small></span><input type="checkbox" role="switch" data-permiso="${p}" ${permisos[p] ? 'checked' : ''}></label>`;
+const fichaBarbero = () => `<div class="pila"><a class="volver" href="#agenda">${ico('flecha', 18)}Barberos</a><h1>Santiago</h1>
+  <p class="chico suave">Siguen la foto, el nombre, los servicios y el horario, como hoy. Debajo de «Acceso» se suman los permisos:</p>
+  <section class="seccion pila"><h2>Acceso</h2><p>santiago@correo.com <span class="insignia bien">${ico('check', 12)}Activo</span></p>
+  <h2>Permisos</h2><p class="suave">Siempre ve sus citas y marca si el cliente asistió.</p>
+  ${interruptor('confirmar', 'Confirmar y cancelar sus citas', 'También ve sus solicitudes.')}
+  ${interruptor('celular', 'Ver el celular y escribir por WhatsApp', 'Solo de los clientes de sus citas.')}
+  ${interruptor('agendar', 'Agendar y mover sus citas', 'Solo en su propia agenda.')}
+  <p class="chico suave">Se guarda al activarlo y vale de inmediato.</p>
+  <button class="boton ancho" data-como="barbero">Ver la agenda como Santiago</button></section></div>`;
+const mas = () => `<div class="pila"><h1>Más</h1><ul class="lista">${(esDueno() ? ['Servicios', 'Barberos', 'Horarios y permisos', 'Ajustes'] : ['Mi perfil', 'Mi horario y permisos']).map((t) => `<li><a class="renglon" href="#${t === 'Barberos' ? 'permisos' : t === 'Horarios y permisos' ? 'horarios' : 'mas'}"><span class="medio"><b>${t}</b></span>${ico('flecha', 18)}</a></li>`).join('')}</ul></div>`;
+const cargando = () => `<div class="pila" role="status" aria-label="Cargando">${[48, 56, 76, 76, 76].map((h) => `<div class="hueso" style="height:${h}px"></div>`).join('')}</div>`;
+const sinSenal = () => `<div class="pila"><p class="aviso junto">No se está actualizando sola. <button class="boton ancho" data-aviso="Agenda al día">${ico('actualizar', 18)}Actualizar</button></p>${agenda()}</div>`;
+
+/* La hoja de una cita: sus acciones dependen del estado y de los permisos. */
+function detalle(x) {
+  const paso = x.dia < 0 || (x.dia === 0 && x.ini <= AHORA);
+  const boton = (pasa, texto, clase = '', icono = '') => `<button class="boton ancho ${clase}" data-pasa="${pasa}" data-id="${x.id}">${icono ? ico(icono, 18) : ''}${texto}</button>`;
+  let acciones = '';
+  const abierta = x.estado === 'reservada' || x.estado === 'confirmada';
+  if (enPermiso(x)) acciones += `<p class="caja alerta">${ico('reloj', 18)}<span>${BARBEROS[x.b][0]} tiene permiso a esta hora.<small>${esDueno() ? 'Resuélvela desde Más, Permisos.' : 'El dueño decide qué pasa con ella.'}</small></span></p>`;
+  if (x.estado === 'reservada' && puede('confirmar')) acciones += boton('confirmada', 'Confirmar', 'principal', 'check');
+  if (abierta && paso) acciones += `<div class="dos">${boton('completada', 'Atendida', x.estado === 'confirmada' ? 'principal' : '', 'check')}${boton('no_asistio', 'No asistió', '', 'ojono')}</div>`;
+  if (abierta && !paso) acciones += `<p class="chico suave">La asistencia se marca desde las ${hora(x.ini)}${x.dia > 0 ? ' de mañana' : ''}</p>`;
+  if ((x.estado === 'completada' || x.estado === 'no_asistio') && x.dia === 0) acciones += boton('confirmada', 'Deshacer');
+  if (x.estado === 'cancelada' && puede('confirmar')) acciones += boton('confirmada', 'Reactivar');
+  if (abierta && puede('agendar')) acciones += `<button class="boton ancho" data-mover="${x.id}">${ico('calendario', 18)}Reprogramar</button>`;
+  if (puede('celular') && x.cel && x.estado !== 'completada' && x.estado !== 'no_asistio') {
+    const t = x.estado === 'cancelada' ? 'Avisar que se canceló' : x.estado === 'reservada' ? 'Escribir para confirmar' : 'Enviar recordatorio';
+    acciones += `<button class="boton ancho" data-aviso="Abre WhatsApp">${t} por WhatsApp</button>`;
+  }
+  if (abierta && puede('confirmar')) acciones += `<button class="boton ancho quitar" data-pedir="${x.id}">Cancelar la cita</button>`;
+  return `<div class="pila"><div class="cabeza"><div class="junto"><h2>${x.nombre}</h2>${insignia(x.estado)}</div><button class="boton" data-cerrar aria-label="Cerrar">${ico('x')}</button></div>
+    <dl><dt>Cuándo</dt><dd>${mayus(nombreDia(x.dia))}, ${hora(x.ini)}</dd><dt>Servicio</dt><dd>${x.servicio}, ${x.dur} min</dd><dt>Barbero</dt><dd>${BARBEROS[x.b][0]}</dd><dt>Valor</dt><dd>${pesos(x.valor)}</dd>${puede('celular') && x.cel ? `<dt>Celular</dt><dd>${x.cel}</dd>` : ''}${x.nota ? `<dt>Nota</dt><dd>${x.nota}</dd>` : ''}</dl>${acciones}</div>`;
+}
+function confirmarCancelar(x) {
+  return `<div class="pila"><h2>¿Cancelar la cita de ${x.nombre}?</h2>
+    <p>La hora de las ${hora(x.ini)} queda libre para otros clientes.</p>
+    <p class="suave">${puede('celular') ? 'Después puedes avisarle por WhatsApp.' : 'Avísale al dueño para que le escriba al cliente.'}</p>
+    <button class="boton ancho quitar" data-pasa="cancelada" data-id="${x.id}">Sí, cancelar la cita</button>
+    <button class="boton ancho" data-cerrar>No, dejarla</button></div>`;
+}
+
+const barberoCon = () => { quien = 'barbero'; permisos = { confirmar: true, celular: true, agendar: true }; };
+const lleno = (extra) => { abrirNueva(0, 690); Object.assign(f, { servicio: 'Corte', nombre: 'Andrea', apellido: 'Silva' }, extra); };
+const aprobar = () => { licencias[0].estado = 'aprobado'; foco = 1; };
+const PANTALLAS = {
+  agenda: ['Agenda · botón y huecos para agendar', () => {}, agenda],
+  nueva: ['Nueva cita · vacía', () => { abrirNueva(); }, formulario],
+  hueco: ['Nueva cita · desde un hueco libre', () => { abrirNueva(0, 750); f.servicio = 'Corte'; }, formulario],
+  cruce: ['Nueva cita · se cruza con otra', () => { lleno(); }, formulario],
+  fuera: ['Nueva cita · en el descanso', () => { lleno({ ini: 790 }); }, formulario],
+  datos: ['Nueva cita · falta la autorización', () => { lleno({ ini: 750, cel: '300 123 4567' }); setTimeout(guardar, 50); }, formulario],
+  ocupada: ['Nueva cita · toman la hora al guardar (pulsa Agendar)', () => { lleno({ ini: 750 }); }, formulario],
+  mover: ['Reprogramar · desde el detalle', () => { hoja = ['detalle', 5]; }, agenda],
+  'mover-form': ['Reprogramar · formulario', () => { abrirMover(citas.find((x) => x.id === 5)); }, formulario],
+  avisar: ['Reprogramar · avisar por WhatsApp', () => { hoja = ['avisar', 5]; }, agenda],
+  cambio: ['Reprogramar · la cita cambió (pulsa Guardar)', () => { abrirMover(citas.find((x) => x.id === 5)); }, formulario],
+  horarios: ['Permisos · por aprobar', () => {}, listaPermisos],
+  afectadas: ['Permisos · citas afectadas', aprobar, resolver],
+  pasar: ['Permisos · pasar a otro barbero', () => { aprobar(); hoja = ['pasar', 13]; }, resolver],
+  nadie: ['Permisos · nadie está libre', () => { aprobar(); citas.find((x) => x.id === 12).servicio = 'Corte y barba'; hoja = ['pasar', 12]; }, resolver],
+  'en-permiso': ['Agenda · citas marcadas «En permiso»', () => { aprobar(); barbero = 1; }, agenda],
+  ficha: ['Permiso nuevo del barbero', () => {}, fichaBarbero],
+  barbero: ['Barbero · sin permiso de agendar', () => { quien = 'barbero'; }, agenda],
+  'barbero-agenda': ['Barbero · con permiso de agendar', barberoCon, agenda],
+  'barbero-nueva': ['Barbero · nueva cita en su agenda', () => { barberoCon(); abrirNueva(); }, formulario],
+  solicitudes: ['Panel · solicitudes', () => {}, solicitudes],
+  mas: ['Panel · más', () => {}, mas],
+};
+
+const params = new URLSearchParams(location.search);
+const oscuro = matchMedia('(prefers-color-scheme: dark)');
+const caja = document.getElementById('hoja');
+let elegido = params.get('tema') || 'sistema';
+let actual = 'agenda', vista = agenda, reloj;
+function aplicarTema() {
+  document.documentElement.dataset.tema = elegido === 'oscuro' || (elegido === 'sistema' && oscuro.matches) ? 'oscuro' : 'claro';
+  document.querySelectorAll('.tema').forEach((b) => b.setAttribute('aria-pressed', b.dataset.t === elegido));
+}
+function pintar() {
+  if (vista === formulario && !f) vista = agenda;
+  const tenia = document.activeElement?.id;
+  document.getElementById('vista').innerHTML = vista();
+  const formando = vista === formulario;
+  document.querySelector('.app').classList.toggle('formando', formando);
+  document.getElementById('abajo').hidden = formando;
+  document.getElementById('accion').innerHTML = formando ? boleta() : vista === agenda && puede('agendar') ? `<div class="flotante"><button class="boton principal" data-nueva>${ico('mas')}Nueva cita</button></div>` : '';
+  document.querySelector('.app').classList.toggle('estrecha', [listaPermisos, resolver].includes(vista));
+  if (tenia && !caja.open) document.getElementById(tenia)?.focus({ preventScroll: true });
+  document.querySelector('.app').classList.toggle('ancha', vista !== fichaBarbero && vista !== mas && vista !== solicitudes && vista !== listaPermisos && vista !== resolver);
+  const n = pendientes().length;
+  const de = vista === solicitudes ? 'solicitudes' : [mas, fichaBarbero, listaPermisos, resolver].includes(vista) ? 'mas' : 'agenda';
+  const item = (id, destino, icono, texto, extra = '') => `<a href="#${destino}" ${de === id ? 'aria-current="page"' : ''}><span>${ico(icono, 22)}${extra}</span>${texto}</a>`;
+  document.getElementById('abajo').innerHTML = item('agenda', 'agenda', 'calendario', 'Agenda')
+    + (puede('confirmar') ? item('solicitudes', 'solicitudes', 'reloj', 'Solicitudes', n ? `<i class="globo">${n}</i>` : '') : '')
+    + item('mas', 'mas', 'lista', 'Más');
+  document.getElementById('abajo').style.gridTemplateColumns = `repeat(${puede('confirmar') ? 3 : 2},1fr)`;
+  if (!hoja) { if (caja.open) caja.close(); return; }
+  const x = citas.find((y) => y.id === hoja[1]);
+  caja.innerHTML = { detalle, cancelar: confirmarCancelar, avisar: hojaAvisar, pasar: hojaPasar }[hoja[0]](x);
+  if (!caja.open) caja.showModal();
+}
+/* Cambiar de pantalla desde la navegación conserva lo hecho; desde el selector, reinicia. */
+function ir(id, deCero) {
+  if (!(id in PANTALLAS)) return;
+  actual = id;
+  if (deCero) reiniciar();
+  hoja = null; choque = null;
+  if (deCero) PANTALLAS[id][1]();
+  vista = PANTALLAS[id][2];
+  document.getElementById('selector').value = id;
+  history.replaceState(null, '', '#' + id);
+  pintar();
+  scrollTo(0, 0);
+}
+/* Se guarda la referencia: al repintar la hoja, el aviso que está dentro sale del documento. */
+const globo = document.getElementById('toast');
+function avisar(texto) {
+  const t = globo;
+  t.innerHTML = ico('check', 18) + texto;
+  (caja.open ? caja : document.body).append(t);
+  t.hidden = false;
+  clearTimeout(reloj);
+  reloj = setTimeout(() => { t.hidden = true; document.body.append(t); }, 2200);
+}
+document.querySelectorAll('.tema').forEach((b) => {
+  b.innerHTML = ico({ claro: 'sol', oscuro: 'luna', sistema: 'monitor' }[b.dataset.t], 18);
+  b.onclick = () => { elegido = b.dataset.t; aplicarTema(); };
+});
+const selector = document.getElementById('selector');
+selector.innerHTML = Object.entries(PANTALLAS).map(([id, [n]]) => `<option value="${id}">${n}</option>`).join('');
+selector.onchange = (e) => ir(e.target.value, true);
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-salir]')) { e.preventDefault(); vista = f.volver; f = null; choque = null; pintar(); scrollTo(0, 0); return; }
+  const enlace = e.target.closest('a[href^="#"]');
+  if (enlace) { e.preventDefault(); ir(enlace.getAttribute('href').slice(1)); return; }
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if (d.aviso) return avisar(d.aviso);
+  if ('wa' in d) { hoja = null; pintar(); return avisar('Abre WhatsApp'); }
+  if (b.id === 'guardar') return;
+  if ('nueva' in d || d.hueco) { const [i, m] = d.hueco ? d.hueco.split(',').map(Number) : []; abrirNueva(i, m); vista = formulario; hoja = null; pintar(); return scrollTo(0, 0); }
+  if (d.mover) { const x = citas.find((y) => y.id === +d.mover); abrirMover(x, vista === formulario ? agenda : vista, vista === resolver ? foco : null); vista = formulario; hoja = null; pintar(); return scrollTo(0, 0); }
+  if (d.hora) { f.ini = +d.hora; delete f.errores.ini; choque = null; return pintar(); }
+  if ('mas' in d) { f.mas = !f.mas; return pintar(); }
+  if (d.aprobar) { licencias.find((p) => p.id === +d.aprobar).estado = 'aprobado'; foco = +d.aprobar; vista = resolver; pintar(); scrollTo(0, 0); return avisar('Permiso aprobado'); }
+  if (d.ver) { foco = +d.ver; vista = resolver; pintar(); return scrollTo(0, 0); }
+  if (d.pasar) hoja = ['pasar', +d.pasar];
+  else if (d.hoja) hoja = [d.hoja, +d.id];
+  else if (d.destino) {
+    const x = citas.find((y) => y.id === +d.id);
+    (resueltas[foco] ||= {})[x.id] = `Pasó a ${BARBEROS[+d.destino][0]}`;
+    x.b = +d.destino;
+    hoja = puede('celular') && x.cel ? ['avisar', x.id] : null;
+    pintar();
+    return avisar(`Cita pasada a ${BARBEROS[x.b][0]}`);
+  }
+  else if (d.cita) hoja = ['detalle', +d.cita];
+  else if (d.pedir) hoja = ['cancelar', +d.pedir];
+  else if ('cerrar' in d) hoja = null;
+  else if (d.barbero) barbero = +d.barbero;
+  else if (d.dia) dia = Math.max(-1, Math.min(365, dia + +d.dia));
+  else if ('hoy' in d) { dia = 0; vista = agenda; }
+  else if (d.como) { quien = d.como; return ir('agenda'); }
+  else if (d.pasa) {
+    const x = citas.find((y) => y.id === +d.id);
+    x.estado = d.pasa;
+    x.por = d.pasa === 'cancelada' ? (esDueno() ? 'el dueño' : BARBEROS[x.b][0]) : undefined;
+    if (vista === resolver && d.pasa === 'cancelada') (resueltas[foco] ||= {})[x.id] = 'Cancelada';
+    hoja = null;
+    pintar();
+    return avisar({ confirmada: 'Cita confirmada', completada: 'Marcada como atendida', no_asistio: 'Marcada como inasistencia', cancelada: 'Cita cancelada' }[d.pasa]);
+  } else return;
+  pintar();
+});
+caja.addEventListener('close', () => { hoja = null; });
+document.addEventListener('submit', (e) => { e.preventDefault(); guardar(); });
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (!f || !['nombre', 'apellido', 'cel', 'nota'].includes(t.id)) return;
+  f[t.id] = t.value;
+  if (t.id === 'nombre') document.getElementById('v-nombre').textContent = t.value.trim() || 'Sin nombre todavía';
+  if (t.id === 'cel') document.getElementById('consentimiento').hidden = !t.value.trim();
+});
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (f && t.closest('#f-cita')) {
+    if (t.name === 'servicio') { f.servicio = t.value; if (f.b !== null && !SERVICIOS[t.value].hacen.includes(f.b)) f.b = null; delete f.errores.servicio; }
+    else if (t.name === 'barbero') { f.b = +t.value; delete f.errores.b; }
+    else if (t.name === 'cuando') f.dia = +t.value;
+    else if (t.id === 'fecha') { if (!t.value) return; f.dia = Math.min(365, Math.max(0, Math.round((Date.parse(t.value) - HOY) / 864e5))); choque = null; return repintarHora(); }
+    else if (t.id === 'otra') { const [h, m] = t.value.split(':').map(Number); f.ini = t.value ? h * 60 + m : null; delete f.errores.ini; choque = null; return repintarHora(); }
+    else if (t.id === 'consiente') { f.consiente = t.checked; return; }
+    else return;
+    choque = null;
+    return pintar();
+  }
+  const p = e.target.dataset.permiso;
+  if (!p) return;
+  permisos[p] = e.target.checked;
+  pintar();
+  avisar('Permiso guardado');
+});
+if (params.has('captura')) document.body.classList.add('sin-controles');
+oscuro.addEventListener('change', aplicarTema);
+addEventListener('hashchange', () => ir(location.hash.slice(1), true));
+aplicarTema();
+ir(location.hash.slice(1) || 'agenda', true);
+</script>
+</body>
+</html>

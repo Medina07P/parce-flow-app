@@ -113,4 +113,4 @@ Crear y mover avisan la señal de cambios (spec 07d, §8).
 
 ## 9. Antes de programar
 
-Prototipo navegable en `docs/prototipos/07d/`, aprobado antes del plan.
+Prototipo navegable en `docs/prototipos/07d/agendar.html`, aprobado el 2026-12-26.
