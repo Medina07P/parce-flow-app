@@ -189,7 +189,8 @@ async fn el_publico_no_lee_datos_privados_ni_modifica(
         "SELECT nombre FROM cliente",
         "SELECT apellido FROM cita",
         "SELECT nota FROM cita",
-        "UPDATE cita SET estado = 'cancelada'",
+        "UPDATE cita SET periodo = periodo",
+        "UPDATE cita SET precio = 0",
         "DELETE FROM cita",
         "UPDATE cliente SET celular = '+573111111111'",
         "UPDATE barberia SET nombre = 'x'",
@@ -257,4 +258,76 @@ async fn dos_citas_activas_de_un_barbero_no_se_cruzan(
     meter(cita(&a, "10:30", "11:00", "reservada"))
         .await
         .unwrap();
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_publico_solo_cambia_la_cita_de_su_enlace(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let dueno = PgPool::connect_with(opciones.clone()).await.unwrap();
+    let a = sembrar(&dueno, "a").await;
+    let otra = id(
+        &dueno,
+        format!("{} RETURNING id", cita(&a, "11:00", "11:30", "confirmada")),
+    )
+    .await;
+    let mut c = publico(&opciones).await;
+    let sin_cita = [("app.barberia_id", a.barberia.to_string())];
+    let con_cita = [
+        ("app.barberia_id", a.barberia.to_string()),
+        ("app.cita", otra.to_string()),
+    ];
+    let cancelar = "UPDATE cita SET estado = 'cancelada', cancelada_por = 'cliente'";
+    assert_eq!(como(&mut c, &sin_cita, cancelar).await.unwrap(), 0);
+    assert_eq!(como(&mut c, &con_cita, cancelar).await.unwrap(), 1);
+    let asistir = "UPDATE cita SET asistencia_en = now()";
+    assert_eq!(como(&mut c, &con_cita, asistir).await.unwrap(), 1);
+    for prohibida in [
+        "UPDATE cita SET estado = 'completada'",
+        "UPDATE cita SET estado = 'cancelada', cancelada_por = 'dueno'",
+    ] {
+        assert!(
+            como(&mut c, &con_cita, prohibida).await.is_err(),
+            "{prohibida}"
+        );
+    }
+    let auditar = format!(
+        "INSERT INTO auditoria (barberia_id, accion) VALUES ('{}', 'cita_cancelada')",
+        a.barberia
+    );
+    assert_eq!(como(&mut c, &con_cita, &auditar).await.unwrap(), 1);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn mover_o_cancelar_borra_la_asistencia(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let dueno = PgPool::connect_with(opciones).await.unwrap();
+    sembrar(&dueno, "a").await;
+    let poner = "UPDATE cita SET asistencia_en = now()";
+    let leer = |que: &str| format!("SELECT {que} FROM cita");
+    let asiste = leer("asistencia_en IS NOT NULL");
+    for (cambio, movida) in [
+        (
+            "UPDATE cita SET periodo = tstzrange('2026-12-28 14:00Z', '2026-12-28 14:30Z')",
+            true,
+        ),
+        ("UPDATE cita SET estado = 'cancelada'", false),
+    ] {
+        sqlx::query("UPDATE cita SET movida = false, estado = 'confirmada'")
+            .execute(&dueno)
+            .await
+            .unwrap();
+        sqlx::query(poner).execute(&dueno).await.unwrap();
+        sqlx::query(cambio).execute(&dueno).await.unwrap();
+        let quedo: bool = sqlx::query_scalar(AssertSqlSafe(asiste.clone()))
+            .fetch_one(&dueno)
+            .await
+            .unwrap();
+        assert!(!quedo, "{cambio}");
+        let cambio_de_hora: bool = sqlx::query_scalar(AssertSqlSafe(leer("movida")))
+            .fetch_one(&dueno)
+            .await
+            .unwrap();
+        assert_eq!(cambio_de_hora, movida, "{cambio}");
+    }
 }
