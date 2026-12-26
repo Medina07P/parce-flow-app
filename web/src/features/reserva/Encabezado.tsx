@@ -4,8 +4,8 @@ import { ControlTema } from '../../tema/ControlTema';
 export function Encabezado({ nombre }: { nombre: string }) {
   return (
     <header className="mx-auto flex max-w-md flex-wrap items-center justify-end gap-2 p-4">
-      {/* Con menos de 10rem para el nombre, el tema baja a otra línea. */}
-      <span className="flex min-w-0 flex-1 basis-40 items-center gap-3">
+      {/* Si la palabra más larga del nombre no cabe junto al tema, el tema baja a otra línea. */}
+      <span className="flex max-w-full flex-1 items-center gap-3">
         {nombre && (
           <span
             aria-hidden="true"
