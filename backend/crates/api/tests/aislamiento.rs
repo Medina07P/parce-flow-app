@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use application::{
-    Administracion, Catalogo, IdentidadExterna, Identidades, Permisos, TokenInvalido,
+    Administracion, Agenda, Catalogo, IdentidadExterna, Identidades, Permisos, TokenInvalido,
     VerificadorIdentidad,
 };
 use async_trait::async_trait;
@@ -74,6 +74,12 @@ fn aplicacion(casos: &Arc<Identidades>) -> axum::Router {
             casos.clone(),
             Arc::new(RepositorioPostgres::new(
                 conectar("postgres://nadie@localhost/nada").unwrap(),
+            )),
+        )),
+        Arc::new(Agenda::new(
+            casos.clone(),
+            Arc::new(RepositorioPostgres::new(
+                sqlx::PgPool::connect_lazy("postgres://nadie@localhost/nada").unwrap(),
             )),
         )),
     )

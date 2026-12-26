@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use application::{
-    Administracion, Catalogo, IdentidadExterna, Identidades, Permisos, TokenInvalido,
+    Administracion, Agenda, Catalogo, IdentidadExterna, Identidades, Permisos, TokenInvalido,
     VerificadorIdentidad,
 };
 use async_trait::async_trait;
@@ -92,12 +92,19 @@ async fn preparar(opciones: PgConnectOptions) -> Prueba {
         Arc::new(RepositorioPostgres::new(api.clone())),
         Arc::new(AlmacenEnDisco::new(carpeta)),
     );
-    let permisos = Permisos::new(identidades.clone(), Arc::new(RepositorioPostgres::new(api)));
+    let permisos = Permisos::new(
+        identidades.clone(),
+        Arc::new(RepositorioPostgres::new(api.clone())),
+    );
     let app = api::app(
-        identidades,
+        identidades.clone(),
         Arc::new(administracion),
         Arc::new(catalogo),
         Arc::new(permisos),
+        Arc::new(Agenda::new(
+            identidades.clone(),
+            Arc::new(RepositorioPostgres::new(api.clone())),
+        )),
     );
     Prueba { app, mia, ajena }
 }

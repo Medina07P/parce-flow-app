@@ -1,0 +1,290 @@
+//! Rutas de la agenda. El permiso lo comprueba cada caso de uso.
+
+use std::sync::Arc;
+
+use application::{Agenda, CitaAgenda, DiaAgenda, ErrorAcceso, OrdenCambio};
+use axum::{
+    Json,
+    extract::{Path, Query, State},
+};
+use domain::{EstadoCita, Fecha, PermisosBarbero, Rol, texto_hora};
+use serde::{Deserialize, Serialize};
+use utoipa::{IntoParams, ToSchema};
+use uuid::Uuid;
+
+use crate::admin::{Clave, Cuerpo};
+use crate::errores::ErrorApi;
+use crate::identidad::{RolCodigo, Token};
+
+type Casos = State<Arc<Agenda>>;
+
+#[derive(Deserialize, Serialize, ToSchema, Clone, Copy)]
+#[serde(rename_all = "snake_case")]
+pub enum EstadoCitaCodigo {
+    Reservada,
+    Confirmada,
+    Completada,
+    NoAsistio,
+    Cancelada,
+}
+
+impl From<EstadoCita> for EstadoCitaCodigo {
+    fn from(e: EstadoCita) -> Self {
+        match e {
+            EstadoCita::Reservada => Self::Reservada,
+            EstadoCita::Confirmada => Self::Confirmada,
+            EstadoCita::Completada => Self::Completada,
+            EstadoCita::NoAsistio => Self::NoAsistio,
+            EstadoCita::Cancelada => Self::Cancelada,
+        }
+    }
+}
+
+impl From<EstadoCitaCodigo> for EstadoCita {
+    fn from(e: EstadoCitaCodigo) -> Self {
+        match e {
+            EstadoCitaCodigo::Reservada => Self::Reservada,
+            EstadoCitaCodigo::Confirmada => Self::Confirmada,
+            EstadoCitaCodigo::Completada => Self::Completada,
+            EstadoCitaCodigo::NoAsistio => Self::NoAsistio,
+            EstadoCitaCodigo::Cancelada => Self::Cancelada,
+        }
+    }
+}
+
+/// La fecha es `AAAA-MM-DD` y la hora `HH:MM`, en la zona de la barbería.
+#[derive(Serialize, ToSchema)]
+pub struct CitaAgendaRespuesta {
+    id: Uuid,
+    barbero_id: Uuid,
+    fecha: String,
+    hora: String,
+    duracion_min: u16,
+    nombre: String,
+    apellido: String,
+    servicio: String,
+    precio: i64,
+    nota: String,
+    estado: EstadoCitaCodigo,
+    /// Solo para quien puede verlo.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    celular: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(value_type = Option<RolCodigo>)]
+    cancelada_por: Option<&'static str>,
+}
+
+impl From<CitaAgenda> for CitaAgendaRespuesta {
+    fn from(c: CitaAgenda) -> Self {
+        Self {
+            id: c.id,
+            barbero_id: c.barbero_id,
+            fecha: c.fecha.to_string(),
+            hora: texto_hora(c.minuto),
+            duracion_min: c.duracion_min,
+            nombre: c.nombre,
+            apellido: c.apellido,
+            servicio: c.servicio,
+            precio: c.precio,
+            nota: c.nota,
+            estado: c.estado.into(),
+            celular: c.celular,
+            cancelada_por: c.cancelada_por.map(Rol::codigo),
+        }
+    }
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct TurnoDato {
+    desde: String,
+    hasta: String,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct ColumnaRespuesta {
+    id: Uuid,
+    nombre: String,
+    color: u8,
+    turnos: Vec<TurnoDato>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct ResumenDiaRespuesta {
+    citas: u32,
+    por_confirmar: u32,
+    atendidas: u32,
+    /// Solo para el dueño.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ingresos: Option<i64>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct DiaRespuesta {
+    fecha: String,
+    hoy: String,
+    /// La hora actual en la barbería.
+    ahora: String,
+    #[schema(value_type = RolCodigo)]
+    rol: &'static str,
+    permisos: PermisosDato,
+    barberos: Vec<ColumnaRespuesta>,
+    citas: Vec<CitaAgendaRespuesta>,
+    resumen: ResumenDiaRespuesta,
+}
+
+impl From<DiaAgenda> for DiaRespuesta {
+    fn from(d: DiaAgenda) -> Self {
+        Self {
+            fecha: d.fecha.to_string(),
+            hoy: d.hoy.to_string(),
+            ahora: texto_hora(d.minuto),
+            rol: d.rol.codigo(),
+            permisos: d.permisos.into(),
+            barberos: d
+                .barberos
+                .into_iter()
+                .map(|b| ColumnaRespuesta {
+                    id: b.id,
+                    nombre: b.nombre,
+                    color: b.color,
+                    turnos: b
+                        .turnos
+                        .into_iter()
+                        .map(|(desde, hasta)| TurnoDato {
+                            desde: texto_hora(desde),
+                            hasta: texto_hora(hasta),
+                        })
+                        .collect(),
+                })
+                .collect(),
+            citas: d.citas.into_iter().map(Into::into).collect(),
+            resumen: ResumenDiaRespuesta {
+                citas: d.resumen.citas,
+                por_confirmar: d.resumen.por_confirmar,
+                atendidas: d.resumen.atendidas,
+                ingresos: d.resumen.ingresos,
+            },
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, ToSchema, Clone, Copy)]
+pub struct PermisosDato {
+    /// Confirmar y cancelar sus citas.
+    confirmar: bool,
+    /// Ver el celular del cliente y escribirle.
+    ver_celular: bool,
+}
+
+impl From<PermisosBarbero> for PermisosDato {
+    fn from(p: PermisosBarbero) -> Self {
+        Self {
+            confirmar: p.confirmar,
+            ver_celular: p.ver_celular,
+        }
+    }
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct CambioPeticion {
+    estado: EstadoCitaCodigo,
+    /// El estado que mostraba la pantalla.
+    estado_visto: EstadoCitaCodigo,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct SenalRespuesta {
+    /// Documento de la señal de cambios.
+    senal: Uuid,
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct DiaPedido {
+    /// Sin ella, hoy.
+    fecha: Option<String>,
+}
+
+#[utoipa::path(get, path = "/v1/barberias/{id}/agenda", params(("id" = Uuid, Path), DiaPedido),
+    responses((status = 200, body = DiaRespuesta)))]
+pub async fn dia(
+    State(casos): Casos,
+    Token(token): Token,
+    Path(id): Path<Uuid>,
+    Query(pedido): Query<DiaPedido>,
+) -> Result<Json<DiaRespuesta>, ErrorApi> {
+    let fecha = pedido
+        .fecha
+        .map(|f| Fecha::desde_iso(&f).ok_or(ErrorAcceso::DatoNoValido("fecha")))
+        .transpose()?;
+    Ok(Json(casos.dia(&token, id, fecha).await?.into()))
+}
+
+#[utoipa::path(get, path = "/v1/barberias/{id}/solicitudes", params(("id" = Uuid, Path)),
+    responses((status = 200, body = Vec<CitaAgendaRespuesta>)))]
+pub async fn solicitudes(
+    State(casos): Casos,
+    Token(token): Token,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Vec<CitaAgendaRespuesta>>, ErrorApi> {
+    let lista = casos.solicitudes(&token, id).await?;
+    Ok(Json(lista.into_iter().map(Into::into).collect()))
+}
+
+#[utoipa::path(post, path = "/v1/barberias/{id}/citas/{cita}/estado",
+    params(("id" = Uuid, Path), ("cita" = Uuid, Path), ("Idempotency-Key" = Uuid, Header)),
+    request_body = CambioPeticion, responses((status = 200, body = CitaAgendaRespuesta)))]
+pub async fn cambiar_estado(
+    State(casos): Casos,
+    Token(token): Token,
+    Path((id, cita)): Path<(Uuid, Uuid)>,
+    Clave(clave): Clave,
+    Cuerpo(p): Cuerpo<CambioPeticion>,
+) -> Result<Json<CitaAgendaRespuesta>, ErrorApi> {
+    let orden = OrdenCambio {
+        cita,
+        visto: p.estado_visto.into(),
+        hacia: p.estado.into(),
+        clave,
+    };
+    Ok(Json(casos.cambiar(&token, id, orden).await?.into()))
+}
+
+#[utoipa::path(get, path = "/v1/barberias/{id}/barberos/{bid}/permisos",
+    params(("id" = Uuid, Path), ("bid" = Uuid, Path)),
+    responses((status = 200, body = PermisosDato)))]
+pub async fn permisos(
+    State(casos): Casos,
+    Token(token): Token,
+    Path((id, bid)): Path<(Uuid, Uuid)>,
+) -> Result<Json<PermisosDato>, ErrorApi> {
+    Ok(Json(casos.permisos(&token, id, bid).await?.into()))
+}
+
+#[utoipa::path(put, path = "/v1/barberias/{id}/barberos/{bid}/permisos",
+    params(("id" = Uuid, Path), ("bid" = Uuid, Path)),
+    request_body = PermisosDato, responses((status = 200, body = PermisosDato)))]
+pub async fn guardar_permisos(
+    State(casos): Casos,
+    Token(token): Token,
+    Path((id, bid)): Path<(Uuid, Uuid)>,
+    Cuerpo(p): Cuerpo<PermisosDato>,
+) -> Result<Json<PermisosDato>, ErrorApi> {
+    let pedidos = PermisosBarbero {
+        confirmar: p.confirmar,
+        ver_celular: p.ver_celular,
+    };
+    let guardados = casos.guardar_permisos(&token, id, bid, pedidos).await?;
+    Ok(Json(guardados.into()))
+}
+
+#[utoipa::path(get, path = "/v1/barberias/{id}/senal", params(("id" = Uuid, Path)),
+    responses((status = 200, body = SenalRespuesta)))]
+pub async fn senal(
+    State(casos): Casos,
+    Token(token): Token,
+    Path(id): Path<Uuid>,
+) -> Result<Json<SenalRespuesta>, ErrorApi> {
+    let senal = casos.senal(&token, id).await?;
+    Ok(Json(SenalRespuesta { senal }))
+}

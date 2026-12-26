@@ -1,6 +1,7 @@
 //! Adaptador de entrada HTTP.
 
 mod admin;
+mod agenda;
 mod catalogo;
 mod errores;
 mod identidad;
@@ -11,7 +12,7 @@ mod publico;
 
 use std::sync::Arc;
 
-use application::{Administracion, Catalogo, Identidades, Permisos};
+use application::{Administracion, Agenda, Catalogo, Identidades, Permisos};
 use axum::{
     Json, Router,
     extract::DefaultBodyLimit,
@@ -35,7 +36,21 @@ pub fn app(
     administracion: Arc<Administracion>,
     catalogo: Arc<Catalogo>,
     permisos: Arc<Permisos>,
+    agenda: Arc<Agenda>,
 ) -> Router {
+    let agenda = Router::new()
+        .route("/v1/barberias/{id}/agenda", get(agenda::dia))
+        .route("/v1/barberias/{id}/solicitudes", get(agenda::solicitudes))
+        .route(
+            "/v1/barberias/{id}/citas/{cita}/estado",
+            post(agenda::cambiar_estado),
+        )
+        .route(
+            "/v1/barberias/{id}/barberos/{bid}/permisos",
+            get(agenda::permisos).put(agenda::guardar_permisos),
+        )
+        .route("/v1/barberias/{id}/senal", get(agenda::senal))
+        .with_state(agenda);
     let permisos = Router::new()
         .route(
             "/v1/barberias/{id}/permisos",
@@ -114,6 +129,7 @@ pub fn app(
         .merge(admin)
         .merge(barberia)
         .merge(permisos)
+        .merge(agenda)
 }
 
 /// No consulta la base de datos, para que un monitor no la despierte.

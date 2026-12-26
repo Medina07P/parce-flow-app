@@ -141,7 +141,7 @@ pub trait RepositorioAgenda: Send + Sync {
     async fn citas(&self, m: &Miembro, fecha: Fecha) -> Result<Vec<CitaAgenda>, ErrorRepositorio>;
     async fn solicitudes(&self, m: &Miembro) -> Result<Vec<CitaAgenda>, ErrorRepositorio>;
     async fn cita(&self, m: &Miembro, id: Uuid) -> Result<Option<CitaAgenda>, ErrorRepositorio>;
-    async fn cambiar(&self, m: &Miembro, orden: &OrdenCambio) -> Result<Resultado, ErrorRepositorio>;
+    async fn cambiar_estado(&self, m: &Miembro, orden: &OrdenCambio) -> Result<Resultado, ErrorRepositorio>;
     async fn permisos_de(&self, m: &Miembro, barbero: Uuid) -> Result<Option<PermisosBarbero>, ErrorRepositorio>;
     async fn guardar_permisos(&self, m: &Miembro, barbero: Uuid, p: PermisosBarbero) -> Result<bool, ErrorRepositorio>;
     async fn senal(&self, m: &Miembro) -> Result<Uuid, ErrorRepositorio>;
@@ -174,8 +174,8 @@ impl Agenda {
 - Rutas: `GET /v1/barberias/{id}/agenda?fecha=`, `GET .../solicitudes`, `POST .../citas/{cita}/estado` con `{estado, estado_visto}` y `Idempotency-Key`, `GET|PUT .../barberos/{bid}/permisos` con `{confirmar, ver_celular}`, `GET .../senal` → `{senal}`. `app()` recibe también `Arc<Agenda>`.
 - La respuesta de la agenda usa horas `HH:MM` y omite `celular` e `ingresos` cuando no corresponden.
 
-- [ ] Pruebas del adaptador (incluye dos cambios simultáneos sobre la misma cita: uno gana) y de las rutas de punta a punta (patrón de `api/tests/permisos.rs`), verlas fallar.
-- [ ] Implementar; `ACTUALIZAR_CONTRATO=1 cargo test -p api --test contrato`; `npm run api:tipos`; ver pasar. Commit `feat: exponer las rutas de la agenda`.
+- [x] Pruebas del adaptador (incluye dos cambios simultáneos sobre la misma cita: uno gana) y de las rutas de punta a punta (patrón de `api/tests/permisos.rs`), verlas fallar.
+- [x] Implementar; `ACTUALIZAR_CONTRATO=1 cargo test -p api --test contrato`; `npm run api:tipos`; ver pasar. Commit `feat: exponer las rutas de la agenda`.
 
 ## Tarea 6: agenda en la web
 
@@ -229,7 +229,7 @@ service cloud.firestore {
 
 ## Tarea 9: de extremo a extremo y CI
 
-- [ ] De extremo a extremo en `api/tests/agenda.rs`: reservar por la ruta pública y leer la cita, con la sesión de dueño, por `GET .../agenda`. No va en el navegador porque la identidad de Firebase no se puede fingir contra la API real; allí la agenda se prueba con la API de mentira de `pantallas`.
+- [x] De extremo a extremo en `api/tests/agenda.rs`: reservar por la ruta pública y leer la cita, con la sesión de dueño, por `GET .../agenda`. No va en el navegador porque la identidad de Firebase no se puede fingir contra la API real; allí la agenda se prueba con la API de mentira de `pantallas`.
 - [ ] El job `e2e` de CI ya corre `npm run e2e` (incluye `pantallas`); comprobar su duración y subir `workers` si pasa de 5 minutos.
 - [ ] Commit `test: probar la agenda de extremo a extremo`.
 

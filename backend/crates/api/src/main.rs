@@ -1,7 +1,7 @@
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 
-use application::{Administracion, Catalogo, Identidades, Permisos, Reservas};
+use application::{Administracion, Agenda, Catalogo, Identidades, Permisos, Reservas};
 use infrastructure::disco::AlmacenEnDisco;
 use infrastructure::firebase::{ClavesDeGoogle, VerificadorFirebase};
 use infrastructure::postgres::{RepositorioPostgres, RepositorioPublico, conectar};
@@ -45,6 +45,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     );
     let permisos = Permisos::new(
         identidades.clone(),
+        Arc::new(RepositorioPostgres::new(base.clone())),
+    );
+    let agenda = Agenda::new(
+        identidades.clone(),
         Arc::new(RepositorioPostgres::new(base)),
     );
     let reservas = Reservas::new(
@@ -61,6 +65,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Arc::new(administracion),
         Arc::new(catalogo),
         Arc::new(permisos),
+        Arc::new(agenda),
     )
     .merge(api::publico(
         Arc::new(reservas),
