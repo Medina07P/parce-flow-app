@@ -83,12 +83,6 @@ export function pesos(valor: number, moneda: string) {
   }).format(valor);
 }
 
-/** Diez dígitos que empiezan por 3 son de Colombia y les falta el indicativo. */
-export function enlaceWhatsapp(numero: string, texto: string) {
-  const completo = numero.length === 10 && numero.startsWith('3') ? `57${numero}` : numero;
-  return `https://wa.me/${completo}?text=${encodeURIComponent(texto)}`;
-}
-
 /** Un evento `.ics` para el calendario del celular. */
 export function calendario(cita: CitaCreada, barberia: string) {
   const marca = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, '');

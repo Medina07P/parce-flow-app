@@ -90,6 +90,10 @@ h2 {
   @apply min-h-12 w-full rounded-2xl border-2 border-borde bg-superficie px-3 font-normal;
 }
 
+@utility interruptor {
+  @apply relative h-8 w-14 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-suave bg-superficie checked:border-acento checked:bg-acento disabled:cursor-default disabled:opacity-60 after:absolute after:top-1 after:left-1 after:size-5 after:rounded-full after:bg-suave after:transition-transform after:content-[''] checked:after:translate-x-6 checked:after:bg-sobre-acento;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;

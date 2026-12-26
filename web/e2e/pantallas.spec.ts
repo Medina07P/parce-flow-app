@@ -46,6 +46,7 @@ const PANTALLAS: Pantalla[] = [
   { ruta: `${B}/panel`, caso: 'barbero' },
   { ruta: `${B}/panel`, antes: abrirCita },
   { ruta: `${B}/panel`, antes: pedirCancelar },
+  { ruta: `${B}/solicitudes` },
   { ruta: `${B}/mas` },
   { ruta: `${B}/mas`, caso: 'barbero' },
   { ruta: `${B}/servicios` },

@@ -1,0 +1,40 @@
+import { expect, test } from 'vitest';
+import type { CitaAgenda, EstadoCita } from '../../api/tipos';
+import { mensaje } from './mensajes';
+
+const cita = (estado: EstadoCita, celular: string | undefined = '573001234567') =>
+  ({
+    estado,
+    celular,
+    nombre: 'Julián',
+    servicio: 'Corte',
+    fecha: '2026-12-26',
+    hora: '14:00',
+  }) as CitaAgenda;
+
+const texto = (estado: EstadoCita) =>
+  decodeURIComponent(mensaje(cita(estado), 'El Corte')!.enlace.split('text=')[1]);
+
+test('cada estado tiene su mensaje, sin doble punto tras la hora', () => {
+  expect(texto('reservada')).toBe(
+    'Hola Julián, tu cita de Corte quedó confirmada para el sábado 26 de diciembre a las 2:00 p. m. El Corte',
+  );
+  expect(texto('confirmada')).toBe(
+    'Hola Julián, te recordamos tu cita de Corte el sábado 26 de diciembre a las 2:00 p. m. El Corte',
+  );
+  expect(texto('cancelada')).toBe(
+    'Hola Julián, tu cita de Corte del sábado 26 de diciembre a las 2:00 p. m. quedó cancelada. El Corte',
+  );
+});
+
+test('el enlace va al celular y el botón dice para qué es', () => {
+  const m = mensaje(cita('reservada'), 'El Corte')!;
+  expect(m.enlace).toContain('https://wa.me/573001234567?text=');
+  expect(m.etiqueta).toBe('Escribir para confirmar por WhatsApp');
+});
+
+test('sin celular o con la asistencia marcada no hay mensaje', () => {
+  expect(mensaje(cita('reservada', ''), 'El Corte')).toBeNull();
+  expect(mensaje(cita('completada'), 'El Corte')).toBeNull();
+  expect(mensaje(cita('no_asistio'), 'El Corte')).toBeNull();
+});

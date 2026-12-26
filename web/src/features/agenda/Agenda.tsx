@@ -186,6 +186,7 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
           dia={datos}
           barbero={barberos.find((b) => b.id === cita.barbero_id)?.nombre ?? ''}
           moneda={barberia.moneda}
+          barberia={barberia.nombre}
           cancelando={abierta.cancelando}
           enviando={enviando}
           error={error}

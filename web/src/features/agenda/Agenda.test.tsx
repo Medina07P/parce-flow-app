@@ -187,3 +187,12 @@ test('un día sin citas ofrece copiar el enlace de reservas', async () => {
   await screen.findByRole('heading', { name: 'Sin citas este día' });
   expect(screen.getByRole('button', { name: 'Copiar enlace de reservas' })).toBeTruthy();
 });
+
+test('la hoja ofrece escribir al cliente por WhatsApp', async () => {
+  api('dueno');
+  montar('/b/el-corte/panel', authFalsa(ANA));
+
+  const hoja = await abrir(/Julián Rojas/);
+  const enlace = hoja.getByRole('link', { name: 'Escribir para confirmar por WhatsApp' });
+  expect(enlace.getAttribute('href')).toContain('https://wa.me/573000000001?text=');
+});

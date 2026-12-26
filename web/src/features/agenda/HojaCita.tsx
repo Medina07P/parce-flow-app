@@ -5,7 +5,9 @@ import { Hoja } from '../../componentes/Hoja';
 import { Mensaje } from '../../componentes/Mensaje';
 import { hora12 } from '../horario/horas';
 import { pesos } from '../reserva/textos';
+import { ConfirmarCancelar } from './ConfirmarCancelar';
 import { InsigniaCita } from './InsigniaCita';
+import { mensaje } from './mensajes';
 import { acciones, puedeConfirmar, tituloDia, yaEmpezo, type Accion } from './textos';
 
 interface Props {
@@ -13,6 +15,8 @@ interface Props {
   dia: DiaAgenda;
   barbero: string;
   moneda: string;
+  /** Firma los mensajes al cliente. */
+  barberia: string;
   cancelando: boolean;
   enviando: boolean;
   error: ErrorApi | null;
@@ -33,25 +37,13 @@ export function HojaCita(props: Props) {
 
   if (cancelando) {
     return (
-      <Hoja key="cancelar" titulo={`Cancelar la cita de ${cita.nombre}`} cerrar={cerrar}>
-        <h2 className="text-xl">¿Cancelar la cita de {cita.nombre}?</h2>
-        <p>La hora de las {hora} queda libre para otros clientes.</p>
-        {!cita.celular && (
-          <p className="text-suave">Avísale al dueño para que le escriba al cliente.</p>
-        )}
-        <Mensaje error={error} />
-        <button
-          type="button"
-          className="boton boton-peligro w-full"
-          disabled={enviando}
-          onClick={() => cambiar('cancelada')}
-        >
-          Sí, cancelar la cita
-        </button>
-        <button type="button" data-foco className="boton w-full" onClick={cerrar}>
-          No, dejarla
-        </button>
-      </Hoja>
+      <ConfirmarCancelar
+        cita={cita}
+        enviando={enviando}
+        error={error}
+        cerrar={cerrar}
+        confirmar={() => cambiar('cancelada')}
+      />
     );
   }
 
@@ -62,6 +54,7 @@ export function HojaCita(props: Props) {
   const cancelar = disponibles.find((a) => a.hacia === 'cancelada');
   const resto = disponibles.filter((a) => !asistencia.includes(a) && a !== cancelar);
   const abierta = cita.estado === 'reservada' || cita.estado === 'confirmada';
+  const whatsapp = mensaje(cita, props.barberia);
 
   const boton = ({ hacia, texto }: Accion, principal: boolean, Icono?: typeof Check) => (
     <button
@@ -126,6 +119,16 @@ export function HojaCita(props: Props) {
           La asistencia se marca desde las {hora}
           {cita.fecha !== dia.hoy && ' de ese día'}
         </p>
+      )}
+      {whatsapp && (
+        <a
+          className="boton h-auto w-full py-2 text-center whitespace-normal"
+          href={whatsapp.enlace}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {whatsapp.etiqueta}
+        </a>
       )}
       {cancelar && puedeConfirmar(dia) && (
         <button

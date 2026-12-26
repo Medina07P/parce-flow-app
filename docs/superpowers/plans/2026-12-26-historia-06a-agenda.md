@@ -202,7 +202,7 @@ impl Agenda {
 - Cancelada: el dueño (o quien ve el celular) tiene «Avisar que se canceló».
 - `PermisosBarbero`: dos interruptores bajo «Acceso», solo con acceso de barbero; guardan al tocar, con aviso «Permiso guardado».
 
-- [ ] Pruebas primero; implementar; agregar ambas pantallas a `pantallas.spec.ts`. Commit `feat: agregar solicitudes, mensajes y permisos del barbero`.
+- [x] Pruebas primero; implementar; agregar ambas pantallas a `pantallas.spec.ts`. Commit `feat: agregar solicitudes, mensajes y permisos del barbero`.
 
 ## Tarea 8: reservas que aparecen solas
 
