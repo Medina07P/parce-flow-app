@@ -83,6 +83,7 @@ jobs:
       PUBLICO_DATABASE_URL: postgres://parce_publico:parce_publico_local@localhost:5432/parce_dev
       # Claves de prueba que publica Cloudflare: siempre aprueban.
       TURNSTILE_SECRET: 1x0000000000000000000000000000000AA
+      ENLACE_SECRETO: solo-para-desarrollo-cambiar-en-produccion
       FIREBASE_PROJECT_ID: e2e
       PORT: 8080
       # La página de reserva no usa Firebase, pero la app lo inicia al cargar.

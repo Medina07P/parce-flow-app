@@ -97,6 +97,8 @@ fn cita(id: Uuid, barbero: Uuid, minuto: u16, estado: EstadoCita) -> CitaAgenda 
         celular: Some("+573000000000".into()),
         cancelada_por: None,
         en_permiso: false,
+        asiste: false,
+        codigo: None,
     }
 }
 
@@ -894,4 +896,34 @@ async fn solo_el_dueno_las_pide_y_el_permiso_tiene_que_existir() {
     let (agenda, _) = casos(Rol::Dueno, Repo::default());
     let error = agenda.afectadas("t", B, PERMISO).await.unwrap_err();
     assert!(matches!(error, ErrorAcceso::NoEncontrada), "{error:?}");
+}
+
+struct Firma;
+
+impl FirmaDeEnlaces for Firma {
+    fn codigo(&self, _: Uuid, cita: Uuid) -> String {
+        format!("codigo-{cita}")
+    }
+    fn leer(&self, _: &str) -> Option<(Uuid, Uuid)> {
+        None
+    }
+}
+
+#[tokio::test]
+async fn el_codigo_del_enlace_va_solo_con_el_celular() {
+    const TOKEN: &str = "t";
+    const BARBERIA: Uuid = Uuid::from_u128(500);
+    let (agenda, _) = casos(Rol::Dueno, Repo::default());
+    let agenda = agenda.con_enlaces(Arc::new(Firma));
+    let dia = agenda.dia(TOKEN, BARBERIA, None).await.unwrap();
+    assert_eq!(dia.citas[0].codigo, Some(format!("codigo-{MIA}")));
+
+    let (agenda, _) = casos(Rol::Barbero, con(PermisosBarbero::default()));
+    let agenda = agenda.con_enlaces(Arc::new(Firma));
+    let dia = agenda.dia(TOKEN, BARBERIA, None).await.unwrap();
+    assert!(
+        dia.citas
+            .iter()
+            .all(|c| c.codigo.is_none() && c.celular.is_none())
+    );
 }

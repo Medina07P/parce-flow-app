@@ -1,7 +1,7 @@
 //! Lo que necesitan los casos de uso de la agenda.
 
 use async_trait::async_trait;
-use domain::{EstadoCita, EstadoPermiso, Fecha, Periodo, PermisosBarbero, Rol};
+use domain::{EstadoCita, EstadoPermiso, Fecha, Periodo, PermisosBarbero, QuienCancela};
 use uuid::Uuid;
 
 use crate::Miembro;
@@ -23,9 +23,13 @@ pub struct CitaAgenda {
     pub nota: String,
     pub estado: EstadoCita,
     pub celular: Option<String>,
-    pub cancelada_por: Option<Rol>,
+    pub cancelada_por: Option<QuienCancela>,
     /// Sigue en pie dentro de un permiso aprobado. Lo calcula el caso de uso.
     pub en_permiso: bool,
+    /// El cliente dijo desde su enlace que asiste.
+    pub asiste: bool,
+    /// Del enlace de la cita, para escribirle. Lo pone el caso de uso.
+    pub codigo: Option<String>,
 }
 
 #[derive(Debug, Clone)]

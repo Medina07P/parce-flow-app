@@ -1929,11 +1929,16 @@
           "precio",
           "nota",
           "estado",
-          "en_permiso"
+          "en_permiso",
+          "asiste"
         ],
         "properties": {
           "apellido": {
             "type": "string"
+          },
+          "asiste": {
+            "type": "boolean",
+            "description": "El cliente dijo desde su enlace que asiste."
           },
           "barbero_id": {
             "type": "string",
@@ -1945,7 +1950,7 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/RolCodigo"
+                "$ref": "#/components/schemas/QuienCancelaCodigo"
               }
             ]
           },
@@ -1955,6 +1960,13 @@
               "null"
             ],
             "description": "Solo para quien puede verlo."
+          },
+          "codigo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Del enlace de la cita; va solo con el celular."
           },
           "duracion_min": {
             "type": "integer",
@@ -2754,6 +2766,14 @@
             ]
           }
         }
+      },
+      "QuienCancelaCodigo": {
+        "type": "string",
+        "enum": [
+          "dueno",
+          "barbero",
+          "cliente"
+        ]
       },
       "RespuestaPeticion": {
         "type": "object",

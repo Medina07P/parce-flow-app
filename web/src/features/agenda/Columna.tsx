@@ -128,6 +128,8 @@ export function Banca({
   );
 }
 
+const QUIEN = { dueno: 'el dueño', barbero: 'el barbero', cliente: 'el cliente' };
+
 function Renglon({
   cita,
   color,
@@ -159,9 +161,7 @@ function Renglon({
           {cita.en_permiso && <InsigniaPermiso />}
         </span>
         {cancelada && cita.cancelada_por && (
-          <span className="text-sm text-suave">
-            Canceló {cita.cancelada_por === 'dueno' ? 'el dueño' : 'el barbero'}
-          </span>
+          <span className="text-sm text-suave">Canceló {QUIEN[cita.cancelada_por]}</span>
         )}
       </span>
     </button>

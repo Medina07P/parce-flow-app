@@ -9,7 +9,7 @@ use domain::{
 use uuid::Uuid;
 
 use crate::puertos_agenda::*;
-use crate::{ErrorAcceso, Identidades, Miembro, SenalDeCambios, SinSenal};
+use crate::{ErrorAcceso, FirmaDeEnlaces, Identidades, Miembro, SenalDeCambios, SinSenal};
 
 #[derive(Debug, Clone)]
 pub struct ResumenDia {
@@ -48,6 +48,7 @@ impl Actor {
     pub(crate) fn mostrar(&self, mut cita: CitaAgenda) -> CitaAgenda {
         if !self.permisos.ver_celular {
             cita.celular = None;
+            cita.codigo = None;
         }
         cita
     }
@@ -68,6 +69,7 @@ pub struct Agenda {
     pub(crate) identidades: Arc<Identidades>,
     pub(crate) repositorio: Arc<dyn RepositorioAgenda>,
     senal: Arc<dyn SenalDeCambios>,
+    enlaces: Option<Arc<dyn FirmaDeEnlaces>>,
 }
 
 impl Agenda {
@@ -76,12 +78,29 @@ impl Agenda {
             identidades,
             repositorio,
             senal: Arc::new(SinSenal),
+            enlaces: None,
         }
     }
 
     pub fn con_senal(mut self, senal: Arc<dyn SenalDeCambios>) -> Self {
         self.senal = senal;
         self
+    }
+
+    pub fn con_enlaces(mut self, enlaces: Arc<dyn FirmaDeEnlaces>) -> Self {
+        self.enlaces = Some(enlaces);
+        self
+    }
+
+    /// La cita como la puede ver quien pide. El código va solo con el celular: sirve para escribirle.
+    pub(crate) fn mostrar(&self, m: &Miembro, actor: &Actor, cita: CitaAgenda) -> CitaAgenda {
+        let mut cita = actor.mostrar(cita);
+        if let Some(firma) = &self.enlaces
+            && cita.celular.is_some()
+        {
+            cita.codigo = Some(firma.codigo(m.barberia_id, cita.id));
+        }
+        cita
     }
 
     pub(crate) async fn actor(&self, m: &Miembro) -> Result<Actor, ErrorAcceso> {
@@ -152,7 +171,10 @@ impl Agenda {
             rol: m.rol,
             permisos: actor.permisos,
             barberos,
-            citas: citas.into_iter().map(|c| actor.mostrar(c)).collect(),
+            citas: citas
+                .into_iter()
+                .map(|c| self.mostrar(&m, &actor, c))
+                .collect(),
             resumen,
         })
     }
@@ -175,7 +197,7 @@ impl Agenda {
             .into_iter()
             .filter(|c| actor.alcanza(&m, c.barbero_id))
             .filter(|c| (c.fecha, c.minuto) > (m.hoy, m.minuto))
-            .map(|c| actor.mostrar(c))
+            .map(|c| self.mostrar(&m, &actor, c))
             .collect())
     }
 
@@ -187,6 +209,7 @@ impl Agenda {
         permiso: Uuid,
     ) -> Result<Vec<CitaAgenda>, ErrorAcceso> {
         let m = self.del_dueno(token, barberia).await?;
+        let actor = self.actor(&m).await?;
         let (barbero, periodo, estado) = self
             .repositorio
             .permiso(&m, permiso)
@@ -203,9 +226,12 @@ impl Agenda {
             .into_iter()
             .filter(|c| barbero.is_none_or(|b| b == c.barbero_id))
             .filter(|c| queda_en(c, (m.hoy, m.minuto), &periodo))
-            .map(|c| CitaAgenda {
-                en_permiso: true,
-                ..c
+            .map(|c| {
+                let cita = CitaAgenda {
+                    en_permiso: true,
+                    ..c
+                };
+                self.mostrar(&m, &actor, cita)
             })
             .collect())
     }
@@ -257,7 +283,7 @@ impl Agenda {
         }
         self.avisar(&m).await;
         let cita = self.suya(&m, &actor, orden.cita).await?;
-        Ok(actor.mostrar(cita))
+        Ok(self.mostrar(&m, &actor, cita))
     }
 
     async fn del_dueno(&self, token: &str, barberia: Uuid) -> Result<Miembro, ErrorAcceso> {

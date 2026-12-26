@@ -2,9 +2,11 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 
 use application::{
-    Administracion, Agenda, Catalogo, Identidades, Permisos, Reservas, SenalDeCambios, SinSenal,
+    Administracion, Agenda, Catalogo, FirmaDeEnlaces, Identidades, Permisos, Reservas,
+    SenalDeCambios, SinSenal,
 };
 use infrastructure::disco::AlmacenEnDisco;
+use infrastructure::enlace::FirmaHmac;
 use infrastructure::firebase::{ClavesDeGoogle, VerificadorFirebase};
 use infrastructure::postgres::{RepositorioPostgres, RepositorioPublico, conectar};
 use infrastructure::reloj::RelojSistema;
@@ -55,11 +57,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Ok(ruta) => Arc::new(SenalFirestore::new(&std::fs::read_to_string(ruta)?)?),
         Err(_) => Arc::new(SinSenal),
     };
+    let firma: Arc<dyn FirmaDeEnlaces> = Arc::new(FirmaHmac::new(&variable("ENLACE_SECRETO")?)?);
     let agenda = Agenda::new(
         identidades.clone(),
         Arc::new(RepositorioPostgres::new(base)),
     )
-    .con_senal(senal.clone());
+    .con_senal(senal.clone())
+    .con_enlaces(firma.clone());
     let reservas = Reservas::new(
         Arc::new(RepositorioPublico::new(conectar(&variable(
             "PUBLICO_DATABASE_URL",

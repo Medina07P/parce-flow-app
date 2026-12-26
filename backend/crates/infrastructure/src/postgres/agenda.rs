@@ -3,12 +3,14 @@ use application::{
     RepositorioAgenda, Resultado,
 };
 use async_trait::async_trait;
-use domain::{EstadoCita, EstadoPermiso, Fecha, Jornada, Periodo, PermisosBarbero, Rol, turnos};
+use domain::{
+    EstadoCita, EstadoPermiso, Fecha, Jornada, Periodo, PermisosBarbero, QuienCancela, Rol, turnos,
+};
 use uuid::Uuid;
 
 use super::admin::Tx;
 use super::catalogo::{abrir, cerrar, corto};
-use super::{RepositorioPostgres, fallo, leer_rol};
+use super::{RepositorioPostgres, fallo};
 
 fn ilegible(dato: &str) -> ErrorRepositorio {
     ErrorRepositorio(format!("dato ilegible: {dato}"))
@@ -45,7 +47,8 @@ async fn leer_citas(
                    + extract(minute FROM lower(c.periodo) AT TIME ZONE n.zona_horaria))::int
                     AS "minuto!",
                   c.duracion_min, c.nombre, c.apellido, s.nombre AS servicio, c.precio, c.nota,
-                  c.estado, c.cancelada_por, cl.celular AS "celular?"
+                  c.estado, c.cancelada_por, cl.celular AS "celular?",
+                  (c.asistencia_en IS NOT NULL) AS "asiste!"
            FROM cita c
            JOIN barberia n ON n.id = c.barberia_id
            JOIN servicio s ON s.id = c.servicio_id
@@ -88,8 +91,14 @@ async fn leer_citas(
                 nota: f.nota,
                 estado: EstadoCita::desde_codigo(&f.estado).ok_or_else(|| ilegible("estado"))?,
                 celular: f.celular,
-                cancelada_por: f.cancelada_por.as_deref().map(leer_rol).transpose()?,
+                cancelada_por: f
+                    .cancelada_por
+                    .as_deref()
+                    .map(|q| QuienCancela::desde_codigo(q).ok_or_else(|| ilegible("cancelada_por")))
+                    .transpose()?,
                 en_permiso: false,
+                asiste: f.asiste,
+                codigo: None,
             })
         })
         .collect()

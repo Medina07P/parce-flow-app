@@ -577,11 +577,15 @@ export interface components {
         /** @description La fecha es `AAAA-MM-DD` y la hora `HH:MM`, en la zona de la barbería. */
         CitaAgendaRespuesta: {
             apellido: string;
+            /** @description El cliente dijo desde su enlace que asiste. */
+            asiste: boolean;
             /** Format: uuid */
             barbero_id: string;
-            cancelada_por?: null | components["schemas"]["RolCodigo"];
+            cancelada_por?: null | components["schemas"]["QuienCancelaCodigo"];
             /** @description Solo para quien puede verlo. */
             celular?: string | null;
+            /** @description Del enlace de la cita; va solo con el celular. */
+            codigo?: string | null;
             /** Format: int32 */
             duracion_min: number;
             /** @description Sigue en pie dentro de un permiso aprobado. Solo lo dicen la agenda y las afectadas. */
@@ -808,6 +812,8 @@ export interface components {
             servicios: components["schemas"]["ServicioOfrecido"][];
             whatsapp?: string | null;
         };
+        /** @enum {string} */
+        QuienCancelaCodigo: "dueno" | "barbero" | "cliente";
         RespuestaPeticion: {
             accion: components["schemas"]["Accion"];
             respuesta?: string;
