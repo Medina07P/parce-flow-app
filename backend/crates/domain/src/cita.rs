@@ -16,6 +16,7 @@ pub enum EstadoCita {
 pub struct PermisosBarbero {
     pub confirmar: bool,
     pub ver_celular: bool,
+    pub agendar: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -103,10 +104,12 @@ mod tests {
     const SIN: PermisosBarbero = PermisosBarbero {
         confirmar: false,
         ver_celular: false,
+        agendar: false,
     };
     const CON: PermisosBarbero = PermisosBarbero {
         confirmar: true,
         ver_celular: false,
+        agendar: false,
     };
 
     /// La tabla del spec, escrita aparte de la implementación.

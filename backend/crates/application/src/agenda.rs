@@ -77,6 +77,7 @@ impl Agenda {
                 permisos: PermisosBarbero {
                     confirmar: true,
                     ver_celular: true,
+                    agendar: true,
                 },
             });
         }

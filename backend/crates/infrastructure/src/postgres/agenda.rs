@@ -90,7 +90,7 @@ impl RepositorioAgenda for RepositorioPostgres {
     async fn yo(&self, m: &Miembro) -> Result<Option<(Uuid, PermisosBarbero)>, ErrorRepositorio> {
         let mut tx = abrir(self, m).await?;
         let fila = sqlx::query!(
-            "SELECT b.id, c.puede_confirmar, c.puede_ver_celular
+            "SELECT b.id, c.puede_confirmar, c.puede_ver_celular, c.puede_agendar
              FROM barbero b JOIN membresia c ON c.id = b.membresia_id
              WHERE b.barberia_id = $1 AND c.usuario_id = $2",
             m.barberia_id,
@@ -105,6 +105,7 @@ impl RepositorioAgenda for RepositorioPostgres {
                 PermisosBarbero {
                     confirmar: f.puede_confirmar,
                     ver_celular: f.puede_ver_celular,
+                    agendar: f.puede_agendar,
                 },
             )
         }))
@@ -266,7 +267,7 @@ impl RepositorioAgenda for RepositorioPostgres {
     ) -> Result<Option<PermisosBarbero>, ErrorRepositorio> {
         let mut tx = abrir(self, m).await?;
         let fila = sqlx::query!(
-            "SELECT c.puede_confirmar, c.puede_ver_celular
+            "SELECT c.puede_confirmar, c.puede_ver_celular, c.puede_agendar
              FROM barbero b JOIN membresia c ON c.id = b.membresia_id
              WHERE b.barberia_id = $1 AND b.id = $2 AND c.rol = 'barbero'",
             m.barberia_id,
@@ -278,6 +279,7 @@ impl RepositorioAgenda for RepositorioPostgres {
         Ok(fila.map(|f| PermisosBarbero {
             confirmar: f.puede_confirmar,
             ver_celular: f.puede_ver_celular,
+            agendar: f.puede_agendar,
         }))
     }
 
@@ -289,13 +291,14 @@ impl RepositorioAgenda for RepositorioPostgres {
     ) -> Result<bool, ErrorRepositorio> {
         let mut tx = abrir(self, m).await?;
         let cambio = sqlx::query!(
-            "UPDATE membresia SET puede_confirmar = $3, puede_ver_celular = $4
+            "UPDATE membresia SET puede_confirmar = $3, puede_ver_celular = $4, puede_agendar = $5
              WHERE barberia_id = $1 AND rol = 'barbero'
                AND id = (SELECT membresia_id FROM barbero WHERE barberia_id = $1 AND id = $2)",
             m.barberia_id,
             barbero,
             permisos.confirmar,
-            permisos.ver_celular
+            permisos.ver_celular,
+            permisos.agendar
         )
         .execute(&mut *tx)
         .await

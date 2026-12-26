@@ -194,6 +194,7 @@ fn con(permisos: PermisosBarbero) -> Repo {
 const CONFIRMAR: PermisosBarbero = PermisosBarbero {
     confirmar: true,
     ver_celular: false,
+    agendar: false,
 };
 
 fn orden(cita: Uuid, visto: EstadoCita, hacia: EstadoCita) -> OrdenCambio {
@@ -235,10 +236,26 @@ async fn con_el_permiso_ve_el_celular() {
     let ver = PermisosBarbero {
         confirmar: false,
         ver_celular: true,
+        agendar: false,
     };
     let (agenda, _) = casos(Rol::Barbero, con(ver));
     let dia = agenda.dia("t", B, None).await.unwrap();
     assert!(dia.citas[0].celular.is_some());
+}
+
+#[tokio::test]
+async fn el_dueno_agenda_y_el_barbero_segun_lo_guardado() {
+    let (dueno, _) = casos(Rol::Dueno, Repo::default());
+    assert!(dueno.dia("t", B, None).await.unwrap().permisos.agendar);
+    for agendar in [false, true] {
+        let permisos = PermisosBarbero {
+            agendar,
+            ..PermisosBarbero::default()
+        };
+        let (agenda, _) = casos(Rol::Barbero, con(permisos));
+        let dia = agenda.dia("t", B, None).await.unwrap();
+        assert_eq!(dia.permisos.agendar, agendar);
+    }
 }
 
 #[tokio::test]

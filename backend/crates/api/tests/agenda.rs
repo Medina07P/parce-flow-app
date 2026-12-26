@@ -290,7 +290,7 @@ async fn estados_y_permisos(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
     );
 
     let permisos = format!("{mia}/barberos/{ficha}/permisos");
-    let dar = json!({"confirmar": true, "ver_celular": false});
+    let dar = json!({"confirmar": true, "ver_celular": false, "agendar": true});
     let (estado, _) = pedir(&app, Method::PUT, &permisos, SANTI, dar.clone()).await;
     assert_eq!(estado, StatusCode::FORBIDDEN);
     let (estado, dados) = pedir(&app, Method::PUT, &permisos, ANA, dar.clone()).await;

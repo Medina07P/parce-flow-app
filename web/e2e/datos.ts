@@ -88,7 +88,7 @@ function agenda(rol: 'dueno' | 'barbero') {
     hoy: '2026-12-26',
     ahora: '15:00',
     rol,
-    permisos: { confirmar: true, ver_celular: true },
+    permisos: { confirmar: true, ver_celular: true, agendar: true },
     barberos: dueno
       ? [COLUMNA, { ...COLUMNA, id: 'b2', color: 6 }, { ...COLUMNA, id: 'b3', color: 4 }]
       : [COLUMNA],
@@ -118,7 +118,7 @@ function respuestas(caso: Caso): Record<string, unknown> {
     '/v1/barberias/1/barberos': vacia ? [] : [BARBERO],
     '/v1/barberias/1/permisos': [PERMISO, { ...PERMISO, id: 'p2', estado: 'aprobado' }],
     '/v1/barberias/1/agenda': agenda(rol),
-    '/v1/barberias/1/barberos/b1/permisos': { confirmar: true, ver_celular: false },
+    '/v1/barberias/1/barberos/b1/permisos': { confirmar: true, ver_celular: false, agendar: false },
     '/v1/barberias/1/solicitudes': CITAS.filter((c) => c.estado === 'reservada'),
     '/v1/barberias/1/ajustes': {
       nombre: NOMBRE,

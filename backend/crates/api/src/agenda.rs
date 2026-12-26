@@ -174,6 +174,8 @@ pub struct PermisosDato {
     confirmar: bool,
     /// Ver el celular del cliente y escribirle.
     ver_celular: bool,
+    /// Agendar y mover sus citas.
+    agendar: bool,
 }
 
 impl From<PermisosBarbero> for PermisosDato {
@@ -181,6 +183,7 @@ impl From<PermisosBarbero> for PermisosDato {
         Self {
             confirmar: p.confirmar,
             ver_celular: p.ver_celular,
+            agendar: p.agendar,
         }
     }
 }
@@ -273,6 +276,7 @@ pub async fn guardar_permisos(
     let pedidos = PermisosBarbero {
         confirmar: p.confirmar,
         ver_celular: p.ver_celular,
+        agendar: p.agendar,
     };
     let guardados = casos.guardar_permisos(&token, id, bid, pedidos).await?;
     Ok(Json(guardados.into()))

@@ -6,8 +6,8 @@ import { PermisosBarbero } from './PermisosBarbero';
 
 test('cada interruptor guarda al tocarlo y avisa', async () => {
   const fetchFalso = apiFalsa({
-    '/v1/barberos/b1/permisos': [200, { confirmar: false, ver_celular: false }],
-    'PUT /v1/barberos/b1/permisos': [200, { confirmar: true, ver_celular: false }],
+    '/v1/barberos/b1/permisos': [200, { confirmar: false, ver_celular: false, agendar: false }],
+    'PUT /v1/barberos/b1/permisos': [200, { confirmar: false, ver_celular: false, agendar: true }],
   });
   render(
     <ProveedorSesion auth={authFalsa(ANA)}>
@@ -15,11 +15,15 @@ test('cada interruptor guarda al tocarlo y avisa', async () => {
     </ProveedorSesion>,
   );
 
-  const confirmar = await screen.findByRole('switch', { name: /Confirmar y cancelar sus citas/ });
-  fireEvent.click(confirmar);
+  const agendar = await screen.findByRole('switch', { name: /Agendar y mover sus citas/ });
+  fireEvent.click(agendar);
 
   await screen.findByText('Permiso guardado');
-  await waitFor(() => expect((confirmar as HTMLInputElement).checked).toBe(true));
+  await waitFor(() => expect((agendar as HTMLInputElement).checked).toBe(true));
   const [, opciones] = fetchFalso.mock.calls.find(([, o]) => o?.method === 'PUT')!;
-  expect(JSON.parse(opciones!.body as string)).toEqual({ confirmar: true, ver_celular: false });
+  expect(JSON.parse(opciones!.body as string)).toEqual({
+    confirmar: false,
+    ver_celular: false,
+    agendar: true,
+  });
 });

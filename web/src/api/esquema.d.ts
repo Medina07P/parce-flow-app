@@ -709,6 +709,8 @@ export interface components {
             solicitado_en: string;
         };
         PermisosDato: {
+            /** @description Agendar y mover sus citas. */
+            agendar: boolean;
             /** @description Confirmar y cancelar sus citas. */
             confirmar: boolean;
             /** @description Ver el celular del cliente y escribirle. */

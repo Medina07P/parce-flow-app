@@ -11,7 +11,7 @@ const DIA = {
   hoy: '2026-12-26',
   ahora: '11:00',
   rol: 'barbero',
-  permisos: { confirmar: false, ver_celular: false },
+  permisos: { confirmar: false, ver_celular: false, agendar: false },
   barberos: [],
   citas: [],
   resumen: { citas: 0, por_confirmar: 0, atendidas: 0 },

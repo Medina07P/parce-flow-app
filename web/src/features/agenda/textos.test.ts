@@ -33,7 +33,7 @@ const dia = (cambios: Partial<DiaAgenda> = {}) =>
     hoy: '2026-12-26',
     ahora: '11:00',
     rol: 'dueno',
-    permisos: { confirmar: false, ver_celular: false },
+    permisos: { confirmar: false, ver_celular: false, agendar: false },
     ...cambios,
   }) as DiaAgenda;
 const hacia = (c: CitaAgenda, d = dia()) => acciones(c, d).map((a) => a.hacia);

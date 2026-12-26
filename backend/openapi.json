@@ -2433,9 +2433,14 @@
         "type": "object",
         "required": [
           "confirmar",
-          "ver_celular"
+          "ver_celular",
+          "agendar"
         ],
         "properties": {
+          "agendar": {
+            "type": "boolean",
+            "description": "Agendar y mover sus citas."
+          },
           "confirmar": {
             "type": "boolean",
             "description": "Confirmar y cancelar sus citas."

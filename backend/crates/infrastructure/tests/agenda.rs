@@ -317,6 +317,7 @@ async fn permisos_solicitudes_y_senal(_: PgPoolOptions, opciones: PgConnectOptio
     let todo = PermisosBarbero {
         confirmar: true,
         ver_celular: true,
+        agendar: true,
     };
     assert_eq!(
         base.repo.yo(&base.santi).await.unwrap(),
