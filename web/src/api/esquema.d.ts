@@ -324,6 +324,22 @@ export interface paths {
         patch: operations["responder"];
         trace?: never;
     };
+    "/v1/barberias/{id}/permisos/{pid}/citas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["afectadas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/senal": {
         parameters: {
             query?: never;
@@ -1548,6 +1564,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PermisoRespuesta"];
+                };
+            };
+        };
+    };
+    afectadas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitaAgendaRespuesta"][];
                 };
             };
         };

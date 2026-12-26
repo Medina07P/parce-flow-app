@@ -1,7 +1,7 @@
 //! Lo que necesitan los casos de uso de la agenda.
 
 use async_trait::async_trait;
-use domain::{EstadoCita, Fecha, PermisosBarbero, Rol};
+use domain::{EstadoCita, EstadoPermiso, Fecha, Periodo, PermisosBarbero, Rol};
 use uuid::Uuid;
 
 use crate::Miembro;
@@ -112,6 +112,19 @@ pub trait RepositorioAgenda: Send + Sync {
     async fn columnas(&self, m: &Miembro, fecha: Fecha) -> Result<Vec<Columna>, ErrorRepositorio>;
     /// Las del día, por hora.
     async fn citas(&self, m: &Miembro, fecha: Fecha) -> Result<Vec<CitaAgenda>, ErrorRepositorio>;
+    /// (barbero, período, estado); sin barbero es de toda la barbería.
+    async fn permiso(
+        &self,
+        m: &Miembro,
+        id: Uuid,
+    ) -> Result<Option<(Option<Uuid>, Periodo, EstadoPermiso)>, ErrorRepositorio>;
+    /// Las de esos días, por hora.
+    async fn citas_entre(
+        &self,
+        m: &Miembro,
+        desde: Fecha,
+        hasta: Fecha,
+    ) -> Result<Vec<CitaAgenda>, ErrorRepositorio>;
     /// Las reservadas de hoy en adelante, por fecha.
     async fn solicitudes(&self, m: &Miembro) -> Result<Vec<CitaAgenda>, ErrorRepositorio>;
     async fn cita(&self, m: &Miembro, id: Uuid) -> Result<Option<CitaAgenda>, ErrorRepositorio>;

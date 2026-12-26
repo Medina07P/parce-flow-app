@@ -3,7 +3,8 @@
 use std::sync::Arc;
 
 use domain::{
-    Cambio, EstadoCita, Fecha, Momento, Periodo, PermisosBarbero, Rol, afectada, cambiar_cita,
+    Cambio, EstadoCita, EstadoPermiso, Fecha, Momento, Periodo, PermisosBarbero, Rol, afectada,
+    cambiar_cita,
 };
 use uuid::Uuid;
 
@@ -175,6 +176,37 @@ impl Agenda {
             .filter(|c| actor.alcanza(&m, c.barbero_id))
             .filter(|c| (c.fecha, c.minuto) > (m.hoy, m.minuto))
             .map(|c| actor.mostrar(c))
+            .collect())
+    }
+
+    /// Las citas que un permiso aprobado deja por resolver. Solo para el dueño.
+    pub async fn afectadas(
+        &self,
+        token: &str,
+        barberia: Uuid,
+        permiso: Uuid,
+    ) -> Result<Vec<CitaAgenda>, ErrorAcceso> {
+        let m = self.del_dueno(token, barberia).await?;
+        let (barbero, periodo, estado) = self
+            .repositorio
+            .permiso(&m, permiso)
+            .await?
+            .ok_or(ErrorAcceso::NoEncontrada)?;
+        if estado != EstadoPermiso::Aprobado {
+            return Ok(Vec::new());
+        }
+        let citas = self
+            .repositorio
+            .citas_entre(&m, periodo.desde, periodo.hasta)
+            .await?;
+        Ok(citas
+            .into_iter()
+            .filter(|c| barbero.is_none_or(|b| b == c.barbero_id))
+            .filter(|c| queda_en(c, (m.hoy, m.minuto), &periodo))
+            .map(|c| CitaAgenda {
+                en_permiso: true,
+                ..c
+            })
             .collect())
     }
 

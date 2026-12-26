@@ -152,7 +152,7 @@ async fn enviar(
     (estado, serde_json::from_slice(&cuerpo).unwrap())
 }
 
-const PRIVADAS: [&str; 10] = [
+const PRIVADAS: [&str; 11] = [
     "/v1/yo",
     "/v1/barberias/00000000-0000-0000-0000-000000000000",
     "/v1/admin/barberias",
@@ -161,6 +161,7 @@ const PRIVADAS: [&str; 10] = [
     "/v1/barberias/00000000-0000-0000-0000-000000000000/barberos",
     "/v1/barberias/00000000-0000-0000-0000-000000000000/ajustes",
     "/v1/barberias/00000000-0000-0000-0000-000000000000/permisos",
+    "/v1/barberias/00000000-0000-0000-0000-000000000000/permisos/00000000-0000-0000-0000-000000000000/citas",
     "/v1/barberias/00000000-0000-0000-0000-000000000000/agenda",
     "/v1/barberias/00000000-0000-0000-0000-000000000000/solicitudes",
 ];

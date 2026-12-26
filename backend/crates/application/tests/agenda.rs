@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use application::*;
 use async_trait::async_trait;
-use domain::{EstadoCita, Fecha, PermisosBarbero, Rol};
+use domain::{EstadoCita, EstadoPermiso, Fecha, Periodo, PermisosBarbero, Rol};
 use uuid::Uuid;
 
 const MI_FICHA: Uuid = Uuid::from_u128(1);
@@ -12,6 +12,8 @@ const OTRA_FICHA: Uuid = Uuid::from_u128(2);
 const MIA: Uuid = Uuid::from_u128(10);
 const AJENA: Uuid = Uuid::from_u128(11);
 const HOY: i32 = 20_000;
+const PERMISO: Uuid = Uuid::from_u128(300);
+const MANANA: Uuid = Uuid::from_u128(14);
 /// Las 11:00.
 const AHORA: u16 = 660;
 const SERVICIO: Uuid = Uuid::from_u128(200);
@@ -111,6 +113,8 @@ struct Repo {
     movidas: Mutex<Vec<Movida>>,
     /// Permisos aprobados de ese día, en todas las columnas.
     bloqueos: Vec<(u16, u16)>,
+    /// El permiso que se consulta.
+    permiso: Option<(Option<Uuid>, Periodo, EstadoPermiso)>,
 }
 
 impl Default for Repo {
@@ -131,6 +135,7 @@ impl Default for Repo {
             creadas: Mutex::default(),
             movidas: Mutex::default(),
             bloqueos: Vec::new(),
+            permiso: None,
         }
     }
 }
@@ -154,6 +159,26 @@ impl RepositorioAgenda for Repo {
     }
     async fn citas(&self, _: &Miembro, _: Fecha) -> Result<Vec<CitaAgenda>, ErrorRepositorio> {
         Ok(self.citas.clone())
+    }
+    async fn permiso(
+        &self,
+        _: &Miembro,
+        id: Uuid,
+    ) -> Result<Option<(Option<Uuid>, Periodo, EstadoPermiso)>, ErrorRepositorio> {
+        Ok((id == PERMISO).then_some(self.permiso).flatten())
+    }
+    async fn citas_entre(
+        &self,
+        _: &Miembro,
+        desde: Fecha,
+        hasta: Fecha,
+    ) -> Result<Vec<CitaAgenda>, ErrorRepositorio> {
+        Ok(self
+            .citas
+            .iter()
+            .filter(|c| desde <= c.fecha && c.fecha <= hasta)
+            .cloned()
+            .collect())
     }
     async fn solicitudes(&self, _: &Miembro) -> Result<Vec<CitaAgenda>, ErrorRepositorio> {
         Ok(self
@@ -806,4 +831,67 @@ async fn mover_traduce_el_resultado_y_avisa() {
         assert_eq!(fallo.map(|e| e.to_string()).as_deref(), esperado);
         assert_eq!(oidos.0.lock().unwrap().len(), avisos, "{resultado:?}");
     }
+}
+
+/// Un permiso de hoy y mañana; a las citas de siempre se suma una de Mateo para mañana.
+fn con_permiso(barbero: Option<Uuid>, estado: EstadoPermiso) -> Repo {
+    let periodo = Periodo {
+        desde: Fecha::desde_dias(HOY),
+        hasta: Fecha::desde_dias(HOY + 1),
+        horas: None,
+    };
+    let mut repo = Repo {
+        permiso: Some((barbero, periodo, estado)),
+        ..Repo::default()
+    };
+    repo.citas.push(CitaAgenda {
+        fecha: Fecha::desde_dias(HOY + 1),
+        ..cita(MANANA, OTRA_FICHA, 540, EstadoCita::Confirmada)
+    });
+    repo
+}
+
+async fn afectadas(repo: Repo) -> Vec<CitaAgenda> {
+    let (agenda, _) = casos(Rol::Dueno, repo);
+    agenda.afectadas("t", B, PERMISO).await.unwrap()
+}
+
+#[tokio::test]
+async fn las_afectadas_son_las_que_faltan_de_ese_barbero() {
+    let suyas = afectadas(con_permiso(Some(MI_FICHA), EstadoPermiso::Aprobado)).await;
+    assert_eq!(suyas.iter().map(|c| c.id).collect::<Vec<_>>(), [MIA]);
+    assert!(suyas[0].en_permiso);
+    assert!(suyas[0].celular.is_some());
+}
+
+#[tokio::test]
+async fn un_permiso_de_toda_la_barberia_trae_las_de_todos_los_dias() {
+    let todas = afectadas(con_permiso(None, EstadoPermiso::Aprobado)).await;
+    assert_eq!(
+        todas.iter().map(|c| c.id).collect::<Vec<_>>(),
+        [MIA, MANANA]
+    );
+}
+
+#[tokio::test]
+async fn sin_aprobar_no_afecta_ninguna() {
+    for estado in [
+        EstadoPermiso::Pendiente,
+        EstadoPermiso::Rechazado,
+        EstadoPermiso::Anulado,
+    ] {
+        assert!(afectadas(con_permiso(None, estado)).await.is_empty());
+    }
+}
+
+#[tokio::test]
+async fn solo_el_dueno_las_pide_y_el_permiso_tiene_que_existir() {
+    let repo = con_permiso(Some(MI_FICHA), EstadoPermiso::Aprobado);
+    let (agenda, _) = casos(Rol::Barbero, repo);
+    let error = agenda.afectadas("t", B, PERMISO).await.unwrap_err();
+    assert!(matches!(error, ErrorAcceso::SinPermiso), "{error:?}");
+
+    let (agenda, _) = casos(Rol::Dueno, Repo::default());
+    let error = agenda.afectadas("t", B, PERMISO).await.unwrap_err();
+    assert!(matches!(error, ErrorAcceso::NoEncontrada), "{error:?}");
 }

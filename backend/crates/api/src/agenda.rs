@@ -299,6 +299,18 @@ pub async fn solicitudes(
     Ok(Json(lista.into_iter().map(Into::into).collect()))
 }
 
+#[utoipa::path(get, path = "/v1/barberias/{id}/permisos/{pid}/citas",
+    params(("id" = Uuid, Path), ("pid" = Uuid, Path)),
+    responses((status = 200, body = Vec<CitaAgendaRespuesta>)))]
+pub async fn afectadas(
+    State(casos): Casos,
+    Token(token): Token,
+    Path((id, pid)): Path<(Uuid, Uuid)>,
+) -> Result<Json<Vec<CitaAgendaRespuesta>>, ErrorApi> {
+    let lista = casos.afectadas(&token, id, pid).await?;
+    Ok(Json(lista.into_iter().map(Into::into).collect()))
+}
+
 #[utoipa::path(post, path = "/v1/barberias/{id}/citas/{cita}/estado",
     params(("id" = Uuid, Path), ("cita" = Uuid, Path), ("Idempotency-Key" = Uuid, Header)),
     request_body = CambioPeticion, responses((status = 200, body = CitaAgendaRespuesta)))]
