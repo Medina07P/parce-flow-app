@@ -59,7 +59,7 @@ pub fn cancelar_desde_enlace(estado: EstadoCita, pasada: bool, en_plazo: bool) -
 pub fn antes_de(fecha: Fecha, minuto: u16, minutos: u32) -> (Fecha, u16);
 ```
 
-- [ ] **Paso 1: escribir las pruebas** en `domain/src/enlace.rs`:
+- [x] **Paso 1: escribir las pruebas** en `domain/src/enlace.rs`:
 
 ```rust
 //! Lo que se puede hacer desde el enlace de una cita (spec 07f, §3).
@@ -120,9 +120,9 @@ Y en el módulo de pruebas de `domain/src/cita.rs`:
     }
 ```
 
-- [ ] **Paso 2:** agregar `mod enlace;` y `pub use enlace::*;` en `domain/src/lib.rs` (siguiendo la forma que ya usa ese archivo) y correr `cargo test -p domain`. Esperado: no compila, faltan las funciones.
+- [x] **Paso 2:** agregar `mod enlace;` y `pub use enlace::*;` en `domain/src/lib.rs` (siguiendo la forma que ya usa ese archivo) y correr `cargo test -p domain`. Esperado: no compila, faltan las funciones.
 
-- [ ] **Paso 3: implementar.** En `enlace.rs`, encima de las pruebas:
+- [x] **Paso 3: implementar.** En `enlace.rs`, encima de las pruebas:
 
 ```rust
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -198,8 +198,8 @@ impl QuienCancela {
 }
 ```
 
-- [ ] **Paso 4:** `cargo test -p domain` (pasa) y `cargo llvm-cov -p domain --fail-under-lines 90`.
-- [ ] **Paso 5:** commit `feat: reglas del enlace de la cita`.
+- [x] **Paso 4:** `cargo test -p domain` (pasa) y `cargo llvm-cov -p domain --fail-under-lines 90`.
+- [x] **Paso 5:** commit `feat: reglas del enlace de la cita`.
 
 ## Tarea 2: los casos de uso del enlace
 
@@ -230,7 +230,7 @@ impl Enlaces {
 
 `visto` es el `inicio_utc` que mostraba la página: si el equipo movió la cita entre tanto, la acción no se aplica a una hora que el cliente no vio.
 
-- [ ] **Paso 1: escribir las pruebas** en `application/tests/enlace.rs`:
+- [x] **Paso 1: escribir las pruebas** en `application/tests/enlace.rs`:
 
 ```rust
 //! El enlace de la cita, con un repositorio falso.
@@ -402,9 +402,9 @@ async fn no_se_actua_sobre_una_hora_que_no_se_vio() {
 }
 ```
 
-- [ ] **Paso 2:** `cargo test -p application --test enlace`. Esperado: no compila.
+- [x] **Paso 2:** `cargo test -p application --test enlace`. Esperado: no compila.
 
-- [ ] **Paso 3: implementar** `application/src/enlace.rs`:
+- [x] **Paso 3: implementar** `application/src/enlace.rs`:
 
 ```rust
 //! El enlace privado de una cita (spec 07f, §3). Sin sesión: el código es la llave.
@@ -622,8 +622,8 @@ En `api/src/errores.rs`, en el `match`:
             PlazoVencido => (StatusCode::CONFLICT, "plazo_vencido"),
 ```
 
-- [ ] **Paso 4:** `cargo test -p application`. Esperado: pasa.
-- [ ] **Paso 5:** commit `feat: casos de uso del enlace de la cita`.
+- [x] **Paso 4:** `cargo test -p application`. Esperado: pasa.
+- [x] **Paso 5:** commit `feat: casos de uso del enlace de la cita`.
 
 ## Tarea 3: la firma del código
 
@@ -633,7 +633,7 @@ En `api/src/errores.rs`, en el `match`:
 
 **Produce:** `infrastructure::enlace::FirmaHmac::new(secreto: &str) -> Result<FirmaHmac, String>`. El código mide 86 caracteres.
 
-- [ ] **Paso 1: prueba** en `infrastructure/tests/enlace.rs`:
+- [x] **Paso 1: prueba** en `infrastructure/tests/enlace.rs`:
 
 ```rust
 use application::FirmaDeEnlaces;
@@ -668,9 +668,9 @@ fn una_clave_corta_no_sirve() {
 }
 ```
 
-- [ ] **Paso 2:** `cargo test -p infrastructure --test enlace`. Esperado: no compila.
+- [x] **Paso 2:** `cargo test -p infrastructure --test enlace`. Esperado: no compila.
 
-- [ ] **Paso 3:** en `infrastructure/Cargo.toml`, pasar `aws-lc-rs = "1"` y `base64 = "0.22"` de `[dev-dependencies]` a `[dependencies]` (siguen disponibles para las pruebas). En `lib.rs`: `pub mod enlace;`. Crear `src/enlace.rs`:
+- [x] **Paso 3:** en `infrastructure/Cargo.toml`, pasar `aws-lc-rs = "1"` y `base64 = "0.22"` de `[dev-dependencies]` a `[dependencies]` (siguen disponibles para las pruebas). En `lib.rs`: `pub mod enlace;`. Crear `src/enlace.rs`:
 
 ```rust
 //! El código del enlace de una cita: barbería, cita y su HMAC-SHA-256. No se guarda.
@@ -717,8 +717,8 @@ impl FirmaDeEnlaces for FirmaHmac {
 }
 ```
 
-- [ ] **Paso 4:** `cargo test -p infrastructure --test enlace`. Esperado: 2 pasan.
-- [ ] **Paso 5:** commit (con `Cargo.lock`) `feat: firmar el código del enlace`.
+- [x] **Paso 4:** `cargo test -p infrastructure --test enlace`. Esperado: 2 pasan.
+- [x] **Paso 5:** commit (con `Cargo.lock`) `feat: firmar el código del enlace`.
 
 ## Tarea 4: la migración
 
@@ -726,7 +726,7 @@ impl FirmaDeEnlaces for FirmaHmac {
 
 **Produce:** columnas `cita.asistencia_en timestamptz` y `cita.movida boolean`; `cancelada_por` admite `cliente`; `parce_publico` cambia solo la cita puesta en `app.cita`.
 
-- [ ] **Paso 1: pruebas.** En `el_publico_no_lee_datos_privados_ni_modifica`: quitar de `prohibidas` la línea `"UPDATE cita SET estado = 'cancelada'"`, quitar `"SELECT nombre FROM cita"` si estuviera, y agregar `"UPDATE cita SET periodo = periodo"` y `"UPDATE cita SET precio = 0"`. Agregar al final del archivo:
+- [x] **Paso 1: pruebas.** En `el_publico_no_lee_datos_privados_ni_modifica`: quitar de `prohibidas` la línea `"UPDATE cita SET estado = 'cancelada'"`, quitar `"SELECT nombre FROM cita"` si estuviera, y agregar `"UPDATE cita SET periodo = periodo"` y `"UPDATE cita SET precio = 0"`. Agregar al final del archivo:
 
 ```rust
 #[sqlx::test(migrations = "../../migrations")]
@@ -796,9 +796,9 @@ async fn mover_o_cancelar_borra_la_asistencia(_grupo: PgPoolOptions, opciones: P
 }
 ```
 
-- [ ] **Paso 2:** `cargo test -p infrastructure --test esquema_reservas`. Esperado: fallan las dos nuevas (no existe `asistencia_en`).
+- [x] **Paso 2:** `cargo test -p infrastructure --test esquema_reservas`. Esperado: fallan las dos nuevas (no existe `asistencia_en`).
 
-- [ ] **Paso 3: crear** `migrations/0008_enlace.sql`:
+- [x] **Paso 3: crear** `migrations/0008_enlace.sql`:
 
 ```sql
 -- El enlace de la cita (spec 07f): el cliente confirma que asiste o cancela sin cuenta.
@@ -842,9 +842,9 @@ CREATE POLICY publico_auditar_enlace ON auditoria FOR INSERT TO parce_publico
     AND accion IN ('cita_cancelada', 'asistencia_confirmada'));
 ```
 
-- [ ] **Paso 4:** `cargo test -p infrastructure`. Esperado: pasa. Si `cita_cancelada_por_check` no es el nombre de la restricción, la migración falla y dice cuál: corregirlo.
-- [ ] **Paso 5:** aplicar la migración a la base local (la necesitan las consultas de las tareas siguientes al compilar): en `backend/`, `sqlx migrate run` con el `DATABASE_URL` de `backend/.env`.
-- [ ] **Paso 6:** commit `feat: guardar la asistencia y dejar cancelar al cliente`.
+- [x] **Paso 4:** `cargo test -p infrastructure`. Esperado: pasa. Si `cita_cancelada_por_check` no es el nombre de la restricción, la migración falla y dice cuál: corregirlo.
+- [x] **Paso 5:** aplicar la migración a la base local (la necesitan las consultas de las tareas siguientes al compilar): en `backend/`, `sqlx migrate run` con el `DATABASE_URL` de `backend/.env`.
+- [x] **Paso 6:** commit `feat: guardar la asistencia y dejar cancelar al cliente`.
 
 ## Tarea 5: la agenda entiende al cliente
 
@@ -852,7 +852,7 @@ CREATE POLICY publico_auditar_enlace ON auditoria FOR INSERT TO parce_publico
 
 **Produce:** `CitaAgenda.cancelada_por: Option<QuienCancela>`, `CitaAgenda.asiste: bool`, `CitaAgenda.codigo: Option<String>` (solo si la persona ve el celular y la cita tiene celular), `Agenda::con_enlaces(Arc<dyn FirmaDeEnlaces>) -> Agenda`. En la API, `asiste: boolean`, `codigo?: string` y `cancelada_por?: "dueno" | "barbero" | "cliente"`.
 
-- [ ] **Paso 1: pruebas.** En `application/tests/agenda.rs`: agregar `asiste: false, codigo: None,` a la función `cita`, una firma falsa y la prueba:
+- [x] **Paso 1: pruebas.** En `application/tests/agenda.rs`: agregar `asiste: false, codigo: None,` a la función `cita`, una firma falsa y la prueba:
 
 ```rust
 struct Firma;
@@ -924,9 +924,9 @@ En `preparar` de ese archivo:
 
 con `use infrastructure::enlace::FirmaHmac;`. Usar el nombre real del token de barbero del archivo (`SANTI` es el correo con que se da acceso; si el token es otro, usar ese).
 
-- [ ] **Paso 2:** `cargo test`. Esperado: no compila.
+- [x] **Paso 2:** `cargo test`. Esperado: no compila.
 
-- [ ] **Paso 3: implementar.**
+- [x] **Paso 3: implementar.**
 
 `puertos_agenda.rs`: importar `QuienCancela` en vez de `Rol` si `Rol` queda sin uso, y en `CitaAgenda`:
 
@@ -1058,8 +1058,8 @@ Agregar la misma línea a `backend/.env` (local, fuera de git) si no está, y `E
 
 con `const QUIEN = { dueno: 'el dueño', barbero: 'el barbero', cliente: 'el cliente' };` arriba de `Renglon`.
 
-- [ ] **Paso 4:** `ACTUALIZAR_CONTRATO=1 cargo test -p api --test contrato`; en `web/`, `npm run api:tipos`; correr todas las comprobaciones. Esperado: pasan.
-- [ ] **Paso 5:** commit `feat: la agenda lee la asistencia y la cancelación del cliente`.
+- [x] **Paso 4:** `ACTUALIZAR_CONTRATO=1 cargo test -p api --test contrato`; en `web/`, `npm run api:tipos`; correr todas las comprobaciones. Esperado: pasan.
+- [x] **Paso 5:** commit `feat: la agenda lee la asistencia y la cancelación del cliente`.
 
 ## Tarea 6: las rutas públicas del enlace
 
@@ -1067,7 +1067,7 @@ con `const QUIEN = { dueno: 'el dueño', barbero: 'el barbero', cliente: 'el cli
 
 **Produce:** `GET /v1/publico/cita`, `POST /v1/publico/cita/asistencia`, `POST /v1/publico/cita/cancelacion` (cuerpo `{"visto": inicio_utc}`), las tres con `X-Codigo-Cita` y respuesta `EnlaceRespuesta`; `codigo` en `CitaRespuesta`; `api::publico(reservas, enlaces, cabecera_ip)`; `Cita.id` y `Cita.barberia_id`.
 
-- [ ] **Paso 1: pruebas** en `api/tests/publico.rs`. En `preparar`, construir los enlaces y pasarlos a las dos apps:
+- [x] **Paso 1: pruebas** en `api/tests/publico.rs`. En `preparar`, construir los enlaces y pasarlos a las dos apps:
 
 ```rust
     let repositorio = Arc::new(RepositorioPublico::new(publico));
@@ -1200,9 +1200,9 @@ En `api/tests/agenda.rs`, crear los `Enlaces` igual (con `RepositorioPublico` co
 
 En `application/tests/reservas.rs`, agregar `id: Uuid::from_u128(90), barberia_id: Uuid::from_u128(91),` a los dos `Cita { .. }`.
 
-- [ ] **Paso 2:** `cargo test -p api --test publico`. Esperado: no compila.
+- [x] **Paso 2:** `cargo test -p api --test publico`. Esperado: no compila.
 
-- [ ] **Paso 3: implementar.**
+- [x] **Paso 3: implementar.**
 
 `puertos_reservas.rs`, en `Cita`:
 
@@ -1558,8 +1558,8 @@ y al final de `crear_cita`:
 
 y `.merge(api::publico(Arc::new(reservas), Arc::new(enlaces), variable("CABECERA_IP").ok()))`.
 
-- [ ] **Paso 4:** actualizar contrato y tipos; correr todo. Esperado: pasa. Si `api/tests/rutas.rs` enumera las rutas, agregar las tres como públicas.
-- [ ] **Paso 5:** commit `feat: consultar, confirmar y cancelar desde el enlace`.
+- [x] **Paso 4:** actualizar contrato y tipos; correr todo. Esperado: pasa. Si `api/tests/rutas.rs` enumera las rutas, agregar las tres como públicas.
+- [x] **Paso 5:** commit `feat: consultar, confirmar y cancelar desde el enlace`.
 
 ## Tarea 7: el enlace al terminar de reservar
 
@@ -1569,7 +1569,7 @@ y `.merge(api::publico(Arc::new(reservas), Arc::new(enlaces), variable("CABECERA
 
 **Produce:** `enlaceCita(codigo: string): string`; `calendario(cita, barberia, enlace)`; `<Boleto fecha hora filas tachado? />`; `<BotonCalendario cita barberia enlace principal? />`.
 
-- [ ] **Paso 1: pruebas.** En `textos.test.ts`, en la prueba del calendario, pasar `'https://parceflow.com/c#abc'` como tercer argumento y agregar:
+- [x] **Paso 1: pruebas.** En `textos.test.ts`, en la prueba del calendario, pasar `'https://parceflow.com/c#abc'` como tercer argumento y agregar:
 
 ```ts
 expect(evento).toContain('DESCRIPTION:Con Santiago\\nConfirma o cancela: https://parceflow.com/c#abc');
@@ -1589,9 +1589,9 @@ test('al terminar se ofrece el enlace de la cita', async () => {
 });
 ```
 
-- [ ] **Paso 2:** `npm test`. Esperado: fallan las dos.
+- [x] **Paso 2:** `npm test`. Esperado: fallan las dos.
 
-- [ ] **Paso 3: implementar.**
+- [x] **Paso 3: implementar.**
 
 `api/enlace.ts`:
 
@@ -1707,8 +1707,8 @@ export function BotonCalendario({
 
 y quitar el párrafo «Toma una captura para tener los datos a mano.» (`Link` de `react-router`, `CopiarEnlace` de `../../componentes/CopiarEnlace`).
 
-- [ ] **Paso 4:** `npm run lint && npm test && npm run build`. Esperado: pasan.
-- [ ] **Paso 5:** commit `feat: entregar el enlace al terminar la reserva`.
+- [x] **Paso 4:** `npm run lint && npm test && npm run build`. Esperado: pasan.
+- [x] **Paso 5:** commit `feat: entregar el enlace al terminar la reserva`.
 
 ## Tarea 8: la página del enlace
 
@@ -1718,7 +1718,7 @@ y quitar el párrafo «Toma una captura para tener los datos a mano.» (`Link` d
 
 **Produce:** ruta `/c` (el código en el `#`); `usePublico(ruta, codigo?)`; tipo `EnlaceDeCita = Esquemas['EnlaceRespuesta']`.
 
-- [ ] **Paso 1: pruebas** en `features/cita/Cita.test.tsx`:
+- [x] **Paso 1: pruebas** en `features/cita/Cita.test.tsx`:
 
 ```tsx
 import { fireEvent, screen } from '@testing-library/react';
@@ -1826,9 +1826,9 @@ test('un código malo o ausente no abre nada', async () => {
 });
 ```
 
-- [ ] **Paso 2:** `npm test`. Esperado: fallan (no existe la ruta).
+- [x] **Paso 2:** `npm test`. Esperado: fallan (no existe la ruta).
 
-- [ ] **Paso 3: implementar** (usar `impeccable` y `frontend-design`; el prototipo manda).
+- [x] **Paso 3: implementar** (usar `impeccable` y `frontend-design`; el prototipo manda).
 
 `usePublico.ts`: la firma pasa a `usePublico<T>(ruta: string | null, codigo?: string)`; `const pedido = `${intento} ${ruta} ${codigo}`;`; la petición:
 
@@ -2087,9 +2087,9 @@ function Vista({
 }
 ```
 
-- [ ] **Paso 4:** `npm run lint && npm test && npm run build`. Esperado: pasan.
+- [x] **Paso 4:** `npm run lint && npm test && npm run build`. Esperado: pasan.
 
-- [ ] **Paso 5: pantallas.** En `e2e/datos.ts`, dentro de `respuestas`:
+- [x] **Paso 5: pantallas.** En `e2e/datos.ts`, dentro de `respuestas`:
 
 ```ts
     '/v1/publico/cita': {
@@ -2145,7 +2145,7 @@ En `reservar.spec.ts`, al final de la prueba:
 
 Correr `npx playwright test pantallas`. Esperado: pasa. Revisar capturas a 320 px de la página y de la hoja contra el prototipo.
 
-- [ ] **Paso 6:** commit `feat: página del enlace de la cita`.
+- [x] **Paso 6:** commit `feat: página del enlace de la cita`.
 
 ## Tarea 9: el equipo ve la asistencia y envía el enlace
 
@@ -2153,7 +2153,7 @@ Correr `npx playwright test pantallas`. Esperado: pasa. Revisar capturas a 320 p
 
 **Consume:** `CitaAgenda.asiste`, `CitaAgenda.codigo`, `enlaceCita`.
 
-- [ ] **Paso 1: pruebas.** En `mensajes.test.ts`:
+- [x] **Paso 1: pruebas.** En `mensajes.test.ts`:
 
 ```ts
 test('confirmar, recordar y avisar un cambio llevan el enlace; cancelar, no', () => {
@@ -2170,9 +2170,9 @@ test('confirmar, recordar y avisar un cambio llevan el enlace; cancelar, no', ()
 
 En `Columna.test.tsx`, junto a la prueba de «En permiso» y con sus mismos ayudantes: una cita confirmada con `asiste: true` muestra «Confirmó que asiste»; una completada con `asiste: true` no; una cancelada con `cancelada_por: 'cliente'` muestra «Canceló el cliente».
 
-- [ ] **Paso 2:** `npm test`. Esperado: fallan.
+- [x] **Paso 2:** `npm test`. Esperado: fallan.
 
-- [ ] **Paso 3: implementar.** En `InsigniaCita.tsx` (importar `UserCheck`):
+- [x] **Paso 3: implementar.** En `InsigniaCita.tsx` (importar `UserCheck`):
 
 ```tsx
 /** El cliente lo dijo desde su enlace. Solo cuenta mientras la cita sigue en pie. */
@@ -2209,13 +2209,13 @@ En `mensajeCambio`, envolver `texto` con `conEnlace(..., cita.codigo)`. En `Avis
 
 En `e2e/datos.ts`, en la función `cita`: `asiste: id === 'c2',` y `codigo: 'a'.repeat(86),`.
 
-- [ ] **Paso 4:** `npm run lint && npm test && npm run build && npx playwright test pantallas`. Esperado: pasan.
-- [ ] **Paso 5:** commit `feat: mostrar la asistencia y enviar el enlace por WhatsApp`.
+- [x] **Paso 4:** `npm run lint && npm test && npm run build && npx playwright test pantallas`. Esperado: pasan.
+- [x] **Paso 5:** commit `feat: mostrar la asistencia y enviar el enlace por WhatsApp`.
 
 ## Cierre
 
-- [ ] Todas las comprobaciones: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `cargo llvm-cov -p domain --fail-under-lines 90`, `npm run lint`, `npm test`, `npm run build`, `npx playwright test pantallas`.
-- [ ] Recorrido de punta a punta con la API real: reservar, abrir el enlace, confirmar, cancelar (`web/e2e/reservar.spec.ts`), sin tocar los datos de la base de desarrollo del usuario (usar una base temporal y borrarla al terminar).
-- [ ] Marcar las casillas de este plan y hacer commit.
-- [ ] `git push -u origin feature/enlace-cita`. El pull request lo hace el usuario: entregarle título y descripción listos para copiar, con el enlace.
-- [ ] Avisar al usuario que debe tener `ENLACE_SECRETO` en `backend/.env`, reiniciar la API y, en producción, poner una clave al azar.
+- [x] Todas las comprobaciones: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `cargo llvm-cov -p domain --fail-under-lines 90`, `npm run lint`, `npm test`, `npm run build`, `npx playwright test pantallas`.
+- [x] Recorrido de punta a punta con la API real: reservar, abrir el enlace, confirmar, cancelar (`web/e2e/reservar.spec.ts`), sin tocar los datos de la base de desarrollo del usuario (usar una base temporal y borrarla al terminar).
+- [x] Marcar las casillas de este plan y hacer commit.
+- [x] `git push -u origin feature/enlace-cita`. El pull request lo hace el usuario: entregarle título y descripción listos para copiar, con el enlace.
+- [x] Avisar al usuario que debe tener `ENLACE_SECRETO` en `backend/.env`, reiniciar la API y, en producción, poner una clave al azar.
