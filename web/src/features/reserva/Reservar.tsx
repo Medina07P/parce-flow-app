@@ -5,11 +5,11 @@ import { ErrorApi, pedir } from '../../api/cliente';
 import type { CitaCreada, HorasLibres, PortadaPublica } from '../../api/tipos';
 import { AvisoError, Cargando } from '../../componentes/Estados';
 import { Mensaje } from '../../componentes/Mensaje';
-import { ControlTema } from '../../tema/ControlTema';
 import { hora12 } from '../horario/horas';
 import { Bloqueo } from './Bloqueo';
 import { PasoCuando } from './Cuando';
 import { PasoDatos, SIN_DATOS, type DatosCliente } from './Datos';
+import { Encabezado } from './Encabezado';
 import { CUALQUIERA, PasoBarbero, PasoServicio } from './Opciones';
 import { claveNueva } from '../../api/clave';
 import { diaCorto, pesos } from './textos';
@@ -25,27 +25,7 @@ export function Reservar() {
 
   return (
     <>
-      <header className="mx-auto flex max-w-md items-center justify-between gap-2 p-4">
-        <span className="flex min-w-0 items-center gap-3">
-          {nombre && (
-            <span
-              aria-hidden="true"
-              className="grid size-11 shrink-0 place-items-center rounded-xl bg-chiva-amarillo font-titulo font-extrabold text-[#16213a]"
-            >
-              {nombre
-                .split(/\s+/)
-                .slice(0, 2)
-                .map((p) => p[0])
-                .join('')
-                .toUpperCase()}
-            </span>
-          )}
-          <span className="font-titulo text-lg leading-tight font-extrabold break-words">
-            {nombre}
-          </span>
-        </span>
-        <ControlTema />
-      </header>
+      <Encabezado nombre={nombre} />
       <main className="mx-auto max-w-md px-4">
         {portada.estado === 'cargando' ? (
           <Cargando />

@@ -7,6 +7,7 @@ import { Lista } from './features/admin/Lista';
 import { Ajustes } from './features/ajustes/Ajustes';
 import { FormServicio } from './features/catalogo/FormServicio';
 import { Servicios } from './features/catalogo/Servicios';
+import { Cita } from './features/cita/Cita';
 import { Barberos } from './features/equipo/Barberos';
 import { Ficha } from './features/equipo/Ficha';
 import { NuevoBarbero } from './features/equipo/NuevoBarbero';
@@ -55,6 +56,7 @@ export function Rutas() {
       <AvisoSinConexion />
       <Routes>
         <Route path="/b/:slug" element={<Reservar />} />
+        <Route path="/c" element={<Cita />} />
         <Route path="/privacidad" element={<Privacidad />} />
         <Route element={<ConMarca />}>
           <Route path="/entrar" element={<Entrar />} />

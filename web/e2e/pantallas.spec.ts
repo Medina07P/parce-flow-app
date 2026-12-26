@@ -37,6 +37,9 @@ async function pedirCancelar(page: Page) {
   await page.getByRole('button', { name: 'Cancelar la cita' }).click();
 }
 
+const pedirCancelarCita = (page: Page) =>
+  page.getByRole('button', { name: 'Cancelar mi cita' }).click();
+
 const desdeHueco = (page: Page) =>
   page
     .getByRole('link', { name: /Agendar, libre/ })
@@ -131,6 +134,9 @@ const PANTALLAS: Pantalla[] = [
   { ruta: '/admin/barberias/1' },
   { ruta: B, sinSesion: true },
   { ruta: B, sinSesion: true, antes: reservaCompleta },
+  { ruta: '/c#abc', sinSesion: true },
+  { ruta: '/c#abc', sinSesion: true, antes: pedirCancelarCita },
+  { ruta: '/c', sinSesion: true },
   { ruta: '/privacidad', sinSesion: true },
 ];
 
