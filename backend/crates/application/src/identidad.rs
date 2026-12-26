@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use domain::{EstadoBarberia, Rol};
+use domain::{EstadoBarberia, Fecha, Rol};
 use uuid::Uuid;
 
 use crate::puertos::*;
@@ -23,6 +23,8 @@ pub enum ErrorAcceso {
     UltimoDueno,
     #[error("el archivo no es una imagen válida")]
     ImagenNoValida,
+    #[error("el permiso ya fue respondido")]
+    PermisoYaRespondido,
     #[error("dato no válido: {0}")]
     DatoNoValido(&'static str),
     #[error(transparent)]
@@ -50,6 +52,8 @@ pub struct Miembro {
     pub usuario_id: Uuid,
     pub barberia_id: Uuid,
     pub rol: Rol,
+    /// Hoy en la zona de la barbería.
+    pub hoy: Fecha,
 }
 
 /// Casos de uso de identidad y acceso.
@@ -107,6 +111,7 @@ impl Identidades {
             usuario_id: usuario.id,
             barberia_id: b.id,
             rol: b.rol,
+            hoy: self.reloj.hoy(&b.zona_horaria),
         })
     }
 

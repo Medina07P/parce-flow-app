@@ -1,7 +1,7 @@
 //! Lo que necesitan los casos de uso de catálogo y barberos.
 
 use async_trait::async_trait;
-use domain::TipoImagen;
+use domain::{Jornada, TipoImagen};
 use uuid::Uuid;
 
 use crate::Miembro;
@@ -47,6 +47,7 @@ pub struct Barbero {
     pub acceso: Option<Acceso>,
     /// Es la ficha de quien pregunta.
     pub es_mio: bool,
+    pub horario: Vec<Jornada>,
 }
 
 #[derive(Debug, Clone)]
@@ -117,6 +118,13 @@ pub trait RepositorioCatalogo: Send + Sync {
         id: Uuid,
         d: &DatosBarbero,
     ) -> Result<Guardado, ErrorRepositorio>;
+    /// Reemplaza la semana entera; `false` si el barbero no existe.
+    async fn cambiar_horario(
+        &self,
+        m: &Miembro,
+        id: Uuid,
+        semana: &[Jornada],
+    ) -> Result<bool, ErrorRepositorio>;
     async fn dar_acceso(
         &self,
         m: &Miembro,

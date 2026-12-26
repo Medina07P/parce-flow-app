@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use domain::{
-    MAX_FOTO, Rol, TipoImagen, color_valido, descripcion_valida, duracion_valida, intervalo_valido,
-    leer_whatsapp, nombre_valido, plazo_valido, precio_valido,
+    Jornada, MAX_FOTO, Rol, TipoImagen, color_valido, descripcion_valida, duracion_valida,
+    intervalo_valido, leer_whatsapp, nombre_valido, plazo_valido, precio_valido, semana_valida,
 };
 use uuid::Uuid;
 
@@ -166,6 +166,21 @@ impl Catalogo {
             Guardado::ServicioAjeno => Err(ErrorAcceso::DatoNoValido("servicios")),
             Guardado::YaTieneFicha => Err(ErrorAcceso::DatoNoValido("soy_yo")),
         }
+    }
+
+    pub async fn cambiar_horario(
+        &self,
+        token: &str,
+        barberia: Uuid,
+        id: Uuid,
+        semana: Vec<Jornada>,
+    ) -> Result<Barbero, ErrorAcceso> {
+        let m = self.dueno(token, barberia).await?;
+        exigir(semana_valida(&semana), "horario")?;
+        if !self.repositorio.cambiar_horario(&m, id, &semana).await? {
+            return Err(ErrorAcceso::NoEncontrada);
+        }
+        self.barbero(&m, id).await
     }
 
     pub async fn dar_acceso(

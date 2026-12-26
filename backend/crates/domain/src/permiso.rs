@@ -1,5 +1,11 @@
 use crate::Fecha;
 
+/// Motivo o respuesta: opcional, hasta 200 caracteres.
+pub fn nota_valida(texto: &str) -> Option<&str> {
+    let texto = texto.trim();
+    (texto.chars().count() <= 200).then_some(texto)
+}
+
 /// Días completos, o un rango de horas de un solo día.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Periodo {
@@ -81,6 +87,13 @@ mod tests {
             hasta: Fecha::desde_dias(hasta),
             horas,
         }
+    }
+
+    #[test]
+    fn la_nota_es_opcional_y_de_hasta_200_caracteres() {
+        assert_eq!(nota_valida("  "), Some(""));
+        assert_eq!(nota_valida(&"ñ".repeat(200)).map(str::len), Some(400));
+        assert_eq!(nota_valida(&"a".repeat(201)), None);
     }
 
     #[test]

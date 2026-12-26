@@ -3,12 +3,15 @@
 mod admin;
 mod catalogo;
 mod identidad;
+mod permisos;
 mod puertos;
 mod puertos_catalogo;
+mod puertos_permisos;
 
 pub use admin::{Administracion, Detalle, Resumen, SolicitudBarberia, SolicitudPago};
 pub use catalogo::Catalogo;
 pub use identidad::{ErrorAcceso, Identidades, Miembro, Panel, Yo};
+pub use permisos::Permisos;
 pub use puertos::{
     Alta, BarberiaDeUsuario, Cambios, DatosBarberia, Dueno, ErrorRepositorio, Expediente,
     IdentidadExterna, Membresia, NuevaBarberia, Pago, PagoNuevo, Reloj, RepositorioAdmin,
@@ -18,3 +21,4 @@ pub use puertos_catalogo::{
     Acceso, Ajustes, AlmacenDeImagenes, Barbero, DatosBarbero, DatosServicio, Guardado, Ligado,
     RepositorioCatalogo, Servicio,
 };
+pub use puertos_permisos::{DatosPermiso, Permiso, RepositorioPermisos};

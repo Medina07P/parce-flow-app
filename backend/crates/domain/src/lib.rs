@@ -21,6 +21,6 @@ pub use estado::{DIAS_DE_GRACIA, EstadoBarberia};
 pub use fecha::Fecha;
 pub use horario::{Jornada, leer_hora, semana_valida, texto_hora};
 pub use imagen::{MAX_FOTO, TipoImagen};
-pub use permiso::{AccionPermiso, EstadoPermiso, Periodo, tras};
+pub use permiso::{AccionPermiso, EstadoPermiso, Periodo, nota_valida, tras};
 pub use rol::Rol;
 pub use slug::{Slug, SlugInvalido};
