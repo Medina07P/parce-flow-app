@@ -87,9 +87,9 @@ CREATE INDEX permiso_barberia ON permiso (barberia_id, desde);
 
 RLS: `jornada` se ve con la barbería y la escribe el dueño (`ctx_dueno()`). `permiso`: el dueño ve y escribe todos; el barbero ve los suyos y los de toda la barbería, crea solo los suyos en `pendiente` a su nombre, y solo cambia uno suyo que esté `pendiente` para dejarlo `anulado`. Permisos de `parce_app`: `SELECT, INSERT, DELETE` en `jornada`; `SELECT, INSERT` en `permiso` y `UPDATE (estado, respuesta, respondido_por, respondido_en, anulado_por, anulado_en)`.
 
-- [ ] Prueba con `parce_app` y dos barberías: sin contexto no se ve nada; A no ve B; sin `app.dueno` no se escribe `jornada`; un barbero no crea un permiso aprobado, ni de otro, ni de toda la barbería; no aprueba el suyo; sí retira el pendiente; no ve el de otro barbero y sí el de toda la barbería; no hay `DELETE` sobre `permiso`.
-- [ ] Falla, se escribe la migración, pasa; `sqlx migrate run`.
-- [ ] Commit `feat: agregar esquema de horarios y permisos`.
+- [x] Prueba con `parce_app` y dos barberías: sin contexto no se ve nada; A no ve B; sin `app.dueno` no se escribe `jornada`; un barbero no crea un permiso aprobado, ni de otro, ni de toda la barbería; no aprueba el suyo; sí retira el pendiente; no ve el de otro barbero y sí el de toda la barbería; no hay `DELETE` sobre `permiso`.
+- [x] Falla, se escribe la migración, pasa; `sqlx migrate run`.
+- [x] Commit `feat: agregar esquema de horarios y permisos`.
 
 ### Task 2: Dominio
 
@@ -121,15 +121,15 @@ pub fn franjas_libres(c: &Consulta) -> Vec<u16>;
 
 `tras`: `Pendiente` + `Aprobar`/`Rechazar`/`Retirar`; `Aprobado` + `Anular`; lo demás, `None`.
 
-- [ ] Pruebas, primero:
+- [x] Pruebas, primero:
   - `leer_hora`: `00:00`, `23:59`; rechaza `24:00`, `9:00`, `09:60`, vacío;
   - semana: salida igual o antes de la entrada, descanso fuera o invertido y día repetido son inválidos;
   - `dia_semana`: 1970-01-01 es 3 y 2026-12-28 es 0;
   - periodo: horas solo en un día y en orden;
   - `tras`: la tabla completa de 4 estados por 4 acciones;
   - franjas: se cuentan desde la entrada y desde el fin del descanso; el servicio cabe justo al final; no toca el descanso, un permiso por horas ni un ocupado; un permiso de días cierra el día; día sin jornada, vacío; hoy no ofrece horas pasadas y un día pasado, ninguna; con `intervalo` 0 o `duracion` 0 no se cuelga y devuelve vacío.
-- [ ] Fallan, se implementa, pasan; `cargo llvm-cov -p domain --fail-under-lines 90`.
-- [ ] Commit `feat: agregar reglas de horarios, permisos y horas libres`.
+- [x] Fallan, se implementa, pasan; `cargo llvm-cov -p domain --fail-under-lines 90`.
+- [x] Commit `feat: agregar reglas de horarios, permisos y horas libres`.
 
 ### Task 3: Casos de uso
 
@@ -178,9 +178,9 @@ impl Permisos {
 
 Reglas: el dueño crea `Aprobado`, para cualquiera o para toda la barbería, con fechas pasadas si quiere. El barbero crea `Pendiente` y solo para su ficha (`barbero` distinto o vacío: `SinPermiso`; sin ficha: `SinPermiso`), con `desde >= hoy` (`DatoNoValido("fechas")`). `Aprobar`, `Rechazar` y `Anular` son del dueño; `Retirar`, solo del barbero sobre el suyo. Un permiso que no está en la lista del miembro es `NoEncontrada`. Si `tras` da `None` o `responder` da `false`: `PermisoYaRespondido`.
 
-- [ ] Pruebas con puertos simulados: cada regla anterior; motivo o respuesta de 201 caracteres; horas en varios días (`horas`); dos respuestas seguidas; el barbero no cambia horarios.
-- [ ] Fallan, se implementa, pasan.
-- [ ] Commit `feat: agregar casos de uso de horarios y permisos`.
+- [x] Pruebas con puertos simulados: cada regla anterior; motivo o respuesta de 201 caracteres; horas en varios días (`horas`); dos respuestas seguidas; el barbero no cambia horarios.
+- [x] Fallan, se implementa, pasan.
+- [x] Commit `feat: agregar casos de uso de horarios y permisos`.
 
 ### Task 4: PostgreSQL
 
@@ -188,9 +188,9 @@ Reglas: el dueño crea `Aprobado`, para cualquiera o para toda la barbería, con
 
 **Consumes:** puertos de la Task 3. Las fechas viajan como días desde 1970, como `paga_hasta` en `postgres/admin.rs`.
 
-- [ ] Pruebas: la semana se reemplaza completa y llega en `barberos`; ficha inexistente da `false`; crear y listar un permiso de un barbero y de toda la barbería; un barbero ajeno da `None`; dos `responder` simultáneos: solo uno gana; anular conserva `respondido_en`; el barbero retira el suyo; cada escritura audita sin motivo ni respuesta.
-- [ ] Fallan, se implementa, pasan.
-- [ ] Commit `feat: agregar repositorio de horarios y permisos`.
+- [x] Pruebas: la semana se reemplaza completa y llega en `barberos`; ficha inexistente da `false`; crear y listar un permiso de un barbero y de toda la barbería; un barbero ajeno da `None`; dos `responder` simultáneos: solo uno gana; anular conserva `respondido_en`; el barbero retira el suyo; cada escritura audita sin motivo ni respuesta.
+- [x] Fallan, se implementa, pasan.
+- [x] Commit `feat: agregar repositorio de horarios y permisos`.
 
 ### Task 5: API, OpenAPI y tipos
 
@@ -205,9 +205,9 @@ Reglas: el dueño crea `Aprobado`, para cualquiera o para toda la barbería, con
 
 `BarberoRespuesta` suma `horario: JornadaDato[]`. `PermisoRespuesta`: `{id, barbero_id?, barbero?, desde, hasta, hora_desde?, hora_hasta?, motivo, estado, respuesta, es_mio, pedido_por_dueno, solicitado_en, respondido_en?, anulado_en?}`. Errores: `permiso_ya_respondido` (409); campos `horario`, `fechas`, `horas`, `motivo`, `respuesta`, `barbero_id`.
 
-- [ ] Pruebas de punta a punta: el dueño pone horario y registra un permiso; el barbero pide, el dueño aprueba y la segunda respuesta da 409; el barbero no aprueba ni cambia horarios (403); sin token, 401; en cada ruta nueva, el dueño de otra barbería recibe 404 sin datos; hora o fecha mal escrita da 422 con su campo.
-- [ ] Fallan, se implementa, pasan; `ACTUALIZAR_CONTRATO=1 cargo test -p api --test contrato` y `npm run api:tipos`.
-- [ ] Commit `feat: agregar rutas de horarios y permisos`.
+- [x] Pruebas de punta a punta: el dueño pone horario y registra un permiso; el barbero pide, el dueño aprueba y la segunda respuesta da 409; el barbero no aprueba ni cambia horarios (403); sin token, 401; en cada ruta nueva, el dueño de otra barbería recibe 404 sin datos; hora o fecha mal escrita da 422 con su campo.
+- [x] Fallan, se implementa, pasan; `ACTUALIZAR_CONTRATO=1 cargo test -p api --test contrato` y `npm run api:tipos`.
+- [x] Commit `feat: agregar rutas de horarios y permisos`.
 
 ### Task 6: Pantallas de horario
 
@@ -215,9 +215,9 @@ Reglas: el dueño crea `Aprobado`, para cualquiera o para toda la barbería, con
 
 **Produces:** `hora12("19:00") -> "7:00 p. m."`; `<Semana jornadas color alTocar? />`; rutas `/b/:slug/barberos/:bid/horario`, `…/horario/:dia` y `/b/:slug/horario` (mi horario, solo lectura).
 
-- [ ] Pruebas: `hora12` a medianoche, mediodía y tarde; la semana muestra «Libre»; el botón de carga rápida envía seis días 09:00 a 19:00; guardar un día conserva los demás y copia a los marcados; apagar «Trabaja este día» lo quita; el error muestra su mensaje sin perder lo escrito; el barbero no puede editar; la lista marca «Sin horario»; el primer uso pide los horarios que faltan.
-- [ ] Fallan, se implementa como el prototipo, pasan.
-- [ ] Commit `feat: agregar pantallas de horario`.
+- [x] Pruebas: `hora12` a medianoche, mediodía y tarde; la semana muestra «Libre»; el botón de carga rápida envía seis días 09:00 a 19:00; guardar un día conserva los demás y copia a los marcados; apagar «Trabaja este día» lo quita; el error muestra su mensaje sin perder lo escrito; el barbero no puede editar; la lista marca «Sin horario»; el primer uso pide los horarios que faltan.
+- [x] Fallan, se implementa como el prototipo, pasan.
+- [x] Commit `feat: agregar pantallas de horario`.
 
 ### Task 7: Pantallas de permisos
 
@@ -225,9 +225,9 @@ Reglas: el dueño crea `Aprobado`, para cualquiera o para toda la barbería, con
 
 **Produces:** `cuando(permiso) -> "Viernes 8 de enero" | "Del 18 al 22 de enero" | "…, 2:00 p. m. a 4:00 p. m."`; `agrupar(permisos, hoy) -> {porResponder, proximos, anteriores}`; rutas `/b/:slug/permisos`, `…/nuevo`, `…/:pid`, que sirven a ambos roles.
 
-- [ ] Pruebas: `cuando` en los tres casos; `agrupar` con uno que termina hoy (sigue en próximos); el dueño ve la badge «N por responder»; registrar para toda la barbería por días y por horas envía lo correcto; aprobar y rechazar envían la respuesta; el 409 muestra «ya fue respondido»; anular y retirar piden confirmación; el barbero no ve «¿Para quién?» ni Aprobar; los estados vacíos.
-- [ ] Fallan, se implementa como el prototipo, pasan. Revisión en el navegador a 360 px en claro y oscuro.
-- [ ] Commit `feat: agregar pantallas de permisos`.
+- [x] Pruebas: `cuando` en los tres casos; `agrupar` con uno que termina hoy (sigue en próximos); el dueño ve la badge «N por responder»; registrar para toda la barbería por días y por horas envía lo correcto; aprobar y rechazar envían la respuesta; el 409 muestra «ya fue respondido»; anular y retirar piden confirmación; el barbero no ve «¿Para quién?» ni Aprobar; los estados vacíos.
+- [x] Fallan, se implementa como el prototipo, pasan. Revisión en el navegador a 360 px en claro y oscuro.
+- [x] Commit `feat: agregar pantallas de permisos`.
 
 ### Cierre
 
