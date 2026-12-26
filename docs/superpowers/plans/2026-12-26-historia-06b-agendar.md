@@ -36,10 +36,10 @@ GRANT UPDATE (puede_agendar) ON membresia TO parce_app;
 
 **Produce:** `PermisosBarbero { confirmar: bool, ver_celular: bool, agendar: bool }` (los tres `false` por defecto); `PermisosDato` con `agendar`; para el dueño, `agendar: true`.
 
-- [ ] Pruebas primero: en `application/tests/agenda.rs`, el dueño recibe `agendar: true` en `dia` y el barbero lo que tenga guardado; en `api/tests/agenda.rs`, `PUT .../permisos` con `agendar: true` se lee de vuelta; en `PermisosBarbero.test.tsx`, el tercer interruptor envía `{confirmar, ver_celular, agendar}`. Verlas fallar.
-- [ ] Implementar. En el adaptador, `yo`, `permisos_de` y `guardar_permisos` leen y escriben `puede_agendar`. En las pruebas de `domain/src/cita.rs`, `SIN` y `CON` ganan `agendar: false`. En la web, agregar a `OPCIONES`: `['agendar', 'Agendar y mover sus citas', 'Solo en su propia agenda.']`.
-- [ ] `ACTUALIZAR_CONTRATO=1 cargo test -p api --test contrato`; `npm run api:tipos`; ver pasar.
-- [ ] Commit `feat: agregar el permiso de agendar del barbero`.
+- [x] Pruebas primero: en `application/tests/agenda.rs`, el dueño recibe `agendar: true` en `dia` y el barbero lo que tenga guardado; en `api/tests/agenda.rs`, `PUT .../permisos` con `agendar: true` se lee de vuelta; en `PermisosBarbero.test.tsx`, el tercer interruptor envía `{confirmar, ver_celular, agendar}`. Verlas fallar.
+- [x] Implementar. En el adaptador, `yo`, `permisos_de` y `guardar_permisos` leen y escriben `puede_agendar`. En las pruebas de `domain/src/cita.rs`, `SIN` y `CON` ganan `agendar: false`. En la web, agregar a `OPCIONES`: `['agendar', 'Agendar y mover sus citas', 'Solo en su propia agenda.']`.
+- [x] `ACTUALIZAR_CONTRATO=1 cargo test -p api --test contrato`; `npm run api:tipos`; ver pasar.
+- [x] Commit `feat: agregar el permiso de agendar del barbero`.
 
 ## Tarea 2: reglas de fecha y hora, y esquema
 
@@ -57,7 +57,7 @@ pub fn hora_agendable(inicio: u16, duracion: u16) -> bool;
 pub fn en_horario(turnos: &[(u16, u16)], inicio: u16, duracion: u16) -> bool;
 ```
 
-- [ ] Pruebas de los límites (ayer, hoy, +365, +366; 9:03; 23:40 + 30; justo al final de un turno; atravesando el descanso). Verlas fallar, implementar, ver pasar.
+- [x] Pruebas de los límites (ayer, hoy, +365, +366; 9:03; 23:40 + 30; justo al final de un turno; atravesando el descanso). Verlas fallar, implementar, ver pasar.
 
 Agregar a la migración:
 
@@ -96,8 +96,8 @@ REVOKE ALL ON FUNCTION ficha_de_celular(text, text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION ficha_de_celular(text, text, text) TO parce_app;
 ```
 
-- [ ] Pruebas con `parce_app` (patrón de `esquema_agenda.rs`), verlas fallar: el barbero inserta en su agenda y no en la ajena; nadie inserta en otra barbería ni con estado distinto de `confirmada`; una cita cruzada falla con `23P01`; se admite cita sin cliente y con apellido vacío; no se admite cliente sin autorización; `ficha_de_celular` no modifica una ficha existente; `parce_publico` no puede ejecutarla.
-- [ ] `sqlx migrate run`, `touch`, ver pasar. Commit `feat: agregar el esquema para agendar`.
+- [x] Pruebas con `parce_app` (patrón de `esquema_agenda.rs`), verlas fallar: el barbero inserta en su agenda y no en la ajena; nadie inserta en otra barbería ni con estado distinto de `confirmada`; una cita cruzada falla con `23P01`; se admite cita sin cliente y con apellido vacío; no se admite cliente sin autorización; `ficha_de_celular` no modifica una ficha existente; `parce_publico` no puede ejecutarla.
+- [x] `sqlx migrate run`, `touch`, ver pasar. Commit `feat: agregar el esquema para agendar`.
 
 ## Tarea 3: casos de uso y adaptador
 
@@ -170,9 +170,9 @@ impl Agenda {
 - `crear`, en una transacción de `abrir`: con celular, `SELECT ficha_de_celular($1,$2,$3)`; `INSERT INTO cita (..., estado, clave, autorizada_en, autorizacion_version, autorizada_por) ... 'confirmada'`. Con celular: `now()`, `'panel-1'`, `m.usuario_id`; sin celular los tres van `NULL` (hay que pasarlos, porque `autorizada_en` tiene valor por defecto). `periodo` se arma como en `publico.rs`, con la zona leída de `barberia`. `23P01` o `40P01` → `FranjaOcupada`; `23505` (misma clave a la vez) → `Creada` con el id de `por_clave`. Cerrar con `cerrar(tx, m, "cita_creada", id)`.
 - `mover`: `INSERT INTO operacion ... ON CONFLICT DO NOTHING` (sin fila → `Repetido`); `UPDATE cita SET barbero_id, servicio_id, periodo, precio, duracion_min WHERE barberia_id AND id AND estado = visto AND barbero_id = visto AND lower(periodo) = (visto.fecha + visto.minuto) AT TIME ZONE zona` (sin fila → `CambioAntes`, sin guardar la operación); `23P01` → `FranjaOcupada`; `cerrar(..., "cita_movida", ...)`.
 
-- [ ] Pruebas con repositorio en memoria, verlas fallar: cada paso de las dos listas, con su error; el celular no vuelve sin `ver_celular`; repetir `crear` no duplica.
-- [ ] Pruebas del adaptador, verlas fallar: dos altas simultáneas a la misma hora, entra una; la misma clave dos veces, una cita; sin celular no se crea cliente; mover con un `visto` viejo → `CambioAntes`; mover a una hora ocupada → `FranjaOcupada` y la clave queda libre; el barbero con permiso crea para un celular que ya es cliente de otro barbero.
-- [ ] Implementar, ver pasar, `cargo llvm-cov -p domain --fail-under-lines 90`. Commit `feat: agregar casos de uso para agendar y mover`.
+- [x] Pruebas con repositorio en memoria, verlas fallar: cada paso de las dos listas, con su error; el celular no vuelve sin `ver_celular`; repetir `crear` no duplica.
+- [x] Pruebas del adaptador, verlas fallar: dos altas simultáneas a la misma hora, entra una; la misma clave dos veces, una cita; sin celular no se crea cliente; mover con un `visto` viejo → `CambioAntes`; mover a una hora ocupada → `FranjaOcupada` y la clave queda libre; el barbero con permiso crea para un celular que ya es cliente de otro barbero.
+- [x] Implementar, ver pasar, `cargo llvm-cov -p domain --fail-under-lines 90`. Commit `feat: agregar casos de uso para agendar y mover`.
 
 ## Tarea 4: rutas
 
@@ -189,8 +189,8 @@ Las dos usan `Clave` y `Cuerpo` y responden `CitaAgendaRespuesta` (con `servicio
 - `descanso: Option<TurnoDato>`, de la jornada de ese día;
 - `permisos: Vec<TurnoDato>`, los aprobados de ese día (todo el día = `00:00` a `24:00`).
 
-- [ ] Pruebas de punta a punta (patrón de `api/tests/agenda.rs`), verlas fallar: crear y verla en la agenda; fuera del horario → 422 `fuera_de_horario` y con la marca → 200; cruzada → 409 `franja_ocupada`; sin `Idempotency-Key` → `dato_no_valido`; reprogramar; `visto` viejo → 409 `cita_cambio`; barbero sin permiso → 403; sin `ver_celular` la respuesta no trae el número. Agregar las dos rutas a `rutas.rs`.
-- [ ] Implementar; actualizar contrato y tipos; ver pasar. Commit `feat: exponer las rutas para agendar y mover`.
+- [x] Pruebas de punta a punta (patrón de `api/tests/agenda.rs`), verlas fallar: crear y verla en la agenda; fuera del horario → 422 `fuera_de_horario` y con la marca → 200; cruzada → 409 `franja_ocupada`; sin `Idempotency-Key` → `dato_no_valido`; reprogramar; `visto` viejo → 409 `cita_cambio`; barbero sin permiso → 403; sin `ver_celular` la respuesta no trae el número. Agregar las dos rutas a `rutas.rs`.
+- [x] Implementar; actualizar contrato y tipos; ver pasar. Commit `feat: exponer las rutas para agendar y mover`.
 
 ## Tarea 5: cálculos del formulario en la web
 
@@ -219,7 +219,7 @@ Las citas canceladas no ocupan. `horasSugeridas` recorre de 5 en 5 desde `desde`
 
 Las horas se escriben con `hora12`, sin punto doble al final.
 
-- [ ] Una prueba por cada caso y por los bordes (cita que termina justo donde empieza otra; `sin` libera su propia hora). Verlas fallar, implementar, ver pasar. Commit `feat: calcular las horas libres al agendar`.
+- [x] Una prueba por cada caso y por los bordes (cita que termina justo donde empieza otra; `sin` libera su propia hora). Verlas fallar, implementar, ver pasar. Commit `feat: calcular las horas libres al agendar`.
 
 ## Tarea 6: crear una cita desde la web
 
@@ -234,9 +234,9 @@ Las horas se escriben con `hora12`, sin punto doble al final.
 - `franja_ocupada` aquí dice «Alguien acaba de tomar esa hora. Elige otra.» y vuelve a pedir la agenda del día (el texto de `Mensaje` sobre reactivar no cambia). Agregar a `CAMPOS`: `hora: 'Revisa la hora: va de 5 en 5 minutos.'`.
 - Entradas: botón «Nueva cita» fijo sobre el menú y huecos «Libre» como botones (solo con permiso, de hoy en adelante y si el hueco no ha terminado; hoy, desde la hora actual).
 
-- [ ] Pruebas (patrón `montar`/`apiFalsa`), verlas fallar: el barbero sin permiso no ve «Nueva cita» ni huecos tocables; desde un hueco llegan barbero y hora; el envío lleva cuerpo y clave; reintentar repite la clave y cambiar la hora no; celular sin autorización no envía; fuera de horario envía `fuera_de_horario: true` con el botón «Agendar de todas formas»; `franja_ocupada` muestra su texto.
-- [ ] Implementar. En `pantallas.spec.ts`: formulario vacío, desde un hueco y con error, como dueño y como barbero.
-- [ ] Capturas a 320 y 360 px, claro y oscuro, frente al prototipo. Commit `feat: agregar la pantalla de nueva cita`.
+- [x] Pruebas (patrón `montar`/`apiFalsa`), verlas fallar: el barbero sin permiso no ve «Nueva cita» ni huecos tocables; desde un hueco llegan barbero y hora; el envío lleva cuerpo y clave; reintentar repite la clave y cambiar la hora no; celular sin autorización no envía; fuera de horario envía `fuera_de_horario: true` con el botón «Agendar de todas formas»; `franja_ocupada` muestra su texto.
+- [x] Implementar. En `pantallas.spec.ts`: formulario vacío, desde un hueco y con error, como dueño y como barbero.
+- [x] Capturas a 320 y 360 px, claro y oscuro, frente al prototipo. Commit `feat: agregar la pantalla de nueva cita`.
 
 ## Tarea 7: reprogramar desde la web
 
@@ -249,13 +249,13 @@ Las horas se escriben con `hora12`, sin punto doble al final.
 - Al guardar: agenda del día nuevo con aviso «Cita reprogramada». Si la respuesta trae celular, hoja «Avísale a {nombre}» con el mensaje, «Avisar el cambio por WhatsApp» y «Ahora no».
 - `mensajes.ts`: `mensajeCambio(cita, barberia, hoy)` devuelve el enlace con «Hola {nombre}, tu cita de {servicio} quedó para {hoy | mañana | el lunes 28 de diciembre} a las {hora}. {barbería}», sin punto doble.
 
-- [ ] Pruebas, verlas fallar: el botón según estado y permiso; el envío lleva `visto` y clave; `cita_cambio` recarga; sin celular no hay hoja de aviso; el texto de WhatsApp para hoy, mañana y otro día.
-- [ ] Implementar. En `pantallas.spec.ts`: formulario de reprogramar y hoja de aviso.
-- [ ] Recorrido a mano con la API real en el puerto 8081: crear, cruzar, reprogramar como dueño y como barbero. Commit `feat: agregar la reprogramación de citas`.
+- [x] Pruebas, verlas fallar: el botón según estado y permiso; el envío lleva `visto` y clave; `cita_cambio` recarga; sin celular no hay hoja de aviso; el texto de WhatsApp para hoy, mañana y otro día.
+- [x] Implementar. En `pantallas.spec.ts`: formulario de reprogramar y hoja de aviso.
+- [ ] Recorrido a mano con la API real en el puerto 8081: crear, cruzar, reprogramar como dueño y como barbero. (Pendiente: pide iniciar sesión con una cuenta real.) Commit `feat: agregar la reprogramación de citas`.
 
 ## Al terminar
 
-- [ ] Marcar este plan y actualizar el estado en `docs/superpowers/specs/2026-12-25-plan-maestro-design.md` si lleva avance.
-- [ ] Subir `feature/agendar` y dar el enlace para que el usuario abra el pull request hacia `develop`.
+- [x] Marcar este plan y actualizar el estado en `docs/superpowers/specs/2026-12-25-plan-maestro-design.md` si lleva avance.
+- [x] Subir `feature/agendar` y dar el enlace para que el usuario abra el pull request hacia `develop`.
 
 **Pendiente antes del piloto (no se programa):** un abogado debe confirmar que la casilla marcada por el equipo basta como prueba de autorización (Ley 1581).
