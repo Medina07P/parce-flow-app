@@ -2,7 +2,7 @@
 
 Plataforma SaaS de reservas y gestión para barberías ([parceflow.com](https://parceflow.com)). Varias barberías independientes comparten el mismo sistema, cada una con sus datos aislados. Funciona en la web; después llegará como aplicación a Google Play y App Store.
 
-> **Estado:** en fase de planeación. Todavía no hay código. Ver el [plan maestro](docs/superpowers/specs/2026-12-25-plan-maestro-design.md).
+> **Estado:** en construcción. Ver el [plan maestro](docs/superpowers/specs/2026-12-25-plan-maestro-design.md).
 
 ## Origen
 
@@ -44,10 +44,10 @@ Las normas son una guía de trabajo. El proyecto no cuenta con ninguna certifica
 
 | Fase | Entregable | Estado |
 |---|---|---|
-| 1. Requisitos | Visión, requisitos funcionales y de calidad, casos de uso, backlog | Pendiente |
-| 2. Arquitectura | Vistas C4, ADR, modelo de amenazas, elección de tecnologías | Pendiente |
-| 3. Diseño | Modelo de dominio, diagramas UML, contratos de API, experiencia de usuario | Pendiente |
-| 4. Construcción | Incrementos con pruebas automatizadas e integración continua | Pendiente |
+| 1. Requisitos | Visión, requisitos funcionales y de calidad, casos de uso, backlog | Completada |
+| 2. Arquitectura | Vistas C4, ADR, modelo de amenazas, elección de tecnologías | Completada |
+| 3. Diseño | Modelo de dominio, diagramas UML, contratos de API, experiencia de usuario | Completada |
+| 4. Construcción | Incrementos con pruebas automatizadas e integración continua | En curso |
 | 5. Verificación | Plan de pruebas y evidencia de los atributos de calidad | Pendiente |
 | 6. Despliegue y operación | Entrega continua, observabilidad, respaldos | Pendiente |
 
