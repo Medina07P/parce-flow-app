@@ -39,7 +39,7 @@ Este documento es el índice del proyecto: qué se va a especificar, en qué ord
 | 05 | [Experiencia de usuario](2026-12-25-05-experiencia-usuario-design.md) (aprobado) | Flujos, pantallas, sistema de diseño, accesibilidad | 01 |
 | 06 | [Calidad y entrega](2026-12-25-06-calidad-entrega-design.md) (aprobado) | Estrategia de pruebas, CI/CD, entornos, observabilidad, respaldos, perfil 29110 | 02 |
 | 07a | [Identidad y barberías](2026-12-25-07a-identidad-barberias-design.md) (aprobado) | Inicio de sesión, roles, aislamiento, alta de barberías y pagos manuales (historias 2 y 3) | 01–06 |
-| 07b | [Catálogo, horarios y permisos](2026-12-26-07b-catalogo-horarios-design.md) (en revisión) | Servicios, barberos, horarios, permisos y ajustes (historia 4) | 07a |
+| 07b | [Catálogo, horarios y permisos](2026-12-26-07b-catalogo-horarios-design.md) (aprobado) | Servicios, barberos, horarios, permisos y ajustes (historia 4) | 07a |
 | 07c | Reservas | Disponibilidad y reserva en línea (historia 5) | 07b |
 | 07d | Agenda | Agenda del dueño y del barbero (historia 6) | 07c |
 | 07e | [Sin conexión](2026-12-25-07e-sin-conexion-design.md) (aprobado) | El panel guarda y sincroniza cuando vuelve la conexión | 07d |

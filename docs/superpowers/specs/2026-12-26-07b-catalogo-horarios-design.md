@@ -1,6 +1,6 @@
 # Spec 07b: Catálogo, horarios y permisos
 
-**Fecha:** 2026-12-26 · **Estado:** diseño aprobado el 2026-12-26; pendiente la revisión de este documento. Cubre la historia 4 del backlog (RF-04, RF-06 a RF-09, RF-26 y RF-29 a RF-31).
+**Fecha:** 2026-12-26 · **Estado:** aprobado el 2026-12-26. Cubre la historia 4 del backlog (RF-04, RF-06 a RF-09, RF-26 y RF-29 a RF-31).
 
 Parte del [Núcleo](2026-12-25-plan-maestro-design.md). Se apoya en los specs [04](2026-12-25-04-dominio-diseno-design.md), [05](2026-12-25-05-experiencia-usuario-design.md), [07a](2026-12-25-07a-identidad-barberias-design.md) y [07f](2026-12-26-07f-perfil-barbero-enlace-cita-design.md).
 
