@@ -687,6 +687,23 @@ export interface components {
             servicio_id: string;
             visto: components["schemas"]["VistoDato"];
         };
+        /** @description La fecha es `AAAA-MM-DD` y la hora `HH:MM`, en la zona de la barbería. */
+        NuevaCitaPeticion: {
+            apellido?: string;
+            /** @description Obligatoria si hay celular. */
+            autoriza?: boolean;
+            /** Format: uuid */
+            barbero_id: string;
+            celular?: string;
+            fecha: string;
+            /** @description La persona vio la advertencia de horario y siguió. */
+            fuera_de_horario?: boolean;
+            hora: string;
+            nombre: string;
+            nota?: string;
+            /** Format: uuid */
+            servicio_id: string;
+        };
         NuevaPeticion: {
             correo_dueno: string;
             moneda: string;
@@ -1391,7 +1408,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CitaPeticion"];
+                "application/json": components["schemas"]["NuevaCitaPeticion"];
             };
         };
         responses: {

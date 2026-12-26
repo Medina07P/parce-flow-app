@@ -13,3 +13,17 @@ fn el_contrato_publicado_es_el_de_las_rutas() {
         "openapi.json está desactualizado"
     );
 }
+
+/// Dos esquemas con el mismo nombre se pisan sin avisar.
+#[test]
+fn agendar_desde_el_panel_tiene_su_propio_esquema() {
+    let contrato: serde_json::Value =
+        serde_json::from_str(include_str!("../../../openapi.json")).unwrap();
+    let cuerpo = &contrato["paths"]["/v1/barberias/{id}/citas"]["post"]["requestBody"];
+    assert_eq!(
+        cuerpo["content"]["application/json"]["schema"]["$ref"],
+        "#/components/schemas/NuevaCitaPeticion"
+    );
+    let propiedades = &contrato["components"]["schemas"]["NuevaCitaPeticion"]["properties"];
+    assert!(propiedades["barbero_id"].is_object());
+}

@@ -210,7 +210,7 @@ pub struct CambioPeticion {
 
 /// La fecha es `AAAA-MM-DD` y la hora `HH:MM`, en la zona de la barbería.
 #[derive(Deserialize, ToSchema)]
-pub struct CitaPeticion {
+pub struct NuevaCitaPeticion {
     barbero_id: Uuid,
     servicio_id: Uuid,
     fecha: String,
@@ -317,13 +317,13 @@ pub async fn cambiar_estado(
 
 #[utoipa::path(post, path = "/v1/barberias/{id}/citas",
     params(("id" = Uuid, Path), ("Idempotency-Key" = Uuid, Header)),
-    request_body = CitaPeticion, responses((status = 200, body = CitaAgendaRespuesta)))]
+    request_body = NuevaCitaPeticion, responses((status = 200, body = CitaAgendaRespuesta)))]
 pub async fn crear(
     State(casos): Casos,
     Token(token): Token,
     Path(id): Path<Uuid>,
     Clave(clave): Clave,
-    Cuerpo(p): Cuerpo<CitaPeticion>,
+    Cuerpo(p): Cuerpo<NuevaCitaPeticion>,
 ) -> Result<Json<CitaAgendaRespuesta>, ErrorApi> {
     let (fecha, minuto) = leer_momento(&p.fecha, &p.hora)?;
     let pedido = PedidoCita {

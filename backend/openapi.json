@@ -924,7 +924,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CitaPeticion"
+                "$ref": "#/components/schemas/NuevaCitaPeticion"
               }
             }
           },
@@ -2341,6 +2341,53 @@
           },
           "visto": {
             "$ref": "#/components/schemas/VistoDato"
+          }
+        }
+      },
+      "NuevaCitaPeticion": {
+        "type": "object",
+        "description": "La fecha es `AAAA-MM-DD` y la hora `HH:MM`, en la zona de la barbería.",
+        "required": [
+          "barbero_id",
+          "servicio_id",
+          "fecha",
+          "hora",
+          "nombre"
+        ],
+        "properties": {
+          "apellido": {
+            "type": "string"
+          },
+          "autoriza": {
+            "type": "boolean",
+            "description": "Obligatoria si hay celular."
+          },
+          "barbero_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "celular": {
+            "type": "string"
+          },
+          "fecha": {
+            "type": "string"
+          },
+          "fuera_de_horario": {
+            "type": "boolean",
+            "description": "La persona vio la advertencia de horario y siguió."
+          },
+          "hora": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "nota": {
+            "type": "string"
+          },
+          "servicio_id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },

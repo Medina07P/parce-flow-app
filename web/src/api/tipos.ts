@@ -25,5 +25,5 @@ export type CitaAgenda = Esquemas['CitaAgendaRespuesta'];
 export type EstadoCita = Esquemas['EstadoCitaCodigo'];
 export type ColumnaAgenda = Esquemas['ColumnaRespuesta'];
 export type PermisosBarbero = Esquemas['PermisosDato'];
-export type PeticionCita = Esquemas['CitaPeticion'];
+export type PeticionCita = Esquemas['NuevaCitaPeticion'];
 export type PeticionMover = Esquemas['MoverPeticion'];
