@@ -28,6 +28,7 @@ test('crea la cuenta y recupera la contraseña', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }));
   escribir('Correo', 'ana@correo.com');
   escribir('Contraseña', 'secreta1');
+  escribir('Confirmar contraseña', 'secreta1');
   fireEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }));
   await waitFor(() => expect(auth.crearCuenta).toHaveBeenCalled());
 
@@ -41,4 +42,30 @@ test('pide verificar el correo antes de seguir', () => {
   montar('/', authFalsa({ correo: 'ana@correo.com', verificado: false }));
 
   expect(screen.getByRole('heading', { name: 'Verifica tu correo' })).toBeTruthy();
+});
+
+test('no crea la cuenta si las contraseñas no coinciden', async () => {
+  const auth = authFalsa(null);
+  montar('/entrar', auth);
+  fireEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }));
+
+  escribir('Correo', 'ana@correo.com');
+  escribir('Contraseña', 'secreta1');
+  escribir('Confirmar contraseña', 'secreta2');
+  fireEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }));
+
+  await screen.findByText('Las contraseñas no coinciden.');
+  expect(auth.crearCuenta).not.toHaveBeenCalled();
+});
+
+test('deja ver y ocultar la contraseña', () => {
+  montar('/entrar', authFalsa(null));
+  const campo = screen.getByLabelText('Contraseña');
+  expect(campo.getAttribute('type')).toBe('password');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Mostrar contraseña' }));
+  expect(campo.getAttribute('type')).toBe('text');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Ocultar contraseña' }));
+  expect(campo.getAttribute('type')).toBe('password');
 });

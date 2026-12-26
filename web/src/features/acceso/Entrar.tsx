@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router';
 import { Aviso, Cargando } from '../../componentes/Estados';
 import { useSesion } from '../../sesion/contexto';
+import { CampoClave } from './CampoClave';
 
 type Modo = 'entrar' | 'crear' | 'recuperar';
 
@@ -31,6 +32,7 @@ export function Entrar() {
   const [modo, setModo] = useState<Modo>('entrar');
   const [correo, setCorreo] = useState('');
   const [clave, setClave] = useState('');
+  const [confirmacion, setConfirmacion] = useState('');
   const [mensaje, setMensaje] = useState('');
   const [ocupado, setOcupado] = useState(false);
 
@@ -54,6 +56,8 @@ export function Entrar() {
         () => auth.recuperarClave(correo),
         'Si el correo tiene cuenta, te llegará un enlace.',
       );
+    } else if (modo === 'crear' && clave !== confirmacion) {
+      setMensaje('Las contraseñas no coinciden.');
     } else if (modo === 'crear') {
       void intentar(() => auth.crearCuenta(correo, clave));
     } else {
@@ -128,18 +132,21 @@ export function Entrar() {
           />
         </label>
         {modo !== 'recuperar' && (
-          <label className="block space-y-1 font-bold">
-            <span>Contraseña</span>
-            <input
-              className="campo"
-              type="password"
-              autoComplete={modo === 'crear' ? 'new-password' : 'current-password'}
-              required
-              minLength={6}
-              value={clave}
-              onChange={(e) => setClave(e.target.value)}
-            />
-          </label>
+          <CampoClave
+            key={modo}
+            etiqueta="Contraseña"
+            autoComplete={modo === 'crear' ? 'new-password' : 'current-password'}
+            valor={clave}
+            alCambiar={setClave}
+          />
+        )}
+        {modo === 'crear' && (
+          <CampoClave
+            etiqueta="Confirmar contraseña"
+            autoComplete="new-password"
+            valor={confirmacion}
+            alCambiar={setConfirmacion}
+          />
         )}
         <button type="submit" className="boton-principal w-full" disabled={ocupado}>
           {modo === 'recuperar' ? 'Enviar enlace' : TITULOS[modo]}
@@ -157,6 +164,7 @@ export function Entrar() {
               onClick={() => {
                 setModo(otro);
                 setMensaje('');
+                setConfirmacion('');
               }}
             >
               {otro === 'entrar' ? 'Ya tengo cuenta' : TITULOS[otro]}
