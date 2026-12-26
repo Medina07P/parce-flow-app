@@ -566,5 +566,5 @@ Las horas se muestran con `hora12` de `features/horario/horas`. La clave de idem
 
 ## Cierre
 
-- [ ] Verificación completa: `cargo fmt --all -- --check`, `clippy`, `cargo test`, cobertura de `domain`, `cargo deny check`, `npm run lint`, `npm test`, `npm run build`, `npm audit --audit-level=high`, `npm run e2e`.
-- [ ] Marcar el plan, subir `feature/reservas` y entregar el enlace del pull request. El usuario lo crea.
+- [x] Verificación completa: `cargo fmt --all -- --check`, `clippy`, `cargo test`, cobertura de `domain`, `cargo deny check`, `npm run lint`, `npm test`, `npm run build`, `npm audit --audit-level=high`, `npm run e2e`.
+- [x] Marcar el plan, subir `feature/reservas` y entregar el enlace del pull request. El usuario lo crea.
