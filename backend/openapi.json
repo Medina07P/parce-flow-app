@@ -1185,6 +1185,49 @@
         }
       }
     },
+    "/v1/barberias/{id}/permisos/{pid}/citas": {
+      "get": {
+        "tags": [
+          "agenda"
+        ],
+        "operationId": "afectadas",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CitaAgendaRespuesta"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/senal": {
       "get": {
         "tags": [
@@ -1885,7 +1928,8 @@
           "servicio",
           "precio",
           "nota",
-          "estado"
+          "estado",
+          "en_permiso"
         ],
         "properties": {
           "apellido": {
@@ -1916,6 +1960,10 @@
             "type": "integer",
             "format": "int32",
             "minimum": 0
+          },
+          "en_permiso": {
+            "type": "boolean",
+            "description": "Sigue en pie dentro de un permiso aprobado. Solo lo dicen la agenda y las afectadas."
           },
           "estado": {
             "$ref": "#/components/schemas/EstadoCitaCodigo"

@@ -1,7 +1,7 @@
 //! Adaptador de la agenda contra PostgreSQL real, con el rol de la API.
 
 use application::*;
-use domain::{EstadoCita, Fecha, PermisosBarbero, Rol};
+use domain::{EstadoCita, EstadoPermiso, Fecha, PermisosBarbero, Rol};
 use infrastructure::postgres::RepositorioPostgres;
 use sqlx::AssertSqlSafe;
 use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions};
@@ -576,4 +576,54 @@ async fn mover_con_lo_visto_viejo_o_a_una_hora_ocupada_no_cambia_nada(
         Resultado::FranjaOcupada
     );
     assert_eq!(base.contar("operacion").await, 0, "la clave queda libre");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn un_permiso_y_las_citas_de_sus_dias(_: PgPoolOptions, opciones: PgConnectOptions) {
+    let base = Base::nueva(opciones).await;
+    let permiso = id(
+        &base.dueno,
+        format!(
+            "INSERT INTO permiso (barberia_id, barbero_id, desde, hasta, hora_desde, hora_hasta,
+                 motivo, estado, solicitado_por)
+             VALUES ('{}', '{}', '{DIA}', '{DIA}', 720, 780, 'x', 'aprobado', '{}') RETURNING id",
+            base.ana.barberia_id, base.ficha, base.ana.usuario_id
+        ),
+    )
+    .await;
+    let dia = base.ana.hoy;
+
+    let (barbero, periodo, estado) = base
+        .repo
+        .permiso(&base.ana, permiso)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(barbero, Some(base.ficha));
+    assert_eq!(
+        (periodo.desde, periodo.hasta, periodo.horas),
+        (dia, dia, Some((720, 780)))
+    );
+    assert_eq!(estado, EstadoPermiso::Aprobado);
+    assert!(
+        base.repo
+            .permiso(&base.ana, Uuid::new_v4())
+            .await
+            .unwrap()
+            .is_none()
+    );
+
+    let entre = |desde, hasta| base.repo.citas_entre(&base.ana, desde, hasta);
+    let del_dia = entre(dia.mas_dias(-1), dia.mas_dias(1)).await.unwrap();
+    assert_eq!(
+        del_dia.iter().map(|c| c.id).collect::<Vec<_>>(),
+        [base.cita, base.ajena]
+    );
+    assert_eq!(entre(dia, dia).await.unwrap().len(), 2);
+    assert!(
+        entre(dia.mas_dias(1), dia.mas_dias(3))
+            .await
+            .unwrap()
+            .is_empty()
+    );
 }

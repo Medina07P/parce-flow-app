@@ -1,4 +1,5 @@
 import type { Permiso } from '../../api/tipos';
+import { otroDia } from '../agenda/textos';
 import { DIAS, hora12 } from '../horario/horas';
 
 const MESES = [
@@ -23,10 +24,22 @@ function partes(fecha: string) {
   return { dia, mes: MESES[mes - 1], semana: DIAS[semana] };
 }
 
+/** «Sábado 10 de enero». */
+export function diaLargo(fecha: string) {
+  const { semana, dia, mes } = partes(fecha);
+  return `${semana} ${dia} de ${mes}`;
+}
+
+/** «hoy», «mañana» o «sábado 10 de enero», visto desde `hoy`. */
+export function diaCerca(fecha: string, hoy: string) {
+  if (fecha === hoy) return 'hoy';
+  return fecha === otroDia(hoy, 1) ? 'mañana' : diaLargo(fecha).toLowerCase();
+}
+
 export function cuando({ desde, hasta, hora_desde, hora_hasta }: Permiso) {
   const a = partes(desde);
   const b = partes(hasta);
-  let fecha = `${a.semana} ${a.dia} de ${a.mes}`;
+  let fecha = diaLargo(desde);
   if (desde !== hasta) {
     const inicio = desde.slice(0, 7) === hasta.slice(0, 7) ? a.dia : `${a.dia} de ${a.mes}`;
     fecha = `Del ${inicio} al ${b.dia} de ${b.mes}`;

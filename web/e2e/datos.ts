@@ -63,6 +63,8 @@ const cita = (id: string, barbero_id: string, hora: string, estado: string) => (
   nota: 'Llego cinco minutos tarde porque salgo del trabajo a esa misma hora.',
   estado,
   celular: '573000000000',
+  // Una por resolver: la marca tiene que caber junto a la de estado.
+  en_permiso: id === 'c2',
   ...(estado === 'cancelada' && { cancelada_por: 'barbero' }),
 });
 const COLUMNA = {
@@ -118,9 +120,14 @@ function respuestas(caso: Caso): Record<string, unknown> {
     '/v1/yo': { correo: CORREO, es_superadmin: true, barberias: [barberia] },
     '/v1/barberias/1': { ...barberia, estado: 'en_gracia', moneda: 'COP' },
     '/v1/barberias/1/servicios': vacia ? [] : [SERVICIO, { ...SERVICIO, id: 's2', activo: false }],
-    '/v1/barberias/1/barberos': vacia ? [] : [BARBERO],
+    // Dos, para que una cita tenga a quién pasar.
+    '/v1/barberias/1/barberos': vacia
+      ? []
+      : [BARBERO, { ...BARBERO, id: 'b2', color: 6, es_mio: false }],
     '/v1/barberias/1/permisos': [PERMISO, { ...PERMISO, id: 'p2', estado: 'aprobado' }],
     '/v1/barberias/1/agenda': agenda(rol),
+    '/v1/barberias/1/permisos/p1/citas': [CITAS[1], cita('c6', 'b1', '10:00', 'confirmada')],
+    '/v1/barberias/1/permisos/p2/citas': [],
     '/v1/barberias/1/barberos/b1/permisos': { confirmar: true, ver_celular: false, agendar: false },
     '/v1/barberias/1/solicitudes': CITAS.filter((c) => c.estado === 'reservada'),
     '/v1/barberias/1/ajustes': {

@@ -41,6 +41,10 @@ pub fn app(
     let agenda = Router::new()
         .route("/v1/barberias/{id}/agenda", get(agenda::dia))
         .route("/v1/barberias/{id}/solicitudes", get(agenda::solicitudes))
+        .route(
+            "/v1/barberias/{id}/permisos/{pid}/citas",
+            get(agenda::afectadas),
+        )
         .route("/v1/barberias/{id}/citas", post(agenda::crear))
         .route("/v1/barberias/{id}/citas/{cita}", put(agenda::mover))
         .route(

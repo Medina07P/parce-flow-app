@@ -75,6 +75,8 @@ pub struct CitaAgendaRespuesta {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(value_type = Option<RolCodigo>)]
     cancelada_por: Option<&'static str>,
+    /// Sigue en pie dentro de un permiso aprobado. Solo lo dicen la agenda y las afectadas.
+    en_permiso: bool,
 }
 
 impl From<CitaAgenda> for CitaAgendaRespuesta {
@@ -94,6 +96,7 @@ impl From<CitaAgenda> for CitaAgendaRespuesta {
             estado: c.estado.into(),
             celular: c.celular,
             cancelada_por: c.cancelada_por.map(Rol::codigo),
+            en_permiso: c.en_permiso,
         }
     }
 }
@@ -293,6 +296,18 @@ pub async fn solicitudes(
     Path(id): Path<Uuid>,
 ) -> Result<Json<Vec<CitaAgendaRespuesta>>, ErrorApi> {
     let lista = casos.solicitudes(&token, id).await?;
+    Ok(Json(lista.into_iter().map(Into::into).collect()))
+}
+
+#[utoipa::path(get, path = "/v1/barberias/{id}/permisos/{pid}/citas",
+    params(("id" = Uuid, Path), ("pid" = Uuid, Path)),
+    responses((status = 200, body = Vec<CitaAgendaRespuesta>)))]
+pub async fn afectadas(
+    State(casos): Casos,
+    Token(token): Token,
+    Path((id, pid)): Path<(Uuid, Uuid)>,
+) -> Result<Json<Vec<CitaAgendaRespuesta>>, ErrorApi> {
+    let lista = casos.afectadas(&token, id, pid).await?;
     Ok(Json(lista.into_iter().map(Into::into).collect()))
 }
 

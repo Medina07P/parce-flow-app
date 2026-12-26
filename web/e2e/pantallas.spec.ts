@@ -30,8 +30,7 @@ async function reservaCompleta(page: Page) {
   await tocar('hora');
 }
 
-const abrirCita = (page: Page) =>
-  page.getByRole('button', { name: /Por confirmar/ }).click();
+const abrirCita = (page: Page) => page.getByRole('button', { name: /Por confirmar/ }).click();
 
 async function pedirCancelar(page: Page) {
   await abrirCita(page);
@@ -39,7 +38,10 @@ async function pedirCancelar(page: Page) {
 }
 
 const desdeHueco = (page: Page) =>
-  page.getByRole('link', { name: /Agendar, libre/ }).first().click();
+  page
+    .getByRole('link', { name: /Agendar, libre/ })
+    .first()
+    .click();
 
 /** Todo elegido y escrito largo: la boleta con su texto más alto. */
 async function citaLlena(page: Page) {
@@ -61,6 +63,25 @@ async function reprogramar(page: Page) {
   await page.getByLabel('Otra hora').fill('15:00');
   await page.getByRole('button', { name: /Guardar cambio|de todas formas/ }).click();
   await expect(page.getByRole('heading', { name: /Avísale a/ })).toBeVisible();
+}
+
+/** La hoja de una cita del permiso: la primera no tiene a quién pasar; la segunda sí. */
+async function pasar(page: Page, fila: number) {
+  await page.getByRole('button', { name: 'Pasar a otro barbero' }).nth(fila).click();
+}
+const sinNadie = async (page: Page) => {
+  await pasar(page, 0);
+  await expect(page.getByText(/Nadie que haga/)).toBeVisible();
+};
+const conBarberos = async (page: Page) => {
+  await pasar(page, 1);
+  await expect(page.getByText(/Libre a esa hora/).first()).toBeVisible();
+};
+async function resuelta(page: Page) {
+  await conBarberos(page);
+  await page.getByRole('button', { name: /Libre a esa hora/ }).click();
+  await page.getByRole('button', { name: 'Ahora no' }).click();
+  await expect(page.getByText(/^Pasó a/)).toBeVisible();
 }
 
 const PANTALLAS: Pantalla[] = [
@@ -99,6 +120,11 @@ const PANTALLAS: Pantalla[] = [
   { ruta: `${B}/permisos`, caso: 'barbero' },
   { ruta: `${B}/permisos/nuevo` },
   { ruta: `${B}/permisos/p1` },
+  { ruta: `${B}/permisos/p1/citas` },
+  { ruta: `${B}/permisos/p2/citas` },
+  { ruta: `${B}/permisos/p1/citas`, antes: conBarberos },
+  { ruta: `${B}/permisos/p1/citas`, antes: sinNadie },
+  { ruta: `${B}/permisos/p1/citas`, antes: resuelta },
   { ruta: `${B}/perfil`, caso: 'barbero' },
   { ruta: '/admin' },
   { ruta: '/admin/barberias/nueva' },
@@ -119,9 +145,11 @@ function revisar() {
     // Lo que se desliza de lado a propósito, y el dibujo de los SVG.
     if (e.closest('.overflow-x-auto, svg')) continue;
     const caja = e.getBoundingClientRect();
-    if (caja.width && (caja.right > ancho + 1 || caja.left < -1)) fallas.push(`se sale: ${nombre(e)}`);
+    if (caja.width && (caja.right > ancho + 1 || caja.left < -1))
+      fallas.push(`se sale: ${nombre(e)}`);
   }
-  const tocables = 'button, a, select, textarea, input:not([type=radio]):not([type=checkbox]), label:has(input[type=radio]), label:has(input[type=checkbox])';
+  const tocables =
+    'button, a, select, textarea, input:not([type=radio]):not([type=checkbox]), label:has(input[type=radio]), label:has(input[type=checkbox])';
   for (const e of document.querySelectorAll<HTMLElement>(tocables)) {
     // Un enlace dentro de una frase no es un botón.
     if (e.tagName === 'A' && getComputedStyle(e).display === 'inline') continue;

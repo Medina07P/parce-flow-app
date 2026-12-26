@@ -3,7 +3,7 @@ use application::{
     RepositorioAgenda, Resultado,
 };
 use async_trait::async_trait;
-use domain::{EstadoCita, Fecha, Jornada, Periodo, PermisosBarbero, Rol, turnos};
+use domain::{EstadoCita, EstadoPermiso, Fecha, Jornada, Periodo, PermisosBarbero, Rol, turnos};
 use uuid::Uuid;
 
 use super::admin::Tx;
@@ -29,6 +29,8 @@ struct Filtro {
     cita: Option<Uuid>,
     /// Reservadas desde este día.
     pendientes_desde: Option<Fecha>,
+    /// Los dos días incluidos.
+    entre: Option<(Fecha, Fecha)>,
 }
 
 async fn leer_citas(
@@ -55,11 +57,16 @@ async fn leer_citas(
              AND ($4::text IS NULL
                   OR (c.estado = 'reservada'
                       AND lower(c.periodo) >= $4::text::date::timestamp AT TIME ZONE n.zona_horaria))
+             AND ($5::text IS NULL
+                  OR (lower(c.periodo) AT TIME ZONE n.zona_horaria)::date
+                     BETWEEN $5::text::date AND $6::text::date)
            ORDER BY lower(c.periodo), c.id"#,
         m.barberia_id,
         filtro.dia.map(|d| d.to_string()),
         filtro.cita,
-        filtro.pendientes_desde.map(|d| d.to_string())
+        filtro.pendientes_desde.map(|d| d.to_string()),
+        filtro.entre.map(|(desde, _)| desde.to_string()),
+        filtro.entre.map(|(_, hasta)| hasta.to_string())
     )
     .fetch_all(&mut **tx)
     .await
@@ -82,6 +89,7 @@ async fn leer_citas(
                 estado: EstadoCita::desde_codigo(&f.estado).ok_or_else(|| ilegible("estado"))?,
                 celular: f.celular,
                 cancelada_por: f.cancelada_por.as_deref().map(leer_rol).transpose()?,
+                en_permiso: false,
             })
         })
         .collect()
@@ -126,6 +134,39 @@ impl RepositorioAgenda for RepositorioPostgres {
                 },
             )
         }))
+    }
+
+    async fn permiso(
+        &self,
+        m: &Miembro,
+        id: Uuid,
+    ) -> Result<Option<(Option<Uuid>, Periodo, EstadoPermiso)>, ErrorRepositorio> {
+        let mut tx = abrir(self, m).await?;
+        let fila = sqlx::query!(
+            r#"SELECT barbero_id, to_char(desde, 'YYYY-MM-DD') AS "desde!",
+                      to_char(hasta, 'YYYY-MM-DD') AS "hasta!", hora_desde, hora_hasta, estado
+               FROM permiso WHERE barberia_id = $1 AND id = $2"#,
+            m.barberia_id,
+            id
+        )
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(fallo)?;
+        fila.map(|f| {
+            let horas = match (f.hora_desde, f.hora_hasta) {
+                (Some(desde), Some(hasta)) => Some((minuto(desde)?, minuto(hasta)?)),
+                _ => None,
+            };
+            let periodo = Periodo {
+                desde: fecha(&f.desde)?,
+                hasta: fecha(&f.hasta)?,
+                horas,
+            };
+            let estado =
+                EstadoPermiso::desde_codigo(&f.estado).ok_or_else(|| ilegible("estado"))?;
+            Ok((f.barbero_id, periodo, estado))
+        })
+        .transpose()
     }
 
     async fn columnas(&self, m: &Miembro, dia: Fecha) -> Result<Vec<Columna>, ErrorRepositorio> {
@@ -208,6 +249,20 @@ impl RepositorioAgenda for RepositorioPostgres {
         let mut tx = abrir(self, m).await?;
         let filtro = Filtro {
             dia: Some(dia),
+            ..Filtro::default()
+        };
+        leer_citas(&mut tx, m, filtro).await
+    }
+
+    async fn citas_entre(
+        &self,
+        m: &Miembro,
+        desde: Fecha,
+        hasta: Fecha,
+    ) -> Result<Vec<CitaAgenda>, ErrorRepositorio> {
+        let mut tx = abrir(self, m).await?;
+        let filtro = Filtro {
+            entre: Some((desde, hasta)),
             ..Filtro::default()
         };
         leer_citas(&mut tx, m, filtro).await

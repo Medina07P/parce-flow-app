@@ -441,3 +441,48 @@ async fn agendar_y_reprogramar(_grupo: PgPoolOptions, opciones: PgConnectOptions
         StatusCode::OK
     );
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn un_permiso_marca_las_citas_que_quedan_dentro(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let Prueba { app, mia, .. } = preparar(opciones).await;
+    let (ficha, fecha) = con_reserva(&app, &mia).await;
+    let agenda = format!("{mia}/agenda?fecha={fecha}");
+    let (_, antes) = ver(&app, &agenda, ANA).await;
+    assert_eq!(antes["citas"][0]["en_permiso"], false);
+
+    let libre =
+        json!({"barbero_id": ficha, "desde": fecha, "hasta": fecha, "motivo": "Cita médica"});
+    crear(&app, &format!("{mia}/permisos"), libre).await;
+
+    let (_, dia) = ver(&app, &agenda, ANA).await;
+    assert_eq!(dia["citas"][0]["en_permiso"], true);
+    assert_eq!(dia["citas"][0]["estado"], "confirmada", "no cancela nada");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn las_citas_de_un_permiso_solo_las_ve_el_dueno(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let Prueba { app, mia, ajena } = preparar(opciones).await;
+    let (ficha, fecha) = con_reserva(&app, &mia).await;
+    let libre =
+        json!({"barbero_id": ficha, "desde": fecha, "hasta": fecha, "motivo": "Cita médica"});
+    let permiso = crear(&app, &format!("{mia}/permisos"), libre).await;
+    let permiso = permiso["id"].as_str().unwrap();
+    let ruta = format!("{mia}/permisos/{permiso}/citas");
+
+    let (estado, citas) = ver(&app, &ruta, ANA).await;
+    assert_eq!(estado, StatusCode::OK, "{citas}");
+    assert_eq!(citas.as_array().unwrap().len(), 1);
+    assert_eq!(citas[0]["hora"], "09:00");
+    assert_eq!(citas[0]["en_permiso"], true);
+
+    // Aunque el permiso sea suyo.
+    assert_eq!(ver(&app, &ruta, SANTI).await.0, StatusCode::FORBIDDEN);
+    let de_otra = format!("{ajena}/permisos/{permiso}/citas");
+    assert_eq!(ver(&app, &de_otra, LUIS).await.0, StatusCode::NOT_FOUND);
+}

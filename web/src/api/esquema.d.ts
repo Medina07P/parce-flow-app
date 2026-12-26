@@ -324,6 +324,22 @@ export interface paths {
         patch: operations["responder"];
         trace?: never;
     };
+    "/v1/barberias/{id}/permisos/{pid}/citas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["afectadas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/senal": {
         parameters: {
             query?: never;
@@ -568,6 +584,8 @@ export interface components {
             celular?: string | null;
             /** Format: int32 */
             duracion_min: number;
+            /** @description Sigue en pie dentro de un permiso aprobado. Solo lo dicen la agenda y las afectadas. */
+            en_permiso: boolean;
             estado: components["schemas"]["EstadoCitaCodigo"];
             fecha: string;
             hora: string;
@@ -1546,6 +1564,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PermisoRespuesta"];
+                };
+            };
+        };
+    };
+    afectadas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitaAgendaRespuesta"][];
                 };
             };
         };

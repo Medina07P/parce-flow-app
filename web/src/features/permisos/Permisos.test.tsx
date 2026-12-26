@@ -48,6 +48,7 @@ function api(respuestas: Parameters<typeof apiFalsa>[0] = {}, rol = 'dueno') {
     [PERMISOS]: [200, [PEDIDO]],
     [`POST ${PERMISOS}`]: [201, APROBADO],
     [`PATCH ${PERMISOS}/p1`]: [200, APROBADO],
+    [`${PERMISOS}/p1/citas`]: [200, []],
     ...respuestas,
   });
 }
