@@ -5,3 +5,19 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
+application = { path = "../application" }
+async-trait = "0.1"
+domain = { path = "../domain" }
+jiff = "1"
+jsonwebtoken = { version = "12", features = ["aws_lc_rs"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json"] }
+serde = { version = "1", features = ["derive"] }
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-webpki", "postgres", "macros", "migrate", "uuid"] }
+tokio = { version = "1", features = ["sync"] }
+uuid = "1"
+
+[dev-dependencies]
+aws-lc-rs = "1"
+base64 = "0.22"
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt"] }

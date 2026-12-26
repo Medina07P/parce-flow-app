@@ -38,14 +38,18 @@ Este documento es el índice del proyecto: qué se va a especificar, en qué ord
 | 04 | [Modelo de dominio y diseño](2026-12-25-04-dominio-diseno-design.md) (aprobado) | Diagramas UML, estados de la cita, patrones, contratos de API | 01, 02 |
 | 05 | [Experiencia de usuario](2026-12-25-05-experiencia-usuario-design.md) (aprobado) | Flujos, pantallas, sistema de diseño, accesibilidad | 01 |
 | 06 | [Calidad y entrega](2026-12-25-06-calidad-entrega-design.md) (aprobado) | Estrategia de pruebas, CI/CD, entornos, observabilidad, respaldos, perfil 29110 | 02 |
-| 07 | Núcleo | Barberías, identidad y roles, servicios, horarios, reservas y agenda | 01–06 |
+| 07a | [Identidad y barberías](2026-12-25-07a-identidad-barberias-design.md) (aprobado) | Inicio de sesión, roles, aislamiento, alta de barberías y pagos manuales (historias 2 y 3) | 01–06 |
+| 07b | Catálogo y horarios | Servicios, barberos, horarios y ajustes (historia 4) | 07a |
+| 07c | Reservas | Disponibilidad y reserva en línea (historia 5) | 07b |
+| 07d | Agenda | Agenda del dueño y del barbero (historia 6) | 07c |
+| 07e | [Sin conexión](2026-12-25-07e-sin-conexion-design.md) (aprobado) | El panel guarda y sincroniza cuando vuelve la conexión | 07d |
 | 08 | Clientes y equipo | Ficha, historial, bonos, fidelidad, accesos temporales, pedidos, avisos | 07 |
 | 09 | Móvil | Aplicación Android, publicación, luego iOS | 07 |
 | 10 | Comercialización ([cobros](2026-12-25-10-cobros-design.md), preliminar) | Registro autónomo, planes, cobros, facturación, soporte | 07, 03 |
 | 11 | [Reportes](2026-12-25-11-reportes-design.md), preliminar | 07 |
 | S | Skill de arquitectura | Auditar un proyecto existente y definir uno nuevo | se alimenta de 01–06 |
 
-Los specs 01 a 06 cierran la planeación. Del 07 al 11 cada uno tiene su propio ciclo: spec, plan, código y verificación.
+Los specs 01 a 06 cierran la planeación. El 07 (Núcleo) se dividió en 07a a 07d; donde la tabla diga 07, se refiere a los cuatro. Del 07a al 11 cada uno tiene su propio ciclo: spec, plan, código y verificación.
 
 Documento de apoyo: [costos, escalabilidad y margen](../../costos-escalabilidad.md).
 

@@ -97,7 +97,7 @@ Lista de barberías con estado, fecha hasta la que está paga y acciones: crear,
 | Cargando | Esqueleto del contenido |
 | Vacío | Qué es esto y el siguiente paso |
 | Error | Qué pasó y un botón para reintentar |
-| Sin conexión | Aviso visible; no se pierde lo escrito |
+| Sin conexión | Aviso visible; no se pierde lo escrito. El panel además guarda y sincroniza ([07e](2026-12-25-07e-sin-conexion-design.md)) |
 | Sin permiso | Explicación y cómo pedir acceso |
 
 ## 8. Sistema de diseño
@@ -105,6 +105,7 @@ Lista de barberías con estado, fecha hasta la que está paga y acciones: crear,
 - **Componentes:** Tailwind CSS con componentes accesibles de Radix (shadcn/ui).
 - **Marca:** parce-flow es neutra para que cada barbería se sienta propia; se muestra su nombre y sus iniciales. Logo y colores por barbería quedan para después.
 - **Color:** base neutra, un color de acento y colores de estado que siempre van con texto o icono.
+- **Iconos:** iconos SVG o badges. No se usan emojis ni stickers.
 - **Temas:** claro y oscuro, con variables de diseño. Hay un control para elegir entre claro, oscuro o el del sistema (por defecto), disponible en la reserva y en los paneles; la elección se recuerda en el dispositivo.
 - **Accesibilidad:** WCAG 2.2 AA, navegación con teclado, foco visible y etiquetas en todos los campos.
 
@@ -114,6 +115,25 @@ El diseño y la implementación de la interfaz se hacen con las skills `frontend
 
 Antes de programar cada pantalla se hace un prototipo navegable. Lo prueban al menos un barbero y tres clientes: reservar en menos de 2 minutos sin ayuda (RNF-05).
 
-## 10. Por definir
+## 10. Aspecto visual
 
-Color de acento, tipografía y logo de parce-flow.
+Aprobado el 2026-12-25 sobre el [prototipo de 07a](../../prototipos/07a/index.html).
+
+- **Idea:** la chiva. Franja de cuatro colores con greca arriba, placa de la barbería con sus iniciales como tabla de destino y las horas de la agenda como bancas. Sin clichés de barbería; el color fuerte queda en la franja y la placa.
+- **Tipografía:** Bricolage Grotesque en títulos y Figtree en el texto.
+- **Logo:** provisional, `parce-flow` escrito con el guion en rojo.
+
+| Token | Claro | Oscuro |
+|---|---|---|
+| `--fondo` | `#f5f7fc` | `#0f1426` |
+| `--superficie` | `#ffffff` | `#19203a` |
+| `--texto` | `#16213a` | `#eef1fb` |
+| `--suave` | `#4d5875` | `#a9b3d1` |
+| `--borde` | `#c9d1e4` | `#38436c` |
+| `--acento` | `#1f3fb8` | `#ffc21a` |
+| `--sobre-acento` | `#ffffff` | `#16213a` |
+| `--bien` | `#146c43` | `#6fdca6` |
+| `--alerta` | `#8a4b00` | `#ffc763` |
+| `--peligro` | `#b3232f` | `#ff9a9f` |
+
+Franja: amarillo `#ffc21a`, rojo `#e0393e`, verde `#168a5f` y azul `#1f3fb8` (`#6d8bff` en oscuro).

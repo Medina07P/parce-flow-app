@@ -61,9 +61,11 @@ Las normas son una guía de trabajo. El proyecto no cuenta con ninguna certifica
 
 ## Cómo ejecutar
 
-Requisitos: Rust (rustup) y Node 24.
+Requisitos: Rust (rustup), Node 24, PostgreSQL 18, `sqlx-cli` y un proyecto de Firebase de desarrollo (con Google y correo/contraseña activados).
 
-```bash
-cd backend && cargo test && cargo run -p api   # API en http://localhost:8080/v1/salud
-cd web && npm ci && npm run dev                # web en http://localhost:5173
-```
+1. Copiar `backend/.env.example` a `backend/.env` y `web/.env.example` a `web/.env.local`, y completar los datos de Firebase.
+2. En `backend/`: `psql -U postgres -f scripts/crear_base.sql` y `sqlx migrate run`.
+3. En `backend/`: `cargo run -p api --bin parce -- admin agregar tu@correo.com`
+4. `cargo run -p api --bin api` en `backend/` y `npm ci && npm run dev` en `web/`: la web queda en http://localhost:5173.
+
+La API usa el puerto 8080. Si está ocupado, cambiar `PORT` en `backend/.env` y `API_URL` en `web/.env.local`.
