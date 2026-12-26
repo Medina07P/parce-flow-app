@@ -105,6 +105,7 @@ async fn ninguna_ruta_entrega_datos_de_otra_barberia(
         (estado, &panel["estado"]),
         (StatusCode::OK, &json!("al_dia"))
     );
+    assert_eq!(panel["moneda"], "COP");
 
     let (estado, cuerpo) = pedir(&casos, format!("/v1/barberias/{ajena}")).await;
     assert_eq!(estado, StatusCode::NOT_FOUND);

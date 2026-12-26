@@ -1323,7 +1323,8 @@
           "slug",
           "nombre",
           "rol",
-          "estado"
+          "estado",
+          "moneda"
         ],
         "properties": {
           "estado": {
@@ -1332,6 +1333,9 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "moneda": {
+            "type": "string"
           },
           "nombre": {
             "type": "string"

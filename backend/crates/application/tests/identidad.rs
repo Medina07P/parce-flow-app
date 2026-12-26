@@ -73,6 +73,7 @@ fn barberia(atraso: i32, suspendida: bool) -> BarberiaDeUsuario {
         slug: "el-corte".into(),
         nombre: "El Corte".into(),
         zona_horaria: "America/Bogota".into(),
+        moneda: "COP".into(),
         paga_hasta: Fecha::desde_dias(HOY - atraso),
         suspendida,
         rol: Rol::Dueno,

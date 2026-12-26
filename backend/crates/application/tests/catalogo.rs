@@ -63,6 +63,7 @@ impl RepositorioIdentidad for Accesos {
             slug: "el-corte".into(),
             nombre: "El Corte".into(),
             zona_horaria: "America/Bogota".into(),
+            moneda: "COP".into(),
             paga_hasta: Fecha::desde_dias(20_000),
             suspendida: self.suspendida,
             rol,

@@ -41,6 +41,7 @@ pub struct Panel {
     pub nombre: String,
     pub rol: Rol,
     pub estado: EstadoBarberia,
+    pub moneda: String,
 }
 
 /// Alguien con acceso a una barbería que no está suspendida.
@@ -95,6 +96,7 @@ impl Identidades {
             nombre: b.nombre,
             rol: b.rol,
             estado,
+            moneda: b.moneda,
         })
     }
 

@@ -386,6 +386,7 @@ export interface components {
             estado: components["schemas"]["EstadoCodigo"];
             /** Format: uuid */
             id: string;
+            moneda: string;
             nombre: string;
             rol: components["schemas"]["RolCodigo"];
             slug: string;
