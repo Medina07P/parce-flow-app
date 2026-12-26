@@ -69,6 +69,8 @@ Requisitos: Rust (rustup), Node 24, PostgreSQL 18, `sqlx-cli` y un proyecto de F
 3. En `backend/`: `cargo run -p api --bin parce -- admin agregar tu@correo.com`
 4. `cargo run -p api --bin api` en `backend/` y `npm ci && npm run dev` en `web/`: la web queda en http://localhost:5173.
 
+Prueba de extremo a extremo (reservar en un celular): con la API arriba, cargar `web/e2e/sembrar.sql` en la base (`psql "$DATABASE_URL" -f ../web/e2e/sembrar.sql` desde `backend/`) y correr `npm run e2e` en `web/`. Si la API no usa el puerto 8080, `web/.env.local` ya lo indica con `API_URL`.
+
 Si cambian las rutas de la API: `ACTUALIZAR_CONTRATO=1 cargo test -p api --test contrato` en `backend/` y `npm run api:tipos` en `web/`.
 
 Las fotos de los barberos quedan en `backend/datos/fotos` (se cambia con `CARPETA_FOTOS`). Esa carpeta no está en git: hay que respaldarla junto con la base.

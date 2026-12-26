@@ -556,11 +556,11 @@ Las horas se muestran con `hora12` de `features/horario/horas`. La clave de idem
 
 **Files:** Create `web/playwright.config.ts`, `web/e2e/reservar.spec.ts`, `web/e2e/sembrar.sql`; modify `web/package.json` (`"e2e": "playwright test"`), `web/vite.config.ts` (que Vitest ignore `e2e/**`), `.github/workflows/ci.yml`, `.gitignore` (`test-results/`, `playwright-report/`), `README.md`.
 
-- [ ] `sembrar.sql`: barbería `e2e` al día, `intervalo_min 30`, `anticipacion_min 0`, sede, un barbero activo con jornada los siete días de 00:00 a 23:30 y un servicio visible. Idempotente (`ON CONFLICT DO NOTHING` con identificadores fijos).
-- [ ] Prueba, con el dispositivo `Pixel 7`: abrir `/b/e2e` → servicio → «Cualquiera» → el día de mañana → primera hora → datos (celular aleatorio de 10 dígitos que empieza por 3) → autorizar → «Confirmar reserva» → se ve «Tu cita quedó lista».
-- [ ] `playwright.config.ts`: `baseURL http://localhost:5173`, `webServer: { command: 'npm run dev', reuseExistingServer: true }`. La API la levanta quien corre la prueba.
-- [ ] CI: trabajo `e2e` con PostgreSQL 18, `crear_base.sql`, `sqlx migrate run`, `psql -f web/e2e/sembrar.sql`, `cargo run -p api` en segundo plano (con `FIREBASE_PROJECT_ID=e2e`, `TURNSTILE_SECRET` de prueba, las tres URL y `PORT=8080`), `VITE_FIREBASE_*` de relleno, `npx playwright install --with-deps chromium` y `npm run e2e`.
-- [ ] Correr en local contra la API en 8081. Commit `test: reservar de extremo a extremo en un celular`.
+- [x] `sembrar.sql`: barbería `e2e` al día, `intervalo_min 30`, `anticipacion_min 0`, sede, un barbero activo con jornada los siete días de 00:00 a 23:30 y un servicio visible. Idempotente (`ON CONFLICT DO NOTHING` con identificadores fijos).
+- [x] Prueba, con el dispositivo `Pixel 7`: abrir `/b/e2e` → servicio → «Cualquiera» → el día de mañana → primera hora → datos (celular aleatorio de 10 dígitos que empieza por 3) → autorizar → «Confirmar reserva» → se ve «Tu cita quedó lista».
+- [x] `playwright.config.ts`: `baseURL http://localhost:5173`, `webServer: { command: 'npm run dev', reuseExistingServer: true }`. La API la levanta quien corre la prueba.
+- [x] CI: trabajo `e2e` con PostgreSQL 18, `crear_base.sql`, `sqlx migrate run`, `psql -f web/e2e/sembrar.sql`, `cargo run -p api` en segundo plano (con `FIREBASE_PROJECT_ID=e2e`, `TURNSTILE_SECRET` de prueba, las tres URL y `PORT=8080`), `VITE_FIREBASE_*` de relleno, `npx playwright install --with-deps chromium` y `npm run e2e`.
+- [x] Correr en local contra la API en 8081. Commit `test: reservar de extremo a extremo en un celular`.
 
 ---
 

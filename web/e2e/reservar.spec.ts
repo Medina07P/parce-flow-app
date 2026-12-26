@@ -1,0 +1,28 @@
+import { expect, test } from '@playwright/test';
+
+test('un cliente reserva desde el celular', async ({ page }) => {
+  // Un celular distinto cada vez: nadie pasa de tres citas futuras.
+  const celular = `3${String(Date.now()).slice(-9)}`;
+  await page.goto('/b/e2e');
+
+  // Se toca la tarjeta, como una persona: el `radio` de adentro no se ve.
+  const tocar = (nombre: string) =>
+    page.locator(`label:has(input[name=${nombre}])`).first().click();
+  await tocar('servicio');
+  await tocar('barbero'); // «Cualquiera» va primero
+  // El segundo día, mañana: hoy puede que ya no queden horas.
+  await page.locator('label:has(input[name=dia])').nth(1).click();
+  await tocar('hora');
+  await page.getByRole('textbox', { name: 'Nombre' }).fill('Camila');
+  await page.getByRole('textbox', { name: 'Apellido' }).fill('Rojas');
+  await page.getByRole('textbox', { name: 'Celular' }).fill(celular);
+  await page.getByRole('checkbox', { name: /Autorizo/ }).check();
+
+  // La verificación tarda un momento en entregar el comprobante. Se pulsa una sola vez:
+  // cada intento cuenta para el límite de peticiones.
+  await expect(page.locator('[name=cf-turnstile-response]')).toHaveValue(/.+/, {
+    timeout: 30_000,
+  });
+  await page.getByRole('button', { name: 'Confirmar reserva' }).click();
+  await expect(page.getByRole('heading', { name: 'Tu cita quedó lista' })).toBeVisible();
+});
