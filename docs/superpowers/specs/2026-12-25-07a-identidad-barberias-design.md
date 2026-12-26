@@ -40,7 +40,8 @@ Al crear una barbería, `paga_hasta` es hoy + 7 días y el superadministrador pu
 
 ## 3. Aislamiento
 
-- En cada transacción la API fija tres valores: el usuario, la barbería pedida y si es superadministrador. Row Level Security decide con ellos.
+- En cada transacción la API fija el usuario, la barbería pedida y si es superadministrador; durante el ingreso, antes de saber quién es, fija el correo verificado del token. Row Level Security decide con esos valores.
+- Sin membresía no se ve una barbería, aunque la API la pida por error.
 - El equipo solo ve las filas de su barbería. Cada usuario ve además sus propias membresías.
 - El superadministrador ve las tablas de plataforma.
 - Las migraciones las ejecuta el rol dueño de las tablas; la API se conecta con otro sin privilegios, para que RLS se aplique.
@@ -79,6 +80,8 @@ Reglas:
 | `sin_sesion` | 401 | Falta el token o no es válido |
 | `correo_sin_verificar` | 403 | El correo del token no está verificado |
 | `sin_permiso` | 403 | El rol no permite la acción |
+| `no_encontrada` | 404 | No existe o es de otra barbería |
+| `no_disponible` | 503 | La base de datos no responde |
 | `barberia_suspendida` | 403 | El equipo de una barbería suspendida intenta entrar |
 | `enlace_ocupado` | 409 | El `slug` ya existe |
 | `ultimo_dueno` | 409 | Se intenta quitar el único dueño |
