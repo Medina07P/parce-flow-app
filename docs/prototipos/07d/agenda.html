@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="es" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>parce-flow · prototipo 07d, agenda</title>
+<meta name="claude:search" content="Prototipo navegable de parce-flow: agenda del día del dueño y del barbero, solicitudes, cambios de estado y permisos, en tema claro y oscuro.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --fondo:#f5f7fc;--superficie:#ffffff;--texto:#16213a;--suave:#4d5875;--borde:#c9d1e4;
+  --acento:#1f3fb8;--sobre-acento:#ffffff;--bien:#146c43;--alerta:#8a4b00;--peligro:#b3232f;
+  --chiva-amarillo:#ffc21a;--chiva-rojo:#e0393e;--chiva-verde:#168a5f;--chiva-azul:#1f3fb8;
+  --titulo:'Bricolage Grotesque',system-ui,sans-serif;--cuerpo:'Figtree',system-ui,sans-serif;
+}
+:root[data-tema='oscuro']{
+  color-scheme:dark;
+  --fondo:#0f1426;--superficie:#19203a;--texto:#eef1fb;--suave:#a9b3d1;--borde:#38436c;
+  --acento:#ffc21a;--sobre-acento:#16213a;--bien:#6fdca6;--alerta:#ffc763;--peligro:#ff9a9f;
+  --chiva-azul:#6d8bff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--fondo);color:var(--texto);font:400 16px/1.5 var(--cuerpo)}
+h1,h2{font-family:var(--titulo);font-weight:800;line-height:1.1;letter-spacing:-.015em;text-wrap:balance}
+h1{font-size:1.85rem}
+h2{font-size:1.25rem}
+svg{flex:none}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
+.franja{display:block;width:100%;height:22px}
+.app{max-width:28rem;margin:0 auto;min-height:100vh;padding-bottom:88px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
+.marca{font:800 1.25rem/1 var(--titulo);letter-spacing:-.02em}
+.marca i{font-style:normal;color:var(--chiva-rojo)}
+.temas{display:flex;gap:4px}
+main{padding:4px 16px 24px}
+.pila>*+*{margin-top:16px}
+.junto>*+*{margin-top:6px}
+.suave{color:var(--suave)}
+.chico{font-size:.875rem}
+
+.boton{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;
+  border:2px solid var(--borde);border-radius:16px;background:var(--superficie);font-weight:700;cursor:pointer;text-decoration:none;color:var(--texto)}
+.boton:hover{border-color:var(--texto)}
+.boton:active{transform:translateY(1px)}
+.boton:disabled{opacity:.6;cursor:default;transform:none}
+.principal{background:var(--acento);border-color:var(--acento);color:var(--sobre-acento)}
+.quitar{color:var(--peligro);border-color:currentColor}
+.quitar:hover{border-color:var(--texto)}
+.ancho{width:100%}
+.tema{min-height:44px;width:44px;padding:0}
+.tema[aria-pressed='true']{border-color:var(--acento);color:var(--acento)}
+.volver{display:inline-flex;align-items:center;gap:4px;min-height:44px;color:var(--acento);font-weight:700;text-decoration:none}
+.volver svg{transform:rotate(180deg)}
+.fila{display:flex;flex-wrap:wrap;gap:8px}
+
+label,legend{display:block;font-weight:700}
+.campo{display:block;width:100%;min-height:48px;margin-top:4px;padding:0 12px;border:2px solid var(--borde);border-radius:16px;background:var(--superficie);font-weight:400}
+textarea.campo{padding:10px 12px;resize:vertical}
+.campo[aria-invalid='true']{border-color:var(--peligro)}
+fieldset{border:0}
+.ayuda{display:block;margin-top:4px;font-weight:400;font-size:.875rem;color:var(--suave)}
+.mensaje{display:flex;gap:8px;align-items:flex-start;color:var(--peligro);font-weight:500}
+.mensaje svg{margin-top:2px}
+
+.placa{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;background:var(--superficie);border:2px solid var(--texto)}
+.iniciales{display:grid;place-items:center;width:60px;height:60px;flex:none;border-radius:16px;background:var(--chiva-amarillo);color:#16213a;font:800 1.4rem/1 var(--titulo);overflow:hidden}
+.iniciales.grande{width:112px;height:112px;font-size:2.4rem;border-radius:24px}
+.iniciales svg{width:100%;height:100%}
+.apagado .iniciales{filter:grayscale(1);opacity:.65}
+
+.insignia{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;border:2px solid currentColor;font-weight:700;font-size:.8rem;white-space:nowrap;line-height:1.4}
+.peligro{color:var(--peligro)}.bien{color:var(--bien)}.alerta{color:var(--alerta)}.neutra{color:var(--suave)}
+
+/* Filas: cada ítem es un renglón de la tabla, sin tarjetas sueltas. */
+.lista{list-style:none;border-top:2px solid var(--borde)}
+.lista li{border-bottom:2px solid var(--borde)}
+.renglon{display:flex;align-items:center;gap:12px;min-height:72px;padding:10px 0;color:inherit;text-decoration:none}
+a.renglon:hover b{text-decoration:underline;text-underline-offset:3px}
+.renglon .medio{flex:1;min-width:0}
+.renglon b{display:block;font:800 1.1rem/1.25 var(--titulo);overflow-wrap:anywhere}
+.renglon small{display:block;color:var(--suave);font-size:.875rem}
+.precio{font:800 1.1rem var(--titulo);font-variant-numeric:tabular-nums;white-space:nowrap}
+.apagado b,.apagado .precio{color:var(--suave)}
+
+/* Primer uso: es una secuencia, por eso se numera. */
+.pasos{list-style:none;counter-reset:paso;border-top:2px solid var(--borde)}
+.pasos li{counter-increment:paso;border-bottom:2px solid var(--borde)}
+.pasos .num{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;border:2px solid var(--texto);font:800 1.1rem var(--titulo)}
+.pasos .num::before{content:counter(paso)}
+.pasos .hecho .num{background:var(--chiva-verde);border-color:var(--chiva-verde);color:#fff}
+.pasos .hecho .num::before{content:none}
+.pasos .luego .num{border:2px dashed var(--borde);color:var(--suave)}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chips label{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:2px solid var(--borde);border-radius:14px;background:var(--superficie);font-weight:500;cursor:pointer}
+.chips input{position:absolute;opacity:0}
+.chips label:has(:checked){border-color:var(--texto);background:var(--texto);color:var(--fondo);font-weight:700}
+.chips label:has(:focus-visible){outline:3px solid var(--acento);outline-offset:2px}
+.chips label svg{display:none}
+.chips label:has(:checked) svg{display:block}
+
+.colores{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-top:6px}
+.colores label{position:relative;display:grid;place-items:center;height:44px;border-radius:12px;cursor:pointer;color:#16213a}
+.colores input{position:absolute;opacity:0}
+.colores svg{display:none}
+.colores label:has(:checked){outline:3px solid var(--texto);outline-offset:-3px}
+.colores label:has(:checked) svg{display:block}
+.colores label:has(:focus-visible){outline:3px solid var(--acento);outline-offset:2px}
+
+.interruptor{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;cursor:pointer}
+.interruptor input{appearance:none;flex:none;width:56px;height:32px;border-radius:999px;border:2px solid var(--suave);background:var(--superficie);position:relative;cursor:pointer}
+.interruptor input::after{content:'';position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:var(--suave);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.interruptor input:checked{background:var(--acento);border-color:var(--acento)}
+.interruptor input:checked::after{transform:translateX(24px);background:var(--sobre-acento)}
+
+.paso-a-paso{display:flex;align-items:center;gap:8px;margin-top:6px}
+.paso-a-paso .boton{width:48px;padding:0}
+.paso-a-paso output{flex:1;text-align:center;font:800 1.2rem var(--titulo);font-variant-numeric:tabular-nums}
+
+.seccion{padding-top:20px;border-top:2px solid var(--borde);margin-top:24px}
+.pila>.lista+.seccion,.pila>.pasos+.lista{border-top:0;margin-top:0}
+.aviso{padding:16px;border-radius:18px;background:var(--superficie);border:2px solid var(--borde)}
+.aviso h2{display:flex;align-items:center;gap:8px}
+.centro{display:grid;justify-items:center;text-align:center;gap:10px}
+
+.recorte{position:relative;aspect-ratio:1;border-radius:24px;overflow:hidden;background:var(--borde);touch-action:none}
+.recorte svg{width:100%;height:100%;transition:transform .15s ease-out}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--acento)}
+
+.toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:var(--texto);color:var(--fondo);font-weight:700;white-space:nowrap}
+.toast[hidden]{display:none}
+.hueso{border-radius:14px;background:var(--borde);animation:pulso 1.4s ease-in-out infinite}
+@keyframes pulso{50%{opacity:.45}}
+
+.proto{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--texto);color:var(--fondo)}
+.proto label{display:flex;align-items:center;gap:10px;max-width:28rem;margin:0 auto;font-size:.85rem}
+.proto select{flex:1;min-height:44px;border-radius:10px;border:0;padding:0 10px;background:var(--fondo);color:var(--texto)}
+.sin-controles .proto{display:none}
+@media (min-width:700px){
+  body{padding:24px 0 96px}
+  .app{max-width:24rem;min-height:760px;padding-bottom:0;border:2px solid var(--borde);border-radius:32px;overflow:hidden}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+
+/* Agenda: la hora es la banca de la chiva; su color dice de quién es. */
+[hidden]{display:none!important}
+.dia-barra{display:flex;align-items:center;gap:8px}
+.dia-barra h1{flex:1;text-align:center;font-size:1.35rem}
+.dia-barra .boton{width:48px;padding:0;flex:none}
+.atras svg{transform:rotate(180deg)}
+.resumen-dia{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:10px 0;border-block:2px solid var(--borde)}
+.resumen-dia div{display:flex;flex-direction:column-reverse}
+.resumen-dia dt{font-size:.8rem;color:var(--suave)}
+.resumen-dia dd{font:800 1.2rem/1.2 var(--titulo);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pestanas{display:flex;gap:8px;overflow-x:auto;padding:2px}
+.pestanas button{display:flex;align-items:center;gap:8px;flex:none;min-height:44px;padding:0 14px;border:2px solid var(--borde);border-radius:14px;background:var(--superficie);font-weight:500;cursor:pointer}
+.pestanas button[aria-pressed='true']{border-color:var(--texto);box-shadow:inset 0 0 0 1px var(--texto);font-weight:700}
+.punto{width:14px;height:14px;border-radius:5px;background:var(--color)}
+.columna{display:none}
+.columna.activa{display:block}
+.columna>h2{display:none;align-items:center;gap:8px;margin-bottom:8px}
+.citas{list-style:none;display:grid;gap:8px}
+.cita,.libre{display:flex;align-items:stretch;gap:12px;width:100%;text-align:left;border-radius:16px}
+.cita{min-height:72px;padding:6px;border:2px solid var(--borde);background:var(--superficie);cursor:pointer}
+.cita:hover{border-color:var(--texto)}
+.banca{display:grid;place-content:center;justify-items:center;width:68px;flex:none;border-radius:11px;background:var(--color);color:#16213a;font-variant-numeric:tabular-nums}
+.banca b{font:800 1.2rem/1 var(--titulo)}
+.banca small{font-size:.72rem;font-weight:700}
+.cita .medio{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.cita .medio>b{font:800 1.05rem/1.25 var(--titulo);overflow-wrap:anywhere}
+.cita .medio>small{color:var(--suave);font-size:.875rem}
+.cita .insignia{align-self:flex-start;margin-top:2px}
+.cita.cancelada .banca{background:var(--borde);color:var(--texto)}
+.cita.cancelada .medio>b,.cita.cancelada .banca b{text-decoration:line-through}
+.libre{align-items:center;min-height:40px;padding:0 6px;border:2px dashed var(--borde);color:var(--suave);font-size:.875rem}
+.libre span:first-child{width:68px;flex:none;text-align:center;font-weight:700}
+.ahora{display:flex;align-items:center;gap:8px;font-size:.8rem;font-weight:700;color:var(--peligro)}
+.ahora::after{content:'';flex:1;border-top:2px solid currentColor}
+nav.abajo{position:sticky;bottom:64px;display:grid;grid-template-columns:repeat(3,1fr);background:var(--superficie);border-top:2px solid var(--texto)}
+nav.abajo a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;text-decoration:none;color:var(--suave);font-size:.8rem;font-weight:700}
+nav.abajo a[aria-current]{color:var(--acento)}
+nav.abajo span{position:relative}
+.globo{position:absolute;top:-6px;left:14px;min-width:20px;padding:0 5px;border-radius:999px;background:var(--peligro);color:var(--fondo);font-size:.72rem;line-height:20px;text-align:center;font-style:normal}
+.app{display:flex;flex-direction:column;padding-bottom:64px}
+.app main{flex:1}
+.sin-controles .app{padding-bottom:0}
+.sin-controles nav.abajo{bottom:0;padding-bottom:env(safe-area-inset-bottom)}
+.sin-controles .toast{bottom:76px}
+.toast{bottom:140px}
+dialog{width:min(28rem,100%);max-width:100%;max-height:92dvh;margin:auto auto 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));border:2px solid var(--texto);border-bottom:0;border-radius:24px 24px 0 0;background:var(--fondo);color:var(--texto);overflow:auto}
+dialog::backdrop{background:rgb(9 13 28/.6)}
+dialog .cabeza{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+dialog .cabeza .boton{width:44px;min-height:44px;padding:0;flex:none}
+dialog dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px}
+dialog dt{color:var(--suave)}
+dialog dd{text-align:right;font-weight:700;overflow-wrap:anywhere}
+.dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.solicitud{padding:14px 0;border-bottom:2px solid var(--borde)}
+.interruptor{font-weight:700}
+.interruptor span small{display:block;font-weight:400;color:var(--suave);font-size:.875rem}
+.centro{display:grid;justify-items:center;text-align:center;gap:10px}
+@media (min-width:700px){.app{overflow:clip;padding-bottom:0}nav.abajo{bottom:0}body{padding-bottom:96px}}
+@media (min-width:900px){
+  .app.ancha{max-width:68rem}
+  .app.ancha .pestanas{display:none}
+  .app.ancha .columnas{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:16px;align-items:start}
+  .app.ancha .columna{display:block}
+  .app.ancha .columna>h2{display:flex}
+  .app.ancha .cabecera-dia{max-width:28rem}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></symbol>
+  <symbol id="i-luna" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-flecha" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-ojono" viewBox="0 0 24 24"><path d="M10.7 5.1A11 11 0 0 1 22 12a11 11 0 0 1-1.4 2.5M6.6 6.6A11 11 0 0 0 2 12a11 11 0 0 0 15.4 5.4M14.1 14.1a3 3 0 0 1-4.2-4.2M2 2l20 20"/></symbol>
+  <symbol id="i-pausa" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M10 9v6M14 9v6"/></symbol>
+  <symbol id="i-llave" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m11.4 11.6 9.1-9.1M16 7l3 3"/></symbol>
+  <symbol id="i-copiar" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-camara" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-tijeras" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></symbol>
+  <symbol id="i-gente" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M16 3.1a4 4 0 0 1 0 7.8M22 21v-2a4 4 0 0 0-3-3.9"/></symbol>
+  <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-persona" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2"/></symbol>
+  <symbol id="i-circulo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-calendario" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-local" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10M19 21V10M3 10l2-7h14l2 7ZM9 21v-6h6v6"/></symbol>
+  <symbol id="i-lista" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-actualizar" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></symbol>
+</svg>
+
+<div class="app">
+  <svg class="franja" aria-hidden="true">
+    <rect width="100%" height="6" fill="var(--chiva-amarillo)"/>
+    <rect y="6" width="100%" height="4" fill="var(--chiva-azul)"/>
+    <rect y="10" width="100%" height="4" fill="var(--chiva-rojo)"/>
+    <pattern id="greca" width="16" height="8" patternUnits="userSpaceOnUse" y="14"><path d="M0 0h16L8 8Z" fill="var(--chiva-verde)"/></pattern>
+    <rect y="14" width="100%" height="8" fill="url(#greca)"/>
+  </svg>
+  <header><span class="marca">El Corte</span><div class="temas" role="group" aria-label="Tema"><button class="boton tema" data-t="claro" aria-label="Claro"></button><button class="boton tema" data-t="oscuro" aria-label="Oscuro"></button><button class="boton tema" data-t="sistema" aria-label="Sistema"></button></div></header>
+  <main id="vista"></main>
+  <nav class="abajo" id="abajo" aria-label="Panel"></nav>
+</div>
+<dialog id="hoja"></dialog>
+<p class="toast" id="toast" role="status" hidden></p>
+<div class="proto"><label>Pantalla <select id="selector"></select></label></div>
+<script>
+const ico = (n, t = 20) => `<svg width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const pesos = (v) => '$' + v.toLocaleString('es-CO');
+const partes = (m) => [`${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')}`, m < 720 ? 'a. m.' : 'p. m.'];
+const hora = (m) => partes(m).join(' ');
+const AHORA = 660; // 11:00 a. m.
+const BARBEROS = [['Santiago', '#ffc21a'], ['Mateo', '#5fd3c4'], ['Andrés', '#b9a2ff']];
+const DIAS = { '-1': 'Ayer, 25 dic', 0: 'Hoy, 26 dic', 1: 'Mañana, 27 dic' };
+const c = (id, b, ini, dur, nombre, servicio, valor, estado, nota = '', dia = 0) => ({ id, b, ini, dur, nombre, servicio, valor, estado, nota, dia, cel: '300 000 00' + String(id).padStart(2, '0') });
+const INICIAL = [
+  c(1, 0, 540, 30, 'Camila Rojas', 'Corte', 20000, 'completada'),
+  c(2, 0, 600, 50, 'Felipe Gómez', 'Corte y barba', 30000, 'confirmada'),
+  c(3, 0, 690, 30, 'Julián Pérez', 'Corte', 20000, 'reservada', 'Llego 5 minutos tarde.'),
+  c(4, 0, 900, 30, 'Laura Díaz', 'Corte', 20000, 'cancelada'),
+  c(5, 0, 960, 20, 'Óscar Ruiz', 'Barba', 12000, 'confirmada'),
+  c(6, 1, 570, 30, 'Sara Muñoz', 'Corte', 20000, 'no_asistio'),
+  c(7, 1, 660, 50, 'Daniel Torres', 'Corte y barba', 30000, 'confirmada'),
+  c(8, 1, 1020, 30, 'Nicolás Vargas', 'Corte', 20000, 'reservada'),
+  c(9, 2, 600, 30, 'Esteban Castro', 'Corte', 20000, 'completada'),
+  c(10, 0, 570, 30, 'Mariana López', 'Corte', 20000, 'reservada', '', 1),
+];
+const ESTADOS = { reservada: ['alerta', 'reloj', 'Por confirmar'], confirmada: ['neutra', 'check', 'Confirmada'], completada: ['bien', 'check', 'Atendida'], no_asistio: ['peligro', 'ojono', 'No asistió'], cancelada: ['neutra', 'x', 'Cancelada'] };
+
+let citas, dia, barbero, quien, permisos, hoja = null;
+function reiniciar() { citas = INICIAL.map((x) => ({ ...x })); dia = 0; barbero = 0; quien = 'dueno'; permisos = { confirmar: false, celular: false }; }
+const esDueno = () => quien === 'dueno';
+const puede = (p) => esDueno() || permisos[p];
+const mias = () => citas.filter((x) => esDueno() || x.b === 0);
+const pendientes = () => mias().filter((x) => x.estado === 'reservada' && (x.dia > 0 || (x.dia === 0 && x.ini > AHORA))).sort((a, b) => a.dia - b.dia || a.ini - b.ini);
+const insignia = (e) => { const [tono, icono, texto] = ESTADOS[e]; return `<span class="insignia ${tono}">${ico(icono, 12)}${texto}</span>`; };
+
+function fila(x) {
+  const [h, ap] = partes(x.ini);
+  return `<li><button class="cita ${x.estado}" data-cita="${x.id}" style="--color:${BARBEROS[x.b][1]}">
+    <span class="banca"><b>${h}</b><small>${ap}</small></span>
+    <span class="medio"><b>${x.nombre}</b><small>${x.servicio} · ${x.dur} min</small>${insignia(x.estado)}${x.por ? `<small>Canceló ${x.por}</small>` : ''}</span></button></li>`;
+}
+function columna(i) {
+  const del = citas.filter((x) => x.b === i && x.dia === dia).sort((a, b) => a.ini - b.ini);
+  let desde = 540, html = '', marcada = dia !== 0;
+  const marcar = (hasta) => { if (!marcada && hasta > AHORA) { html += `<li class="ahora">${hora(AHORA)}</li>`; marcada = true; } };
+  const hueco = (a, b) => { if (b - a >= 20) html += `<li class="libre"><span>Libre</span><span>${hora(a)} a ${hora(b)}</span></li>`; };
+  for (const x of del) {
+    hueco(desde, x.ini);
+    marcar(x.ini);
+    html += fila(x);
+    desde = Math.max(desde, x.estado === 'cancelada' ? x.ini : x.ini + x.dur);
+  }
+  hueco(desde, 1140);
+  return `<div class="columna ${i === barbero ? 'activa' : ''}"><h2><span class="punto" style="--color:${BARBEROS[i][1]}"></span>${BARBEROS[i][0]}</h2><ul class="citas">${html}</ul></div>`;
+}
+function agenda(vacio) {
+  const del = vacio ? [] : mias().filter((x) => x.dia === dia);
+  const cuenta = (e) => del.filter((x) => x.estado === e).length;
+  const ingresos = del.filter((x) => x.estado === 'completada').reduce((s, x) => s + x.valor, 0);
+  const dato = (t, v) => `<div><dt>${t}</dt><dd>${v}</dd></div>`;
+  const cabeza = `<div class="cabecera-dia pila">
+    <div class="dia-barra"><button class="boton atras" data-dia="-1" aria-label="Día anterior" ${dia <= -1 ? 'disabled' : ''}>${ico('flecha')}</button><h1>${vacio ? 'Lun, 28 dic' : DIAS[dia]}</h1><button class="boton" data-dia="1" aria-label="Día siguiente" ${dia >= 1 ? 'disabled' : ''}>${ico('flecha')}</button></div>
+    ${dia !== 0 || vacio ? '<button class="boton ancho" data-hoy>Volver a hoy</button>' : ''}
+    <dl class="resumen-dia ${esDueno() ? '' : 'tres'}">${dato('Citas', del.length - cuenta('cancelada'))}${dato('Por confirmar', cuenta('reservada'))}${dato('Atendidas', cuenta('completada'))}${esDueno() ? dato('Ingresos', pesos(ingresos)) : ''}</dl></div>`;
+  if (vacio) return `<div class="pila">${cabeza}<div class="centro" style="padding-top:24px"><h2>Sin citas este día</h2><p class="suave">Las reservas que lleguen aparecen aquí solas.</p><button class="boton" data-aviso="Enlace copiado">${ico('copiar')}Copiar enlace de reservas</button></div></div>`;
+  const quienes = esDueno() ? [0, 1, 2] : [0];
+  if (!esDueno()) barbero = 0;
+  const pestanas = esDueno() ? `<div class="pestanas" role="group" aria-label="Barbero">${quienes.map((i) => `<button data-barbero="${i}" aria-pressed="${i === barbero}"><span class="punto" style="--color:${BARBEROS[i][1]}"></span>${BARBEROS[i][0]}</button>`).join('')}</div>` : '';
+  return `<div class="pila">${cabeza}${pestanas}<div class="columnas" style="--n:${quienes.length}">${quienes.map(columna).join('')}</div></div>`;
+}
+function solicitudes() {
+  const lista = pendientes();
+  return `<div class="junto"><h1>Solicitudes</h1><p class="suave">Citas que esperan tu confirmación.</p>${lista.length ? '' : '<p style="padding-top:24px">No hay solicitudes pendientes.</p>'}${lista.map((x) => `<article class="solicitud junto">
+    <p><b>${x.dia === 0 ? 'Hoy' : 'Mañana'}, ${hora(x.ini)}</b></p>
+    <p>${x.nombre} · ${x.servicio}${esDueno() ? ` con ${BARBEROS[x.b][0]}` : ''}</p>
+    <div class="dos"><button class="boton quitar" data-pedir="${x.id}">Cancelar</button><button class="boton principal" data-pasa="confirmada" data-id="${x.id}">${ico('check', 18)}Confirmar</button></div></article>`).join('')}</div>`;
+}
+const interruptor = (p, titulo, detalle) => `<label class="interruptor"><span>${titulo}<small>${detalle}</small></span><input type="checkbox" role="switch" data-permiso="${p}" ${permisos[p] ? 'checked' : ''}></label>`;
+const fichaBarbero = () => `<div class="pila"><a class="volver" href="#agenda">${ico('flecha', 18)}Barberos</a><h1>Santiago</h1>
+  <p class="chico suave">Siguen la foto, el nombre, los servicios y el horario, como hoy. Debajo de «Acceso» se suman los permisos:</p>
+  <section class="seccion pila"><h2>Acceso</h2><p>santiago@correo.com <span class="insignia bien">${ico('check', 12)}Activo</span></p>
+  <h2>Permisos</h2><p class="suave">Siempre ve sus citas y marca si el cliente asistió.</p>
+  ${interruptor('confirmar', 'Confirmar y cancelar sus citas', 'También ve sus solicitudes.')}
+  ${interruptor('celular', 'Ver el celular y escribir por WhatsApp', 'Solo de los clientes de sus citas.')}
+  <p class="chico suave">Se guarda al activarlo y vale de inmediato.</p>
+  <button class="boton ancho" data-como="barbero">Ver la agenda como Santiago</button></section></div>`;
+const mas = () => `<div class="pila"><h1>Más</h1><ul class="lista">${(esDueno() ? ['Servicios', 'Barberos', 'Horarios y permisos', 'Ajustes'] : ['Mi perfil', 'Mi horario y permisos']).map((t) => `<li><a class="renglon" href="#${t === 'Barberos' ? 'permisos' : 'mas'}"><span class="medio"><b>${t}</b></span>${ico('flecha', 18)}</a></li>`).join('')}</ul></div>`;
+const cargando = () => `<div class="pila" role="status" aria-label="Cargando">${[48, 56, 76, 76, 76].map((h) => `<div class="hueso" style="height:${h}px"></div>`).join('')}</div>`;
+const sinSenal = () => `<div class="pila"><p class="aviso junto">No se está actualizando sola. <button class="boton ancho" data-aviso="Agenda al día">${ico('actualizar', 18)}Actualizar</button></p>${agenda()}</div>`;
+
+/* La hoja de una cita: sus acciones dependen del estado y de los permisos. */
+function detalle(x) {
+  const paso = x.dia < 0 || (x.dia === 0 && x.ini <= AHORA);
+  const boton = (pasa, texto, clase = '', icono = '') => `<button class="boton ancho ${clase}" data-pasa="${pasa}" data-id="${x.id}">${icono ? ico(icono, 18) : ''}${texto}</button>`;
+  let acciones = '';
+  const abierta = x.estado === 'reservada' || x.estado === 'confirmada';
+  if (x.estado === 'reservada' && puede('confirmar')) acciones += boton('confirmada', 'Confirmar', 'principal', 'check');
+  if (abierta && paso) acciones += `<div class="dos">${boton('completada', 'Atendida', x.estado === 'confirmada' ? 'principal' : '', 'check')}${boton('no_asistio', 'No asistió', '', 'ojono')}</div>`;
+  if (abierta && !paso) acciones += `<p class="chico suave">La asistencia se marca desde las ${hora(x.ini)}${x.dia > 0 ? ' de mañana' : ''}</p>`;
+  if ((x.estado === 'completada' || x.estado === 'no_asistio') && x.dia === 0) acciones += boton('confirmada', 'Deshacer');
+  if (x.estado === 'cancelada' && puede('confirmar')) acciones += boton('confirmada', 'Reactivar');
+  if (puede('celular') && x.estado !== 'completada' && x.estado !== 'no_asistio') {
+    const t = x.estado === 'cancelada' ? 'Avisar que se canceló' : x.estado === 'reservada' ? 'Escribir para confirmar' : 'Enviar recordatorio';
+    acciones += `<button class="boton ancho" data-aviso="Abre WhatsApp">${t} por WhatsApp</button>`;
+  }
+  if (abierta && puede('confirmar')) acciones += `<button class="boton ancho quitar" data-pedir="${x.id}">Cancelar la cita</button>`;
+  return `<div class="pila"><div class="cabeza"><div class="junto"><h2>${x.nombre}</h2>${insignia(x.estado)}</div><button class="boton" data-cerrar aria-label="Cerrar">${ico('x')}</button></div>
+    <dl><dt>Cuándo</dt><dd>${x.dia === 0 ? 'Hoy' : 'Mañana'}, ${hora(x.ini)}</dd><dt>Servicio</dt><dd>${x.servicio}, ${x.dur} min</dd><dt>Barbero</dt><dd>${BARBEROS[x.b][0]}</dd><dt>Valor</dt><dd>${pesos(x.valor)}</dd>${puede('celular') ? `<dt>Celular</dt><dd>${x.cel}</dd>` : ''}${x.nota ? `<dt>Nota</dt><dd>${x.nota}</dd>` : ''}</dl>${acciones}</div>`;
+}
+function confirmarCancelar(x) {
+  return `<div class="pila"><h2>¿Cancelar la cita de ${x.nombre}?</h2>
+    <p>La hora de las ${hora(x.ini)} queda libre para otros clientes.</p>
+    <p class="suave">${puede('celular') ? 'Después puedes avisarle por WhatsApp.' : 'Avísale al dueño para que le escriba al cliente.'}</p>
+    <button class="boton ancho quitar" data-pasa="cancelada" data-id="${x.id}">Sí, cancelar la cita</button>
+    <button class="boton ancho" data-cerrar>No, dejarla</button></div>`;
+}
+
+const PANTALLAS = {
+  agenda: ['Dueño · agenda de hoy', () => {}, agenda],
+  hoja: ['Dueño · detalle de una cita', () => { hoja = ['detalle', 3]; }, agenda],
+  cancelar: ['Dueño · cancelar una cita', () => { hoja = ['cancelar', 3]; }, agenda],
+  solicitudes: ['Dueño · solicitudes', () => {}, solicitudes],
+  permisos: ['Dueño · permisos de un barbero', () => {}, fichaBarbero],
+  barbero: ['Barbero · sin permisos', () => { quien = 'barbero'; }, agenda],
+  'barbero-hoja': ['Barbero · cita sin permisos', () => { quien = 'barbero'; hoja = ['detalle', 2]; }, agenda],
+  'barbero-permisos': ['Barbero · con los dos permisos', () => { quien = 'barbero'; permisos = { confirmar: true, celular: true }; hoja = ['detalle', 3]; }, agenda],
+  'barbero-cancela': ['Barbero · cancela sin ver el celular', () => { quien = 'barbero'; permisos = { confirmar: true, celular: false }; hoja = ['cancelar', 3]; }, agenda],
+  vacio: ['Estado · día sin citas', () => {}, () => agenda(true)],
+  cargando: ['Estado · cargando', () => {}, cargando],
+  'sin-senal': ['Estado · sin actualización automática', () => {}, sinSenal],
+  llega: ['Estado · llega una reserva', () => { setTimeout(() => { citas.push(c(11, 0, 1080, 30, 'Andrea Silva', 'Corte', 20000, 'reservada')); pintar(); avisar('Nueva reserva: hoy, 6:00 p. m.'); }, 900); }, agenda],
+  mas: ['Panel · más', () => {}, mas],
+};
+
+const params = new URLSearchParams(location.search);
+const oscuro = matchMedia('(prefers-color-scheme: dark)');
+const caja = document.getElementById('hoja');
+let elegido = params.get('tema') || 'sistema';
+let actual = 'agenda', vista = agenda, reloj;
+function aplicarTema() {
+  document.documentElement.dataset.tema = elegido === 'oscuro' || (elegido === 'sistema' && oscuro.matches) ? 'oscuro' : 'claro';
+  document.querySelectorAll('.tema').forEach((b) => b.setAttribute('aria-pressed', b.dataset.t === elegido));
+}
+function pintar() {
+  document.getElementById('vista').innerHTML = vista();
+  document.querySelector('.app').classList.toggle('ancha', vista !== fichaBarbero && vista !== mas && vista !== solicitudes);
+  const n = pendientes().length;
+  const de = vista === solicitudes ? 'solicitudes' : vista === mas || vista === fichaBarbero ? 'mas' : 'agenda';
+  const item = (id, destino, icono, texto, extra = '') => `<a href="#${destino}" ${de === id ? 'aria-current="page"' : ''}><span>${ico(icono, 22)}${extra}</span>${texto}</a>`;
+  document.getElementById('abajo').innerHTML = item('agenda', 'agenda', 'calendario', 'Agenda')
+    + (puede('confirmar') ? item('solicitudes', 'solicitudes', 'reloj', 'Solicitudes', n ? `<i class="globo">${n}</i>` : '') : '')
+    + item('mas', 'mas', 'lista', 'Más');
+  document.getElementById('abajo').style.gridTemplateColumns = `repeat(${puede('confirmar') ? 3 : 2},1fr)`;
+  if (!hoja) { if (caja.open) caja.close(); return; }
+  const x = citas.find((y) => y.id === hoja[1]);
+  caja.innerHTML = hoja[0] === 'detalle' ? detalle(x) : confirmarCancelar(x);
+  if (!caja.open) caja.showModal();
+}
+/* Cambiar de pantalla desde la navegación conserva lo hecho; desde el selector, reinicia. */
+function ir(id, deCero) {
+  if (!(id in PANTALLAS)) return;
+  actual = id;
+  if (deCero) reiniciar();
+  hoja = null;
+  if (deCero) PANTALLAS[id][1]();
+  vista = PANTALLAS[id][2];
+  document.getElementById('selector').value = id;
+  history.replaceState(null, '', '#' + id);
+  pintar();
+  scrollTo(0, 0);
+}
+function avisar(texto) {
+  const t = document.getElementById('toast');
+  t.innerHTML = ico('check', 18) + texto;
+  (caja.open ? caja : document.body).append(t);
+  t.hidden = false;
+  clearTimeout(reloj);
+  reloj = setTimeout(() => { t.hidden = true; document.body.append(t); }, 2200);
+}
+document.querySelectorAll('.tema').forEach((b) => {
+  b.innerHTML = ico({ claro: 'sol', oscuro: 'luna', sistema: 'monitor' }[b.dataset.t], 18);
+  b.onclick = () => { elegido = b.dataset.t; aplicarTema(); };
+});
+const selector = document.getElementById('selector');
+selector.innerHTML = Object.entries(PANTALLAS).map(([id, [n]]) => `<option value="${id}">${n}</option>`).join('');
+selector.onchange = (e) => ir(e.target.value, true);
+document.addEventListener('click', (e) => {
+  const enlace = e.target.closest('a[href^="#"]');
+  if (enlace) { e.preventDefault(); ir(enlace.getAttribute('href').slice(1)); return; }
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if (d.aviso) return avisar(d.aviso);
+  if (d.cita) hoja = ['detalle', +d.cita];
+  else if (d.pedir) hoja = ['cancelar', +d.pedir];
+  else if ('cerrar' in d) hoja = null;
+  else if (d.barbero) barbero = +d.barbero;
+  else if (d.dia) dia = Math.max(-1, Math.min(1, dia + +d.dia));
+  else if ('hoy' in d) { dia = 0; vista = agenda; }
+  else if (d.como) { quien = d.como; return ir('agenda'); }
+  else if (d.pasa) {
+    const x = citas.find((y) => y.id === +d.id);
+    x.estado = d.pasa;
+    x.por = d.pasa === 'cancelada' ? (esDueno() ? 'el dueño' : BARBEROS[x.b][0]) : undefined;
+    hoja = null;
+    pintar();
+    return avisar({ confirmada: 'Cita confirmada', completada: 'Marcada como atendida', no_asistio: 'Marcada como inasistencia', cancelada: 'Cita cancelada' }[d.pasa]);
+  } else return;
+  pintar();
+});
+caja.addEventListener('close', () => { hoja = null; });
+document.addEventListener('change', (e) => {
+  const p = e.target.dataset.permiso;
+  if (!p) return;
+  permisos[p] = e.target.checked;
+  pintar();
+  avisar('Permiso guardado');
+});
+if (params.has('captura')) document.body.classList.add('sin-controles');
+oscuro.addEventListener('change', aplicarTema);
+addEventListener('hashchange', () => ir(location.hash.slice(1), true));
+aplicarTema();
+ir(location.hash.slice(1) || 'agenda', true);
+</script>
+</body>
+</html>
