@@ -3,14 +3,17 @@ use application::{
     Miembro, RepositorioCatalogo, Servicio,
 };
 use async_trait::async_trait;
-use domain::Rol;
+use domain::{Jornada, Rol};
 use uuid::Uuid;
 
 use super::admin::{Tx, auditar};
 use super::{RepositorioPostgres, fallo, fijar};
 
 /// El permiso ya lo comprobó el caso de uso; esto se lo dice a RLS.
-async fn abrir(repositorio: &RepositorioPostgres, m: &Miembro) -> Result<Tx, ErrorRepositorio> {
+pub(super) async fn abrir(
+    repositorio: &RepositorioPostgres,
+    m: &Miembro,
+) -> Result<Tx, ErrorRepositorio> {
     let mut tx = repositorio.0.begin().await.map_err(fallo)?;
     fijar(&mut tx, "app.usuario_id", &m.usuario_id.to_string()).await?;
     fijar(&mut tx, "app.barberia_id", &m.barberia_id.to_string()).await?;
@@ -20,14 +23,19 @@ async fn abrir(repositorio: &RepositorioPostgres, m: &Miembro) -> Result<Tx, Err
 }
 
 /// Audita con el identificador de lo que cambió y confirma. Sin datos personales.
-async fn cerrar(mut tx: Tx, m: &Miembro, accion: &str, id: Uuid) -> Result<(), ErrorRepositorio> {
+pub(super) async fn cerrar(
+    mut tx: Tx,
+    m: &Miembro,
+    accion: &str,
+    id: Uuid,
+) -> Result<(), ErrorRepositorio> {
     let detalle = format!(r#"{{"id":"{id}"}}"#);
     auditar(&mut tx, m.barberia_id, m.usuario_id, accion, detalle).await?;
     tx.commit().await.map_err(fallo)
 }
 
 /// Los límites ya los validó el caso de uso.
-fn corto(valor: i32) -> Result<i16, ErrorRepositorio> {
+pub(super) fn corto(valor: i32) -> Result<i16, ErrorRepositorio> {
     i16::try_from(valor).map_err(|e| ErrorRepositorio(e.to_string()))
 }
 
@@ -194,6 +202,14 @@ impl RepositorioCatalogo for RepositorioPostgres {
         .fetch_all(&mut *tx)
         .await
         .map_err(fallo)?;
+        let jornadas = sqlx::query!(
+            "SELECT barbero_id, dia, entrada, salida, descanso_desde, descanso_hasta
+             FROM jornada WHERE barberia_id = $1 ORDER BY dia",
+            m.barberia_id
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(fallo)?;
         Ok(filas
             .into_iter()
             .map(|f| Barbero {
@@ -214,6 +230,19 @@ impl RepositorioCatalogo for RepositorioPostgres {
                     es_dueno: f.rol.as_deref() == Some(Rol::Dueno.codigo()),
                 }),
                 es_mio: f.es_mio,
+                horario: jornadas
+                    .iter()
+                    .filter(|j| j.barbero_id == f.id)
+                    .map(|j| Jornada {
+                        dia: j.dia as u8,
+                        entrada: j.entrada as u16,
+                        salida: j.salida as u16,
+                        descanso: j
+                            .descanso_desde
+                            .zip(j.descanso_hasta)
+                            .map(|(a, b)| (a as u16, b as u16)),
+                    })
+                    .collect(),
             })
             .collect())
     }
@@ -303,6 +332,46 @@ impl RepositorioCatalogo for RepositorioPostgres {
         ligar_servicios(&mut tx, m, id, &d.servicios).await?;
         cerrar(tx, m, "barbero_cambiado", id).await?;
         Ok(Guardado::Hecho(id))
+    }
+
+    async fn cambiar_horario(
+        &self,
+        m: &Miembro,
+        id: Uuid,
+        semana: &[Jornada],
+    ) -> Result<bool, ErrorRepositorio> {
+        let mut tx = abrir(self, m).await?;
+        // El bloqueo de la ficha evita que dos cambios de semana se mezclen.
+        if cuenta_de(&mut tx, m, id).await?.is_none() {
+            return Ok(false);
+        }
+        sqlx::query!(
+            "DELETE FROM jornada WHERE barberia_id = $1 AND barbero_id = $2",
+            m.barberia_id,
+            id
+        )
+        .execute(&mut *tx)
+        .await
+        .map_err(fallo)?;
+        for j in semana {
+            sqlx::query!(
+                "INSERT INTO jornada (barberia_id, barbero_id, dia, entrada, salida,
+                                      descanso_desde, descanso_hasta)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7)",
+                m.barberia_id,
+                id,
+                i16::from(j.dia),
+                corto(j.entrada.into())?,
+                corto(j.salida.into())?,
+                j.descanso.map(|d| d.0 as i16),
+                j.descanso.map(|d| d.1 as i16)
+            )
+            .execute(&mut *tx)
+            .await
+            .map_err(fallo)?;
+        }
+        cerrar(tx, m, "horario_cambiado", id).await?;
+        Ok(true)
     }
 
     async fn dar_acceso(

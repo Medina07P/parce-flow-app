@@ -66,6 +66,11 @@ impl Fecha {
         Self(self.0 + dias)
     }
 
+    /// De 0 (lunes) a 6 (domingo). El 1 de enero de 1970 fue jueves.
+    pub fn dia_semana(self) -> u8 {
+        (self.0 + 3).rem_euclid(7) as u8
+    }
+
     /// El mismo día del mes siguiente, o el último si ese mes es más corto.
     pub fn mas_un_mes(self) -> Self {
         let (anio, mes, dia) = civil_de_dias(self.0);
@@ -100,6 +105,14 @@ mod tests {
             assert_eq!(f(texto).to_string(), texto);
         }
         assert_eq!(f("2026-12-31").mas_dias(1), f("2027-01-01"));
+    }
+
+    #[test]
+    fn sabe_el_dia_de_la_semana() {
+        assert_eq!(f("1970-01-01").dia_semana(), 3);
+        assert_eq!(f("2026-12-28").dia_semana(), 0);
+        assert_eq!(f("2027-01-03").dia_semana(), 6);
+        assert_eq!(f("1969-12-31").dia_semana(), 2);
     }
 
     #[test]

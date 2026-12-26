@@ -120,6 +120,13 @@ El [prototipo de la primera tanda](../../prototipos/07b/index.html) se aprobó e
 - El inicio del dueño lleva a servicios, barberos y ajustes por renglones, sin pestañas inferiores.
 - El intervalo se elige entre 15, 20, 30, 45 y 60 minutos. La API sigue aceptando de 10 a 120.
 
+El [prototipo de la segunda tanda](../../prototipos/07b/horarios.html) se aprobó el 2026-12-26. Fija además:
+
+- El horario se abre desde la ficha del barbero; cada día muestra el turno y el descanso en una barra sobre la misma escala.
+- Las horas se muestran en formato de 12 horas.
+- El permiso que registra el dueño queda aprobado sin paso de confirmación.
+- El inicio del dueño suma «Permisos» con las solicitudes por responder.
+
 ## 10. Pruebas
 
 - Franjas: bordes del horario, descanso, permiso por horas y por días, servicio que no cabe.

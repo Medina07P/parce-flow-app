@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex};
 
 use application::*;
 use async_trait::async_trait;
-use domain::{Fecha, MAX_FOTO, Rol, TipoImagen};
+use domain::{Fecha, Jornada, MAX_FOTO, Rol, TipoImagen};
 use uuid::Uuid;
 
 const JPEG: [u8; 4] = [0xFF, 0xD8, 0xFF, 0xE0];
@@ -111,6 +111,7 @@ fn barbero(id: Uuid, es_mio: bool) -> Barbero {
         servicios: vec![],
         acceso: None,
         es_mio,
+        horario: vec![],
     }
 }
 
@@ -176,6 +177,15 @@ impl RepositorioCatalogo for Catalogos {
         } else {
             Guardado::NoExiste
         })
+    }
+    async fn cambiar_horario(
+        &self,
+        _: &Miembro,
+        id: Uuid,
+        semana: &[Jornada],
+    ) -> Result<bool, ErrorRepositorio> {
+        self.anotar(format!("horario {}", semana.len()));
+        Ok(id == MIO)
     }
     async fn dar_acceso(
         &self,
@@ -547,5 +557,35 @@ async fn la_barberia_ajena_no_existe_y_la_suspendida_no_abre() {
     assert!(matches!(
         suspendida.casos.barberos("t", b).await,
         Err(ErrorAcceso::BarberiaSuspendida)
+    ));
+}
+
+#[tokio::test]
+async fn el_horario_es_del_dueno_y_debe_ser_valido() {
+    let b = Uuid::new_v4();
+    let lunes = Jornada {
+        dia: 0,
+        entrada: 540,
+        salida: 1140,
+        descanso: None,
+    };
+    let barbero = como(Rol::Barbero, Catalogos::default());
+    assert!(negado(
+        barbero
+            .casos
+            .cambiar_horario("t", b, MIO, vec![lunes])
+            .await
+    ));
+    let m = dueno();
+    let repetido = m.casos.cambiar_horario("t", b, MIO, vec![lunes, lunes]);
+    assert_eq!(campo(repetido.await), "horario");
+    assert!(m.repo.escrituras.lock().unwrap().is_empty());
+    m.casos
+        .cambiar_horario("t", b, MIO, vec![lunes])
+        .await
+        .unwrap();
+    assert!(matches!(
+        m.casos.cambiar_horario("t", b, AJENO, vec![]).await,
+        Err(ErrorAcceso::NoEncontrada)
     ));
 }

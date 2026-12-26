@@ -11,6 +11,7 @@ use uuid::Uuid;
 
 mod admin;
 mod catalogo;
+mod permisos;
 
 /// No conecta hasta la primera consulta, para que `/v1/salud` no dependa de la base.
 pub fn conectar(url: &str) -> Result<PgPool, sqlx::Error> {

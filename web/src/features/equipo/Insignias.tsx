@@ -1,15 +1,17 @@
-import { CirclePause, Clock, KeyRound, User } from 'lucide-react';
+import { CalendarDays, CirclePause, Clock, KeyRound, User } from 'lucide-react';
 import type { Barbero } from '../../api/tipos';
 
-/** En qué está el acceso de un barbero, o que está desactivado. */
-export function EstadoBarbero({ barbero: { activo, acceso } }: { barbero: Barbero }) {
+/** Lo que más urge saber de un barbero: desactivado, sin horario o en qué va su acceso. */
+export function EstadoBarbero({ barbero: { activo, acceso, horario } }: { barbero: Barbero }) {
   const [Icono, texto, color] = !activo
     ? [CirclePause, 'Desactivado', 'text-suave']
-    : !acceso
-      ? [User, 'Sin acceso', 'text-suave']
-      : acceso.activo
-        ? [KeyRound, 'Con acceso', 'text-bien']
-        : [Clock, 'Invitado', 'text-alerta'];
+    : horario.length === 0
+      ? [CalendarDays, 'Sin horario', 'text-alerta']
+      : !acceso
+        ? [User, 'Sin acceso', 'text-suave']
+        : acceso.activo
+          ? [KeyRound, 'Con acceso', 'text-bien']
+          : [Clock, 'Invitado', 'text-alerta'];
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full border-2 border-current px-2 text-xs font-bold ${color}`}

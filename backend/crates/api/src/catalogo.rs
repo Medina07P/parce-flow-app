@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use application::{Ajustes, Barbero, Catalogo, DatosBarbero, DatosServicio, Servicio};
+use application::{Ajustes, Barbero, Catalogo, DatosBarbero, DatosServicio, ErrorAcceso, Servicio};
 use axum::{
     Json,
     body::Bytes,
@@ -10,6 +10,7 @@ use axum::{
     http::{StatusCode, header},
     response::IntoResponse,
 };
+use domain::{Jornada, leer_hora, texto_hora};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
@@ -72,6 +73,49 @@ pub struct AccesoRespuesta {
     es_dueno: bool,
 }
 
+/// Turno de un día, de 0 (lunes) a 6 (domingo). Las horas son `HH:MM`.
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct JornadaDato {
+    dia: u8,
+    entrada: String,
+    salida: String,
+    descanso_desde: Option<String>,
+    descanso_hasta: Option<String>,
+}
+
+impl From<Jornada> for JornadaDato {
+    fn from(j: Jornada) -> Self {
+        Self {
+            dia: j.dia,
+            entrada: texto_hora(j.entrada),
+            salida: texto_hora(j.salida),
+            descanso_desde: j.descanso.map(|d| texto_hora(d.0)),
+            descanso_hasta: j.descanso.map(|d| texto_hora(d.1)),
+        }
+    }
+}
+
+impl JornadaDato {
+    fn leer(&self) -> Option<Jornada> {
+        let descanso = match (&self.descanso_desde, &self.descanso_hasta) {
+            (Some(desde), Some(hasta)) => Some((leer_hora(desde)?, leer_hora(hasta)?)),
+            (None, None) => None,
+            _ => return None,
+        };
+        Some(Jornada {
+            dia: self.dia,
+            entrada: leer_hora(&self.entrada)?,
+            salida: leer_hora(&self.salida)?,
+            descanso,
+        })
+    }
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct HorarioPeticion {
+    jornadas: Vec<JornadaDato>,
+}
+
 #[derive(Serialize, ToSchema)]
 pub struct BarberoRespuesta {
     id: Uuid,
@@ -84,6 +128,7 @@ pub struct BarberoRespuesta {
     servicios: Vec<Uuid>,
     acceso: Option<AccesoRespuesta>,
     es_mio: bool,
+    horario: Vec<JornadaDato>,
 }
 
 impl From<Barbero> for BarberoRespuesta {
@@ -102,6 +147,7 @@ impl From<Barbero> for BarberoRespuesta {
                 es_dueno: a.es_dueno,
             }),
             es_mio: b.es_mio,
+            horario: b.horario.into_iter().map(Into::into).collect(),
         }
     }
 }
@@ -243,6 +289,25 @@ pub async fn cambiar_barbero(
 ) -> UnBarbero {
     let cambiado = casos.cambiar_barbero(&token, id, bid, p.into()).await?;
     Ok(Json(cambiado.into()))
+}
+
+#[utoipa::path(put, path = "/v1/barberias/{id}/barberos/{bid}/horario",
+    params(("id" = Uuid, Path), ("bid" = Uuid, Path)),
+    request_body = HorarioPeticion, responses((status = 200, body = BarberoRespuesta)))]
+pub async fn cambiar_horario(
+    State(casos): Casos,
+    Token(token): Token,
+    Path((id, bid)): Path<(Uuid, Uuid)>,
+    Cuerpo(p): Cuerpo<HorarioPeticion>,
+) -> UnBarbero {
+    let semana = p
+        .jornadas
+        .iter()
+        .map(JornadaDato::leer)
+        .collect::<Option<Vec<_>>>()
+        .ok_or(ErrorAcceso::DatoNoValido("horario"))?;
+    let barbero = casos.cambiar_horario(&token, id, bid, semana).await?;
+    Ok(Json(barbero.into()))
 }
 
 #[utoipa::path(put, path = "/v1/barberias/{id}/barberos/{bid}/acceso",

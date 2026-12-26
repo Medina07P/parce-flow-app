@@ -12,6 +12,11 @@ import { Ficha } from './features/equipo/Ficha';
 import { NuevoBarbero } from './features/equipo/NuevoBarbero';
 import { Perfil } from './features/equipo/Perfil';
 import { Nueva } from './features/admin/Nueva';
+import { Dia } from './features/horario/Dia';
+import { Horario, MiHorario } from './features/horario/Horario';
+import { FormPermiso } from './features/permisos/FormPermiso';
+import { Permiso } from './features/permisos/Permiso';
+import { Permisos } from './features/permisos/Permisos';
 import { Inicio } from './features/panel/Inicio';
 import { Panel } from './features/panel/Panel';
 import { Protegida } from './features/panel/Protegida';
@@ -110,6 +115,54 @@ export function Rutas() {
             element={
               <Protegida>
                 <Perfil />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/barberos/:bid/horario"
+            element={
+              <Protegida>
+                <Horario />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/barberos/:bid/horario/:dia"
+            element={
+              <Protegida>
+                <Dia />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/horario"
+            element={
+              <Protegida>
+                <MiHorario />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/permisos"
+            element={
+              <Protegida>
+                <Permisos />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/permisos/nuevo"
+            element={
+              <Protegida>
+                <FormPermiso />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/permisos/:pid"
+            element={
+              <Protegida>
+                <Permiso />
               </Protegida>
             }
           />

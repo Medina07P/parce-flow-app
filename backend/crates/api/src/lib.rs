@@ -5,10 +5,11 @@ mod catalogo;
 mod errores;
 mod identidad;
 mod openapi;
+mod permisos;
 
 use std::sync::Arc;
 
-use application::{Administracion, Catalogo, Identidades};
+use application::{Administracion, Catalogo, Identidades, Permisos};
 use axum::{
     Json, Router,
     extract::DefaultBodyLimit,
@@ -30,7 +31,18 @@ pub fn app(
     identidades: Arc<Identidades>,
     administracion: Arc<Administracion>,
     catalogo: Arc<Catalogo>,
+    permisos: Arc<Permisos>,
 ) -> Router {
+    let permisos = Router::new()
+        .route(
+            "/v1/barberias/{id}/permisos",
+            get(permisos::listar).post(permisos::crear),
+        )
+        .route(
+            "/v1/barberias/{id}/permisos/{pid}",
+            patch(permisos::responder),
+        )
+        .with_state(permisos);
     let barberia = Router::new()
         .route(
             "/v1/barberias/{id}/servicios",
@@ -47,6 +59,10 @@ pub fn app(
         .route(
             "/v1/barberias/{id}/barberos/{bid}",
             patch(catalogo::cambiar_barbero),
+        )
+        .route(
+            "/v1/barberias/{id}/barberos/{bid}/horario",
+            put(catalogo::cambiar_horario),
         )
         .route(
             "/v1/barberias/{id}/barberos/{bid}/acceso",
@@ -94,6 +110,7 @@ pub fn app(
         .with_state(identidades)
         .merge(admin)
         .merge(barberia)
+        .merge(permisos)
 }
 
 /// No consulta la base de datos, para que un monitor no la despierte.
