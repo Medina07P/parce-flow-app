@@ -362,7 +362,7 @@ impl Reservas {
 
 Variantes nuevas de `ErrorAcceso` (y su línea en `errores.rs`): `FranjaOcupada` (409 `franja_ocupada`), `NoRecibeReservas` (409 `no_recibe_reservas`), `FueraDeHorario` (422 `fuera_de_horario`), `LimiteDeCitas` (429 `limite_de_citas`), `DemasiadasPeticiones` (429 `demasiadas_peticiones`), `VerificacionFallida` (403 `verificacion_fallida`).
 
-- [ ] **Paso 1: pruebas que fallan** con un repositorio, un verificador y un reloj falsos. Lunes 2026-12-28, jornada 9:00–12:00, intervalo 30, servicio de 30:
+- [x] **Paso 1: pruebas que fallan** con un repositorio, un verificador y un reloj falsos. Lunes 2026-12-28, jornada 9:00–12:00, intervalo 30, servicio de 30:
 
 | Prueba | Espera |
 |---|---|
@@ -385,8 +385,8 @@ Variantes nuevas de `ErrorAcceso` (y su línea en `errores.rs`): `FranjaOcupada`
 | Barbería que no confirma sola | `confirmada: false` |
 | Precio y duración | los del catálogo |
 
-- [ ] **Paso 2:** `cargo test -p application --test reservas`. Espera: no compila.
-- [ ] **Paso 3:** implementar. Orden de `reservar`: barbería por slug → `por_clave` (si está, devolverla) → recibe reservas → validar datos → verificar humano → calcular libres por barbero → `candidatos` → `crear` uno a uno hasta que no sea `FranjaOcupada`. Las libres de un barbero:
+- [x] **Paso 2:** `cargo test -p application --test reservas`. Espera: no compila.
+- [x] **Paso 3:** implementar. Orden de `reservar`: barbería por slug → `por_clave` (si está, devolverla) → recibe reservas → validar datos → verificar humano → calcular libres por barbero → `candidatos` → `crear` uno a uno hasta que no sea `FranjaOcupada`. Las libres de un barbero:
 
 ```rust
 franjas_libres(&Consulta {
@@ -402,7 +402,7 @@ franjas_libres(&Consulta {
 
 Si `candidatos` queda vacío: recalcular sin `ocupados`; si la hora aparece, `FranjaOcupada`; si no, `FueraDeHorario`. En `RelojSistema::ahora`, sumar `adelanto_min` al instante antes de pasarlo a la zona, con prueba: `2026-12-26T04:30:00Z` + 60 en Bogotá es (2026-12-26, 30).
 
-- [ ] **Paso 4:** pasan. Commit `feat: agregar caso de uso de reservas`.
+- [x] **Paso 4:** pasan. Commit `feat: agregar caso de uso de reservas`.
 
 ### Task 5: Adaptadores: PostgreSQL público y Turnstile
 

@@ -56,6 +56,9 @@ impl RepositorioIdentidad for Cuentas {
 struct RelojFijo;
 
 impl Reloj for RelojFijo {
+    fn ahora(&self, zona_horaria: &str, _: i32) -> (Fecha, u16) {
+        (self.hoy(zona_horaria), 0)
+    }
     fn hoy(&self, _: &str) -> Fecha {
         fecha("2026-12-26")
     }

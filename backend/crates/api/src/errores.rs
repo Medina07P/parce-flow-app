@@ -38,6 +38,12 @@ impl IntoResponse for ErrorApi {
             UltimoDueno => (StatusCode::CONFLICT, "ultimo_dueno"),
             PermisoYaRespondido => (StatusCode::CONFLICT, "permiso_ya_respondido"),
             ImagenNoValida => (StatusCode::UNPROCESSABLE_ENTITY, "imagen_no_valida"),
+            FranjaOcupada => (StatusCode::CONFLICT, "franja_ocupada"),
+            NoRecibeReservas => (StatusCode::CONFLICT, "no_recibe_reservas"),
+            FueraDeHorario => (StatusCode::UNPROCESSABLE_ENTITY, "fuera_de_horario"),
+            LimiteDeCitas => (StatusCode::TOO_MANY_REQUESTS, "limite_de_citas"),
+            DemasiadasPeticiones => (StatusCode::TOO_MANY_REQUESTS, "demasiadas_peticiones"),
+            VerificacionFallida => (StatusCode::FORBIDDEN, "verificacion_fallida"),
             DatoNoValido(_) => (StatusCode::UNPROCESSABLE_ENTITY, "dato_no_valido"),
             Repositorio(error) => {
                 eprintln!("{error}");
