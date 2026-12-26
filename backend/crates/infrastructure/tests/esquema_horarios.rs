@@ -30,16 +30,13 @@ async fn id(dueno: &PgPool, sentencia: String) -> Uuid {
         .unwrap()
 }
 
-/// Una barbería con dueño, un barbero con cuenta, otro sin ella y un servicio.
+/// Una barbería con dueño, un barbero con cuenta y otro sin ella.
 struct Local {
     barberia: Uuid,
-    sede: Uuid,
-    membresia_dueno: Uuid,
     usuario_dueno: Uuid,
     usuario_barbero: Uuid,
     con_cuenta: Uuid,
     sin_cuenta: Uuid,
-    servicio: Uuid,
 }
 
 async fn sembrar(dueno: &PgPool, slug: &str) -> Local {
@@ -63,7 +60,7 @@ async fn sembrar(dueno: &PgPool, slug: &str) -> Local {
         format!("INSERT INTO usuario (correo) VALUES ('dueno@{slug}.co') RETURNING id"),
     )
     .await;
-    let membresia_dueno = id(
+    id(
         dueno,
         format!(
             "INSERT INTO membresia (barberia_id, correo, usuario_id, rol)
@@ -92,23 +89,12 @@ async fn sembrar(dueno: &PgPool, slug: &str) -> Local {
     };
     let con_cuenta = id(dueno, barbero("Santiago", format!("'{membresia_barbero}'"))).await;
     let sin_cuenta = id(dueno, barbero("Mateo", "NULL".into())).await;
-    let servicio = id(
-        dueno,
-        format!(
-            "INSERT INTO servicio (barberia_id, nombre, duracion_min, precio)
-             VALUES ('{barberia}', 'Corte', 30, 20000) RETURNING id"
-        ),
-    )
-    .await;
     Local {
         barberia,
-        sede,
-        membresia_dueno,
         usuario_dueno,
         usuario_barbero,
         con_cuenta,
         sin_cuenta,
-        servicio,
     }
 }
 
