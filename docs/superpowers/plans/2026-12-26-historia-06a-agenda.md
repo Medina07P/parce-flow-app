@@ -127,10 +127,10 @@ pub struct CitaAgenda {
     pub celular: Option<String>, pub cancelada_por: Option<Rol>,
 }
 pub struct Columna { pub id: Uuid, pub nombre: String, pub color: u8, pub turnos: Vec<(u16, u16)> }
-pub struct Resumen { pub citas: u32, pub por_confirmar: u32, pub atendidas: u32, pub ingresos: Option<i64> }
+pub struct ResumenDia { pub citas: u32, pub por_confirmar: u32, pub atendidas: u32, pub ingresos: Option<i64> }
 pub struct DiaAgenda {
     pub fecha: Fecha, pub hoy: Fecha, pub minuto: u16, pub rol: Rol, pub permisos: PermisosBarbero,
-    pub barberos: Vec<Columna>, pub citas: Vec<CitaAgenda>, pub resumen: Resumen,
+    pub barberos: Vec<Columna>, pub citas: Vec<CitaAgenda>, pub resumen: ResumenDia,
 }
 
 #[async_trait]
@@ -161,8 +161,8 @@ impl Agenda {
 
 `ErrorAcceso` gana `CitaCambio` (`cita_cambio`, 409). El caso de uso: filtra columnas y citas a la ficha del barbero; borra `celular` sin permiso; calcula el resumen (ingresos solo para el dueño, suma de `Completada`; citas no cuenta `Cancelada`); solicitudes = `Reservada` con `(fecha, minuto) > (hoy, minuto)`, solo dueño o `confirmar`; `cambiar` aplica `cambiar_cita` (`SinPermiso` → 403, `NoValido` → `CitaCambio`) y devuelve la cita como quedó; permisos solo el dueño.
 
-- [ ] Pruebas con repositorio en memoria, verlas fallar: barbero no ve ni cambia citas ajenas (`NoEncontrada`); sin permiso no confirma; sin `ver_celular` el celular llega vacío en `dia`, `solicitudes` y `cambiar`; resumen; `Repetido` devuelve la cita sin error; `CambioAntes` → `CitaCambio`; `FranjaOcupada`; solo el dueño guarda permisos.
-- [ ] Implementar y ver pasar. Commit `feat: agregar casos de uso de la agenda`.
+- [x] Pruebas con repositorio en memoria, verlas fallar: barbero no ve ni cambia citas ajenas (`NoEncontrada`); sin permiso no confirma; sin `ver_celular` el celular llega vacío en `dia`, `solicitudes` y `cambiar`; resumen; `Repetido` devuelve la cita sin error; `CambioAntes` → `CitaCambio`; `FranjaOcupada`; solo el dueño guarda permisos.
+- [x] Implementar y ver pasar. Commit `feat: agregar casos de uso de la agenda`.
 
 ## Tarea 5: adaptador y API
 

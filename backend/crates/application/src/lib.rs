@@ -1,16 +1,19 @@
 //! Casos de uso y puertos.
 
 mod admin;
+mod agenda;
 mod catalogo;
 mod identidad;
 mod permisos;
 mod puertos;
+mod puertos_agenda;
 mod puertos_catalogo;
 mod puertos_permisos;
 mod puertos_reservas;
 mod reservas;
 
 pub use admin::{Administracion, Detalle, Resumen, SolicitudBarberia, SolicitudPago};
+pub use agenda::{Agenda, DiaAgenda, ResumenDia};
 pub use catalogo::Catalogo;
 pub use identidad::{ErrorAcceso, Identidades, Miembro, Panel, Yo};
 pub use permisos::Permisos;
@@ -19,6 +22,7 @@ pub use puertos::{
     IdentidadExterna, Membresia, NuevaBarberia, Pago, PagoNuevo, Reloj, RepositorioAdmin,
     RepositorioIdentidad, Retiro, TokenInvalido, Usuario, VerificadorIdentidad,
 };
+pub use puertos_agenda::{CitaAgenda, Columna, OrdenCambio, RepositorioAgenda, Resultado};
 pub use puertos_catalogo::{
     Acceso, Ajustes, AlmacenDeImagenes, Barbero, DatosBarbero, DatosServicio, Guardado, Ligado,
     RepositorioCatalogo, Servicio,

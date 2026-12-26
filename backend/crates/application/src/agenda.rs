@@ -1,0 +1,225 @@
+//! La agenda del equipo (spec 07d). Niega por defecto: el barbero solo alcanza lo suyo.
+
+use std::sync::Arc;
+
+use domain::{Cambio, EstadoCita, Fecha, Momento, PermisosBarbero, Rol, cambiar_cita};
+use uuid::Uuid;
+
+use crate::puertos_agenda::*;
+use crate::{ErrorAcceso, Identidades, Miembro};
+
+#[derive(Debug, Clone)]
+pub struct ResumenDia {
+    /// Sin contar las canceladas.
+    pub citas: u32,
+    pub por_confirmar: u32,
+    pub atendidas: u32,
+    /// Solo para el dueño.
+    pub ingresos: Option<i64>,
+}
+
+#[derive(Debug, Clone)]
+pub struct DiaAgenda {
+    pub fecha: Fecha,
+    pub hoy: Fecha,
+    /// Minuto actual en la zona de la barbería.
+    pub minuto: u16,
+    pub rol: Rol,
+    pub permisos: PermisosBarbero,
+    pub barberos: Vec<Columna>,
+    pub citas: Vec<CitaAgenda>,
+    pub resumen: ResumenDia,
+}
+
+/// El dueño todo lo puede; el barbero, lo que tenga activado y solo en su ficha.
+struct Actor {
+    ficha: Option<Uuid>,
+    permisos: PermisosBarbero,
+}
+
+impl Actor {
+    fn alcanza(&self, m: &Miembro, barbero: Uuid) -> bool {
+        m.rol == Rol::Dueno || self.ficha == Some(barbero)
+    }
+
+    fn mostrar(&self, mut cita: CitaAgenda) -> CitaAgenda {
+        if !self.permisos.ver_celular {
+            cita.celular = None;
+        }
+        cita
+    }
+}
+
+pub struct Agenda {
+    identidades: Arc<Identidades>,
+    repositorio: Arc<dyn RepositorioAgenda>,
+}
+
+impl Agenda {
+    pub fn new(identidades: Arc<Identidades>, repositorio: Arc<dyn RepositorioAgenda>) -> Self {
+        Self {
+            identidades,
+            repositorio,
+        }
+    }
+
+    async fn actor(&self, m: &Miembro) -> Result<Actor, ErrorAcceso> {
+        if m.rol == Rol::Dueno {
+            return Ok(Actor {
+                ficha: None,
+                permisos: PermisosBarbero {
+                    confirmar: true,
+                    ver_celular: true,
+                },
+            });
+        }
+        let yo = self.repositorio.yo(m).await?;
+        Ok(Actor {
+            ficha: yo.map(|(ficha, _)| ficha),
+            permisos: yo.map(|(_, permisos)| permisos).unwrap_or_default(),
+        })
+    }
+
+    /// Sin `fecha`, el día de hoy.
+    pub async fn dia(
+        &self,
+        token: &str,
+        barberia: Uuid,
+        fecha: Option<Fecha>,
+    ) -> Result<DiaAgenda, ErrorAcceso> {
+        let m = self.identidades.miembro(token, barberia).await?;
+        let actor = self.actor(&m).await?;
+        let fecha = fecha.unwrap_or(m.hoy);
+        let mut barberos = self.repositorio.columnas(&m, fecha).await?;
+        barberos.retain(|c| actor.alcanza(&m, c.id));
+        let mut citas = self.repositorio.citas(&m, fecha).await?;
+        citas.retain(|c| actor.alcanza(&m, c.barbero_id));
+        let cuantas = |estado| citas.iter().filter(|c| c.estado == estado).count() as u32;
+        let atendidas = cuantas(EstadoCita::Completada);
+        let resumen = ResumenDia {
+            citas: citas.len() as u32 - cuantas(EstadoCita::Cancelada),
+            por_confirmar: cuantas(EstadoCita::Reservada),
+            atendidas,
+            ingresos: (m.rol == Rol::Dueno).then(|| {
+                citas
+                    .iter()
+                    .filter(|c| c.estado == EstadoCita::Completada)
+                    .map(|c| c.precio)
+                    .sum()
+            }),
+        };
+        Ok(DiaAgenda {
+            fecha,
+            hoy: m.hoy,
+            minuto: m.minuto,
+            rol: m.rol,
+            permisos: actor.permisos,
+            barberos,
+            citas: citas.into_iter().map(|c| actor.mostrar(c)).collect(),
+            resumen,
+        })
+    }
+
+    /// Las que esperan confirmación y cuya hora no ha pasado.
+    pub async fn solicitudes(
+        &self,
+        token: &str,
+        barberia: Uuid,
+    ) -> Result<Vec<CitaAgenda>, ErrorAcceso> {
+        let m = self.identidades.miembro(token, barberia).await?;
+        let actor = self.actor(&m).await?;
+        if !actor.permisos.confirmar {
+            return Err(ErrorAcceso::SinPermiso);
+        }
+        Ok(self
+            .repositorio
+            .solicitudes(&m)
+            .await?
+            .into_iter()
+            .filter(|c| actor.alcanza(&m, c.barbero_id))
+            .filter(|c| (c.fecha, c.minuto) > (m.hoy, m.minuto))
+            .map(|c| actor.mostrar(c))
+            .collect())
+    }
+
+    async fn suya(&self, m: &Miembro, actor: &Actor, id: Uuid) -> Result<CitaAgenda, ErrorAcceso> {
+        self.repositorio
+            .cita(m, id)
+            .await?
+            .filter(|c| actor.alcanza(m, c.barbero_id))
+            .ok_or(ErrorAcceso::NoEncontrada)
+    }
+
+    /// Devuelve la cita como quedó. Repetir una operación no es un error.
+    pub async fn cambiar(
+        &self,
+        token: &str,
+        barberia: Uuid,
+        orden: OrdenCambio,
+    ) -> Result<CitaAgenda, ErrorAcceso> {
+        let m = self.identidades.miembro(token, barberia).await?;
+        let actor = self.actor(&m).await?;
+        let cita = self.suya(&m, &actor, orden.cita).await?;
+        let momento = Momento {
+            cita: (cita.fecha, cita.minuto),
+            ahora: (m.hoy, m.minuto),
+        };
+        // Se valida lo que la pantalla veía: el repositorio solo cambia si sigue así.
+        match cambiar_cita(orden.visto, orden.hacia, &momento, m.rol, actor.permisos) {
+            Cambio::Permitido => {}
+            Cambio::SinPermiso => return Err(ErrorAcceso::SinPermiso),
+            Cambio::NoValido => return Err(ErrorAcceso::CitaCambio),
+        }
+        match self.repositorio.cambiar(&m, &orden).await? {
+            Resultado::Hecho | Resultado::Repetido => {}
+            Resultado::CambioAntes => return Err(ErrorAcceso::CitaCambio),
+            Resultado::FranjaOcupada => return Err(ErrorAcceso::FranjaOcupada),
+        }
+        let cita = self.suya(&m, &actor, orden.cita).await?;
+        Ok(actor.mostrar(cita))
+    }
+
+    async fn del_dueno(&self, token: &str, barberia: Uuid) -> Result<Miembro, ErrorAcceso> {
+        let m = self.identidades.miembro(token, barberia).await?;
+        match m.rol {
+            Rol::Dueno => Ok(m),
+            Rol::Barbero => Err(ErrorAcceso::SinPermiso),
+        }
+    }
+
+    pub async fn permisos(
+        &self,
+        token: &str,
+        barberia: Uuid,
+        barbero: Uuid,
+    ) -> Result<PermisosBarbero, ErrorAcceso> {
+        let m = self.del_dueno(token, barberia).await?;
+        self.repositorio
+            .permisos_de(&m, barbero)
+            .await?
+            .ok_or(ErrorAcceso::NoEncontrada)
+    }
+
+    pub async fn guardar_permisos(
+        &self,
+        token: &str,
+        barberia: Uuid,
+        barbero: Uuid,
+        permisos: PermisosBarbero,
+    ) -> Result<PermisosBarbero, ErrorAcceso> {
+        let m = self.del_dueno(token, barberia).await?;
+        if !self
+            .repositorio
+            .guardar_permisos(&m, barbero, permisos)
+            .await?
+        {
+            return Err(ErrorAcceso::NoEncontrada);
+        }
+        Ok(permisos)
+    }
+
+    pub async fn senal(&self, token: &str, barberia: Uuid) -> Result<Uuid, ErrorAcceso> {
+        let m = self.identidades.miembro(token, barberia).await?;
+        Ok(self.repositorio.senal(&m).await?)
+    }
+}
