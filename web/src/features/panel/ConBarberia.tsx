@@ -8,7 +8,7 @@ import { MenuPanel } from '../../componentes/MenuPanel';
 type Pintar = (barberia: PanelBarberia) => ReactNode;
 
 /** Encuentra la barbería de la dirección y comprueba que se pueda entrar. */
-export function ConBarberia({ children }: { children: Pintar }) {
+export function ConBarberia({ children, sinMenu }: { children: Pintar; sinMenu?: boolean }) {
   const { slug } = useParams();
   const [yo, reintentar] = useRecurso<Yo>('/yo');
   if (yo.estado === 'cargando') return <Cargando />;
@@ -16,20 +16,20 @@ export function ConBarberia({ children }: { children: Pintar }) {
   const barberia = yo.datos.barberias.find((b) => b.slug === slug);
   if (!barberia) return <AvisoError codigo="no_encontrada" reintentar={reintentar} />;
   return (
-    <Cargada key={barberia.id} id={barberia.id}>
+    <Cargada key={barberia.id} id={barberia.id} sinMenu={sinMenu}>
       {children}
     </Cargada>
   );
 }
 
-function Cargada({ id, children }: { id: string; children: Pintar }) {
+function Cargada({ id, children, sinMenu }: { id: string; children: Pintar; sinMenu?: boolean }) {
   const [panel, reintentar] = useRecurso<PanelBarberia>(`/barberias/${id}`);
   if (panel.estado === 'cargando') return <Cargando />;
   if (panel.estado === 'error') return <AvisoError codigo={panel.codigo} reintentar={reintentar} />;
   return (
     <>
       {children(panel.datos)}
-      <MenuPanel barberia={panel.datos} />
+      {!sinMenu && <MenuPanel barberia={panel.datos} />}
     </>
   );
 }

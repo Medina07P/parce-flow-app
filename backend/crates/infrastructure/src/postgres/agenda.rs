@@ -1,12 +1,13 @@
 use application::{
-    CitaAgenda, Columna, ErrorRepositorio, Miembro, OrdenCambio, RepositorioAgenda, Resultado,
+    AltaPanel, CitaAgenda, Columna, ErrorRepositorio, Miembro, Movida, NuevaCitaPanel, OrdenCambio,
+    RepositorioAgenda, Resultado,
 };
 use async_trait::async_trait;
 use domain::{EstadoCita, Fecha, Jornada, Periodo, PermisosBarbero, Rol, turnos};
 use uuid::Uuid;
 
 use super::admin::Tx;
-use super::catalogo::{abrir, cerrar};
+use super::catalogo::{abrir, cerrar, corto};
 use super::{RepositorioPostgres, fallo, leer_rol};
 
 fn ilegible(dato: &str) -> ErrorRepositorio {
@@ -36,7 +37,7 @@ async fn leer_citas(
     filtro: Filtro,
 ) -> Result<Vec<CitaAgenda>, ErrorRepositorio> {
     let filas = sqlx::query!(
-        r#"SELECT c.id, c.barbero_id,
+        r#"SELECT c.id, c.barbero_id, c.servicio_id,
                   to_char(lower(c.periodo) AT TIME ZONE n.zona_horaria, 'YYYY-MM-DD') AS "fecha!",
                   (extract(hour FROM lower(c.periodo) AT TIME ZONE n.zona_horaria) * 60
                    + extract(minute FROM lower(c.periodo) AT TIME ZONE n.zona_horaria))::int
@@ -69,6 +70,7 @@ async fn leer_citas(
             Ok(CitaAgenda {
                 id: f.id,
                 barbero_id: f.barbero_id,
+                servicio_id: f.servicio_id,
                 fecha: fecha(&f.fecha)?,
                 minuto: minuto(f.minuto)?,
                 duracion_min: minuto(f.duracion_min)?,
@@ -85,12 +87,27 @@ async fn leer_citas(
         .collect()
 }
 
+/// Versión de la autorización que marca el equipo (spec 07d, §5).
+const AUTORIZACION_PANEL: &str = "panel-1";
+
+fn codigo_sql(error: &sqlx::Error) -> Option<String> {
+    error
+        .as_database_error()
+        .and_then(|e| e.code())
+        .map(|c| c.into_owned())
+}
+
+/// Solape, o el interbloqueo de dos escrituras que se cruzan a la vez.
+fn es_cruce(codigo: Option<&str>) -> bool {
+    matches!(codigo, Some("23P01" | "40P01"))
+}
+
 #[async_trait]
 impl RepositorioAgenda for RepositorioPostgres {
     async fn yo(&self, m: &Miembro) -> Result<Option<(Uuid, PermisosBarbero)>, ErrorRepositorio> {
         let mut tx = abrir(self, m).await?;
         let fila = sqlx::query!(
-            "SELECT b.id, c.puede_confirmar, c.puede_ver_celular
+            "SELECT b.id, c.puede_confirmar, c.puede_ver_celular, c.puede_agendar
              FROM barbero b JOIN membresia c ON c.id = b.membresia_id
              WHERE b.barberia_id = $1 AND c.usuario_id = $2",
             m.barberia_id,
@@ -105,6 +122,7 @@ impl RepositorioAgenda for RepositorioPostgres {
                 PermisosBarbero {
                     confirmar: f.puede_confirmar,
                     ver_celular: f.puede_ver_celular,
+                    agendar: f.puede_agendar,
                 },
             )
         }))
@@ -175,6 +193,8 @@ impl RepositorioAgenda for RepositorioPostgres {
                     })
                     .collect::<Result<Vec<_>, ErrorRepositorio>>()?;
                 Ok(Columna {
+                    descanso: jornadas.first().and_then(|j| j.descanso),
+                    permisos: suyos.iter().map(|p| p.horas.unwrap_or((0, 1440))).collect(),
                     id: b.id,
                     nombre: b.nombre,
                     color: u8::try_from(b.color).map_err(|_| ilegible("color"))?,
@@ -266,7 +286,7 @@ impl RepositorioAgenda for RepositorioPostgres {
     ) -> Result<Option<PermisosBarbero>, ErrorRepositorio> {
         let mut tx = abrir(self, m).await?;
         let fila = sqlx::query!(
-            "SELECT c.puede_confirmar, c.puede_ver_celular
+            "SELECT c.puede_confirmar, c.puede_ver_celular, c.puede_agendar
              FROM barbero b JOIN membresia c ON c.id = b.membresia_id
              WHERE b.barberia_id = $1 AND b.id = $2 AND c.rol = 'barbero'",
             m.barberia_id,
@@ -278,6 +298,7 @@ impl RepositorioAgenda for RepositorioPostgres {
         Ok(fila.map(|f| PermisosBarbero {
             confirmar: f.puede_confirmar,
             ver_celular: f.puede_ver_celular,
+            agendar: f.puede_agendar,
         }))
     }
 
@@ -289,13 +310,14 @@ impl RepositorioAgenda for RepositorioPostgres {
     ) -> Result<bool, ErrorRepositorio> {
         let mut tx = abrir(self, m).await?;
         let cambio = sqlx::query!(
-            "UPDATE membresia SET puede_confirmar = $3, puede_ver_celular = $4
+            "UPDATE membresia SET puede_confirmar = $3, puede_ver_celular = $4, puede_agendar = $5
              WHERE barberia_id = $1 AND rol = 'barbero'
                AND id = (SELECT membresia_id FROM barbero WHERE barberia_id = $1 AND id = $2)",
             m.barberia_id,
             barbero,
             permisos.confirmar,
-            permisos.ver_celular
+            permisos.ver_celular,
+            permisos.agendar
         )
         .execute(&mut *tx)
         .await
@@ -314,5 +336,182 @@ impl RepositorioAgenda for RepositorioPostgres {
             .await
             .map_err(fallo)?;
         Ok(fila.senal)
+    }
+
+    async fn oferta(
+        &self,
+        m: &Miembro,
+        barbero: Uuid,
+        servicio: Uuid,
+    ) -> Result<Option<(u16, i64)>, ErrorRepositorio> {
+        let mut tx = abrir(self, m).await?;
+        let fila = sqlx::query!(
+            "SELECT s.duracion_min, s.precio
+             FROM barbero b
+             JOIN barbero_servicio h
+               ON h.barberia_id = b.barberia_id AND h.barbero_id = b.id
+             JOIN servicio s ON s.barberia_id = h.barberia_id AND s.id = h.servicio_id
+             WHERE b.barberia_id = $1 AND b.id = $2 AND s.id = $3 AND b.activo AND s.activo",
+            m.barberia_id,
+            barbero,
+            servicio
+        )
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(fallo)?;
+        fila.map(|f| Ok((minuto(f.duracion_min)?, f.precio)))
+            .transpose()
+    }
+
+    async fn por_clave(
+        &self,
+        m: &Miembro,
+        clave: Uuid,
+    ) -> Result<Option<CitaAgenda>, ErrorRepositorio> {
+        let mut tx = abrir(self, m).await?;
+        let fila = sqlx::query!(
+            "SELECT id FROM cita WHERE barberia_id = $1 AND clave = $2",
+            m.barberia_id,
+            clave
+        )
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(fallo)?;
+        let Some(fila) = fila else {
+            return Ok(None);
+        };
+        let filtro = Filtro {
+            cita: Some(fila.id),
+            ..Filtro::default()
+        };
+        Ok(leer_citas(&mut tx, m, filtro).await?.pop())
+    }
+
+    async fn agendar(
+        &self,
+        m: &Miembro,
+        n: &NuevaCitaPanel,
+    ) -> Result<AltaPanel, ErrorRepositorio> {
+        let mut tx = abrir(self, m).await?;
+        let cliente = match &n.celular {
+            Some(celular) => sqlx::query!(
+                r#"SELECT ficha_de_celular($1, $2, $3) AS "id!""#,
+                n.nombre,
+                n.apellido,
+                celular
+            )
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(fallo)?
+            .id
+            .into(),
+            None => None,
+        };
+        // Sin cliente no hay autorización: hay que pasar NULL, que `autorizada_en` no lo trae.
+        let alta = sqlx::query!(
+            "INSERT INTO cita (barberia_id, barbero_id, servicio_id, cliente_id, periodo, estado,
+                               precio, duracion_min, nombre, apellido, nota, clave,
+                               autorizada_en, autorizacion_version, autorizada_por)
+             SELECT $1, $2, $3, $4,
+                    tstzrange(
+                      ($5::text::date + make_interval(mins => $6)) AT TIME ZONE zona_horaria,
+                      ($5::text::date + make_interval(mins => $7)) AT TIME ZONE zona_horaria),
+                    'confirmada', $8, $9, $10, $11, $12, $13,
+                    CASE WHEN $4::uuid IS NOT NULL THEN now() END,
+                    CASE WHEN $4::uuid IS NOT NULL THEN $14::text END,
+                    CASE WHEN $4::uuid IS NOT NULL THEN $15::uuid END
+             FROM barberia WHERE id = $1
+             RETURNING id",
+            m.barberia_id,
+            n.barbero,
+            n.servicio,
+            cliente as Option<Uuid>,
+            n.fecha.to_string(),
+            i32::from(n.minuto),
+            i32::from(n.minuto) + i32::from(n.duracion_min),
+            n.precio,
+            corto(n.duracion_min.into())?,
+            n.nombre,
+            n.apellido,
+            n.nota,
+            n.clave,
+            AUTORIZACION_PANEL,
+            m.usuario_id
+        )
+        .fetch_one(&mut *tx)
+        .await;
+        match alta {
+            Ok(cita) => {
+                cerrar(tx, m, "cita_creada", cita.id).await?;
+                Ok(AltaPanel::Creada(cita.id))
+            }
+            Err(e) => {
+                let codigo = codigo_sql(&e);
+                let cruce = es_cruce(codigo.as_deref());
+                if !cruce && codigo.as_deref() != Some("23505") {
+                    return Err(fallo(e));
+                }
+                drop(tx);
+                // La misma clave a la vez choca consigo misma: ya quedó.
+                match self.por_clave(m, n.clave).await? {
+                    Some(previa) => Ok(AltaPanel::Creada(previa.id)),
+                    None if cruce => Ok(AltaPanel::FranjaOcupada),
+                    None => Err(fallo(e)),
+                }
+            }
+        }
+    }
+
+    async fn mover(&self, m: &Miembro, c: &Movida) -> Result<Resultado, ErrorRepositorio> {
+        let mut tx = abrir(self, m).await?;
+        let nueva = sqlx::query!(
+            "INSERT INTO operacion (barberia_id, clave) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+            m.barberia_id,
+            c.clave
+        )
+        .execute(&mut *tx)
+        .await
+        .map_err(fallo)?;
+        if nueva.rows_affected() == 0 {
+            return Ok(Resultado::Repetido);
+        }
+        let cambio = sqlx::query!(
+            "UPDATE cita c
+             SET barbero_id = $3, servicio_id = $4,
+                 periodo = tstzrange(
+                   ($5::text::date + make_interval(mins => $6)) AT TIME ZONE n.zona_horaria,
+                   ($5::text::date + make_interval(mins => $7)) AT TIME ZONE n.zona_horaria),
+                 precio = $8, duracion_min = $9
+             FROM barberia n
+             WHERE n.id = c.barberia_id AND c.barberia_id = $1 AND c.id = $2
+               AND c.estado = $10 AND c.barbero_id = $11
+               AND lower(c.periodo) =
+                 ($12::text::date + make_interval(mins => $13)) AT TIME ZONE n.zona_horaria",
+            m.barberia_id,
+            c.cita,
+            c.barbero,
+            c.servicio,
+            c.fecha.to_string(),
+            i32::from(c.minuto),
+            i32::from(c.minuto) + i32::from(c.duracion_min),
+            c.precio,
+            corto(c.duracion_min.into())?,
+            c.visto.estado.codigo(),
+            c.visto.barbero,
+            c.visto.fecha.to_string(),
+            i32::from(c.visto.minuto)
+        )
+        .execute(&mut *tx)
+        .await;
+        // Al salir sin confirmar se deshace también la operación anotada.
+        match cambio {
+            Ok(hecho) if hecho.rows_affected() == 0 => Ok(Resultado::CambioAntes),
+            Ok(_) => {
+                cerrar(tx, m, "cita_movida", c.cita).await?;
+                Ok(Resultado::Hecho)
+            }
+            Err(e) if es_cruce(codigo_sql(&e).as_deref()) => Ok(Resultado::FranjaOcupada),
+            Err(e) => Err(fallo(e)),
+        }
     }
 }

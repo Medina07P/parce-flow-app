@@ -2,6 +2,7 @@ import type { CitaAgenda } from '../../api/tipos';
 import { enlaceE164 } from '../../api/whatsapp';
 import { hora12 } from '../horario/horas';
 import { fechaLarga } from '../reserva/textos';
+import { otroDia } from './textos';
 
 /** El mensaje que toca según el estado de la cita (spec 07d, §5). Se abre escrito, sin enviar. */
 export function mensaje(cita: CitaAgenda, barberia: string) {
@@ -31,4 +32,17 @@ export function mensaje(cita: CitaAgenda, barberia: string) {
     etiqueta: `${accion} por WhatsApp`,
     enlace: enlaceE164(cita.celular, `Hola ${nombre}, ${frase} ${barberia}`),
   };
+}
+
+/** El aviso de que la cita quedó en otro momento. */
+export function mensajeCambio(cita: CitaAgenda, barberia: string, hoy: string) {
+  if (!cita.celular) return null;
+  const dia =
+    cita.fecha === hoy
+      ? 'hoy'
+      : cita.fecha === otroDia(hoy, 1)
+        ? 'mañana'
+        : `el ${fechaLarga(cita.fecha).toLowerCase()}`;
+  const texto = `Hola ${cita.nombre}, tu cita de ${cita.servicio} quedó para ${dia} a las ${hora12(cita.hora)} ${barberia}`;
+  return { texto, enlace: enlaceE164(cita.celular, texto) };
 }

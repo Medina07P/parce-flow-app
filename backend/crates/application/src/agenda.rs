@@ -32,17 +32,17 @@ pub struct DiaAgenda {
 }
 
 /// El dueño todo lo puede; el barbero, lo que tenga activado y solo en su ficha.
-struct Actor {
+pub(crate) struct Actor {
     ficha: Option<Uuid>,
-    permisos: PermisosBarbero,
+    pub(crate) permisos: PermisosBarbero,
 }
 
 impl Actor {
-    fn alcanza(&self, m: &Miembro, barbero: Uuid) -> bool {
+    pub(crate) fn alcanza(&self, m: &Miembro, barbero: Uuid) -> bool {
         m.rol == Rol::Dueno || self.ficha == Some(barbero)
     }
 
-    fn mostrar(&self, mut cita: CitaAgenda) -> CitaAgenda {
+    pub(crate) fn mostrar(&self, mut cita: CitaAgenda) -> CitaAgenda {
         if !self.permisos.ver_celular {
             cita.celular = None;
         }
@@ -51,8 +51,8 @@ impl Actor {
 }
 
 pub struct Agenda {
-    identidades: Arc<Identidades>,
-    repositorio: Arc<dyn RepositorioAgenda>,
+    pub(crate) identidades: Arc<Identidades>,
+    pub(crate) repositorio: Arc<dyn RepositorioAgenda>,
     senal: Arc<dyn SenalDeCambios>,
 }
 
@@ -70,13 +70,14 @@ impl Agenda {
         self
     }
 
-    async fn actor(&self, m: &Miembro) -> Result<Actor, ErrorAcceso> {
+    pub(crate) async fn actor(&self, m: &Miembro) -> Result<Actor, ErrorAcceso> {
         if m.rol == Rol::Dueno {
             return Ok(Actor {
                 ficha: None,
                 permisos: PermisosBarbero {
                     confirmar: true,
                     ver_celular: true,
+                    agendar: true,
                 },
             });
         }
@@ -149,7 +150,19 @@ impl Agenda {
             .collect())
     }
 
-    async fn suya(&self, m: &Miembro, actor: &Actor, id: Uuid) -> Result<CitaAgenda, ErrorAcceso> {
+    /// Ya quedó guardado: si no se sabe a quién avisar, se sigue.
+    pub(crate) async fn avisar(&self, m: &Miembro) {
+        if let Ok(senal) = self.repositorio.senal(m).await {
+            self.senal.avisar(senal).await;
+        }
+    }
+
+    pub(crate) async fn suya(
+        &self,
+        m: &Miembro,
+        actor: &Actor,
+        id: Uuid,
+    ) -> Result<CitaAgenda, ErrorAcceso> {
         self.repositorio
             .cita(m, id)
             .await?
@@ -182,10 +195,7 @@ impl Agenda {
             Resultado::CambioAntes => return Err(ErrorAcceso::CitaCambio),
             Resultado::FranjaOcupada => return Err(ErrorAcceso::FranjaOcupada),
         }
-        // Ya quedó guardado: si no se sabe a quién avisar, se sigue.
-        if let Ok(senal) = self.repositorio.senal(&m).await {
-            self.senal.avisar(senal).await;
-        }
+        self.avisar(&m).await;
         let cita = self.suya(&m, &actor, orden.cita).await?;
         Ok(actor.mostrar(cita))
     }

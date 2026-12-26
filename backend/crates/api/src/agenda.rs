@@ -2,12 +2,14 @@
 
 use std::sync::Arc;
 
-use application::{Agenda, CitaAgenda, DiaAgenda, ErrorAcceso, OrdenCambio};
+use application::{
+    Agenda, CitaAgenda, DiaAgenda, ErrorAcceso, OrdenCambio, PedidoCita, PedidoMover, Turno, Visto,
+};
 use axum::{
     Json,
     extract::{Path, Query, State},
 };
-use domain::{EstadoCita, Fecha, PermisosBarbero, Rol, texto_hora};
+use domain::{EstadoCita, Fecha, PermisosBarbero, Rol, leer_hora, texto_hora};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
@@ -57,6 +59,7 @@ impl From<EstadoCitaCodigo> for EstadoCita {
 pub struct CitaAgendaRespuesta {
     id: Uuid,
     barbero_id: Uuid,
+    servicio_id: Uuid,
     fecha: String,
     hora: String,
     duracion_min: u16,
@@ -79,6 +82,7 @@ impl From<CitaAgenda> for CitaAgendaRespuesta {
         Self {
             id: c.id,
             barbero_id: c.barbero_id,
+            servicio_id: c.servicio_id,
             fecha: c.fecha.to_string(),
             hora: texto_hora(c.minuto),
             duracion_min: c.duracion_min,
@@ -100,12 +104,26 @@ pub struct TurnoDato {
     hasta: String,
 }
 
+impl From<(u16, u16)> for TurnoDato {
+    fn from((desde, hasta): (u16, u16)) -> Self {
+        Self {
+            desde: texto_hora(desde),
+            hasta: texto_hora(hasta),
+        }
+    }
+}
+
 #[derive(Serialize, ToSchema)]
 pub struct ColumnaRespuesta {
     id: Uuid,
     nombre: String,
     color: u8,
     turnos: Vec<TurnoDato>,
+    /// Con los permisos, sirve para decir por qué una hora queda por fuera.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    descanso: Option<TurnoDato>,
+    /// Aprobados de ese día; todo el día es de `00:00` a `24:00`.
+    permisos: Vec<TurnoDato>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -147,14 +165,9 @@ impl From<DiaAgenda> for DiaRespuesta {
                     id: b.id,
                     nombre: b.nombre,
                     color: b.color,
-                    turnos: b
-                        .turnos
-                        .into_iter()
-                        .map(|(desde, hasta)| TurnoDato {
-                            desde: texto_hora(desde),
-                            hasta: texto_hora(hasta),
-                        })
-                        .collect(),
+                    turnos: b.turnos.into_iter().map(Into::into).collect(),
+                    descanso: b.descanso.map(Into::into),
+                    permisos: b.permisos.into_iter().map(Into::into).collect(),
                 })
                 .collect(),
             citas: d.citas.into_iter().map(Into::into).collect(),
@@ -174,6 +187,8 @@ pub struct PermisosDato {
     confirmar: bool,
     /// Ver el celular del cliente y escribirle.
     ver_celular: bool,
+    /// Agendar y mover sus citas.
+    agendar: bool,
 }
 
 impl From<PermisosBarbero> for PermisosDato {
@@ -181,6 +196,7 @@ impl From<PermisosBarbero> for PermisosDato {
         Self {
             confirmar: p.confirmar,
             ver_celular: p.ver_celular,
+            agendar: p.agendar,
         }
     }
 }
@@ -190,6 +206,55 @@ pub struct CambioPeticion {
     estado: EstadoCitaCodigo,
     /// El estado que mostraba la pantalla.
     estado_visto: EstadoCitaCodigo,
+}
+
+/// La fecha es `AAAA-MM-DD` y la hora `HH:MM`, en la zona de la barbería.
+#[derive(Deserialize, ToSchema)]
+pub struct NuevaCitaPeticion {
+    barbero_id: Uuid,
+    servicio_id: Uuid,
+    fecha: String,
+    hora: String,
+    /// La persona vio la advertencia de horario y siguió.
+    #[serde(default)]
+    fuera_de_horario: bool,
+    nombre: String,
+    #[serde(default)]
+    apellido: String,
+    #[serde(default)]
+    celular: String,
+    /// Obligatoria si hay celular.
+    #[serde(default)]
+    autoriza: bool,
+    #[serde(default)]
+    nota: String,
+}
+
+/// Lo que mostraba la pantalla.
+#[derive(Deserialize, ToSchema)]
+pub struct VistoDato {
+    estado: EstadoCitaCodigo,
+    barbero_id: Uuid,
+    fecha: String,
+    hora: String,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct MoverPeticion {
+    barbero_id: Uuid,
+    servicio_id: Uuid,
+    fecha: String,
+    hora: String,
+    #[serde(default)]
+    fuera_de_horario: bool,
+    visto: VistoDato,
+}
+
+fn leer_momento(fecha: &str, hora: &str) -> Result<(Fecha, u16), ErrorAcceso> {
+    Ok((
+        Fecha::desde_iso(fecha).ok_or(ErrorAcceso::DatoNoValido("fecha"))?,
+        leer_hora(hora).ok_or(ErrorAcceso::DatoNoValido("hora"))?,
+    ))
 }
 
 #[derive(Serialize, ToSchema)]
@@ -250,6 +315,67 @@ pub async fn cambiar_estado(
     Ok(Json(casos.cambiar(&token, id, orden).await?.into()))
 }
 
+#[utoipa::path(post, path = "/v1/barberias/{id}/citas",
+    params(("id" = Uuid, Path), ("Idempotency-Key" = Uuid, Header)),
+    request_body = NuevaCitaPeticion, responses((status = 200, body = CitaAgendaRespuesta)))]
+pub async fn crear(
+    State(casos): Casos,
+    Token(token): Token,
+    Path(id): Path<Uuid>,
+    Clave(clave): Clave,
+    Cuerpo(p): Cuerpo<NuevaCitaPeticion>,
+) -> Result<Json<CitaAgendaRespuesta>, ErrorApi> {
+    let (fecha, minuto) = leer_momento(&p.fecha, &p.hora)?;
+    let pedido = PedidoCita {
+        clave,
+        turno: Turno {
+            barbero: p.barbero_id,
+            servicio: p.servicio_id,
+            fecha,
+            minuto,
+            fuera_de_horario: p.fuera_de_horario,
+        },
+        nombre: p.nombre,
+        apellido: p.apellido,
+        celular: p.celular,
+        autoriza: p.autoriza,
+        nota: p.nota,
+    };
+    Ok(Json(casos.crear(&token, id, pedido).await?.into()))
+}
+
+#[utoipa::path(put, path = "/v1/barberias/{id}/citas/{cita}",
+    params(("id" = Uuid, Path), ("cita" = Uuid, Path), ("Idempotency-Key" = Uuid, Header)),
+    request_body = MoverPeticion, responses((status = 200, body = CitaAgendaRespuesta)))]
+pub async fn mover(
+    State(casos): Casos,
+    Token(token): Token,
+    Path((id, cita)): Path<(Uuid, Uuid)>,
+    Clave(clave): Clave,
+    Cuerpo(p): Cuerpo<MoverPeticion>,
+) -> Result<Json<CitaAgendaRespuesta>, ErrorApi> {
+    let (fecha, minuto) = leer_momento(&p.fecha, &p.hora)?;
+    let (antes, antes_minuto) = leer_momento(&p.visto.fecha, &p.visto.hora)?;
+    let pedido = PedidoMover {
+        clave,
+        cita,
+        turno: Turno {
+            barbero: p.barbero_id,
+            servicio: p.servicio_id,
+            fecha,
+            minuto,
+            fuera_de_horario: p.fuera_de_horario,
+        },
+        visto: Visto {
+            estado: p.visto.estado.into(),
+            barbero: p.visto.barbero_id,
+            fecha: antes,
+            minuto: antes_minuto,
+        },
+    };
+    Ok(Json(casos.mover(&token, id, pedido).await?.into()))
+}
+
 #[utoipa::path(get, path = "/v1/barberias/{id}/barberos/{bid}/permisos",
     params(("id" = Uuid, Path), ("bid" = Uuid, Path)),
     responses((status = 200, body = PermisosDato)))]
@@ -273,6 +399,7 @@ pub async fn guardar_permisos(
     let pedidos = PermisosBarbero {
         confirmar: p.confirmar,
         ver_celular: p.ver_celular,
+        agendar: p.agendar,
     };
     let guardados = casos.guardar_permisos(&token, id, bid, pedidos).await?;
     Ok(Json(guardados.into()))

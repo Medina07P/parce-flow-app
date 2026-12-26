@@ -52,6 +52,7 @@ const PERMISO = {
 const cita = (id: string, barbero_id: string, hora: string, estado: string) => ({
   id,
   barbero_id,
+  servicio_id: 's1',
   fecha: '2026-12-26',
   hora,
   duracion_min: 120,
@@ -72,6 +73,8 @@ const COLUMNA = {
     { desde: '09:00', hasta: '12:00' },
     { desde: '14:00', hasta: '19:00' },
   ],
+  descanso: { desde: '12:00', hasta: '14:00' },
+  permisos: [],
 };
 const CITAS = [
   cita('c1', 'b1', '09:00', 'completada'),
@@ -88,7 +91,7 @@ function agenda(rol: 'dueno' | 'barbero') {
     hoy: '2026-12-26',
     ahora: '15:00',
     rol,
-    permisos: { confirmar: true, ver_celular: true },
+    permisos: { confirmar: true, ver_celular: true, agendar: true },
     barberos: dueno
       ? [COLUMNA, { ...COLUMNA, id: 'b2', color: 6 }, { ...COLUMNA, id: 'b3', color: 4 }]
       : [COLUMNA],
@@ -118,7 +121,7 @@ function respuestas(caso: Caso): Record<string, unknown> {
     '/v1/barberias/1/barberos': vacia ? [] : [BARBERO],
     '/v1/barberias/1/permisos': [PERMISO, { ...PERMISO, id: 'p2', estado: 'aprobado' }],
     '/v1/barberias/1/agenda': agenda(rol),
-    '/v1/barberias/1/barberos/b1/permisos': { confirmar: true, ver_celular: false },
+    '/v1/barberias/1/barberos/b1/permisos': { confirmar: true, ver_celular: false, agendar: false },
     '/v1/barberias/1/solicitudes': CITAS.filter((c) => c.estado === 'reservada'),
     '/v1/barberias/1/ajustes': {
       nombre: NOMBRE,
@@ -162,7 +165,11 @@ function respuestas(caso: Caso): Record<string, unknown> {
 export async function fingirApi(page: Page, caso: Caso) {
   const datos = respuestas(caso);
   await page.route('**/v1/**', (ruta) => {
-    const cuerpo = datos[new URL(ruta.request().url()).pathname];
+    // Guardar un cambio devuelve la cita.
+    const cuerpo =
+      ruta.request().method() === 'PUT'
+        ? cita('c2', 'b1', '15:00', 'reservada')
+        : datos[new URL(ruta.request().url()).pathname];
     return cuerpo === undefined
       ? ruta.fulfill({ status: 404, json: { codigo: 'no_encontrada' } })
       : ruta.fulfill({ json: cuerpo });

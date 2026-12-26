@@ -174,9 +174,9 @@ async fn un_barbero_no_cambia_citas_ajenas_ni_datos(
     assert_eq!(como(&mut api, otro.dueno, &ajena).await.unwrap(), 0);
     let todas = "UPDATE cita SET estado = 'cancelada', cancelada_por = 'barbero'";
     assert_eq!(como(&mut api, mio.santi, todas).await.unwrap(), 1);
-    // Solo el estado: ni el precio ni el nombre.
+    // Ni los datos del cliente.
     assert!(
-        como(&mut api, mio.dueno, "UPDATE cita SET precio = 0")
+        como(&mut api, mio.dueno, "UPDATE cita SET nombre = 'Otra'")
             .await
             .is_err()
     );

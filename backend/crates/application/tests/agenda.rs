@@ -14,6 +14,8 @@ const AJENA: Uuid = Uuid::from_u128(11);
 const HOY: i32 = 20_000;
 /// Las 11:00.
 const AHORA: u16 = 660;
+const SERVICIO: Uuid = Uuid::from_u128(200);
+const OTRO_SERVICIO: Uuid = Uuid::from_u128(201);
 
 struct Verificador;
 
@@ -80,6 +82,7 @@ fn cita(id: Uuid, barbero: Uuid, minuto: u16, estado: EstadoCita) -> CitaAgenda 
     CitaAgenda {
         id,
         barbero_id: barbero,
+        servicio_id: SERVICIO,
         fecha: Fecha::desde_dias(HOY),
         minuto,
         duracion_min: 30,
@@ -99,6 +102,12 @@ struct Repo {
     citas: Vec<CitaAgenda>,
     resultado: Resultado,
     cambios: Mutex<u32>,
+    oferta: Option<(u16, i64)>,
+    /// La cita que ya existe con la clave que llega.
+    previa: Option<Uuid>,
+    alta: AltaPanel,
+    creadas: Mutex<Vec<NuevaCitaPanel>>,
+    movidas: Mutex<Vec<Movida>>,
 }
 
 impl Default for Repo {
@@ -113,6 +122,11 @@ impl Default for Repo {
             ],
             resultado: Resultado::Hecho,
             cambios: Mutex::new(0),
+            oferta: Some((45, 30_000)),
+            previa: None,
+            alta: AltaPanel::Creada(MIA),
+            creadas: Mutex::default(),
+            movidas: Mutex::default(),
         }
     }
 }
@@ -129,6 +143,8 @@ impl RepositorioAgenda for Repo {
                 nombre: "B".into(),
                 color: 0,
                 turnos: vec![(540, 1140)],
+                descanso: None,
+                permisos: Vec::new(),
             })
             .to_vec())
     }
@@ -172,6 +188,36 @@ impl RepositorioAgenda for Repo {
     async fn senal(&self, _: &Miembro) -> Result<Uuid, ErrorRepositorio> {
         Ok(Uuid::from_u128(7))
     }
+    async fn oferta(
+        &self,
+        _: &Miembro,
+        _: Uuid,
+        _: Uuid,
+    ) -> Result<Option<(u16, i64)>, ErrorRepositorio> {
+        Ok(self.oferta)
+    }
+    async fn por_clave(
+        &self,
+        m: &Miembro,
+        _: Uuid,
+    ) -> Result<Option<CitaAgenda>, ErrorRepositorio> {
+        match self.previa {
+            Some(id) => self.cita(m, id).await,
+            None => Ok(None),
+        }
+    }
+    async fn agendar(
+        &self,
+        _: &Miembro,
+        nueva: &NuevaCitaPanel,
+    ) -> Result<AltaPanel, ErrorRepositorio> {
+        self.creadas.lock().unwrap().push(nueva.clone());
+        Ok(self.alta)
+    }
+    async fn mover(&self, _: &Miembro, movida: &Movida) -> Result<Resultado, ErrorRepositorio> {
+        self.movidas.lock().unwrap().push(*movida);
+        Ok(self.resultado)
+    }
 }
 
 fn casos(rol: Rol, repo: Repo) -> (Agenda, Arc<Repo>) {
@@ -194,6 +240,7 @@ fn con(permisos: PermisosBarbero) -> Repo {
 const CONFIRMAR: PermisosBarbero = PermisosBarbero {
     confirmar: true,
     ver_celular: false,
+    agendar: false,
 };
 
 fn orden(cita: Uuid, visto: EstadoCita, hacia: EstadoCita) -> OrdenCambio {
@@ -235,10 +282,26 @@ async fn con_el_permiso_ve_el_celular() {
     let ver = PermisosBarbero {
         confirmar: false,
         ver_celular: true,
+        agendar: false,
     };
     let (agenda, _) = casos(Rol::Barbero, con(ver));
     let dia = agenda.dia("t", B, None).await.unwrap();
     assert!(dia.citas[0].celular.is_some());
+}
+
+#[tokio::test]
+async fn el_dueno_agenda_y_el_barbero_segun_lo_guardado() {
+    let (dueno, _) = casos(Rol::Dueno, Repo::default());
+    assert!(dueno.dia("t", B, None).await.unwrap().permisos.agendar);
+    for agendar in [false, true] {
+        let permisos = PermisosBarbero {
+            agendar,
+            ..PermisosBarbero::default()
+        };
+        let (agenda, _) = casos(Rol::Barbero, con(permisos));
+        let dia = agenda.dia("t", B, None).await.unwrap();
+        assert_eq!(dia.permisos.agendar, agendar);
+    }
 }
 
 #[tokio::test]
@@ -385,5 +448,340 @@ async fn solo_avisa_de_lo_que_quedo_guardado() {
             vec![Uuid::from_u128(7); avisos],
             "{resultado:?}"
         );
+    }
+}
+
+const AGENDAR: PermisosBarbero = PermisosBarbero {
+    confirmar: false,
+    ver_celular: false,
+    agendar: true,
+};
+
+/// A las 12:00 de hoy, dentro del turno de 9 a 19.
+fn turno(barbero: Uuid) -> Turno {
+    Turno {
+        barbero,
+        servicio: SERVICIO,
+        fecha: Fecha::desde_dias(HOY),
+        minuto: 720,
+        fuera_de_horario: false,
+    }
+}
+
+fn pedido(barbero: Uuid) -> PedidoCita {
+    PedidoCita {
+        clave: Uuid::from_u128(600),
+        turno: turno(barbero),
+        nombre: " Julián ".into(),
+        apellido: "  ".into(),
+        celular: String::new(),
+        autoriza: false,
+        nota: String::new(),
+    }
+}
+
+fn mudanza(turno: Turno) -> PedidoMover {
+    PedidoMover {
+        clave: Uuid::from_u128(601),
+        cita: MIA,
+        turno,
+        visto: Visto {
+            estado: EstadoCita::Reservada,
+            barbero: MI_FICHA,
+            fecha: Fecha::desde_dias(HOY),
+            minuto: 720,
+        },
+    }
+}
+
+fn dato(error: ErrorAcceso) -> &'static str {
+    match error {
+        ErrorAcceso::DatoNoValido(campo) => campo,
+        otro => panic!("{otro}"),
+    }
+}
+
+#[tokio::test]
+async fn crear_pide_el_permiso_y_solo_en_su_agenda() {
+    for (permisos, barbero) in [(CONFIRMAR, MI_FICHA), (AGENDAR, OTRA_FICHA)] {
+        let (agenda, repo) = casos(Rol::Barbero, con(permisos));
+        assert!(matches!(
+            agenda.crear("t", B, pedido(barbero)).await,
+            Err(ErrorAcceso::SinPermiso)
+        ));
+        assert!(repo.creadas.lock().unwrap().is_empty());
+    }
+    let (agenda, _) = casos(Rol::Barbero, con(AGENDAR));
+    let cita = agenda.crear("t", B, pedido(MI_FICHA)).await.unwrap();
+    assert_eq!(cita.celular, None);
+    let (dueno, _) = casos(Rol::Dueno, Repo::default());
+    assert!(dueno.crear("t", B, pedido(OTRA_FICHA)).await.is_ok());
+}
+
+#[tokio::test]
+async fn repetir_un_alta_devuelve_la_misma_cita() {
+    let repo = Repo {
+        previa: Some(MIA),
+        ..con(AGENDAR)
+    };
+    let (agenda, repo) = casos(Rol::Barbero, repo);
+    // Aunque ahora el pedido no pasaría la revisión.
+    let tarde = PedidoCita {
+        nombre: String::new(),
+        ..pedido(MI_FICHA)
+    };
+    let cita = agenda.crear("t", B, tarde).await.unwrap();
+    assert_eq!((cita.id, cita.celular), (MIA, None));
+    assert!(repo.creadas.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn crear_revisa_cada_dato() {
+    let hoy = Fecha::desde_dias(HOY);
+    let base = || pedido(MI_FICHA);
+    let en = |fecha, minuto| PedidoCita {
+        turno: Turno {
+            fecha,
+            minuto,
+            ..turno(MI_FICHA)
+        },
+        ..base()
+    };
+    let casos_malos = [
+        (en(hoy.mas_dias(-1), 720), "fecha"),
+        (en(hoy.mas_dias(366), 720), "fecha"),
+        (
+            PedidoCita {
+                nombre: "  ".into(),
+                ..base()
+            },
+            "nombre",
+        ),
+        (
+            PedidoCita {
+                apellido: "a".repeat(81),
+                ..base()
+            },
+            "apellido",
+        ),
+        (
+            PedidoCita {
+                nota: "a".repeat(201),
+                ..base()
+            },
+            "nota",
+        ),
+        (
+            PedidoCita {
+                celular: "123".into(),
+                autoriza: true,
+                ..base()
+            },
+            "celular",
+        ),
+        (
+            PedidoCita {
+                celular: "300 000 0000".into(),
+                ..base()
+            },
+            "autorizacion",
+        ),
+        (en(hoy, 723), "hora"),
+        (en(hoy, 1420), "hora"),
+    ];
+    for (malo, campo) in casos_malos {
+        let (agenda, repo) = casos(Rol::Dueno, Repo::default());
+        assert_eq!(dato(agenda.crear("t", B, malo).await.unwrap_err()), campo);
+        assert!(repo.creadas.lock().unwrap().is_empty(), "{campo}");
+    }
+    let sin_oferta = Repo {
+        oferta: None,
+        ..Repo::default()
+    };
+    let (agenda, _) = casos(Rol::Dueno, sin_oferta);
+    assert_eq!(
+        dato(agenda.crear("t", B, base()).await.unwrap_err()),
+        "servicio"
+    );
+}
+
+#[tokio::test]
+async fn se_guarda_lo_del_catalogo_y_lo_escrito_ya_limpio() {
+    let (agenda, repo) = casos(Rol::Dueno, Repo::default());
+    agenda.crear("t", B, pedido(MI_FICHA)).await.unwrap();
+    let con_celular = PedidoCita {
+        celular: "300 000 0000".into(),
+        autoriza: true,
+        ..pedido(MI_FICHA)
+    };
+    agenda.crear("t", B, con_celular).await.unwrap();
+    let creadas = repo.creadas.lock().unwrap();
+    let primera = &creadas[0];
+    assert_eq!(
+        (primera.nombre.as_str(), primera.apellido.as_str()),
+        ("Julián", "")
+    );
+    assert_eq!(primera.celular, None);
+    assert_eq!((primera.duracion_min, primera.precio), (45, 30_000));
+    assert_eq!(creadas[1].celular.as_deref(), Some("+573000000000"));
+}
+
+#[tokio::test]
+async fn fuera_del_horario_solo_con_la_advertencia_aceptada() {
+    let temprano = |fuera_de_horario| PedidoCita {
+        turno: Turno {
+            minuto: 480,
+            fuera_de_horario,
+            ..turno(MI_FICHA)
+        },
+        ..pedido(MI_FICHA)
+    };
+    let (agenda, repo) = casos(Rol::Dueno, Repo::default());
+    assert!(matches!(
+        agenda.crear("t", B, temprano(false)).await,
+        Err(ErrorAcceso::FueraDeHorario)
+    ));
+    assert!(repo.creadas.lock().unwrap().is_empty());
+    assert!(agenda.crear("t", B, temprano(true)).await.is_ok());
+}
+
+#[tokio::test]
+async fn crear_avisa_solo_si_quedo() {
+    for (alta, avisos) in [(AltaPanel::Creada(MIA), 1), (AltaPanel::FranjaOcupada, 0)] {
+        let repo = Repo {
+            alta,
+            ..Repo::default()
+        };
+        let (agenda, _) = casos(Rol::Dueno, repo);
+        let oidos = Arc::new(Avisos::default());
+        let resultado = agenda
+            .con_senal(oidos.clone())
+            .crear("t", B, pedido(MI_FICHA))
+            .await;
+        assert_eq!(oidos.0.lock().unwrap().len(), avisos);
+        assert_eq!(
+            matches!(resultado, Err(ErrorAcceso::FranjaOcupada)),
+            alta == AltaPanel::FranjaOcupada
+        );
+    }
+}
+
+#[tokio::test]
+async fn mover_pide_permiso_y_no_reasigna_el_barbero() {
+    let (sin, _) = casos(Rol::Barbero, con(CONFIRMAR));
+    assert!(matches!(
+        sin.mover("t", B, mudanza(turno(MI_FICHA))).await,
+        Err(ErrorAcceso::SinPermiso)
+    ));
+    let (agenda, repo) = casos(Rol::Barbero, con(AGENDAR));
+    let ajena = PedidoMover {
+        cita: AJENA,
+        ..mudanza(turno(MI_FICHA))
+    };
+    assert!(matches!(
+        agenda.mover("t", B, ajena).await,
+        Err(ErrorAcceso::NoEncontrada)
+    ));
+    assert!(matches!(
+        agenda.mover("t", B, mudanza(turno(OTRA_FICHA))).await,
+        Err(ErrorAcceso::SinPermiso)
+    ));
+    assert!(repo.movidas.lock().unwrap().is_empty());
+    let cita = agenda
+        .mover("t", B, mudanza(turno(MI_FICHA)))
+        .await
+        .unwrap();
+    assert_eq!(cita.celular, None);
+}
+
+#[tokio::test]
+async fn mover_revisa_estado_fecha_hora_y_horario() {
+    let hoy = Fecha::desde_dias(HOY);
+    let (agenda, repo) = casos(Rol::Dueno, Repo::default());
+    let mut cancelada = mudanza(turno(MI_FICHA));
+    cancelada.visto.estado = EstadoCita::Cancelada;
+    assert!(matches!(
+        agenda.mover("t", B, cancelada).await,
+        Err(ErrorAcceso::CitaCambio)
+    ));
+    for (fecha, minuto, campo) in [(hoy.mas_dias(-1), 720, "fecha"), (hoy, 723, "hora")] {
+        let malo = mudanza(Turno {
+            fecha,
+            minuto,
+            ..turno(MI_FICHA)
+        });
+        assert_eq!(dato(agenda.mover("t", B, malo).await.unwrap_err()), campo);
+    }
+    let temprano = mudanza(Turno {
+        minuto: 480,
+        ..turno(MI_FICHA)
+    });
+    assert!(matches!(
+        agenda.mover("t", B, temprano).await,
+        Err(ErrorAcceso::FueraDeHorario)
+    ));
+    assert!(repo.movidas.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn al_mover_el_precio_solo_cambia_con_el_servicio() {
+    let (agenda, repo) = casos(Rol::Dueno, Repo::default());
+    agenda
+        .mover("t", B, mudanza(turno(MI_FICHA)))
+        .await
+        .unwrap();
+    let otro = mudanza(Turno {
+        servicio: OTRO_SERVICIO,
+        ..turno(MI_FICHA)
+    });
+    agenda.mover("t", B, otro).await.unwrap();
+    let movidas = repo.movidas.lock().unwrap();
+    assert_eq!((movidas[0].duracion_min, movidas[0].precio), (30, 20_000));
+    assert_eq!((movidas[1].duracion_min, movidas[1].precio), (45, 30_000));
+}
+
+#[tokio::test]
+async fn al_mover_el_barbero_tiene_que_hacer_el_servicio() {
+    let sin_oferta = || Repo {
+        oferta: None,
+        ..Repo::default()
+    };
+    // Sin cambiar de servicio ni de barbero, no importa que ya no esté en el catálogo.
+    let (agenda, _) = casos(Rol::Dueno, sin_oferta());
+    assert!(agenda.mover("t", B, mudanza(turno(MI_FICHA))).await.is_ok());
+    for cambiado in [
+        turno(OTRA_FICHA),
+        Turno {
+            servicio: OTRO_SERVICIO,
+            ..turno(MI_FICHA)
+        },
+    ] {
+        let (agenda, _) = casos(Rol::Dueno, sin_oferta());
+        let fallo = agenda.mover("t", B, mudanza(cambiado)).await.unwrap_err();
+        assert_eq!(dato(fallo), "servicio");
+    }
+}
+
+#[tokio::test]
+async fn mover_traduce_el_resultado_y_avisa() {
+    for (resultado, esperado, avisos) in [
+        (Resultado::Hecho, None, 1),
+        (Resultado::Repetido, None, 1),
+        (Resultado::CambioAntes, Some("esa cita ya cambió"), 0),
+        (Resultado::FranjaOcupada, Some("alguien tomó esa hora"), 0),
+    ] {
+        let repo = Repo {
+            resultado,
+            ..Repo::default()
+        };
+        let (agenda, _) = casos(Rol::Dueno, repo);
+        let oidos = Arc::new(Avisos::default());
+        let fallo = agenda
+            .con_senal(oidos.clone())
+            .mover("t", B, mudanza(turno(MI_FICHA)))
+            .await
+            .err();
+        assert_eq!(fallo.map(|e| e.to_string()).as_deref(), esperado);
+        assert_eq!(oidos.0.lock().unwrap().len(), avisos, "{resultado:?}");
     }
 }

@@ -1,3 +1,5 @@
+import { Plus } from 'lucide-react';
+import { Link } from 'react-router';
 import type { CitaAgenda, ColumnaAgenda } from '../../api/tipos';
 import { COLORES } from '../equipo/colores';
 import { hora12 } from '../horario/horas';
@@ -23,6 +25,8 @@ interface Props {
   /** La hora de la barbería, solo si se mira el día de hoy. */
   ahora?: string;
   abrir: (cita: CitaAgenda) => void;
+  /** Los huecos que terminan después de `desde` llevan a agendar. */
+  agendar?: { desde: number; a: (inicio: number) => string };
 }
 
 type Fila = { inicio: number } & ({ cita: CitaAgenda } | { hueco: Hueco } | { ahora: string });
@@ -42,7 +46,7 @@ function filas(barbero: ColumnaAgenda, citas: CitaAgenda[], ahora?: string) {
 }
 
 /** El día de un barbero: sus citas en orden, con los huecos libres marcados. */
-export function Columna({ barbero, citas, ahora, abrir }: Props) {
+export function Columna({ barbero, citas, ahora, abrir, agendar }: Props) {
   if (!citas.length && !barbero.turnos.length) {
     return <p className="text-suave">No trabaja este día.</p>;
   }
@@ -62,13 +66,29 @@ export function Columna({ barbero, citas, ahora, abrir }: Props) {
         }
         if ('hueco' in fila) {
           const { desde, hasta } = fila.hueco;
-          return (
-            <li
-              key={`libre-${desde}`}
-              className="flex min-h-11 items-center gap-3 rounded-2xl border-2 border-dashed border-borde p-1.5 text-sm text-suave"
-            >
+          const rango = `${hora12(textoHora(desde))} a ${hora12(textoHora(hasta))}`;
+          const dentro = (
+            <>
               <span className="w-17 shrink-0 text-center font-bold">Libre</span>
-              <span>{`${hora12(textoHora(desde))} a ${hora12(textoHora(hasta))}`}</span>
+              <span className="min-w-0 flex-1">{rango}</span>
+            </>
+          );
+          const marco =
+            'flex items-center gap-3 rounded-2xl border-2 border-dashed border-borde p-1.5 text-sm text-suave';
+          return agendar && hasta > agendar.desde ? (
+            <li key={`libre-${desde}`}>
+              <Link
+                to={agendar.a(Math.max(desde, agendar.desde))}
+                aria-label={`Agendar, libre de ${rango}`}
+                className={`${marco} min-h-12 hover:border-texto hover:text-texto`}
+              >
+                {dentro}
+                <Plus aria-hidden size={18} className="mr-1 shrink-0" />
+              </Link>
+            </li>
+          ) : (
+            <li key={`libre-${desde}`} className={`${marco} min-h-11`}>
+              {dentro}
             </li>
           );
         }

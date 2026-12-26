@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { CitaAgenda, EstadoCita } from '../../api/tipos';
-import { mensaje } from './mensajes';
+import { mensaje, mensajeCambio } from './mensajes';
 
 const cita = (estado: EstadoCita, celular: string | undefined = '573001234567') =>
   ({
@@ -37,4 +37,16 @@ test('sin celular o con la asistencia marcada no hay mensaje', () => {
   expect(mensaje(cita('reservada', ''), 'El Corte')).toBeNull();
   expect(mensaje(cita('completada'), 'El Corte')).toBeNull();
   expect(mensaje(cita('no_asistio'), 'El Corte')).toBeNull();
+});
+
+test('el aviso del cambio dice hoy, mañana o el día', () => {
+  const aviso = (fecha: string) =>
+    mensajeCambio({ ...cita('reservada'), fecha }, 'El Corte', '2026-12-26')!;
+  expect(aviso('2026-12-26').texto).toBe(
+    'Hola Julián, tu cita de Corte quedó para hoy a las 2:00 p. m. El Corte',
+  );
+  expect(aviso('2026-12-27').texto).toContain('quedó para mañana a las');
+  expect(aviso('2026-12-28').texto).toContain('quedó para el lunes 28 de diciembre a las');
+  expect(aviso('2026-12-26').enlace).toContain('https://wa.me/573001234567?text=Hola');
+  expect(mensajeCambio(cita('reservada', ''), 'El Corte', '2026-12-26')).toBeNull();
 });

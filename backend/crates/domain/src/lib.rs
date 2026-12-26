@@ -1,6 +1,7 @@
 //! Entidades y reglas de negocio. Sin dependencias externas.
 
 mod admin;
+mod agendar;
 mod catalogo;
 mod cita;
 mod disponibilidad;
@@ -14,6 +15,7 @@ mod rol;
 mod slug;
 
 pub use admin::{DIAS_DE_PRUEBA, MedioPago, siguiente_paga_hasta};
+pub use agendar::{DIAS_AGENDA, en_horario, fecha_agendable, hora_agendable};
 pub use catalogo::{
     WhatsappInvalido, color_valido, descripcion_valida, duracion_valida, intervalo_valido,
     leer_whatsapp, nombre_valido, plazo_valido, precio_valido,

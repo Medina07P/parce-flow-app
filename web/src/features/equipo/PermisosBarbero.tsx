@@ -9,6 +9,7 @@ import { Tostada } from '../../componentes/Tostada';
 const OPCIONES = [
   ['confirmar', 'Confirmar y cancelar sus citas', 'También ve sus solicitudes.'],
   ['ver_celular', 'Ver el celular y escribir por WhatsApp', 'Solo de los clientes de sus citas.'],
+  ['agendar', 'Agendar y mover sus citas', 'Solo en su propia agenda.'],
 ] as const;
 
 /** Lo que un barbero con acceso puede hacer con sus citas. Cada toque se guarda. */

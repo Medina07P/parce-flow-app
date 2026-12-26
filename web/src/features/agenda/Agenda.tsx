@@ -1,6 +1,6 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useCallback, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import type { Barbero, CitaAgenda, DiaAgenda, PanelBarberia, Servicio } from '../../api/tipos';
 import { useRecurso } from '../../api/useRecurso';
 import { CopiarEnlace } from '../../componentes/CopiarEnlace';
@@ -10,11 +10,13 @@ import { Mensaje } from '../../componentes/Mensaje';
 import { Tostada } from '../../componentes/Tostada';
 import { ConBarberia } from '../panel/ConBarberia';
 import { InicioPanel } from '../panel/Panel';
+import { AvisarCambio } from './AvisarCambio';
 import { Columna, Punto } from './Columna';
 import { HojaCita } from './HojaCita';
+import { mensajeCambio } from './mensajes';
 import { Resumen } from './Resumen';
 import { SinSenal } from './SinSenal';
-import { otroDia, tituloDia } from './textos';
+import { minutos, otroDia, textoHora, tituloDia } from './textos';
 import { useCambiarCita } from './useCambiarCita';
 import { useSenal } from './useSenal';
 
@@ -54,6 +56,14 @@ interface Abierta {
   cancelando: boolean;
 }
 
+/** Lo que deja el formulario al volver. */
+export interface Llegada {
+  aviso: string;
+  barbero: string;
+  /** La cita reprogramada, si llegó con celular para avisarle. */
+  movida?: CitaAgenda;
+}
+
 function Dia({ barberia }: { barberia: PanelBarberia }) {
   const [busqueda, setBusqueda] = useSearchParams();
   const pedida = busqueda.get('fecha');
@@ -62,8 +72,11 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
   );
   const { cambiar, enviando, error, olvidar } = useCambiarCita(barberia.id);
   const [abierta, setAbierta] = useState<Abierta | null>(null);
-  const [elegido, setElegido] = useState<string>();
-  const [aviso, setAviso] = useState('');
+  // Lo que se acaba de guardar en otra pantalla se avisa aquí, en la columna de su barbero.
+  const llegada = useLocation().state as Llegada | null;
+  const [elegido, setElegido] = useState(llegada?.barbero);
+  const [movida, setMovida] = useState(llegada?.movida);
+  const [aviso, setAviso] = useState(llegada?.aviso ?? '');
   const quitarAviso = useCallback(() => setAviso(''), []);
   const sinSenal = useSenal(barberia.id, recargar);
 
@@ -79,7 +92,17 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
   };
 
   const { barberos } = datos;
+  const { agendar } = datos.permisos;
+  const nueva = `/b/${barberia.slug}/citas/nueva?fecha=${fecha < datos.hoy ? datos.hoy : fecha}`;
+  // Desde un hueco: hoy, desde la hora actual; en días pasados no se agenda.
+  const desdeHueco =
+    !agendar || datos.fecha < datos.hoy
+      ? undefined
+      : datos.fecha === datos.hoy
+        ? Math.floor(minutos(datos.ahora) / 5) * 5
+        : 0;
   const activo = barberos.find((b) => b.id === elegido) ?? barberos[0];
+  const porAvisar = movida && mensajeCambio(movida, barberia.nombre, datos.hoy);
   const cita = abierta && datos.citas.find((c) => c.id === abierta.id);
   const cerrar = () => {
     olvidar();
@@ -178,6 +201,14 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
                   citas={datos.citas.filter((c) => c.barbero_id === b.id)}
                   ahora={datos.fecha === datos.hoy ? datos.ahora : undefined}
                   abrir={abrir}
+                  agendar={
+                    desdeHueco === undefined
+                      ? undefined
+                      : {
+                          desde: desdeHueco,
+                          a: (inicio) => `${nueva}&barbero=${b.id}&hora=${textoHora(inicio)}`,
+                        }
+                  }
                 />
               </div>
             ))}
@@ -191,6 +222,9 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
           barbero={barberos.find((b) => b.id === cita.barbero_id)?.nombre ?? ''}
           moneda={barberia.moneda}
           barberia={barberia.nombre}
+          reprogramar={
+            agendar ? `/b/${barberia.slug}/citas/${cita.id}?fecha=${cita.fecha}` : undefined
+          }
           cancelando={abierta.cancelando}
           enviando={enviando}
           error={error}
@@ -213,6 +247,31 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
             })
           }
         />
+      )}
+      {agendar && (
+        <>
+          {/* Deja libre lo que tapa el botón al llegar al final. */}
+          <div aria-hidden="true" className="h-16" />
+          <div
+            data-flotante
+            className="pointer-events-none fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10"
+          >
+            <div
+              className={`mx-auto flex justify-end px-4 ${barberos.length > 1 ? 'max-w-md min-[900px]:max-w-6xl' : 'max-w-md'}`}
+            >
+              <Link
+                to={nueva}
+                className="boton-principal pointer-events-auto min-h-14 rounded-full pr-6 pl-5 shadow-[0_6px_18px_rgb(9_13_28/0.28)]"
+              >
+                <Plus aria-hidden />
+                Nueva cita
+              </Link>
+            </div>
+          </div>
+        </>
+      )}
+      {porAvisar && (
+        <AvisarCambio nombre={movida.nombre} {...porAvisar} cerrar={() => setMovida(undefined)} />
       )}
       <Tostada aviso={aviso} quitar={quitarAviso} />
     </section>
