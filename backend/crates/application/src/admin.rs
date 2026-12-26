@@ -43,7 +43,7 @@ fn leer_fecha(campo: &'static str, texto: &str) -> Result<Fecha, ErrorAcceso> {
     Fecha::desde_iso(texto).ok_or(ErrorAcceso::DatoNoValido(campo))
 }
 
-fn leer_correo(texto: &str) -> Result<String, ErrorAcceso> {
+pub(crate) fn leer_correo(texto: &str) -> Result<String, ErrorAcceso> {
     let correo = texto.trim().to_lowercase();
     let valido = correo.len() <= 254
         && !correo.contains(char::is_whitespace)

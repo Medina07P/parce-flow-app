@@ -21,6 +21,8 @@ pub enum ErrorAcceso {
     EnlaceOcupado,
     #[error("la barbería debe tener al menos un dueño")]
     UltimoDueno,
+    #[error("el archivo no es una imagen válida")]
+    ImagenNoValida,
     #[error("dato no válido: {0}")]
     DatoNoValido(&'static str),
     #[error(transparent)]
@@ -39,6 +41,14 @@ pub struct Panel {
     pub nombre: String,
     pub rol: Rol,
     pub estado: EstadoBarberia,
+}
+
+/// Alguien con acceso a una barbería que no está suspendida.
+#[derive(Debug, Clone, Copy)]
+pub struct Miembro {
+    pub usuario_id: Uuid,
+    pub barberia_id: Uuid,
+    pub rol: Rol,
 }
 
 /// Casos de uso de identidad y acceso.
@@ -78,6 +88,31 @@ impl Identidades {
     }
 
     pub async fn panel(&self, token: &str, barberia: Uuid) -> Result<Panel, ErrorAcceso> {
+        let (_, b, estado) = self.entrar(token, barberia).await?;
+        Ok(Panel {
+            id: b.id,
+            slug: b.slug,
+            nombre: b.nombre,
+            rol: b.rol,
+            estado,
+        })
+    }
+
+    /// Quién actúa en una barbería. Base de todo permiso dentro de ella.
+    pub async fn miembro(&self, token: &str, barberia: Uuid) -> Result<Miembro, ErrorAcceso> {
+        let (usuario, b, _) = self.entrar(token, barberia).await?;
+        Ok(Miembro {
+            usuario_id: usuario.id,
+            barberia_id: b.id,
+            rol: b.rol,
+        })
+    }
+
+    async fn entrar(
+        &self,
+        token: &str,
+        barberia: Uuid,
+    ) -> Result<(Usuario, BarberiaDeUsuario, EstadoBarberia), ErrorAcceso> {
         let (_, usuario) = self.ingresar(token).await?;
         let usuario = usuario.ok_or(ErrorAcceso::NoEncontrada)?;
         let b = self
@@ -90,13 +125,7 @@ impl Identidades {
         if !estado.permite_entrar() {
             return Err(ErrorAcceso::BarberiaSuspendida);
         }
-        Ok(Panel {
-            id: b.id,
-            slug: b.slug,
-            nombre: b.nombre,
-            rol: b.rol,
-            estado,
-        })
+        Ok((usuario, b, estado))
     }
 
     /// Quién es, solo si es superadministrador.

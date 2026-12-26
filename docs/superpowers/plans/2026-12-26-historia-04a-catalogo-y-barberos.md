@@ -1,6 +1,6 @@
 # Historia 4, primera tanda: catálogo, barberos, perfil y ajustes, Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:executing-plans. Los pasos usan casillas (`- [ ]`).
+> **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:executing-plans. Los pasos usan casillas (`- [x]`).
 
 **Goal:** que el dueño administre servicios, barberos, su acceso y los ajustes de la barbería, y que cada barbero edite su foto y descripción.
 
@@ -60,7 +60,7 @@
 
 **Produces:** el esquema siguiente y el contexto `app.dueno`.
 
-- [ ] Prueba con el rol `parce_app`, dos barberías y `set_config` por transacción:
+- [x] Prueba con el rol `parce_app`, dos barberías y `set_config` por transacción:
   - sin contexto, `SELECT` en `servicio`, `barbero` y `barbero_servicio` no devuelve filas;
   - con `app.barberia_id` de A no se ve nada de B;
   - sin `app.dueno = si` fallan `INSERT` en `servicio`, `barbero` y `membresia`;
@@ -68,8 +68,8 @@
   - un barbero actualiza su ficha, no la de otro;
   - ligar un servicio de B a un barbero de A falla por la llave foránea;
   - el superadministrador que quita un dueño con ficha deja la ficha con `membresia_id` nulo.
-- [ ] `cargo test -p infrastructure --test esquema_catalogo` falla porque no existen las tablas.
-- [ ] Migración:
+- [x] `cargo test -p infrastructure --test esquema_catalogo` falla porque no existen las tablas.
+- [x] Migración:
 
 ```sql
 ALTER TABLE barberia
@@ -169,8 +169,8 @@ GRANT UPDATE (nombre, whatsapp, intervalo_min, confirma_sola, plazo_cancelacion_
   ON barberia TO parce_app;
 ```
 
-- [ ] La prueba pasa, también `esquema_admin`; `sqlx migrate run` en la base local.
-- [ ] Commit `feat: agregar esquema de catalogo y barberos`.
+- [x] La prueba pasa, también `esquema_admin`; `sqlx migrate run` en la base local.
+- [x] Commit `feat: agregar esquema de catalogo y barberos`.
 
 ### Task 2: Dominio
 
@@ -185,9 +185,9 @@ GRANT UPDATE (nombre, whatsapp, intervalo_min, confirma_sola, plazo_cancelacion_
 - `TipoImagen { Jpeg, Png, Webp }` con `detectar(&[u8]) -> Option<Self>`, `extension()` y `mime()`
 - `MAX_FOTO: usize = 512_000`
 
-- [ ] Pruebas de bordes: nombre vacío, de 80 y de 81; duración 0, 5, 7, 480 y 485; precio -1 y 0; color -1, 7 y 8; intervalo 9, 10, 120 y 121; plazo -1, 0, 48 y 49; WhatsApp con espacios, con letras, de 9 y de 16 dígitos; las tres firmas de imagen (`FF D8 FF`, `89 50 4E 47 0D 0A 1A 0A`, `RIFF....WEBP`), un texto y un archivo vacío.
-- [ ] Fallan, se implementa, pasan. Cobertura de `domain` de 90 % o más.
-- [ ] Commit `feat: agregar reglas de catalogo al dominio`.
+- [x] Pruebas de bordes: nombre vacío, de 80 y de 81; duración 0, 5, 7, 480 y 485; precio -1 y 0; color -1, 7 y 8; intervalo 9, 10, 120 y 121; plazo -1, 0, 48 y 49; WhatsApp con espacios, con letras, de 9 y de 16 dígitos; las tres firmas de imagen (`FF D8 FF`, `89 50 4E 47 0D 0A 1A 0A`, `RIFF....WEBP`), un texto y un archivo vacío.
+- [x] Fallan, se implementa, pasan. Cobertura de `domain` de 90 % o más.
+- [x] Commit `feat: agregar reglas de catalogo al dominio`.
 
 ### Task 3: Casos de uso
 
@@ -213,7 +213,8 @@ pub struct DatosBarbero { pub nombre: String, pub color: i32,
     pub servicios: Vec<Uuid>, pub activo: bool }
 pub struct Ajustes { pub nombre: String, pub whatsapp: Option<String>,
     pub intervalo_min: i32, pub confirma_sola: bool, pub plazo_cancelacion_h: i32 }
-pub enum Ligado { Hecho, NoExiste, CorreoOcupado, YaTieneFicha }
+pub enum Guardado { Hecho(Uuid), NoExiste, ServicioAjeno, YaTieneFicha }
+pub enum Ligado { Hecho, NoExiste, CorreoOcupado, ConAcceso }
 
 #[async_trait]
 pub trait RepositorioCatalogo: Send + Sync {
@@ -221,10 +222,11 @@ pub trait RepositorioCatalogo: Send + Sync {
     async fn crear_servicio(&self, m: &Miembro, d: &DatosServicio) -> Result<Uuid, ErrorRepositorio>;
     async fn cambiar_servicio(&self, m: &Miembro, id: Uuid, d: &DatosServicio) -> Result<bool, ErrorRepositorio>;
     async fn barberos(&self, m: &Miembro) -> Result<Vec<Barbero>, ErrorRepositorio>;
-    /// `ligar_actor` crea la ficha propia; `None` si algún servicio no es de la barbería.
+    /// `ligar_actor` crea la ficha propia.
     async fn crear_barbero(&self, m: &Miembro, d: &DatosBarbero, ligar_actor: bool)
-        -> Result<Option<(Uuid, Ligado)>, ErrorRepositorio>;
-    async fn cambiar_barbero(&self, m: &Miembro, id: Uuid, d: &DatosBarbero) -> Result<bool, ErrorRepositorio>;
+        -> Result<Guardado, ErrorRepositorio>;
+    async fn cambiar_barbero(&self, m: &Miembro, id: Uuid, d: &DatosBarbero)
+        -> Result<Guardado, ErrorRepositorio>;
     async fn dar_acceso(&self, m: &Miembro, id: Uuid, correo: &str) -> Result<Ligado, ErrorRepositorio>;
     async fn quitar_acceso(&self, m: &Miembro, id: Uuid) -> Result<bool, ErrorRepositorio>;
     async fn cambiar_descripcion(&self, m: &Miembro, id: Uuid, texto: &str) -> Result<bool, ErrorRepositorio>;
@@ -246,7 +248,7 @@ pub trait AlmacenDeImagenes: Send + Sync {
 
 - `Catalogo::new(Arc<Identidades>, Arc<dyn RepositorioCatalogo>, Arc<dyn AlmacenDeImagenes>)` con `servicios`, `crear_servicio`, `cambiar_servicio`, `barberos`, `crear_barbero`, `cambiar_barbero`, `dar_acceso`, `quitar_acceso`, `cambiar_perfil`, `poner_foto`, `quitar_foto`, `foto`, `ajustes`, `cambiar_ajustes`. Todos reciben `(token, barberia, …)` salvo `foto(nombre)`.
 
-- [ ] Pruebas con puertos simulados:
+- [x] Pruebas con puertos simulados:
   - un barbero recibe `SinPermiso` en toda escritura salvo su descripción y su foto, y en `ajustes`;
   - un barbero solo lista su ficha; sobre otra, perfil y foto dan `SinPermiso`;
   - un barbero lista los servicios activos, el dueño lista todos;
@@ -254,8 +256,8 @@ pub trait AlmacenDeImagenes: Send + Sync {
   - foto que no es imagen o pesa más de `MAX_FOTO` da `ImagenNoValida` y no se guarda;
   - al cambiar o quitar la foto se borra la anterior; si el repositorio falla, se borra la recién guardada;
   - barbería ajena `NoEncontrada`, suspendida `BarberiaSuspendida`.
-- [ ] Fallan, se implementa, pasan.
-- [ ] Commit `feat: agregar casos de uso de catalogo y barberos`.
+- [x] Fallan, se implementa, pasan.
+- [x] Commit `feat: agregar casos de uso de catalogo y barberos`.
 
 ### Task 4: PostgreSQL y disco
 
