@@ -57,9 +57,9 @@ Reglas (spec §3 y §4); que la cita sea del barbero lo comprueba el caso de uso
 | Completada o NoAsistio → Confirmada | `ahora.0 == cita.0` | nada |
 | cualquier otra | `NoValido` | |
 
-- [ ] Prueba que recorre los 25 pares de estados × {dueño, barbero sin permiso, barbero con `confirmar`} × {antes de la hora, después, día siguiente} contra la tabla. Verla fallar.
-- [ ] Implementar y ver pasar. `cargo llvm-cov -p domain --fail-under-lines 90`.
-- [ ] Commit `feat: agregar reglas de estados y permisos de la cita`.
+- [x] Prueba que recorre los 25 pares de estados × {dueño, barbero sin permiso, barbero con `confirmar`} × {antes de la hora, después, día siguiente} contra la tabla. Verla fallar.
+- [x] Implementar y ver pasar. `cargo llvm-cov -p domain --fail-under-lines 90`.
+- [x] Commit `feat: agregar reglas de estados y permisos de la cita`.
 
 ## Tarea 3: base de datos
 

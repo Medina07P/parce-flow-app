@@ -2,6 +2,7 @@
 
 mod admin;
 mod catalogo;
+mod cita;
 mod disponibilidad;
 mod estado;
 mod fecha;
@@ -17,6 +18,7 @@ pub use catalogo::{
     WhatsappInvalido, color_valido, descripcion_valida, duracion_valida, intervalo_valido,
     leer_whatsapp, nombre_valido, plazo_valido, precio_valido,
 };
+pub use cita::{Cambio, EstadoCita, Momento, PermisosBarbero, cambiar_cita};
 pub use disponibilidad::{Consulta, franjas_libres};
 pub use estado::{DIAS_DE_GRACIA, EstadoBarberia};
 pub use fecha::Fecha;
