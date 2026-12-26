@@ -1,1 +1,92 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/figtree';
+
+/* Aspecto aprobado en docs/prototipos/07a (spec 05, sección 10). */
+:root {
+  color-scheme: light;
+  --fondo: #f5f7fc;
+  --superficie: #ffffff;
+  --texto: #16213a;
+  --suave: #4d5875;
+  --borde: #c9d1e4;
+  --acento: #1f3fb8;
+  --sobre-acento: #ffffff;
+  --bien: #146c43;
+  --alerta: #8a4b00;
+  --peligro: #b3232f;
+  --chiva-amarillo: #ffc21a;
+  --chiva-rojo: #e0393e;
+  --chiva-verde: #168a5f;
+  --chiva-azul: #1f3fb8;
+}
+
+:root[data-tema='oscuro'] {
+  color-scheme: dark;
+  --fondo: #0f1426;
+  --superficie: #19203a;
+  --texto: #eef1fb;
+  --suave: #a9b3d1;
+  --borde: #38436c;
+  --acento: #ffc21a;
+  --sobre-acento: #16213a;
+  --bien: #6fdca6;
+  --alerta: #ffc763;
+  --peligro: #ff9a9f;
+  --chiva-azul: #6d8bff;
+}
+
+@theme inline {
+  --color-fondo: var(--fondo);
+  --color-superficie: var(--superficie);
+  --color-texto: var(--texto);
+  --color-suave: var(--suave);
+  --color-borde: var(--borde);
+  --color-acento: var(--acento);
+  --color-sobre-acento: var(--sobre-acento);
+  --color-bien: var(--bien);
+  --color-alerta: var(--alerta);
+  --color-peligro: var(--peligro);
+  --color-chiva-amarillo: var(--chiva-amarillo);
+  --color-chiva-rojo: var(--chiva-rojo);
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --font-titulo: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+}
+
+body {
+  background: var(--fondo);
+  color: var(--texto);
+}
+
+h1,
+h2 {
+  font-family: var(--font-titulo);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
+}
+
+@utility boton {
+  @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-borde bg-superficie px-4 font-bold hover:border-texto disabled:cursor-default disabled:opacity-60;
+}
+
+@utility boton-principal {
+  @apply boton border-acento bg-acento text-sobre-acento;
+}
+
+@utility campo {
+  @apply min-h-12 w-full rounded-2xl border-2 border-borde bg-superficie px-3 font-normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
