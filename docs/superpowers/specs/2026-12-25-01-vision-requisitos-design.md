@@ -47,6 +47,7 @@ Para barberías que agendan por mensajes o en papel, parce-flow permite que sus 
 - **RF-13** El cliente deja nombre, apellido, celular y una nota opcional, y autoriza el tratamiento de sus datos.
 - **RF-14** La cita queda confirmada o pendiente según el ajuste de la barbería.
 - **RF-15** El cliente puede agregar la cita a su calendario y escribir a la barbería por WhatsApp.
+- **RF-32** La barbería define la anticipación mínima para reservar en línea (agregado el 2026-12-26; [spec 07c](2026-12-26-07c-reservas-design.md)).
 
 ### Perfil del barbero y enlace de la cita
 
