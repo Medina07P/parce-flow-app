@@ -20,4 +20,4 @@ uuid = { version = "1", features = ["v4"] }
 aws-lc-rs = "1"
 base64 = "0.22"
 serde_json = "1"
-tokio = { version = "1", features = ["macros", "rt"] }
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt"] }

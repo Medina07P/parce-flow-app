@@ -410,7 +410,7 @@ Si `candidatos` queda vacío: recalcular sin `ocupados`; si la hora aparece, `Fr
 
 **Produces:** `RepositorioPublico::new(PgPool)` (tipo aparte de `RepositorioPostgres`, para no mezclar pools); `Turnstile::new(secreto: String)` y `Turnstile::en(url: String, secreto: String)`.
 
-- [ ] **Paso 1: pruebas que fallan** (`#[sqlx::test(migrations = "../../migrations")]`, conectando con `parce_publico` como en `tests/catalogo.rs` con `parce_app`):
+- [x] **Paso 1: pruebas que fallan** (`#[sqlx::test(migrations = "../../migrations")]`, conectando con `parce_publico` como en `tests/catalogo.rs` con `parce_app`):
   - `local` por slug; `None` si no existe.
   - `oferta` no trae ocultos ni inactivos.
   - `ocupacion` devuelve en minutos de Bogotá una cita guardada en UTC, los permisos aprobados del barbero y de toda la barbería, y ninguno pendiente.
@@ -421,8 +421,8 @@ Si `candidatos` queda vacío: recalcular sin `ocupados`; si la hora aparece, `Fr
   - `por_clave` de otra barbería: `None`.
   - Turnstile: con un `TcpListener` local que responde `{"success":true}` → `true`; `{"success":false}`, 500 o puerto cerrado → `false`.
 
-- [ ] **Paso 2:** fallan por no compilar.
-- [ ] **Paso 3:** implementar. Cada método abre una transacción y fija `app.barberia_id` (`local` fija `app.slug`). `crear`, en este orden:
+- [x] **Paso 2:** fallan por no compilar.
+- [x] **Paso 3:** implementar. Cada método abre una transacción y fija `app.barberia_id` (`local` fija `app.slug`). `crear`, en este orden:
 
 ```sql
 -- 1. Serializa las reservas de un celular en esta barbería.
@@ -447,7 +447,7 @@ El error `23P01` (exclusión) es `FranjaOcupada`; `23505` sobre `(barberia_id, c
 
 `Turnstile::verificar`: `POST` JSON `{secret, response, remoteip}` a `https://challenges.cloudflare.com/turnstile/v0/siteverify`, 5 s de tope; solo `success: true` es `true`. El error se anota sin el comprobante ni la IP.
 
-- [ ] **Paso 4:** pasan. Commit `feat: agregar adaptadores de reservas y Turnstile`.
+- [x] **Paso 4:** pasan. Commit `feat: agregar adaptadores de reservas y Turnstile`.
 
 ### Task 6: Rutas públicas y límite por IP
 

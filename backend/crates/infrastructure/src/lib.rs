@@ -4,3 +4,4 @@ pub mod disco;
 pub mod firebase;
 pub mod postgres;
 pub mod reloj;
+pub mod turnstile;
