@@ -23,10 +23,16 @@ function partes(fecha: string) {
   return { dia, mes: MESES[mes - 1], semana: DIAS[semana] };
 }
 
+/** «Sábado 10 de enero». */
+export function diaLargo(fecha: string) {
+  const { semana, dia, mes } = partes(fecha);
+  return `${semana} ${dia} de ${mes}`;
+}
+
 export function cuando({ desde, hasta, hora_desde, hora_hasta }: Permiso) {
   const a = partes(desde);
   const b = partes(hasta);
-  let fecha = `${a.semana} ${a.dia} de ${a.mes}`;
+  let fecha = diaLargo(desde);
   if (desde !== hasta) {
     const inicio = desde.slice(0, 7) === hasta.slice(0, 7) ? a.dia : `${a.dia} de ${a.mes}`;
     fecha = `Del ${inicio} al ${b.dia} de ${b.mes}`;

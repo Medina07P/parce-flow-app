@@ -103,6 +103,31 @@ export function Columna({ barbero, citas, ahora, abrir, agendar }: Props) {
 }
 
 /** La hora es la banca de la chiva: su color dice de quién es la cita. */
+export function Banca({
+  hora,
+  color,
+  cancelada = false,
+}: {
+  hora: string;
+  color: number;
+  cancelada?: boolean;
+}) {
+  const [reloj, ...franja] = hora12(hora).split(' ');
+  return (
+    <span
+      className={`grid w-17 shrink-0 place-content-center justify-items-center rounded-[11px] tabular-nums ${cancelada ? 'bg-borde text-texto' : 'text-[#16213a]'}`}
+      style={cancelada ? undefined : { background: colorDe(color) }}
+    >
+      <b
+        className={`font-titulo text-xl leading-none font-extrabold ${cancelada ? 'line-through' : ''}`}
+      >
+        {reloj}
+      </b>
+      <span className="text-xs font-bold whitespace-nowrap">{franja.join(' ')}</span>
+    </span>
+  );
+}
+
 function Renglon({
   cita,
   color,
@@ -113,24 +138,13 @@ function Renglon({
   abrir: (cita: CitaAgenda) => void;
 }) {
   const cancelada = cita.estado === 'cancelada';
-  const [hora, ...franja] = hora12(cita.hora).split(' ');
   return (
     <button
       type="button"
       onClick={() => abrir(cita)}
       className="flex min-h-18 w-full cursor-pointer items-stretch gap-3 rounded-2xl border-2 border-borde bg-superficie p-1.5 text-left hover:border-texto"
     >
-      <span
-        className={`grid w-17 shrink-0 place-content-center justify-items-center rounded-[11px] tabular-nums ${cancelada ? 'bg-borde text-texto' : 'text-[#16213a]'}`}
-        style={cancelada ? undefined : { background: colorDe(color) }}
-      >
-        <b
-          className={`font-titulo text-xl leading-none font-extrabold ${cancelada ? 'line-through' : ''}`}
-        >
-          {hora}
-        </b>
-        <span className="text-xs font-bold whitespace-nowrap">{franja.join(' ')}</span>
-      </span>
+      <Banca hora={cita.hora} color={color} cancelada={cancelada} />
       <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
         <b
           className={`font-titulo text-[1.05rem] leading-tight font-extrabold break-words ${cancelada ? 'line-through' : ''}`}

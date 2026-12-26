@@ -14,6 +14,7 @@ import { Perfil } from './features/equipo/Perfil';
 import { Nueva } from './features/admin/Nueva';
 import { Dia } from './features/horario/Dia';
 import { Horario, MiHorario } from './features/horario/Horario';
+import { CitasPermiso } from './features/permisos/CitasPermiso';
 import { FormPermiso } from './features/permisos/FormPermiso';
 import { Permiso } from './features/permisos/Permiso';
 import { Permisos } from './features/permisos/Permisos';
@@ -214,6 +215,14 @@ export function Rutas() {
             element={
               <Protegida>
                 <Permiso />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/permisos/:pid/citas"
+            element={
+              <Protegida>
+                <CitasPermiso />
               </Protegida>
             }
           />

@@ -71,10 +71,11 @@ function Nuevo({
       ...(porHoras ? { hora_desde: de, hora_hasta: a } : {}),
       motivo,
     };
-    if (await enviar<Permiso>(`/barberias/${id}/permisos`, { metodo: 'POST', cuerpo })) {
-      const aviso = dueno ? 'Permiso registrado.' : 'Solicitud enviada.';
-      navegar(lista, { state: { aviso } });
-    }
+    const creado = await enviar<Permiso>(`/barberias/${id}/permisos`, { metodo: 'POST', cuerpo });
+    if (!creado) return;
+    // Lo del dueño queda aprobado: se revisa qué citas quedaron dentro.
+    if (dueno) navegar(`${lista}/${creado.id}/citas`, { state: { aviso: 'Permiso registrado.' } });
+    else navegar(lista, { state: { aviso: 'Solicitud enviada.' } });
   }
 
   return (

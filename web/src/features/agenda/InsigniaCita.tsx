@@ -9,12 +9,18 @@ const ESTADOS = {
   cancelada: { texto: 'Cancelada', Icono: X, color: 'text-suave' },
 };
 
-function Marca({ texto, Icono, color }: (typeof ESTADOS)[EstadoCita]) {
+/** Una insignia: icono y texto. Con `larga`, el texto puede pasar de línea. */
+export function Marca({
+  texto,
+  Icono,
+  color,
+  larga,
+}: (typeof ESTADOS)[EstadoCita] & { larga?: boolean }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 self-start rounded-full border-2 border-current px-2 text-xs leading-5 font-bold whitespace-nowrap ${color}`}
+      className={`inline-flex items-center gap-1 self-start border-2 border-current px-2 text-xs leading-5 font-bold ${larga ? 'rounded-xl break-words' : 'rounded-full whitespace-nowrap'} ${color}`}
     >
-      <Icono aria-hidden size={12} />
+      <Icono aria-hidden size={12} className="shrink-0" />
       {texto}
     </span>
   );

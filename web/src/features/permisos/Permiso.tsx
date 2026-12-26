@@ -1,6 +1,6 @@
-import { Check, CirclePause, X } from 'lucide-react';
+import { CalendarDays, Check, CirclePause, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import type { Barbero, PanelBarberia, Permiso as Datos } from '../../api/tipos';
 import { useEnvio } from '../../api/useEnvio';
 import { Confirmar } from '../../componentes/Confirmar';
@@ -79,7 +79,10 @@ function Ver({
       metodo: 'PATCH',
       cuerpo: { accion, respuesta },
     });
-    if (cambiado) navegar(lista, { state: { aviso: HECHO[accion] } });
+    if (!cambiado) return;
+    // Lo aprobado puede dejar citas por resolver.
+    const destino = accion === 'aprobar' ? `${lista}/${p.id}/citas` : lista;
+    navegar(destino, { state: { aviso: HECHO[accion] } });
   }
 
   function aprobar(evento: FormEvent) {
@@ -150,6 +153,12 @@ function Ver({
             Aprobar cierra ese tiempo en la agenda. No cancela citas por sí solo.
           </p>
         </>
+      )}
+      {dueno && p.estado === 'aprobado' && (
+        <Link to={`${lista}/${p.id}/citas`} className="boton w-full">
+          <CalendarDays aria-hidden size={18} />
+          Ver citas afectadas
+        </Link>
       )}
       {dueno && p.estado === 'aprobado' && (
         <div className="space-y-2 border-t-2 border-borde pt-4">
