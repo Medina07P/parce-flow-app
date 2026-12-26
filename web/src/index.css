@@ -73,11 +73,15 @@ h2 {
 }
 
 @utility boton {
-  @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-borde bg-superficie px-4 font-bold hover:border-texto disabled:cursor-default disabled:opacity-60;
+  @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-borde bg-superficie px-4 font-bold whitespace-nowrap hover:border-texto disabled:cursor-default disabled:opacity-60;
 }
 
 @utility boton-principal {
   @apply boton border-acento bg-acento text-sobre-acento;
+}
+
+@utility boton-peligro {
+  @apply border-current text-peligro;
 }
 
 @utility campo {

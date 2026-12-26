@@ -2,7 +2,9 @@
 
 use std::sync::Arc;
 
-use application::{IdentidadExterna, Identidades, TokenInvalido, VerificadorIdentidad};
+use application::{
+    Administracion, IdentidadExterna, Identidades, TokenInvalido, VerificadorIdentidad,
+};
 use async_trait::async_trait;
 use axum::{
     body::Body,
@@ -49,12 +51,23 @@ async fn crear(dueno: &PgPool, slug: &str, correo: &str) -> Uuid {
     id
 }
 
+/// Las rutas de administración no se usan aquí; su repositorio no llega a conectarse.
+fn aplicacion(casos: &Arc<Identidades>) -> axum::Router {
+    let sin_uso = infrastructure::postgres::conectar("postgres://nadie@localhost/nada").unwrap();
+    let administracion = Administracion::new(
+        casos.clone(),
+        Arc::new(RepositorioPostgres::new(sin_uso)),
+        Arc::new(RelojSistema),
+    );
+    api::app(casos.clone(), Arc::new(administracion))
+}
+
 async fn pedir(casos: &Arc<Identidades>, ruta: String) -> (StatusCode, Value) {
     let peticion = Request::get(ruta)
         .header(header::AUTHORIZATION, "Bearer ana@correo.com")
         .body(Body::empty())
         .unwrap();
-    let respuesta = api::app(casos.clone()).oneshot(peticion).await.unwrap();
+    let respuesta = aplicacion(casos).oneshot(peticion).await.unwrap();
     let estado = respuesta.status();
     let cuerpo = respuesta.into_body().collect().await.unwrap().to_bytes();
     (estado, serde_json::from_slice(&cuerpo).unwrap())

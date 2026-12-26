@@ -38,6 +38,7 @@ const MENSAJES: Record<string, [string, string]> = {
     'El acceso está bloqueado. Escribe a parce-flow para reactivarla.',
   ],
   no_encontrada: ['Sin permiso', 'No tienes acceso a esta barbería. Pide una invitación al dueño.'],
+  sin_permiso: ['Sin permiso', 'Esta parte es solo para la administración de parce-flow.'],
   sin_conexion: ['Sin conexión', 'Revisa tu internet y vuelve a intentarlo.'],
 };
 
@@ -46,7 +47,7 @@ export function AvisoError({ codigo, reintentar }: { codigo: string; reintentar:
     'Algo falló',
     'El servicio no está disponible. Intenta de nuevo en un momento.',
   ];
-  const bloqueado = codigo === 'barberia_suspendida' || codigo === 'no_encontrada';
+  const bloqueado = ['barberia_suspendida', 'no_encontrada', 'sin_permiso'].includes(codigo);
   return (
     <Aviso titulo={titulo} bloqueado={bloqueado}>
       <p>{detalle}</p>

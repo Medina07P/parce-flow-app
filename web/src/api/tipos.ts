@@ -1,19 +1,12 @@
-export type Rol = 'dueno' | 'barbero';
-export type Estado = 'al_dia' | 'en_gracia' | 'vencida' | 'suspendida';
+/** Los tipos salen de `esquema.d.ts`, generado con `npm run api:tipos`. */
+import type { components } from './esquema';
 
-export interface BarberiaResumen {
-  id: string;
-  slug: string;
-  nombre: string;
-  rol: Rol;
-}
+type Esquemas = components['schemas'];
 
-export interface Yo {
-  correo: string;
-  es_superadmin: boolean;
-  barberias: BarberiaResumen[];
-}
-
-export interface PanelBarberia extends BarberiaResumen {
-  estado: Estado;
-}
+export type Rol = Esquemas['RolCodigo'];
+export type Estado = Esquemas['EstadoCodigo'];
+export type BarberiaResumen = Esquemas['BarberiaResumen'];
+export type Yo = Esquemas['YoRespuesta'];
+export type PanelBarberia = Esquemas['PanelRespuesta'];
+export type BarberiaFila = Esquemas['BarberiaFila'];
+export type DetalleBarberia = Esquemas['DetalleRespuesta'];

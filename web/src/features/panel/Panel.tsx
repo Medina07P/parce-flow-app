@@ -1,28 +1,9 @@
-import { CircleCheck, CircleX, Clock, TriangleAlert } from 'lucide-react';
 import { useParams } from 'react-router';
-import type { Estado, PanelBarberia, Yo } from '../../api/tipos';
+import type { PanelBarberia, Yo } from '../../api/tipos';
 import { useRecurso } from '../../api/useRecurso';
 import { AvisoError, Cargando } from '../../componentes/Estados';
 import { Iniciales } from '../../componentes/Iniciales';
-
-const ESTADOS = {
-  al_dia: { texto: 'Al día', Icono: CircleCheck, color: 'text-bien' },
-  en_gracia: { texto: 'En gracia', Icono: Clock, color: 'text-alerta' },
-  vencida: { texto: 'Vencida', Icono: TriangleAlert, color: 'text-peligro' },
-  suspendida: { texto: 'Suspendida', Icono: CircleX, color: 'text-peligro' },
-};
-
-function Insignia({ estado }: { estado: Estado }) {
-  const { texto, Icono, color } = ESTADOS[estado];
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full border-2 border-current px-3 py-1 text-sm font-bold ${color}`}
-    >
-      <Icono aria-hidden size={16} />
-      {texto}
-    </span>
-  );
-}
+import { Insignia } from '../../componentes/Insignia';
 
 export function Panel() {
   const { slug } = useParams();

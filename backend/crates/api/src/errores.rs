@@ -12,6 +12,9 @@ struct Problema {
     title: String,
     status: u16,
     codigo: &'static str,
+    /// Qué dato no sirvió, en `dato_no_valido`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    campo: Option<&'static str>,
 }
 
 pub struct ErrorApi(ErrorAcceso);
@@ -30,6 +33,10 @@ impl IntoResponse for ErrorApi {
             CorreoSinVerificar => (StatusCode::FORBIDDEN, "correo_sin_verificar"),
             NoEncontrada => (StatusCode::NOT_FOUND, "no_encontrada"),
             BarberiaSuspendida => (StatusCode::FORBIDDEN, "barberia_suspendida"),
+            SinPermiso => (StatusCode::FORBIDDEN, "sin_permiso"),
+            EnlaceOcupado => (StatusCode::CONFLICT, "enlace_ocupado"),
+            UltimoDueno => (StatusCode::CONFLICT, "ultimo_dueno"),
+            DatoNoValido(_) => (StatusCode::UNPROCESSABLE_ENTITY, "dato_no_valido"),
             Repositorio(error) => {
                 eprintln!("{error}");
                 (StatusCode::SERVICE_UNAVAILABLE, "no_disponible")
@@ -43,6 +50,10 @@ impl IntoResponse for ErrorApi {
             title,
             status: estado.as_u16(),
             codigo,
+            campo: match &self.0 {
+                DatoNoValido(campo) => Some(campo),
+                _ => None,
+            },
         });
         (
             estado,

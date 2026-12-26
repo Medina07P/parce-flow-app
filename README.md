@@ -68,4 +68,6 @@ Requisitos: Rust (rustup), Node 24, PostgreSQL 18, `sqlx-cli` y un proyecto de F
 3. En `backend/`: `cargo run -p api --bin parce -- admin agregar tu@correo.com`
 4. `cargo run -p api --bin api` en `backend/` y `npm ci && npm run dev` en `web/`: la web queda en http://localhost:5173.
 
+Si cambian las rutas de la API: `ACTUALIZAR_CONTRATO=1 cargo test -p api --test contrato` en `backend/` y `npm run api:tipos` en `web/`.
+
 La API usa el puerto 8080. Si está ocupado, cambiar `PORT` en `backend/.env` y `API_URL` en `web/.env.local`.

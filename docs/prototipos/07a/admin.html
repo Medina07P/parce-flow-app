@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="es" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>parce-flow · prototipo de administración</title>
+<meta name="claude:search" content="Prototipo navegable de la administración de parce-flow, pensado para celular: lista de barberías con las vencidas primero, alta de una barbería, detalle con pagos y dueños, suspender y reactivar. Tema claro y oscuro, estilo inspirado en la chiva colombiana.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --fondo:#f5f7fc;--superficie:#ffffff;--texto:#16213a;--suave:#4d5875;--borde:#c9d1e4;
+  --acento:#1f3fb8;--sobre-acento:#ffffff;--bien:#146c43;--alerta:#8a4b00;--peligro:#b3232f;
+  --chiva-amarillo:#ffc21a;--chiva-rojo:#e0393e;--chiva-verde:#168a5f;--chiva-azul:#1f3fb8;
+  --titulo:'Bricolage Grotesque',system-ui,sans-serif;--cuerpo:'Figtree',system-ui,sans-serif;
+}
+:root[data-tema='oscuro']{
+  color-scheme:dark;
+  --fondo:#0f1426;--superficie:#19203a;--texto:#eef1fb;--suave:#a9b3d1;--borde:#38436c;
+  --acento:#ffc21a;--sobre-acento:#16213a;--bien:#6fdca6;--alerta:#ffc763;--peligro:#ff9a9f;
+  --chiva-azul:#6d8bff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--fondo);color:var(--texto);font:400 16px/1.5 var(--cuerpo)}
+h1,h2{font-family:var(--titulo);font-weight:800;line-height:1.1;letter-spacing:-.015em;text-wrap:balance}
+h1{font-size:1.75rem}
+h2{font-size:1.3rem}
+svg{flex:none}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
+.franja{display:block;width:100%;height:22px}
+.app{max-width:28rem;margin:0 auto;min-height:100vh;padding-bottom:88px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
+.marca{font:800 1.25rem/1 var(--titulo);letter-spacing:-.02em}
+.marca i{font-style:normal;color:var(--chiva-rojo)}
+.temas{display:flex;gap:4px}
+main{padding:8px 16px 24px}
+.pila>*+*{margin-top:14px}
+.seccion{padding-top:20px;border-top:2px solid var(--borde);margin-top:24px!important}
+.suave{color:var(--suave)}
+
+.boton{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;
+  border:2px solid var(--borde);border-radius:14px;background:var(--superficie);font-weight:700;cursor:pointer;color:var(--texto)}
+.boton:hover{border-color:var(--texto)}
+.boton:active{transform:translateY(1px)}
+.boton:disabled{opacity:.6;cursor:default;border-color:var(--borde)}
+.principal{background:var(--acento);border-color:var(--acento);color:var(--sobre-acento)}
+.destructivo{color:var(--peligro);border-color:currentColor}
+.destructivo:hover{border-color:var(--texto)}
+.ancho{width:100%}
+.tema{min-height:44px;width:44px;padding:0}
+.tema[aria-pressed='true']{border-color:var(--acento);color:var(--acento)}
+.volver{display:inline-flex;align-items:center;gap:4px;min-height:44px;border:0;background:none;color:var(--acento);font-weight:700;cursor:pointer}
+label{display:block;font-weight:700}
+.campo{display:block;width:100%;min-height:48px;margin-top:4px;padding:0 14px;border:2px solid var(--borde);border-radius:14px;background:var(--superficie);font-weight:400}
+.campo[aria-invalid='true']{border-color:var(--peligro)}
+.ayuda{display:block;margin-top:4px;font-weight:400;font-size:.9rem;color:var(--suave);overflow-wrap:anywhere}
+.mensaje{display:flex;gap:8px;margin-top:6px;color:var(--peligro);font-weight:500;font-size:.95rem}
+.hecho{display:flex;gap:8px;align-items:center;color:var(--bien);font-weight:700}
+.fila{display:flex;flex-wrap:wrap;gap:8px}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+.iniciales{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:12px;background:var(--chiva-amarillo);color:#16213a;font:800 1.1rem/1 var(--titulo)}
+.insignia{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;border:2px solid currentColor;font-weight:700;font-size:.85rem;white-space:nowrap}
+.bien{color:var(--bien)}.alerta{color:var(--alerta)}.peligro{color:var(--peligro)}
+
+/* Lista: una banca por barbería. */
+.lista{list-style:none}
+.lista>li{border-top:2px solid var(--borde)}
+.banca{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;width:100%;min-height:80px;padding:10px 0;border:0;background:none;text-align:left;cursor:pointer}
+.banca b{display:block;font:800 1.15rem/1.2 var(--titulo)}
+.banca .insignia{margin-top:4px}
+.banca:hover b{text-decoration:underline;text-underline-offset:4px}
+
+.placa{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;background:var(--superficie);border:2px solid var(--texto)}
+.placa h1{font-size:1.5rem}
+.placa p{overflow-wrap:anywhere}
+.renglon{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:60px;padding:8px 0;border-top:2px solid var(--borde)}
+.renglon>div{min-width:0;overflow-wrap:anywhere}
+.renglon b{font-variant-numeric:tabular-nums}
+.renglon small{display:block;color:var(--suave)}
+.panel{padding:16px;border-radius:18px;background:var(--superficie);border:2px solid var(--borde)}
+.panel .campo{background:var(--fondo)}
+
+dialog{margin:auto;width:min(22rem,calc(100% - 32px));padding:20px;border:2px solid var(--texto);border-radius:18px;background:var(--superficie);color:var(--texto)}
+dialog::backdrop{background:rgb(10 14 30 / .6)}
+.hueso{border-radius:14px;background:var(--borde);animation:pulso 1.4s ease-in-out infinite}
+@keyframes pulso{50%{opacity:.45}}
+
+/* Controles del prototipo: no son parte del producto. */
+.proto{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--texto);color:var(--fondo)}
+.proto label{display:flex;align-items:center;gap:10px;max-width:28rem;margin:0 auto;font-size:.85rem}
+.proto select{flex:1;min-height:44px;border-radius:10px;border:0;padding:0 10px;background:var(--fondo);color:var(--texto)}
+.sin-controles .proto{display:none}
+@media (min-width:700px){
+  body{padding:24px 0 96px}
+  .app{max-width:24rem;min-height:760px;padding-bottom:0;border:2px solid var(--borde);border-radius:32px;overflow:hidden}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></symbol>
+  <symbol id="i-luna" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-bien" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-alerta" viewBox="0 0 24 24"><path d="m21.7 18-8-14a2 2 0 0 0-3.5 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3ZM12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-candado" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-circulo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-atras" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-flecha" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-copiar" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/></symbol>
+</svg>
+
+<div class="app">
+  <svg class="franja" viewBox="0 0 448 22" preserveAspectRatio="none" aria-hidden="true">
+    <rect width="448" height="6" fill="var(--chiva-amarillo)"/>
+    <rect y="6" width="448" height="4" fill="var(--chiva-azul)"/>
+    <rect y="10" width="448" height="4" fill="var(--chiva-rojo)"/>
+    <pattern id="greca" width="16" height="8" patternUnits="userSpaceOnUse" y="14"><path d="M0 0h16L8 8Z" fill="var(--chiva-verde)"/></pattern>
+    <rect y="14" width="448" height="8" fill="url(#greca)"/>
+  </svg>
+  <header>
+    <span class="marca">parce<i>-</i>flow</span>
+    <div class="temas" role="group" aria-label="Tema">
+      <button class="boton tema" data-t="claro" aria-label="Claro"></button>
+      <button class="boton tema" data-t="oscuro" aria-label="Oscuro"></button>
+      <button class="boton tema" data-t="sistema" aria-label="Sistema"></button>
+    </div>
+  </header>
+  <main id="vista"></main>
+</div>
+
+<dialog id="dialogo" aria-labelledby="dialogo-titulo">
+  <form method="dialog" class="pila">
+    <h2 id="dialogo-titulo"></h2>
+    <p id="dialogo-texto"></p>
+    <button class="boton destructivo ancho" value="si" id="dialogo-si"></button>
+    <button class="boton ancho" value="no">No, volver</button>
+  </form>
+</dialog>
+
+<div class="proto"><label>Pantalla<select id="selector"></select></label></div>
+
+<script>
+const ico = (n, t = 20) => `<svg width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const ESTADOS = {
+  al_dia: ['Al día', 'bien', 'bien'],
+  en_gracia: ['En gracia', 'reloj', 'alerta'],
+  vencida: ['Vencida', 'alerta', 'peligro'],
+  suspendida: ['Suspendida', 'candado', 'peligro'],
+};
+const insignia = (e) => { const [texto, icono, color] = ESTADOS[e]; return `<span class="insignia ${color}">${ico(icono, 14)}${texto}</span>`; };
+const volver = (a, texto) => `<button class="volver" data-ir="${a}">${ico('atras', 18)}${texto}</button>`;
+const error = (id, texto) => `<span class="mensaje" role="alert" id="${id}">${ico('circulo', 18)}${texto}</span>`;
+
+/* Datos de ejemplo; hoy es 26 de diciembre de 2026. */
+const banca = (ini, nombre, estado, detalle, destino) => `<li><button class="banca" data-ir="${destino}">
+  <span class="iniciales" aria-hidden="true">${ini}</span>
+  <span><b>${nombre}</b>${insignia(estado)} <span class="suave">${detalle}</span></span>
+  ${ico('flecha', 22)}</button></li>`;
+
+const lista = () => `<div class="pila">
+  <h1>Barberías</h1>
+  <button class="boton principal ancho" data-ir="nueva">${ico('mas')}Nueva barbería</button>
+  <ul class="lista">
+    ${banca('45', 'La 45', 'vencida', '12 dic', 'vencida')}
+    ${banca('DN', 'Don Nico', 'en_gracia', '23 dic', 'gracia')}
+    ${banca('EC', 'El Corte', 'al_dia', '18 ene', 'detalle')}
+    ${banca('LP', 'La Plaza', 'suspendida', '', 'suspendida')}
+  </ul>
+  <p class="suave">Primero las vencidas. La fecha es hasta cuándo está paga.</p>
+</div>`;
+
+const nueva = (conError) => `<div class="pila">
+  ${volver('lista', 'Barberías')}
+  <h1>Nueva barbería</h1>
+  <form class="pila" onsubmit="return false">
+    <label>Nombre<input class="campo" id="n-nombre" value="${conError ? 'El Corte' : ''}" autocomplete="off"></label>
+    <label>Enlace de reservas<input class="campo" id="n-enlace" value="${conError ? 'el-corte' : ''}" autocomplete="off" ${conError ? 'aria-invalid="true" aria-describedby="e-enlace"' : ''}>
+      <span class="ayuda" id="n-ruta">parceflow.com/b/${conError ? 'el-corte' : '…'}</span>
+      <span class="ayuda">Después no se puede cambiar: los QR impresos dejarían de funcionar.</span></label>
+    ${conError ? error('e-enlace', 'Ese enlace ya está ocupado. Prueba con otro, por ejemplo el-corte-centro.') : ''}
+    <label>Correo del dueño<input class="campo" type="email" autocomplete="off"></label>
+    <label>Zona horaria<select class="campo"><option>Colombia (America/Bogota)</option><option>México (America/Mexico_City)</option><option>Perú (America/Lima)</option></select></label>
+    <label>Moneda<select class="campo"><option>Peso colombiano (COP)</option><option>Peso mexicano (MXN)</option><option>Sol (PEN)</option></select></label>
+    <label>Paga hasta<input class="campo" type="date" value="2027-01-02">
+      <span class="ayuda">7 días de prueba. Luego hay 5 de gracia.</span></label>
+    <button class="boton principal ancho" data-ir="creada">Crear barbería</button>
+  </form>
+</div>`;
+
+const PAGOS = {
+  al_dia: [['$40.000', '18 dic 2026 · Nequi', '18 ene 2027'], ['$40.000', '18 nov 2026 · Transferencia', '18 dic 2026']],
+  en_gracia: [['$40.000', '23 nov 2026 · Efectivo', '23 dic 2026']],
+  vencida: [['$40.000', '12 nov 2026 · Nequi', '12 dic 2026']],
+  suspendida: [],
+};
+
+const larga = (iso) => new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso));
+// Un mes después de la mayor entre `paga_hasta` y hoy (spec 07a, sección 6).
+const unMesDespues = (iso) => {
+  const d = new Date(iso > '2026-12-26' ? iso : '2026-12-26');
+  d.setUTCMonth(d.getUTCMonth() + 1);
+  return d.toISOString().slice(0, 10);
+};
+let actual;
+const detalle = (o) => {
+  const { ini, nombre, slug, estado, hasta, nota, duenos, aviso = '', pago = false, fecha = false } = o;
+  const pagos = o.pagos ?? PAGOS[estado];
+  actual = { ...o, aviso: '', pago: false, fecha: false };
+  return `<div class="pila">
+  ${volver('lista', 'Barberías')}
+  <div class="placa"><span class="iniciales" aria-hidden="true">${ini}</span><div><h1>${nombre}</h1><p class="suave">parceflow.com/b/${slug}</p></div></div>
+  ${aviso}
+  <div>${insignia(estado)}</div>
+  <p>${nota}</p>
+  ${pago ? `<form class="panel pila" onsubmit="return false" aria-label="Registrar pago">
+      <h2>Registrar pago</h2>
+      <div class="dos"><label>Fecha<input class="campo" type="date" value="2026-12-26"></label>
+      <label>Valor (COP)<input class="campo" inputmode="numeric" value="40.000"></label></div>
+      <label>Medio<select class="campo"><option>Nequi</option><option>Transferencia</option><option>Efectivo</option><option>Otro</option></select></label>
+      <label>Queda paga hasta<input class="campo" type="date" value="${unMesDespues(hasta)}">
+        <span class="ayuda">Un mes más, contado desde hoy o desde la fecha actual, la que sea posterior.</span></label>
+      <button class="boton principal ancho" data-ir="pagado">Guardar pago</button>
+      <button class="boton ancho" data-ir="${o.id}">Descartar</button>
+    </form>`
+    : `<button class="boton principal ancho" data-ir="pago">Registrar pago</button>`}
+  ${fecha ? `<form class="panel pila" onsubmit="return false" aria-label="Cambiar fecha">
+      <label>Paga hasta<input class="campo" type="date" value="${hasta}"></label>
+      <button class="boton principal ancho" data-ir="${o.id}">Guardar fecha</button>
+    </form>` : `<div class="renglon"><div><small>Paga hasta</small><b>${larga(hasta)}</b></div><button class="boton" data-ir="fecha">Cambiar fecha</button></div>`}
+
+  <section class="seccion pila" aria-label="Pagos"><h2>Pagos</h2>
+    ${pagos.length ? `<div>${pagos.map(([v, d, h]) => `<div class="renglon"><div><b>${v}</b><small>${d}</small></div><small>hasta ${h}</small></div>`).join('')}</div>`
+      : '<p class="suave">Todavía no hay pagos. El primero que registres aparece aquí.</p>'}
+  </section>
+
+  <section class="seccion pila" aria-label="Dueños"><h2>Dueños</h2>
+    <div>${duenos.map(([correo, activo]) => `<div class="renglon"><div>${correo}<br>${activo
+        ? `<span class="insignia bien">${ico('bien', 14)}Ya entró</span>`
+        : `<span class="insignia alerta">${ico('reloj', 14)}Invitación pendiente</span>`}</div>
+      <button class="boton destructivo" ${duenos.length === 1 ? 'disabled aria-describedby="unico"' : `data-confirmar="quitar" data-correo="${correo}"`}>Quitar</button></div>`).join('')}</div>
+    ${duenos.length === 1 ? '<p class="suave" id="unico">Es el único dueño. Para quitarlo, agrega otro primero.</p>' : ''}
+    <form class="pila" onsubmit="return false">
+      <label>Correo del nuevo dueño<input class="campo" type="email" autocomplete="off"></label>
+      <button class="boton ancho" data-ir="dos">${ico('mas', 18)}Agregar dueño</button>
+    </form>
+    <button class="boton ancho" data-copiar>${ico('copiar', 18)}<span>Copiar enlace de invitación</span></button>
+    <p class="suave">Envíaselo al dueño. Entra con ese mismo correo.</p>
+  </section>
+
+  <section class="seccion pila" aria-label="Acceso">
+    ${estado === 'suspendida'
+      ? `<button class="boton principal ancho" data-ir="reactivada">Reactivar barbería</button>`
+      : `<button class="boton destructivo ancho" data-confirmar="suspender">${ico('candado', 18)}Suspender barbería</button>`}
+  </section>
+</div>`; };
+
+const CORTE = { id: 'detalle', ini: 'EC', nombre: 'El Corte', slug: 'el-corte', estado: 'al_dia', hasta: '2027-01-18', nota: 'Recibe reservas y el equipo puede entrar.', duenos: [['ana@correo.com', true]] };
+const hecho = (t) => `<p class="hecho" role="status">${ico('bien')}${t}</p>`;
+
+const PANTALLAS = {
+  lista: ['Lista de barberías', lista],
+  vacia: ['Lista vacía', () => `<div class="pila"><h1>Barberías</h1><p>Aún no hay barberías. Crea la primera y comparte con su dueño el enlace de invitación.</p><button class="boton principal ancho" data-ir="nueva">${ico('mas')}Nueva barbería</button></div>`],
+  cargando: ['Cargando', () => `<div class="pila" role="status" aria-label="Cargando"><div class="hueso" style="height:32px;width:50%"></div>${'<div class="hueso" style="height:72px"></div>'.repeat(4)}</div>`],
+  fallo: ['Error del servicio', () => `<div class="pila"><div class="panel pila"><h1>Algo falló</h1><p>El servicio no está disponible. Intenta de nuevo en un momento.</p><button class="boton principal" data-ir="lista">Reintentar</button></div></div>`],
+  nueva: ['Nueva barbería', () => nueva(false)],
+  ocupado: ['Nueva: enlace ocupado', () => nueva(true)],
+  creada: ['Recién creada', () => detalle({ ...CORTE, id: 'creada', ini: 'BN', nombre: 'Barbería Nueva', slug: 'barberia-nueva', estado: 'al_dia', hasta: '2027-01-02', nota: 'Está en sus 7 días de prueba.', duenos: [['dueno@correo.com', false]], pagos: [], aviso: hecho('Barbería creada. Envía el enlace de invitación al dueño.') })],
+  detalle: ['Detalle: al día', () => detalle(CORTE)],
+  dos: ['Detalle: dos dueños', () => detalle({ ...CORTE, id: 'dos', duenos: [['ana@correo.com', true], ['luis@correo.com', false]] })],
+  pago: ['Registrar pago', () => detalle({ ...(actual ?? CORTE), pago: true })],
+  pagado: ['Pago guardado', () => {
+    const base = actual ?? CORTE;
+    const hasta = unMesDespues(base.hasta);
+    const sigue = base.estado === 'suspendida';
+    return detalle({ ...base, id: 'pagado', estado: sigue ? 'suspendida' : 'al_dia', hasta, nota: sigue ? base.nota : CORTE.nota,
+      pagos: [['$40.000', '26 dic 2026 · Nequi', larga(hasta)], ...(base.pagos ?? PAGOS[base.estado])],
+      aviso: hecho(`Pago guardado. Paga hasta el ${larga(hasta)}.`) });
+  }],
+  fecha: ['Cambiar fecha', () => detalle({ ...(actual ?? CORTE), fecha: true })],
+  gracia: ['Detalle: en gracia', () => detalle({ id: 'gracia', ini: 'DN', nombre: 'Don Nico', slug: 'don-nico', estado: 'en_gracia', hasta: '2026-12-23', nota: 'Recibe reservas hasta el 28 de diciembre.', duenos: [['nico@correo.com', true]] })],
+  vencida: ['Detalle: vencida', () => detalle({ id: 'vencida', ini: '45', nombre: 'La 45', slug: 'la-45', estado: 'vencida', hasta: '2026-12-12', nota: 'No recibe reservas. El equipo todavía puede entrar.', duenos: [['carlos@correo.com', true]] })],
+  suspendida: ['Detalle: suspendida', () => detalle({ id: 'suspendida', ini: 'LP', nombre: 'La Plaza', slug: 'la-plaza', estado: 'suspendida', hasta: '2027-01-05', nota: 'No recibe reservas y el equipo no puede entrar.', duenos: [['marta@correo.com', true]] })],
+  reactivada: ['Reactivada', () => detalle({ id: 'reactivada', ini: 'LP', nombre: 'La Plaza', slug: 'la-plaza', estado: 'al_dia', hasta: '2027-01-05', nota: 'Recibe reservas y el equipo puede entrar.', duenos: [['marta@correo.com', true]], aviso: hecho('Barbería reactivada.') })],
+  'recien-suspendida': ['Recién suspendida', () => detalle({ ...(actual ?? CORTE), id: 'recien-suspendida', estado: 'suspendida', nota: 'No recibe reservas y el equipo no puede entrar.', aviso: hecho('Barbería suspendida.') })],
+};
+
+const CONFIRMAR = {
+  suspender: () => ['¿Suspender esta barbería?', 'Deja de recibir reservas y su equipo no podrá entrar. Sus datos se conservan y puedes reactivarla.', 'Sí, suspender', 'recien-suspendida'],
+  quitar: (correo) => ['¿Quitar este dueño?', `${correo} ya no podrá entrar a esta barbería.`, 'Sí, quitar', 'detalle'],
+};
+
+const params = new URLSearchParams(location.search);
+const oscuro = matchMedia('(prefers-color-scheme: dark)');
+let elegido = params.get('tema') || 'sistema';
+const $ = (id) => document.getElementById(id);
+let destinoDialogo = '';
+
+function aplicarTema() {
+  document.documentElement.dataset.tema = elegido === 'oscuro' || (elegido === 'sistema' && oscuro.matches) ? 'oscuro' : 'claro';
+  document.querySelectorAll('.tema').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === elegido));
+}
+function pintar() {
+  const id = location.hash.slice(1) in PANTALLAS ? location.hash.slice(1) : 'lista';
+  $('vista').innerHTML = PANTALLAS[id][1]();
+  $('selector').value = id;
+  scrollTo(0, 0);
+}
+document.querySelectorAll('.tema').forEach(b => {
+  b.innerHTML = ico({ claro: 'sol', oscuro: 'luna', sistema: 'monitor' }[b.dataset.t], 18);
+  b.onclick = () => { elegido = b.dataset.t; aplicarTema(); };
+});
+$('selector').innerHTML = Object.entries(PANTALLAS).map(([id, [n]]) => `<option value="${id}">${n}</option>`).join('');
+$('selector').onchange = e => { location.hash = e.target.value; };
+$('dialogo').addEventListener('close', () => {
+  if ($('dialogo').returnValue === 'si') location.hash = destinoDialogo;
+});
+document.addEventListener('click', e => {
+  const ir = e.target.closest('[data-ir]');
+  if (ir) { e.preventDefault(); location.hash = ir.dataset.ir; return; }
+  const conf = e.target.closest('[data-confirmar]');
+  if (conf) {
+    const [titulo, texto, si, destino] = CONFIRMAR[conf.dataset.confirmar](conf.dataset.correo);
+    $('dialogo-titulo').textContent = titulo;
+    $('dialogo-texto').textContent = texto;
+    $('dialogo-si').textContent = si;
+    destinoDialogo = destino;
+    $('dialogo').returnValue = '';
+    $('dialogo').showModal();
+    return;
+  }
+  const copiar = e.target.closest('[data-copiar]');
+  if (copiar) copiar.querySelector('span').textContent = 'Enlace copiado';
+});
+// El enlace se propone a partir del nombre y se puede editar.
+let enlaceEditado = false;
+document.addEventListener('input', e => {
+  const limpiar = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  if (e.target.id === 'n-enlace') enlaceEditado = true;
+  if (e.target.id === 'n-nombre' && !enlaceEditado) $('n-enlace').value = limpiar(e.target.value);
+  if (e.target.id === 'n-nombre' || e.target.id === 'n-enlace') $('n-ruta').textContent = `parceflow.com/b/${$('n-enlace').value || '…'}`;
+});
+if (params.has('captura')) document.body.classList.add('sin-controles');
+oscuro.addEventListener('change', aplicarTema);
+addEventListener('hashchange', () => { if (location.hash !== '#ocupado') enlaceEditado = false; pintar(); });
+aplicarTema();
+pintar();
+</script>
+</body>
+</html>

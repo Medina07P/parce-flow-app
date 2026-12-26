@@ -1,0 +1,33 @@
+import { useEffect, useRef } from 'react';
+
+interface Props {
+  titulo: string;
+  detalle: string;
+  si: string;
+  confirmar: () => void;
+  volver: () => void;
+}
+
+export function Confirmar({ titulo, detalle, si, confirmar, volver }: Props) {
+  const dialogo = useRef<HTMLDialogElement>(null);
+  useEffect(() => dialogo.current?.showModal(), []);
+  return (
+    <dialog
+      ref={dialogo}
+      aria-labelledby="confirmar-titulo"
+      onCancel={volver}
+      className="m-auto w-[min(22rem,calc(100%-2rem))] space-y-3 rounded-2xl border-2 border-texto bg-superficie p-5 text-texto backdrop:bg-black/60"
+    >
+      <h2 id="confirmar-titulo" className="text-xl">
+        {titulo}
+      </h2>
+      <p>{detalle}</p>
+      <button type="button" className="boton boton-peligro w-full" onClick={confirmar}>
+        {si}
+      </button>
+      <button type="button" className="boton w-full" onClick={volver}>
+        No, volver
+      </button>
+    </dialog>
+  );
+}

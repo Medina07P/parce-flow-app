@@ -36,8 +36,9 @@ export function montar(ruta: string, auth: Auth) {
 
 /** Responde cada ruta de la API con un cuerpo y un código HTTP. */
 export function apiFalsa(respuestas: Record<string, [number, unknown]>) {
-  const fetchFalso = vi.fn(async (url: string) => {
-    const [estado, cuerpo] = respuestas[url] ?? [404, { codigo: 'no_encontrada' }];
+  const fetchFalso = vi.fn(async (url: string, opciones?: RequestInit) => {
+    const [estado, cuerpo] = respuestas[`${opciones?.method ?? 'GET'} ${url}`] ??
+      respuestas[url] ?? [404, { codigo: 'no_encontrada' }];
     return new Response(JSON.stringify(cuerpo), { status: estado });
   });
   vi.stubGlobal('fetch', fetchFalso);

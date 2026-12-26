@@ -1,7 +1,7 @@
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 
-use application::Identidades;
+use application::{Administracion, Identidades};
 use infrastructure::firebase::{ClavesDeGoogle, VerificadorFirebase};
 use infrastructure::postgres::{RepositorioPostgres, conectar};
 use infrastructure::reloj::RelojSistema;
@@ -24,14 +24,19 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         variable("FIREBASE_PROJECT_ID")?,
         Box::new(ClavesDeGoogle::new()),
     );
-    let repositorio = RepositorioPostgres::new(conectar(&variable("APP_DATABASE_URL")?)?);
-    let identidades = Identidades::new(
+    let base = conectar(&variable("APP_DATABASE_URL")?)?;
+    let identidades = Arc::new(Identidades::new(
         Arc::new(verificador),
-        Arc::new(repositorio),
+        Arc::new(RepositorioPostgres::new(base.clone())),
+        Arc::new(RelojSistema),
+    ));
+    let administracion = Administracion::new(
+        identidades.clone(),
+        Arc::new(RepositorioPostgres::new(base)),
         Arc::new(RelojSistema),
     );
     let direccion = SocketAddr::from((Ipv4Addr::UNSPECIFIED, puerto));
     let escucha = tokio::net::TcpListener::bind(direccion).await?;
-    axum::serve(escucha, api::app(Arc::new(identidades))).await?;
+    axum::serve(escucha, api::app(identidades, Arc::new(administracion))).await?;
     Ok(())
 }
