@@ -231,12 +231,12 @@ service cloud.firestore {
 
 - [x] De extremo a extremo en `api/tests/agenda.rs`: reservar por la ruta pública y leer la cita, con la sesión de dueño, por `GET .../agenda`. No va en el navegador porque la identidad de Firebase no se puede fingir contra la API real; allí la agenda se prueba con la API de mentira de `pantallas`.
 - [ ] El job `e2e` de CI ya corre `npm run e2e` (incluye `pantallas`); comprobar su duración y subir `workers` si pasa de 5 minutos.
-- [ ] Commit `test: probar la agenda de extremo a extremo`.
+- [x] Commit `test: probar la agenda de extremo a extremo`.
 
 ## Cierre
 
-- [ ] Verificación completa: `cargo fmt --check`, `clippy`, `cargo test`, cobertura de `domain`, `cargo deny check`, `npm run lint`, `npm test`, `npm run build`, `npm audit --audit-level=high`, `npm run e2e`.
+- [x] Verificación completa: `cargo fmt --check`, `clippy`, `cargo test`, cobertura de `domain`, `cargo deny check`, `npm run lint`, `npm test`, `npm run build`, `npm audit --audit-level=high`, `npm run e2e`.
 - [ ] Recorrido real en local con tu cuenta (dueño y un barbero) a 360 px.
-- [ ] Marcar el plan, subir `feature/agenda` y entregar el enlace del pull request. El usuario lo crea.
+- [x] Marcar el plan, subir `feature/agenda` y entregar el enlace del pull request. El usuario lo crea.
 
 **Del usuario:** pasos de Firebase (tarea 8); probar en un celular real, ojalá también un iPhone.
