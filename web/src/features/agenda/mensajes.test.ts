@@ -50,3 +50,14 @@ test('el aviso del cambio dice hoy, mañana o el día', () => {
   expect(aviso('2026-12-26').enlace).toContain('https://wa.me/573001234567?text=Hola');
   expect(mensajeCambio(cita('reservada', ''), 'El Corte', '2026-12-26')).toBeNull();
 });
+
+test('confirmar, recordar y avisar un cambio llevan el enlace; cancelar, no', () => {
+  const con = (estado: EstadoCita) => ({ ...cita(estado), codigo: 'abc' });
+  const leer = (estado: EstadoCita) =>
+    decodeURIComponent(mensaje(con(estado), 'El Corte')!.enlace.split('text=')[1]);
+  const linea = `\n\nConfirma o cancela aquí: ${window.location.origin}/c#abc`;
+  expect(leer('reservada')).toContain(linea);
+  expect(leer('confirmada')).toContain(linea);
+  expect(leer('cancelada')).not.toContain('/c#');
+  expect(mensajeCambio(con('confirmada'), 'El Corte', '2026-12-26')!.texto).toContain(linea);
+});

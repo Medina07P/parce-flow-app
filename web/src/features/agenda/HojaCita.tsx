@@ -7,7 +7,7 @@ import { Mensaje } from '../../componentes/Mensaje';
 import { hora12 } from '../horario/horas';
 import { pesos } from '../reserva/textos';
 import { ConfirmarCancelar } from './ConfirmarCancelar';
-import { InsigniaCita } from './InsigniaCita';
+import { InsigniaAsiste, InsigniaCita } from './InsigniaCita';
 import { mensaje } from './mensajes';
 import {
   acciones,
@@ -89,6 +89,7 @@ export function HojaCita(props: Props) {
             {cita.nombre} {cita.apellido}
           </h2>
           <InsigniaCita estado={cita.estado} />
+          <InsigniaAsiste cita={cita} />
         </div>
         <button
           type="button"

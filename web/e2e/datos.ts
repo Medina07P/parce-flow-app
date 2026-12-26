@@ -65,6 +65,8 @@ const cita = (id: string, barbero_id: string, hora: string, estado: string) => (
   celular: '573000000000',
   // Una por resolver: la marca tiene que caber junto a la de estado.
   en_permiso: id === 'c2',
+  asiste: id === 'c2',
+  codigo: 'a'.repeat(86),
   ...(estado === 'cancelada' && { cancelada_por: 'barbero' }),
 });
 const COLUMNA = {

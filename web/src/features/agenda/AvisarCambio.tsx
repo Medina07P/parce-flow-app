@@ -24,7 +24,7 @@ export function AvisarCambio({ nombre, texto, enlace, cerrar }: Props) {
           <X aria-hidden size={20} />
         </button>
       </div>
-      <p className="rounded-2xl rounded-bl-sm border-2 border-borde bg-superficie px-3.5 py-3 break-words">
+      <p className="rounded-2xl rounded-bl-sm border-2 border-borde bg-superficie px-3.5 py-3 break-words whitespace-pre-line">
         {texto}
       </p>
       <a

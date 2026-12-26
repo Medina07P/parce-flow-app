@@ -1,8 +1,13 @@
+import { enlaceCita } from '../../api/enlace';
 import type { CitaAgenda } from '../../api/tipos';
 import { enlaceE164 } from '../../api/whatsapp';
 import { hora12 } from '../horario/horas';
 import { fechaLarga } from '../reserva/textos';
 import { otroDia } from './textos';
+
+/** Sin código (no ve el celular) el mensaje va sin enlace. */
+const conEnlace = (texto: string, codigo: string | null | undefined) =>
+  codigo ? `${texto}\n\nConfirma o cancela aquí: ${enlaceCita(codigo)}` : texto;
 
 /** El mensaje que toca según el estado de la cita (spec 07d, §5). Se abre escrito, sin enviar. */
 export function mensaje(cita: CitaAgenda, barberia: string) {
@@ -28,9 +33,13 @@ export function mensaje(cita: CitaAgenda, barberia: string) {
   const parte = partes[cita.estado];
   if (!parte) return null;
   const [accion, frase] = parte;
+  const texto = `Hola ${nombre}, ${frase} ${barberia}`;
   return {
     etiqueta: `${accion} por WhatsApp`,
-    enlace: enlaceE164(cita.celular, `Hola ${nombre}, ${frase} ${barberia}`),
+    enlace: enlaceE164(
+      cita.celular,
+      cita.estado === 'cancelada' ? texto : conEnlace(texto, cita.codigo),
+    ),
   };
 }
 
@@ -43,6 +52,9 @@ export function mensajeCambio(cita: CitaAgenda, barberia: string, hoy: string) {
       : cita.fecha === otroDia(hoy, 1)
         ? 'mañana'
         : `el ${fechaLarga(cita.fecha).toLowerCase()}`;
-  const texto = `Hola ${cita.nombre}, tu cita de ${cita.servicio} quedó para ${dia} a las ${hora12(cita.hora)} ${barberia}`;
+  const texto = conEnlace(
+    `Hola ${cita.nombre}, tu cita de ${cita.servicio} quedó para ${dia} a las ${hora12(cita.hora)} ${barberia}`,
+    cita.codigo,
+  );
   return { texto, enlace: enlaceE164(cita.celular, texto) };
 }

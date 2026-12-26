@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import type { CitaAgenda, ColumnaAgenda } from '../../api/tipos';
 import { COLORES } from '../equipo/colores';
 import { hora12 } from '../horario/horas';
-import { InsigniaCita, InsigniaPermiso } from './InsigniaCita';
+import { InsigniaAsiste, InsigniaCita, InsigniaPermiso } from './InsigniaCita';
 import { huecos, minutos, textoHora, type Hueco } from './textos';
 
 export const colorDe = (color: number) => (COLORES[color] ?? COLORES[0])[1];
@@ -158,6 +158,7 @@ function Renglon({
         </span>
         <span className="flex flex-wrap gap-1">
           <InsigniaCita estado={cita.estado} />
+          <InsigniaAsiste cita={cita} />
           {cita.en_permiso && <InsigniaPermiso />}
         </span>
         {cancelada && cita.cancelada_por && (
