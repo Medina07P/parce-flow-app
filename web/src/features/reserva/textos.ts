@@ -84,7 +84,11 @@ export function pesos(valor: number, moneda: string) {
 }
 
 /** Un evento `.ics` para el calendario del celular. */
-export function calendario(cita: CitaCreada, barberia: string) {
+export function calendario(
+  cita: Pick<CitaCreada, 'inicio_utc' | 'duracion_min' | 'servicio' | 'barbero'>,
+  barberia: string,
+  enlace: string,
+) {
   const marca = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, '');
   const escapar = (texto: string) => texto.replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n');
   const inicio = new Date(cita.inicio_utc);
@@ -99,7 +103,7 @@ export function calendario(cita: CitaCreada, barberia: string) {
     `DTSTART:${marca(inicio)}`,
     `DTEND:${marca(fin)}`,
     `SUMMARY:${escapar(`${cita.servicio} en ${barberia}`)}`,
-    `DESCRIPTION:${escapar(`Con ${cita.barbero}`)}`,
+    `DESCRIPTION:${escapar(`Con ${cita.barbero}\nConfirma o cancela: ${enlace}`)}`,
     'END:VEVENT',
     'END:VCALENDAR',
     '',

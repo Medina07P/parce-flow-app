@@ -37,6 +37,7 @@ const CITA = {
   duracion_min: 30,
   precio: 20000,
   confirmada: true,
+  codigo: 'abc',
 };
 
 function api(extra: Parameters<typeof apiFalsa>[0] = {}) {
@@ -201,4 +202,14 @@ test('un enlace que no existe lo dice', async () => {
   montar('/b/no-existe', authFalsa(null));
 
   await screen.findByRole('heading', { name: 'No encontramos esa barbería' });
+});
+
+test('al terminar se ofrece el enlace de la cita', async () => {
+  api();
+  montar('/b/el-corte', authFalsa(null));
+  await llenar();
+  confirmar();
+  const ver = await screen.findByRole('link', { name: 'Ver mi cita' });
+  expect(ver.getAttribute('href')).toBe('/c#abc');
+  screen.getByRole('button', { name: 'Copiar enlace' });
 });
