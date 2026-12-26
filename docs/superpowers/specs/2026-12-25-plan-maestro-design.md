@@ -42,6 +42,7 @@ Este documento es el índice del proyecto: qué se va a especificar, en qué ord
 | 07b | Catálogo y horarios | Servicios, barberos, horarios y ajustes (historia 4) | 07a |
 | 07c | Reservas | Disponibilidad y reserva en línea (historia 5) | 07b |
 | 07d | Agenda | Agenda del dueño y del barbero (historia 6) | 07c |
+| 07e | [Sin conexión](2026-12-25-07e-sin-conexion-design.md) (aprobado) | El panel guarda y sincroniza cuando vuelve la conexión | 07d |
 | 08 | Clientes y equipo | Ficha, historial, bonos, fidelidad, accesos temporales, pedidos, avisos | 07 |
 | 09 | Móvil | Aplicación Android, publicación, luego iOS | 07 |
 | 10 | Comercialización ([cobros](2026-12-25-10-cobros-design.md), preliminar) | Registro autónomo, planes, cobros, facturación, soporte | 07, 03 |

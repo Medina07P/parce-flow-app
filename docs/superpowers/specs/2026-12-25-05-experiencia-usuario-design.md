@@ -97,7 +97,7 @@ Lista de barberías con estado, fecha hasta la que está paga y acciones: crear,
 | Cargando | Esqueleto del contenido |
 | Vacío | Qué es esto y el siguiente paso |
 | Error | Qué pasó y un botón para reintentar |
-| Sin conexión | Aviso visible; no se pierde lo escrito |
+| Sin conexión | Aviso visible; no se pierde lo escrito. El panel además guarda y sincroniza ([07e](2026-12-25-07e-sin-conexion-design.md)) |
 | Sin permiso | Explicación y cómo pedir acceso |
 
 ## 8. Sistema de diseño
