@@ -111,16 +111,26 @@ async fn pedir(ruta: &str, token: Option<&str>) -> (StatusCode, Value) {
     if let Some(token) = token {
         peticion = peticion.header(header::AUTHORIZATION, format!("Bearer {token}"));
     }
-    let respuesta = api::app(casos, Arc::new(administracion), Arc::new(catalogo))
-        .oneshot(peticion.body(Body::empty()).unwrap())
-        .await
-        .unwrap();
+    let respuesta = api::app(
+        casos.clone(),
+        Arc::new(administracion),
+        Arc::new(catalogo),
+        Arc::new(Permisos::new(
+            casos.clone(),
+            Arc::new(RepositorioPostgres::new(
+                conectar("postgres://nadie@localhost/nada").unwrap(),
+            )),
+        )),
+    )
+    .oneshot(peticion.body(Body::empty()).unwrap())
+    .await
+    .unwrap();
     let estado = respuesta.status();
     let cuerpo = respuesta.into_body().collect().await.unwrap().to_bytes();
     (estado, serde_json::from_slice(&cuerpo).unwrap())
 }
 
-const PRIVADAS: [&str; 7] = [
+const PRIVADAS: [&str; 8] = [
     "/v1/yo",
     "/v1/barberias/00000000-0000-0000-0000-000000000000",
     "/v1/admin/barberias",
@@ -128,6 +138,7 @@ const PRIVADAS: [&str; 7] = [
     "/v1/barberias/00000000-0000-0000-0000-000000000000/servicios",
     "/v1/barberias/00000000-0000-0000-0000-000000000000/barberos",
     "/v1/barberias/00000000-0000-0000-0000-000000000000/ajustes",
+    "/v1/barberias/00000000-0000-0000-0000-000000000000/permisos",
 ];
 
 #[tokio::test]

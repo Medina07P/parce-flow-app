@@ -3,7 +3,8 @@
 use std::sync::Arc;
 
 use application::{
-    Administracion, Catalogo, IdentidadExterna, Identidades, TokenInvalido, VerificadorIdentidad,
+    Administracion, Catalogo, IdentidadExterna, Identidades, Permisos, TokenInvalido,
+    VerificadorIdentidad,
 };
 use async_trait::async_trait;
 use axum::{
@@ -89,10 +90,16 @@ async fn preparar(opciones: PgConnectOptions) -> Prueba {
     let carpeta = std::env::temp_dir().join(format!("parce-fotos-{}", Uuid::new_v4()));
     let catalogo = Catalogo::new(
         identidades.clone(),
-        Arc::new(RepositorioPostgres::new(api)),
+        Arc::new(RepositorioPostgres::new(api.clone())),
         Arc::new(AlmacenEnDisco::new(carpeta)),
     );
-    let app = api::app(identidades, Arc::new(administracion), Arc::new(catalogo));
+    let permisos = Permisos::new(identidades.clone(), Arc::new(RepositorioPostgres::new(api)));
+    let app = api::app(
+        identidades,
+        Arc::new(administracion),
+        Arc::new(catalogo),
+        Arc::new(permisos),
+    );
     Prueba { app, mia, ajena }
 }
 

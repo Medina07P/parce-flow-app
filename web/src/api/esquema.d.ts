@@ -180,6 +180,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/barberos/{bid}/horario": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["cambiar_horario"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/barberos/{bid}/perfil": {
         parameters: {
             query?: never;
@@ -194,6 +210,38 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["cambiar_perfil"];
+        trace?: never;
+    };
+    "/v1/barberias/{id}/permisos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar"];
+        put?: never;
+        post: operations["crear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/permisos/{pid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["responder"];
         trace?: never;
     };
     "/v1/barberias/{id}/servicios": {
@@ -272,6 +320,8 @@ export interface components {
             correo: string;
             es_dueno: boolean;
         };
+        /** @enum {string} */
+        Accion: "aprobar" | "rechazar" | "anular" | "retirar";
         AjustesPeticion: {
             confirma_sola: boolean;
             /** Format: int32 */
@@ -323,6 +373,7 @@ export interface components {
             es_mio: boolean;
             /** @description Ruta pública de la imagen. */
             foto?: string | null;
+            horario: components["schemas"]["JornadaDato"][];
             /** Format: uuid */
             id: string;
             nombre: string;
@@ -359,6 +410,20 @@ export interface components {
          * @enum {string}
          */
         EstadoCodigo: "al_dia" | "en_gracia" | "vencida" | "suspendida";
+        /** @enum {string} */
+        EstadoPermisoCodigo: "pendiente" | "aprobado" | "rechazado" | "anulado";
+        HorarioPeticion: {
+            jornadas: components["schemas"]["JornadaDato"][];
+        };
+        /** @description Turno de un día, de 0 (lunes) a 6 (domingo). Las horas son `HH:MM`. */
+        JornadaDato: {
+            descanso_desde?: string | null;
+            descanso_hasta?: string | null;
+            /** Format: int32 */
+            dia: number;
+            entrada: string;
+            salida: string;
+        };
         NuevaPeticion: {
             correo_dueno: string;
             moneda: string;
@@ -393,6 +458,43 @@ export interface components {
         };
         PerfilPeticion: {
             descripcion: string;
+        };
+        PermisoPeticion: {
+            /**
+             * Format: uuid
+             * @description Vacío para toda la barbería.
+             */
+            barbero_id?: string | null;
+            desde: string;
+            hasta: string;
+            hora_desde?: string | null;
+            hora_hasta?: string | null;
+            motivo: string;
+        };
+        /** @description Fechas `AAAA-MM-DD` y horas `HH:MM`; instantes en UTC. */
+        PermisoRespuesta: {
+            anulado_en?: string | null;
+            /** @description Nombre del barbero; sin él, es toda la barbería. */
+            barbero?: string | null;
+            /** Format: uuid */
+            barbero_id?: string | null;
+            desde: string;
+            es_mio: boolean;
+            estado: components["schemas"]["EstadoPermisoCodigo"];
+            hasta: string;
+            hora_desde?: string | null;
+            hora_hasta?: string | null;
+            /** Format: uuid */
+            id: string;
+            motivo: string;
+            pedido_por_dueno: boolean;
+            respondido_en?: string | null;
+            respuesta: string;
+            solicitado_en: string;
+        };
+        RespuestaPeticion: {
+            accion: components["schemas"]["Accion"];
+            respuesta?: string;
         };
         /**
          * @description Solo describe en el contrato los valores de `rol`.
@@ -830,6 +932,32 @@ export interface operations {
             };
         };
     };
+    cambiar_horario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HorarioPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BarberoRespuesta"];
+                };
+            };
+        };
+    };
     cambiar_perfil: {
         parameters: {
             query?: never;
@@ -852,6 +980,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BarberoRespuesta"];
+                };
+            };
+        };
+    };
+    listar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermisoRespuesta"][];
+                };
+            };
+        };
+    };
+    crear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermisoPeticion"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermisoRespuesta"];
+                };
+            };
+        };
+    };
+    responder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RespuestaPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermisoRespuesta"];
                 };
             };
         };

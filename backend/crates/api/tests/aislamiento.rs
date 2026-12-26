@@ -3,7 +3,8 @@
 use std::sync::Arc;
 
 use application::{
-    Administracion, Catalogo, IdentidadExterna, Identidades, TokenInvalido, VerificadorIdentidad,
+    Administracion, Catalogo, IdentidadExterna, Identidades, Permisos, TokenInvalido,
+    VerificadorIdentidad,
 };
 use async_trait::async_trait;
 use axum::{
@@ -12,7 +13,7 @@ use axum::{
 };
 use http_body_util::BodyExt;
 use infrastructure::disco::AlmacenEnDisco;
-use infrastructure::postgres::RepositorioPostgres;
+use infrastructure::postgres::{RepositorioPostgres, conectar};
 use infrastructure::reloj::RelojSistema;
 use serde_json::{Value, json};
 use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions};
@@ -65,7 +66,17 @@ fn aplicacion(casos: &Arc<Identidades>) -> axum::Router {
         Arc::new(RepositorioPostgres::new(sin_uso)),
         Arc::new(AlmacenEnDisco::new(std::env::temp_dir())),
     );
-    api::app(casos.clone(), Arc::new(administracion), Arc::new(catalogo))
+    api::app(
+        casos.clone(),
+        Arc::new(administracion),
+        Arc::new(catalogo),
+        Arc::new(Permisos::new(
+            casos.clone(),
+            Arc::new(RepositorioPostgres::new(
+                conectar("postgres://nadie@localhost/nada").unwrap(),
+            )),
+        )),
+    )
 }
 
 async fn pedir(casos: &Arc<Identidades>, ruta: String) -> (StatusCode, Value) {

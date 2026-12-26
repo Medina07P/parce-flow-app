@@ -666,6 +666,56 @@
         }
       }
     },
+    "/v1/barberias/{id}/barberos/{bid}/horario": {
+      "put": {
+        "tags": [
+          "catalogo"
+        ],
+        "operationId": "cambiar_horario",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "bid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HorarioPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BarberoRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/barberos/{bid}/perfil": {
       "patch": {
         "tags": [
@@ -709,6 +759,129 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BarberoRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/permisos": {
+      "get": {
+        "tags": [
+          "permisos"
+        ],
+        "operationId": "listar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PermisoRespuesta"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "permisos"
+        ],
+        "operationId": "crear",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PermisoPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermisoRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/permisos/{pid}": {
+      "patch": {
+        "tags": [
+          "permisos"
+        ],
+        "operationId": "responder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RespuestaPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermisoRespuesta"
                 }
               }
             }
@@ -915,6 +1088,15 @@
           }
         }
       },
+      "Accion": {
+        "type": "string",
+        "enum": [
+          "aprobar",
+          "rechazar",
+          "anular",
+          "retirar"
+        ]
+      },
       "AjustesPeticion": {
         "type": "object",
         "required": [
@@ -1070,7 +1252,8 @@
           "descripcion",
           "activo",
           "servicios",
-          "es_mio"
+          "es_mio",
+          "horario"
         ],
         "properties": {
           "acceso": {
@@ -1102,6 +1285,12 @@
               "null"
             ],
             "description": "Ruta pública de la imagen."
+          },
+          "horario": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JornadaDato"
+            }
           },
           "id": {
             "type": "string",
@@ -1231,6 +1420,63 @@
           "suspendida"
         ]
       },
+      "EstadoPermisoCodigo": {
+        "type": "string",
+        "enum": [
+          "pendiente",
+          "aprobado",
+          "rechazado",
+          "anulado"
+        ]
+      },
+      "HorarioPeticion": {
+        "type": "object",
+        "required": [
+          "jornadas"
+        ],
+        "properties": {
+          "jornadas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JornadaDato"
+            }
+          }
+        }
+      },
+      "JornadaDato": {
+        "type": "object",
+        "description": "Turno de un día, de 0 (lunes) a 6 (domingo). Las horas son `HH:MM`.",
+        "required": [
+          "dia",
+          "entrada",
+          "salida"
+        ],
+        "properties": {
+          "descanso_desde": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "descanso_hasta": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dia": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "entrada": {
+            "type": "string"
+          },
+          "salida": {
+            "type": "string"
+          }
+        }
+      },
       "NuevaPeticion": {
         "type": "object",
         "required": [
@@ -1355,6 +1601,142 @@
         ],
         "properties": {
           "descripcion": {
+            "type": "string"
+          }
+        }
+      },
+      "PermisoPeticion": {
+        "type": "object",
+        "required": [
+          "desde",
+          "hasta",
+          "motivo"
+        ],
+        "properties": {
+          "barbero_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Vacío para toda la barbería."
+          },
+          "desde": {
+            "type": "string"
+          },
+          "hasta": {
+            "type": "string"
+          },
+          "hora_desde": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hora_hasta": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "motivo": {
+            "type": "string"
+          }
+        }
+      },
+      "PermisoRespuesta": {
+        "type": "object",
+        "description": "Fechas `AAAA-MM-DD` y horas `HH:MM`; instantes en UTC.",
+        "required": [
+          "id",
+          "desde",
+          "hasta",
+          "motivo",
+          "estado",
+          "respuesta",
+          "es_mio",
+          "pedido_por_dueno",
+          "solicitado_en"
+        ],
+        "properties": {
+          "anulado_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "barbero": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nombre del barbero; sin él, es toda la barbería."
+          },
+          "barbero_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "desde": {
+            "type": "string"
+          },
+          "es_mio": {
+            "type": "boolean"
+          },
+          "estado": {
+            "$ref": "#/components/schemas/EstadoPermisoCodigo"
+          },
+          "hasta": {
+            "type": "string"
+          },
+          "hora_desde": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hora_hasta": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "motivo": {
+            "type": "string"
+          },
+          "pedido_por_dueno": {
+            "type": "boolean"
+          },
+          "respondido_en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "respuesta": {
+            "type": "string"
+          },
+          "solicitado_en": {
+            "type": "string"
+          }
+        }
+      },
+      "RespuestaPeticion": {
+        "type": "object",
+        "required": [
+          "accion"
+        ],
+        "properties": {
+          "accion": {
+            "$ref": "#/components/schemas/Accion"
+          },
+          "respuesta": {
             "type": "string"
           }
         }

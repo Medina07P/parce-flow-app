@@ -1,7 +1,7 @@
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 
-use application::{Administracion, Catalogo, Identidades};
+use application::{Administracion, Catalogo, Identidades, Permisos};
 use infrastructure::disco::AlmacenEnDisco;
 use infrastructure::firebase::{ClavesDeGoogle, VerificadorFirebase};
 use infrastructure::postgres::{RepositorioPostgres, conectar};
@@ -39,12 +39,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let carpeta = variable("CARPETA_FOTOS").unwrap_or_else(|_| "datos/fotos".into());
     let catalogo = Catalogo::new(
         identidades.clone(),
-        Arc::new(RepositorioPostgres::new(base)),
+        Arc::new(RepositorioPostgres::new(base.clone())),
         Arc::new(AlmacenEnDisco::new(carpeta.into())),
+    );
+    let permisos = Permisos::new(
+        identidades.clone(),
+        Arc::new(RepositorioPostgres::new(base)),
     );
     let direccion = SocketAddr::from((Ipv4Addr::UNSPECIFIED, puerto));
     let escucha = tokio::net::TcpListener::bind(direccion).await?;
-    let app = api::app(identidades, Arc::new(administracion), Arc::new(catalogo));
+    let app = api::app(
+        identidades,
+        Arc::new(administracion),
+        Arc::new(catalogo),
+        Arc::new(permisos),
+    );
     axum::serve(escucha, app).await?;
     Ok(())
 }
