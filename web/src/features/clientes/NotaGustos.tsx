@@ -66,6 +66,8 @@ export function NotaGustos({ ruta, nota, nombre, pedirNota, guardada, enHoja }: 
         <textarea
           className="campo resize-y py-2"
           rows={4}
+          // Dentro de la hoja de una cita el botón que se tocó desaparece: el foco sigue aquí.
+          autoFocus={!enHoja}
           maxLength={300}
           value={texto}
           onChange={(e) => {
@@ -86,7 +88,8 @@ export function NotaGustos({ ruta, nota, nombre, pedirNota, guardada, enHoja }: 
         Guardar nota
       </button>
       <button type="button" className="boton w-full" onClick={cerrar}>
-        Cerrar
+        {/* Dentro de la hoja de una cita, «Cerrar» ya es la equis que cierra la cita. */}
+        {enHoja ? 'Cerrar' : 'Dejar como estaba'}
       </button>
     </div>
   );

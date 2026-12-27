@@ -8,6 +8,7 @@ import { AvisoError, Cargando } from '../../componentes/Estados';
 import { Insignia } from '../../componentes/Insignia';
 import { Mensaje } from '../../componentes/Mensaje';
 import { Tostada } from '../../componentes/Tostada';
+import { NotaDeCita } from '../clientes/NotaDeCita';
 import { ConBarberia } from '../panel/ConBarberia';
 import { InicioPanel } from '../panel/Panel';
 import { AvisarCambio } from './AvisarCambio';
@@ -230,6 +231,9 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
             agendar ? `/b/${barberia.slug}/citas/${cita.id}?fecha=${cita.fecha}` : undefined
           }
           cancelando={abierta.cancelando}
+          gustos={
+            <NotaDeCita key={cita.id} barberia={barberia.id} cita={cita.id} nombre={cita.nombre} />
+          }
           enviando={enviando}
           error={error}
           cerrar={cerrar}
