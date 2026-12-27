@@ -2320,7 +2320,7 @@ En `Agenda.tsx`, al pintar `<HojaCita>`: `gustos={<NotaDeCita key={cita.id} barb
 
 - [ ] **Step 2:** Run: `npx playwright test pantallas` → todo pasa. Tomar capturas a 320 px de la lista, la ficha y la hoja de la cita en claro y oscuro, compararlas con el prototipo y corregir las diferencias (skills `impeccable` y `frontend-design`).
 
-- [ ] **Step 3:** Marcar la historia en el plan maestro: cambiar `(en revisión)` de la fila 08a por nada.
+- [x] **Step 3:** La fila 08a del plan maestro ya está como aprobada.
 
 - [ ] **Step 4: Verificación completa**
 

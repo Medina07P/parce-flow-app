@@ -1,6 +1,6 @@
 # Spec 08a: Clientes
 
-**Fecha:** 2026-12-26 · **Estado:** diseño aprobado el 2026-12-26; spec y prototipo en revisión. Entra en el MVP (historia 7).
+**Fecha:** 2026-12-26 · **Estado:** spec y prototipo aprobados el 2026-12-26. Entra en el MVP (historia 7).
 
 Es la parte del spec 08 que entra en el MVP. Amplía los specs [01](2026-12-25-01-vision-requisitos-design.md), [03](2026-12-25-03-seguridad-cumplimiento-design.md) y [04](2026-12-25-04-dominio-diseno-design.md).
 
