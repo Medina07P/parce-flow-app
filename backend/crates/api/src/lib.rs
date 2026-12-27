@@ -3,6 +3,7 @@
 mod admin;
 mod agenda;
 mod catalogo;
+mod enlace;
 mod errores;
 mod identidad;
 mod limite;

@@ -48,3 +48,30 @@ test('la que quedó dentro de un permiso lo dice junto a su estado', () => {
   expect(boton.textContent).toContain('Confirmada');
   expect(boton.textContent).toContain('En permiso');
 });
+
+test('dice que el cliente confirmó o canceló desde su enlace', () => {
+  const cita = (id: string, nombre: string, extra: Partial<CitaAgenda>) =>
+    ({
+      id,
+      hora: '10:00',
+      duracion_min: 30,
+      estado: 'confirmada',
+      nombre,
+      apellido: 'Díaz',
+      servicio: 'Corte',
+      ...extra,
+    }) as CitaAgenda;
+  const citas = [
+    cita('c1', 'Laura', { asiste: true }),
+    cita('c2', 'Pedro', { asiste: true, estado: 'completada', hora: '11:00' }),
+    cita('c3', 'Marta', { estado: 'cancelada', cancelada_por: 'cliente', hora: '12:00' }),
+  ];
+  const barbero = { id: 'b1', nombre: 'Santiago', color: 0, turnos: [], permisos: [] };
+
+  render(<Columna barbero={barbero} citas={citas} abrir={() => {}} />);
+
+  const texto = (nombre: RegExp) => screen.getByRole('button', { name: nombre }).textContent;
+  expect(texto(/Laura/)).toContain('Confirmó que asiste');
+  expect(texto(/Pedro/)).not.toContain('Confirmó que asiste');
+  expect(texto(/Marta/)).toContain('Canceló el cliente');
+});

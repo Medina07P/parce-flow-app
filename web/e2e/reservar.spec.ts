@@ -25,4 +25,11 @@ test('un cliente reserva desde el celular', async ({ page }) => {
   });
   await page.getByRole('button', { name: 'Confirmar reserva' }).click();
   await expect(page.getByRole('heading', { name: 'Tu cita quedó lista' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Ver mi cita' }).click();
+  await page.getByRole('button', { name: 'Confirmar que asisto' }).click();
+  await expect(page.getByText('Confirmaste que asistes')).toBeVisible();
+  await page.getByRole('button', { name: 'Cancelar mi cita' }).click();
+  await page.getByRole('button', { name: 'Sí, cancelar mi cita' }).click();
+  await expect(page.getByRole('heading', { name: 'Cancelaste tu cita' })).toBeVisible();
 });

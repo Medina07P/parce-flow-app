@@ -12,7 +12,7 @@ use uuid::Uuid;
 use super::catalogo::corto;
 use super::{fallo, fijar};
 
-type Tx = sqlx::Transaction<'static, sqlx::Postgres>;
+pub(super) type Tx = sqlx::Transaction<'static, sqlx::Postgres>;
 
 /// Tipo aparte para que este pool no llegue nunca a las rutas con sesión, ni al revés.
 pub struct RepositorioPublico(PgPool);
@@ -22,14 +22,14 @@ impl RepositorioPublico {
         Self(pool)
     }
 
-    async fn abrir(&self, barberia: Uuid) -> Result<Tx, ErrorRepositorio> {
+    pub(super) async fn abrir(&self, barberia: Uuid) -> Result<Tx, ErrorRepositorio> {
         let mut tx = self.0.begin().await.map_err(fallo)?;
         fijar(&mut tx, "app.barberia_id", &barberia.to_string()).await?;
         Ok(tx)
     }
 }
 
-fn fecha(texto: &str) -> Result<Fecha, ErrorRepositorio> {
+pub(super) fn fecha(texto: &str) -> Result<Fecha, ErrorRepositorio> {
     Fecha::desde_iso(texto).ok_or_else(|| ErrorRepositorio(format!("fecha ilegible: {texto}")))
 }
 
@@ -45,7 +45,7 @@ async fn leer_cita(
     clave: Uuid,
 ) -> Result<Option<Cita>, ErrorRepositorio> {
     let fila = sqlx::query!(
-        r#"SELECT b.nombre AS barbero, s.nombre AS servicio,
+        r#"SELECT c.id, c.barberia_id, b.nombre AS barbero, s.nombre AS servicio,
                   to_char(lower(c.periodo) AT TIME ZONE n.zona_horaria, 'YYYY-MM-DD') AS "fecha!",
                   to_char(lower(c.periodo) AT TIME ZONE n.zona_horaria, 'HH24:MI') AS "hora!",
                   to_char(lower(c.periodo) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
@@ -64,6 +64,8 @@ async fn leer_cita(
     .map_err(fallo)?;
     fila.map(|f| {
         Ok(Cita {
+            id: f.id,
+            barberia_id: f.barberia_id,
             barbero: f.barbero,
             servicio: f.servicio,
             fecha: fecha(&f.fecha)?,

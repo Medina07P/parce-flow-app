@@ -5,15 +5,15 @@ export type Publico<T> =
   { estado: 'cargando' } | { estado: 'error'; codigo: string } | { estado: 'listo'; datos: T };
 
 /** Como `useRecurso`, sin sesión. Con `ruta` nula no pide nada. */
-export function usePublico<T>(ruta: string | null): [Publico<T>, () => void] {
+export function usePublico<T>(ruta: string | null, codigo?: string): [Publico<T>, () => void] {
   const [intento, setIntento] = useState(0);
-  const pedido = `${intento} ${ruta}`;
+  const pedido = `${intento} ${ruta} ${codigo}`;
   const [llegado, setLlegado] = useState<{ pedido: string; recurso: Publico<T> } | null>(null);
 
   useEffect(() => {
     if (!ruta) return;
     let vigente = true;
-    pedir<T>(ruta, null).then(
+    pedir<T>(ruta, null, codigo ? { cabeceras: { 'X-Codigo-Cita': codigo } } : {}).then(
       (datos) => vigente && setLlegado({ pedido, recurso: { estado: 'listo', datos } }),
       (error: unknown) =>
         vigente &&
@@ -28,7 +28,7 @@ export function usePublico<T>(ruta: string | null): [Publico<T>, () => void] {
     return () => {
       vigente = false;
     };
-  }, [ruta, pedido]);
+  }, [ruta, codigo, pedido]);
 
   const recargar = useCallback(() => setIntento((n) => n + 1), []);
   // Lo de una pregunta anterior no se muestra como respuesta de la nueva.

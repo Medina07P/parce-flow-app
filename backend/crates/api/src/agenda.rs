@@ -9,7 +9,7 @@ use axum::{
     Json,
     extract::{Path, Query, State},
 };
-use domain::{EstadoCita, Fecha, PermisosBarbero, Rol, leer_hora, texto_hora};
+use domain::{EstadoCita, Fecha, PermisosBarbero, QuienCancela, leer_hora, texto_hora};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
@@ -54,6 +54,24 @@ impl From<EstadoCitaCodigo> for EstadoCita {
     }
 }
 
+#[derive(Serialize, ToSchema, Clone, Copy)]
+#[serde(rename_all = "snake_case")]
+pub enum QuienCancelaCodigo {
+    Dueno,
+    Barbero,
+    Cliente,
+}
+
+impl From<QuienCancela> for QuienCancelaCodigo {
+    fn from(q: QuienCancela) -> Self {
+        match q {
+            QuienCancela::Dueno => Self::Dueno,
+            QuienCancela::Barbero => Self::Barbero,
+            QuienCancela::Cliente => Self::Cliente,
+        }
+    }
+}
+
 /// La fecha es `AAAA-MM-DD` y la hora `HH:MM`, en la zona de la barbería.
 #[derive(Serialize, ToSchema)]
 pub struct CitaAgendaRespuesta {
@@ -73,10 +91,14 @@ pub struct CitaAgendaRespuesta {
     #[serde(skip_serializing_if = "Option::is_none")]
     celular: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[schema(value_type = Option<RolCodigo>)]
-    cancelada_por: Option<&'static str>,
+    cancelada_por: Option<QuienCancelaCodigo>,
     /// Sigue en pie dentro de un permiso aprobado. Solo lo dicen la agenda y las afectadas.
     en_permiso: bool,
+    /// El cliente dijo desde su enlace que asiste.
+    asiste: bool,
+    /// Del enlace de la cita; va solo con el celular.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    codigo: Option<String>,
 }
 
 impl From<CitaAgenda> for CitaAgendaRespuesta {
@@ -95,8 +117,10 @@ impl From<CitaAgenda> for CitaAgendaRespuesta {
             nota: c.nota,
             estado: c.estado.into(),
             celular: c.celular,
-            cancelada_por: c.cancelada_por.map(Rol::codigo),
+            cancelada_por: c.cancelada_por.map(Into::into),
             en_permiso: c.en_permiso,
+            asiste: c.asiste,
+            codigo: c.codigo,
         }
     }
 }

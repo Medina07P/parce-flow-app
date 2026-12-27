@@ -65,6 +65,8 @@ const cita = (id: string, barbero_id: string, hora: string, estado: string) => (
   celular: '573000000000',
   // Una por resolver: la marca tiene que caber junto a la de estado.
   en_permiso: id === 'c2',
+  asiste: id === 'c2',
+  codigo: 'a'.repeat(86),
   ...(estado === 'cancelada' && { cancelada_por: 'barbero' }),
 });
 const COLUMNA = {
@@ -165,6 +167,29 @@ function respuestas(caso: Caso): Record<string, unknown> {
       barberos: [BARBERO],
     },
     '/v1/publico/barberias/compadres/disponibilidad': { horas: ['09:00', '11:30', '15:00'] },
+    '/v1/publico/cita': {
+      slug: 'compadres',
+      barberia: NOMBRE,
+      whatsapp: '3000000000',
+      moneda: 'COP',
+      nombre: PERSONA,
+      servicio: SERVICIO.nombre,
+      barbero: PERSONA,
+      precio: SERVICIO.precio,
+      duracion_min: 30,
+      fecha: '2026-12-29',
+      hora: '15:00',
+      inicio_utc: '2026-12-29T20:00:00Z',
+      hoy: '2026-12-26',
+      estado: 'reservada',
+      cancelada_por: null,
+      asiste: false,
+      movida: true,
+      pasada: false,
+      en_plazo: true,
+      cancelar_hasta_fecha: '2026-12-29',
+      cancelar_hasta_hora: '13:00',
+    },
   };
 }
 

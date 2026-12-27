@@ -4,6 +4,7 @@ mod admin;
 mod agenda;
 mod agendar;
 mod catalogo;
+mod enlace;
 mod identidad;
 mod permisos;
 mod puertos;
@@ -17,6 +18,9 @@ pub use admin::{Administracion, Detalle, Resumen, SolicitudBarberia, SolicitudPa
 pub use agenda::{Agenda, DiaAgenda, ResumenDia};
 pub use agendar::{PedidoCita, PedidoMover, Turno};
 pub use catalogo::Catalogo;
+pub use enlace::{
+    AccionEnlace, CitaEnlace, Enlaces, FirmaDeEnlaces, RepositorioEnlace, VistaEnlace,
+};
 pub use identidad::{ErrorAcceso, Identidades, Miembro, Panel, Yo};
 pub use permisos::Permisos;
 pub use puertos::{

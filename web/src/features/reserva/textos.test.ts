@@ -40,17 +40,17 @@ test('arma el evento del calendario en UTC', () => {
     {
       barbero: 'Santiago',
       servicio: 'Corte, barba',
-      fecha: '2026-12-29',
-      hora: '15:00',
       inicio_utc: '2026-12-29T20:00:00Z',
       duracion_min: 30,
-      precio: 20000,
-      confirmada: true,
     },
     'El Corte',
+    'https://parceflow.com/c#abc',
   );
   expect(texto).toContain('BEGIN:VEVENT\r\n');
   expect(texto).toContain('DTSTART:20261229T200000Z\r\n');
   expect(texto).toContain('DTEND:20261229T203000Z\r\n');
   expect(texto).toContain('SUMMARY:Corte\\, barba en El Corte\r\n');
+  expect(texto).toContain(
+    'DESCRIPTION:Con Santiago\\nConfirma o cancela: https://parceflow.com/c#abc\r\n',
+  );
 });

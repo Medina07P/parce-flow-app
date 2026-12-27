@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use application::{
-    Administracion, Agenda, Catalogo, IdentidadExterna, Identidades, Permisos, Reservas,
+    Administracion, Agenda, Catalogo, Enlaces, IdentidadExterna, Identidades, Permisos, Reservas,
     TokenInvalido, VerificadorHumano, VerificadorIdentidad,
 };
 use async_trait::async_trait;
@@ -15,6 +15,7 @@ use axum::{
 use domain::Fecha;
 use http_body_util::BodyExt;
 use infrastructure::disco::AlmacenEnDisco;
+use infrastructure::enlace::FirmaHmac;
 use infrastructure::postgres::{RepositorioPostgres, RepositorioPublico};
 use infrastructure::reloj::RelojSistema;
 use serde_json::{Value, json};
@@ -114,12 +115,12 @@ async fn preparar(opciones: PgConnectOptions) -> Prueba {
         identidades.clone(),
         Arc::new(RepositorioPostgres::new(api.clone())),
     );
-    let agenda = Agenda::new(identidades.clone(), Arc::new(RepositorioPostgres::new(api)));
-    let reservas = Reservas::new(
-        Arc::new(RepositorioPublico::new(publico)),
-        Arc::new(Humano),
-        Arc::new(RelojSistema),
-    );
+    let firma = Arc::new(FirmaHmac::new("secreto-de-prueba-de-32-caracteres!!").unwrap());
+    let agenda = Agenda::new(identidades.clone(), Arc::new(RepositorioPostgres::new(api)))
+        .con_enlaces(firma.clone());
+    let repositorio = Arc::new(RepositorioPublico::new(publico));
+    let enlaces = Enlaces::new(repositorio.clone(), firma, Arc::new(RelojSistema));
+    let reservas = Reservas::new(repositorio, Arc::new(Humano), Arc::new(RelojSistema));
     let app = api::app(
         identidades,
         Arc::new(administracion),
@@ -127,7 +128,7 @@ async fn preparar(opciones: PgConnectOptions) -> Prueba {
         Arc::new(permisos),
         Arc::new(agenda),
     )
-    .merge(api::publico(Arc::new(reservas), None));
+    .merge(api::publico(Arc::new(reservas), Arc::new(enlaces), None));
     Prueba { app, mia, ajena }
 }
 
@@ -485,4 +486,30 @@ async fn las_citas_de_un_permiso_solo_las_ve_el_dueno(
     assert_eq!(ver(&app, &ruta, SANTI).await.0, StatusCode::FORBIDDEN);
     let de_otra = format!("{ajena}/permisos/{permiso}/citas");
     assert_eq!(ver(&app, &de_otra, LUIS).await.0, StatusCode::NOT_FOUND);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn la_agenda_lee_lo_que_hizo_el_cliente(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let p = preparar(opciones.clone()).await;
+    let (_, fecha) = con_reserva(&p.app, &p.mia).await;
+    let ruta = format!("{}/agenda?fecha={fecha}", p.mia);
+    let dueno = PgPool::connect_with(opciones).await.unwrap();
+
+    sqlx::query("UPDATE cita SET asistencia_en = now()")
+        .execute(&dueno)
+        .await
+        .unwrap();
+    let (_, dia) = pedir(&p.app, Method::GET, &ruta, ANA, Value::Null).await;
+    assert_eq!(dia["citas"][0]["asiste"], true, "{dia}");
+    assert_eq!(dia["citas"][0]["codigo"].as_str().unwrap().len(), 86);
+    let (_, suyo) = pedir(&p.app, Method::GET, &ruta, SANTI, Value::Null).await;
+    assert!(suyo["citas"][0].get("codigo").is_none(), "{suyo}");
+
+    sqlx::query("UPDATE cita SET estado = 'cancelada', cancelada_por = 'cliente'")
+        .execute(&dueno)
+        .await
+        .unwrap();
+    let (_, dia) = pedir(&p.app, Method::GET, &ruta, ANA, Value::Null).await;
+    assert_eq!(dia["citas"][0]["cancelada_por"], "cliente");
+    assert_eq!(dia["citas"][0]["asiste"], false);
 }

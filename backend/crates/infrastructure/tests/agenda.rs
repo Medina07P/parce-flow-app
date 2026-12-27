@@ -1,7 +1,7 @@
 //! Adaptador de la agenda contra PostgreSQL real, con el rol de la API.
 
 use application::*;
-use domain::{EstadoCita, EstadoPermiso, Fecha, PermisosBarbero, Rol};
+use domain::{EstadoCita, EstadoPermiso, Fecha, PermisosBarbero, QuienCancela, Rol};
 use infrastructure::postgres::RepositorioPostgres;
 use sqlx::AssertSqlSafe;
 use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions};
@@ -270,7 +270,7 @@ async fn un_cambio_se_aplica_una_vez_y_queda_auditado(
     assert_eq!(resultado, Resultado::Hecho);
     let cita = base.repo.cita(&base.ana, base.cita).await.unwrap().unwrap();
     assert_eq!(cita.estado, EstadoCita::Cancelada);
-    assert_eq!(cita.cancelada_por, Some(Rol::Barbero));
+    assert_eq!(cita.cancelada_por, Some(QuienCancela::Barbero));
 
     let otra_vez = base
         .repo

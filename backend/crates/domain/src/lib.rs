@@ -5,6 +5,7 @@ mod agendar;
 mod catalogo;
 mod cita;
 mod disponibilidad;
+mod enlace;
 mod estado;
 mod fecha;
 mod horario;
@@ -20,8 +21,9 @@ pub use catalogo::{
     WhatsappInvalido, color_valido, descripcion_valida, duracion_valida, intervalo_valido,
     leer_whatsapp, nombre_valido, plazo_valido, precio_valido,
 };
-pub use cita::{Cambio, EstadoCita, Momento, PermisosBarbero, cambiar_cita};
+pub use cita::{Cambio, EstadoCita, Momento, PermisosBarbero, QuienCancela, cambiar_cita};
 pub use disponibilidad::{Consulta, franjas_libres, turnos};
+pub use enlace::*;
 pub use estado::{DIAS_DE_GRACIA, EstadoBarberia};
 pub use fecha::Fecha;
 pub use horario::{Jornada, leer_hora, semana_valida, texto_hora};

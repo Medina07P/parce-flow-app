@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import type { CitaAgenda, ColumnaAgenda } from '../../api/tipos';
 import { COLORES } from '../equipo/colores';
 import { hora12 } from '../horario/horas';
-import { InsigniaCita, InsigniaPermiso } from './InsigniaCita';
+import { InsigniaAsiste, InsigniaCita, InsigniaPermiso } from './InsigniaCita';
 import { huecos, minutos, textoHora, type Hueco } from './textos';
 
 export const colorDe = (color: number) => (COLORES[color] ?? COLORES[0])[1];
@@ -128,6 +128,8 @@ export function Banca({
   );
 }
 
+const QUIEN = { dueno: 'el dueño', barbero: 'el barbero', cliente: 'el cliente' };
+
 function Renglon({
   cita,
   color,
@@ -156,12 +158,11 @@ function Renglon({
         </span>
         <span className="flex flex-wrap gap-1">
           <InsigniaCita estado={cita.estado} />
+          <InsigniaAsiste cita={cita} />
           {cita.en_permiso && <InsigniaPermiso />}
         </span>
         {cancelada && cita.cancelada_por && (
-          <span className="text-sm text-suave">
-            Canceló {cita.cancelada_por === 'dueno' ? 'el dueño' : 'el barbero'}
-          </span>
+          <span className="text-sm text-suave">Canceló {QUIEN[cita.cancelada_por]}</span>
         )}
       </span>
     </button>

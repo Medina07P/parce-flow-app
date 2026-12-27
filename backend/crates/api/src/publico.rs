@@ -4,7 +4,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use application::{Cita, ErrorAcceso, Portada, Reservas, SolicitudCita};
+use application::{Cita, Enlaces, ErrorAcceso, Portada, Reservas, SolicitudCita};
 use axum::{
     Json, Router,
     extract::{ConnectInfo, Path, Query, State, rejection::QueryRejection},
@@ -17,6 +17,7 @@ use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::admin::{Clave, Cuerpo};
+use crate::enlace;
 use crate::errores::ErrorApi;
 use crate::limite::Limitador;
 
@@ -24,10 +25,12 @@ const MINUTO: Duration = Duration::from_secs(60);
 
 pub struct Publico {
     casos: Arc<Reservas>,
+    pub(crate) enlaces: Arc<Enlaces>,
     /// Encabezado en el que el proxy de confianza pone la IP.
     cabecera_ip: Option<String>,
     reservas: Limitador,
     consultas: Limitador,
+    acciones: Limitador,
 }
 
 type Estado = State<Arc<Publico>>;
@@ -57,9 +60,25 @@ impl Publico {
             Err(ErrorAcceso::DemasiadasPeticiones.into())
         }
     }
+
+    pub(crate) fn contar_consulta(
+        &self,
+        cabeceras: &HeaderMap,
+        extensiones: &Extensions,
+    ) -> Result<(), ErrorApi> {
+        Self::contar(&self.consultas, &self.ip(cabeceras, extensiones))
+    }
+
+    pub(crate) fn contar_accion(
+        &self,
+        cabeceras: &HeaderMap,
+        extensiones: &Extensions,
+    ) -> Result<(), ErrorApi> {
+        Self::contar(&self.acciones, &self.ip(cabeceras, extensiones))
+    }
 }
 
-pub fn publico(casos: Arc<Reservas>, cabecera_ip: Option<String>) -> Router {
+pub fn publico(casos: Arc<Reservas>, enlaces: Arc<Enlaces>, cabecera_ip: Option<String>) -> Router {
     Router::new()
         .route("/v1/publico/barberias/{slug}", get(portada))
         .route(
@@ -67,11 +86,16 @@ pub fn publico(casos: Arc<Reservas>, cabecera_ip: Option<String>) -> Router {
             get(disponibilidad),
         )
         .route("/v1/publico/barberias/{slug}/citas", post(crear_cita))
+        .route("/v1/publico/cita", get(enlace::ver))
+        .route("/v1/publico/cita/asistencia", post(enlace::asistencia))
+        .route("/v1/publico/cita/cancelacion", post(enlace::cancelacion))
         .with_state(Arc::new(Publico {
             casos,
+            enlaces,
             cabecera_ip,
             reservas: Limitador::new(10, 10 * MINUTO),
             consultas: Limitador::new(60, MINUTO),
+            acciones: Limitador::new(10, 10 * MINUTO),
         }))
 }
 
@@ -174,6 +198,8 @@ pub struct CitaPeticion {
 
 #[derive(Serialize, ToSchema)]
 pub struct CitaRespuesta {
+    /// Del enlace de la cita.
+    codigo: String,
     barbero: String,
     servicio: String,
     fecha: String,
@@ -184,9 +210,10 @@ pub struct CitaRespuesta {
     confirmada: bool,
 }
 
-impl From<Cita> for CitaRespuesta {
-    fn from(c: Cita) -> Self {
+impl CitaRespuesta {
+    fn nueva(c: Cita, codigo: String) -> Self {
         Self {
+            codigo,
             barbero: c.barbero,
             servicio: c.servicio,
             fecha: c.fecha.to_string(),
@@ -260,5 +287,9 @@ pub async fn crear_cita(
         comprobante: c.turnstile,
     };
     let cita = p.casos.reservar(&slug, &ip, solicitud).await?;
-    Ok((StatusCode::CREATED, Json(cita.into())))
+    let codigo = p.enlaces.codigo(cita.barberia_id, cita.id);
+    Ok((
+        StatusCode::CREATED,
+        Json(CitaRespuesta::nueva(cita, codigo)),
+    ))
 }

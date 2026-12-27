@@ -78,6 +78,8 @@ pub struct NuevaCita {
 /// Lo que se le muestra a quien reservó. Sin nombre: el rol público no puede leerlo.
 #[derive(Debug, Clone)]
 pub struct Cita {
+    pub id: Uuid,
+    pub barberia_id: Uuid,
     pub barbero: String,
     pub servicio: String,
     pub fecha: Fecha,

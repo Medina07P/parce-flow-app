@@ -86,7 +86,7 @@ impl Agenda {
             return Err(ErrorAcceso::SinPermiso);
         }
         if let Some(cita) = self.repositorio.por_clave(&m, p.clave).await? {
-            return Ok(actor.mostrar(cita));
+            return Ok(self.mostrar(&m, &actor, cita));
         }
         if !fecha_agendable(m.hoy, p.turno.fecha) {
             return Err(ErrorAcceso::DatoNoValido("fecha"));
@@ -128,7 +128,7 @@ impl Agenda {
             AltaPanel::FranjaOcupada => return Err(ErrorAcceso::FranjaOcupada),
         };
         self.avisar(&m).await;
-        Ok(actor.mostrar(self.suya(&m, &actor, id).await?))
+        Ok(self.mostrar(&m, &actor, self.suya(&m, &actor, id).await?))
     }
 
     /// Reprograma o reasigna; la cita conserva su estado.
@@ -185,6 +185,6 @@ impl Agenda {
             Resultado::FranjaOcupada => return Err(ErrorAcceso::FranjaOcupada),
         }
         self.avisar(&m).await;
-        Ok(actor.mostrar(self.suya(&m, &actor, p.cita).await?))
+        Ok(self.mostrar(&m, &actor, self.suya(&m, &actor, p.cita).await?))
     }
 }
