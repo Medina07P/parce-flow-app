@@ -264,7 +264,7 @@ La app es para el equipo de la barbería. Los clientes reservan en la web.
 
 - **Acceso a datos:** SQLx, con consultas SQL verificadas al compilar y migraciones incluidas. Se prefiere a un ORM porque el diseño depende de funciones propias de PostgreSQL.
 - **Contrato:** REST descrito con OpenAPI; el cliente TypeScript se genera a partir de él.
-- **Direcciones:** `parceflow.com/b/{barberia}` para la web y `api.parceflow.com` para la API. Por confirmar cómo asignar el dominio a Cloud Run en la región elegida.
+- **Direcciones:** `parceflow.com/b/{barberia}` para la web y `parceflow.com/v1` para la API ([ADR 013](../../adr/013-web-y-api-por-el-mismo-worker.md)).
 - **Región:** API y base de datos en la misma región, en principio el este de Estados Unidos. Depende de la revisión de transferencia de datos del spec 03.
 - **Agenda al día:** se sustituye la consulta periódica por una señal de cambios en Firestore (ADR 009). Detalle en [costos y escalabilidad](../../costos-escalabilidad.md).
 
