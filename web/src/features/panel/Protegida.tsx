@@ -12,8 +12,8 @@ export function Protegida({ children }: { children: ReactNode }) {
     <>
       {children}
       <button type="button" data-salir className="boton mt-6" onClick={() => void auth.salir()}>
-        <LogOut aria-hidden size={18} />
         Salir
+        <LogOut aria-hidden size={18} />
       </button>
     </>
   );
