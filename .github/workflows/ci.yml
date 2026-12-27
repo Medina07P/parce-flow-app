@@ -1,6 +1,10 @@
 name: CI
 
-on: push
+on:
+  push:
+    # `develop` y las etiquetas corren estas pruebas desde publicar.yml.
+    branches-ignore: [develop]
+  workflow_call:
 
 permissions:
   contents: read

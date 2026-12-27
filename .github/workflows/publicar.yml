@@ -1,0 +1,154 @@
+name: Publicar
+
+on:
+  push:
+    branches: [develop]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-${{ github.ref_type }}
+  cancel-in-progress: false
+
+jobs:
+  pruebas:
+    uses: ./.github/workflows/ci.yml
+
+  entorno:
+    runs-on: ubuntu-24.04
+    outputs:
+      prefijo: ${{ steps.elegir.outputs.prefijo }}
+      nombre: ${{ steps.elegir.outputs.nombre }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: elegir
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
+              || { echo "La etiqueta no está en main"; exit 1; }
+            echo "prefijo=PROD" >> "$GITHUB_OUTPUT"
+            echo "nombre=produccion" >> "$GITHUB_OUTPUT"
+          else
+            echo "prefijo=PRUEBAS" >> "$GITHUB_OUTPUT"
+            echo "nombre=pruebas" >> "$GITHUB_OUTPUT"
+          fi
+
+  publicar:
+    needs: [pruebas, entorno]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      # Base temporal: solo para que sqlx revise las consultas al compilar.
+      DATABASE_URL: postgres://parce_owner:parce_owner_local@localhost:5432/parce_dev
+      ENTORNO: ${{ needs.entorno.outputs.nombre }}
+      REGION: us-east4
+      PROYECTO: ${{ vars[format('{0}_GCP_PROYECTO', needs.entorno.outputs.prefijo)] }}
+      WEB_URL: ${{ vars[format('{0}_WEB_URL', needs.entorno.outputs.prefijo)] }}
+      AUTH_DOMAIN: ${{ vars[format('{0}_FIREBASE_AUTH_DOMAIN', needs.entorno.outputs.prefijo)] }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install
+        working-directory: backend
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: sqlx-cli
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Compilar la API
+        working-directory: backend
+        run: |
+          set -euo pipefail
+          PGPASSWORD=postgres psql -v ON_ERROR_STOP=1 -h localhost -U postgres -f scripts/crear_base.sql
+          sqlx migrate run
+          cargo build --release --locked -p api --bin api
+          mkdir imagen && cp target/release/api imagen/
+
+      - name: Compilar la web
+        working-directory: web
+        env:
+          VITE_FIREBASE_API_KEY: ${{ vars[format('{0}_FIREBASE_API_KEY', needs.entorno.outputs.prefijo)] }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ env.AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ env.PROYECTO }}
+          VITE_FIREBASE_APP_ID: ${{ vars[format('{0}_FIREBASE_APP_ID', needs.entorno.outputs.prefijo)] }}
+          VITE_TURNSTILE_SITE_KEY: ${{ vars[format('{0}_TURNSTILE_SITE_KEY', needs.entorno.outputs.prefijo)] }}
+        run: npm ci && npm run build
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars[format('{0}_GCP_IDENTIDAD', needs.entorno.outputs.prefijo)] }}
+          service_account: parce-publica@${{ env.PROYECTO }}.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Subir la imagen
+        run: |
+          set -euo pipefail
+          imagen="$REGION-docker.pkg.dev/$PROYECTO/parce/api:$GITHUB_SHA"
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build -f backend/Dockerfile -t "$imagen" backend/imagen
+          docker push "$imagen"
+          echo "IMAGEN=$imagen" >> "$GITHUB_ENV"
+
+      - name: Migrar la base
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ secrets[format('{0}_BASE_DUENO', needs.entorno.outputs.prefijo)] }}
+        run: sqlx migrate run
+
+      - name: Publicar la API
+        env:
+          R2_BUCKET: ${{ vars[format('{0}_R2_BUCKET', needs.entorno.outputs.prefijo)] }}
+        run: |
+          set -euo pipefail
+          gcloud run deploy parce-api --project "$PROYECTO" --region "$REGION" --image "$IMAGEN" \
+            --service-account "parce-api@$PROYECTO.iam.gserviceaccount.com" \
+            --allow-unauthenticated --min-instances 0 --max-instances 2 --cpu 1 --memory 256Mi \
+            --set-env-vars "FIREBASE_PROJECT_ID=$PROYECTO,CABECERA_IP=X-Cliente-IP,R2_CUENTA=$CLOUDFLARE_ACCOUNT_ID,R2_BUCKET=$R2_BUCKET,ENV_ARCHIVO=/secretos/api/.env,FIREBASE_CUENTA_SERVICIO=/secretos/firebase/cuenta.json" \
+            --set-secrets "/secretos/api/.env=parce-api-env:latest,/secretos/firebase/cuenta.json=parce-firebase:latest"
+          # Si antes se volvió a una revisión anterior, el tráfico quedó fijo en ella.
+          gcloud run services update-traffic parce-api --project "$PROYECTO" --region "$REGION" --to-latest
+          url=$(gcloud run services describe parce-api --project "$PROYECTO" --region "$REGION" --format='value(status.url)')
+          echo "API_URL=$url" >> "$GITHUB_ENV"
+
+      - name: Publicar el Worker
+        working-directory: web
+        env:
+          PROXY_SECRETO: ${{ secrets[format('{0}_PROXY_SECRETO', needs.entorno.outputs.prefijo)] }}
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4 deploy --env "$ENTORNO" \
+            --var "API_URL:$API_URL" --var "FIREBASE_AUTH_DOMAIN:$AUTH_DOMAIN"
+          printf '%s' "$PROXY_SECRETO" | npx --yes wrangler@4 secret put PROXY_SECRETO --env "$ENTORNO"
+
+      - name: Comprobar
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 6 --retry-delay 5 --retry-all-errors "$WEB_URL/v1/salud"
+          curl --fail --silent --show-error -o /dev/null "$WEB_URL/"
+          directa=$(curl --silent -o /dev/null -w '%{http_code}' "$API_URL/v1/salud")
+          test "$directa" = 403 || { echo "La dirección directa respondió $directa"; exit 1; }
