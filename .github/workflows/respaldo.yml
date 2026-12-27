@@ -1,0 +1,36 @@
+name: Respaldo
+
+on:
+  schedule:
+    # 3:17 en Colombia. Las tareas programadas corren desde `main`.
+    - cron: '17 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  respaldo:
+    runs-on: ubuntu-24.04
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_RESPALDOS_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_RESPALDOS_SECRETO }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      EXTREMO: https://${{ vars.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+    steps:
+      - run: sudo apt-get update && sudo apt-get install -y age
+      - name: Copiar, cifrar y subir
+        env:
+          BASE: ${{ secrets.PROD_BASE_DUENO }}
+          CLAVE: ${{ vars.RESPALDO_CLAVE_PUBLICA }}
+        run: |
+          set -euo pipefail
+          nombre="parce-$(date -u +%F).dump.age"
+          docker run --rm -e PGSSLROOTCERT=system postgres:18 pg_dump --format=custom "$BASE" \
+            | age --recipient "$CLAVE" > "$nombre"
+          destino="s3://parce-flow-respaldos"
+          aws s3 cp "$nombre" "$destino/diarios/$nombre" --endpoint-url "$EXTREMO"
+          if [ "$(date -u +%d)" = 01 ]; then
+            aws s3 cp "$nombre" "$destino/mensuales/$nombre" --endpoint-url "$EXTREMO"
+          fi
