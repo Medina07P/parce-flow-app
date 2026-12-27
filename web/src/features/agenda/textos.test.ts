@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { CitaAgenda, DiaAgenda, EstadoCita } from '../../api/tipos';
-import { acciones, huecos, otroDia, tituloDia } from './textos';
+import { acciones, celularLegible, huecos, otroDia, tituloDia } from './textos';
 
 const cita = (hora: string, duracion_min: number, estado: EstadoCita = 'confirmada') =>
   ({ hora, duracion_min, estado, fecha: '2026-12-26' }) as CitaAgenda;
@@ -67,4 +67,10 @@ test('el día se nombra respecto a hoy', () => {
   expect(tituloDia('2026-12-25', '2026-12-26')).toBe('Ayer, 25 dic');
   expect(tituloDia('2026-12-27', '2026-12-26')).toBe('Mañana, 27 dic');
   expect(tituloDia(otroDia('2026-12-31', 1), '2026-12-26')).toBe('Vie, 1 ene');
+});
+
+test('el celular se lee igual llegue con o sin el signo', () => {
+  expect(celularLegible('+573001234567')).toBe('300 123 4567');
+  expect(celularLegible('573001234567')).toBe('300 123 4567');
+  expect(celularLegible('+14155552671')).toBe('+14155552671');
 });

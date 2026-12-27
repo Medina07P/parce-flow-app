@@ -100,8 +100,10 @@ export function tituloDia(fecha: string, hoy: string) {
   return `${cerca?.[1] ?? SEMANA[d.getUTCDay()]}, ${d.getUTCDate()} ${MESES[d.getUTCMonth()]}`;
 }
 
-/** El celular llega como «573001234567»; se lee mejor sin el indicativo. */
-export const celularLegible = (numero: string) =>
-  numero.length === 12 && numero.startsWith('57')
+/** El celular llega como «+573001234567»; se lee mejor sin el indicativo. */
+export const celularLegible = (celular: string) => {
+  const numero = celular.replace(/\D/g, '');
+  return numero.length === 12 && numero.startsWith('57')
     ? `${numero.slice(2, 5)} ${numero.slice(5, 8)} ${numero.slice(8)}`
     : `+${numero}`;
+};
