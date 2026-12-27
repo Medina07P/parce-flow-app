@@ -1727,7 +1727,7 @@ git commit -m "feat(operación): respaldo diario cifrado, restauración y guía"
 
 Se hace paso a paso: se da un paso, el usuario lo hace y confirma, y se sigue. Los secretos se escriben en la consola de cada servicio, nunca en el chat. Primero todo lo de pruebas; producción, antes de la primera etiqueta. Si una pantalla no coincide con lo escrito aquí, se consulta la documentación actual antes de seguir.
 
-- [ ] **Step 1: Firebase.** El proyecto de desarrollo sirve a pruebas. Crear el de producción (`parce-flow` o el identificador disponible). En producción: Authentication con correo y Google; Firestore en modo producción con las reglas de `firebase/firestore.rules`; registrar una app web y anotar `apiKey`, `authDomain` y `appId`.
+- [ ] **Step 1: Firebase.** El proyecto de desarrollo (`parce-flow`) sirve a pruebas. Crear el de producción (`parce-flow-prod` o el identificador disponible). En producción: Authentication con correo y Google; Firestore en modo producción con las reglas de `firebase/firestore.rules`; registrar una app web y anotar `apiKey`, `authDomain` y `appId`.
 - [ ] **Step 2: Facturación.** Vincular la cuenta de facturación a los dos proyectos (Cloud Run lo pide). Crear en Facturación un presupuesto de 1 USD con aviso por correo.
 - [ ] **Step 3: Google Cloud**, una vez por proyecto, en Cloud Shell:
 
