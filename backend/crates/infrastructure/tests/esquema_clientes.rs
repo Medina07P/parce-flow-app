@@ -151,3 +151,61 @@ async fn con_una_cita_por_venir_no_borra(_: PgPoolOptions, opciones: PgConnectOp
         .unwrap();
     assert_eq!(nombre, "Camila");
 }
+
+/// Agendar con el celular de quien se está borrando espera el candado y crea otra ficha.
+#[sqlx::test(migrations = "../../migrations")]
+async fn agendar_mientras_se_borra_espera(_: PgPoolOptions, opciones: PgConnectOptions) {
+    let dueno = PgPool::connect_with(opciones.clone()).await.unwrap();
+    let (barberia, cliente) = sembrar(&dueno, "2020-01-06").await;
+    let app = PgPool::connect_with(opciones.username("parce_app").password("parce_app_local"))
+        .await
+        .unwrap();
+    let sesion =
+        "SELECT set_config('app.barberia_id', $1, true), set_config('app.dueno', 'si', true)";
+
+    let mut borrando = app.begin().await.unwrap();
+    sqlx::query(sesion)
+        .bind(barberia.to_string())
+        .execute(&mut *borrando)
+        .await
+        .unwrap();
+    sqlx::query("SELECT anonimizar_cliente($1)")
+        .bind(cliente)
+        .execute(&mut *borrando)
+        .await
+        .unwrap();
+
+    let agendando = tokio::spawn(async move {
+        let mut tx = app.begin().await.unwrap();
+        sqlx::query(sesion)
+            .bind(barberia.to_string())
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+        let ficha: Uuid =
+            sqlx::query_scalar("SELECT ficha_de_celular('Camila', 'Rojas', '+573001234567')")
+                .fetch_one(&mut *tx)
+                .await
+                .unwrap();
+        tx.commit().await.unwrap();
+        ficha
+    });
+    // Cada consulta cede el turno a la otra tarea, hasta que queda esperando.
+    let mut esperando = 0_i64;
+    for _ in 0..2000 {
+        esperando = sqlx::query_scalar(
+            "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted
+               AND database = (SELECT oid FROM pg_database WHERE datname = current_database())",
+        )
+        .fetch_one(&dueno)
+        .await
+        .unwrap();
+        if esperando > 0 {
+            break;
+        }
+    }
+    assert_eq!(esperando, 1);
+    borrando.commit().await.unwrap();
+
+    assert_ne!(agendando.await.unwrap(), cliente);
+}

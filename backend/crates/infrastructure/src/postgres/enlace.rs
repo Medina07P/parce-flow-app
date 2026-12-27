@@ -34,7 +34,7 @@ impl RepositorioEnlace for RepositorioPublico {
                JOIN barbero b ON b.id = c.barbero_id
                JOIN servicio s ON s.id = c.servicio_id
                JOIN barberia n ON n.id = c.barberia_id
-               WHERE c.barberia_id = $1 AND c.id = $2"#,
+               WHERE c.barberia_id = $1 AND c.id = $2 AND c.anonimizada_en IS NULL"#,
             barberia,
             cita
         )

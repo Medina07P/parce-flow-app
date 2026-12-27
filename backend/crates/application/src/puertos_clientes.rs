@@ -86,7 +86,7 @@ pub trait RepositorioClientes: Send + Sync {
     ) -> Result<Vec<ClienteFila>, ErrorRepositorio>;
     async fn cliente(&self, m: &Miembro, id: Uuid)
     -> Result<Option<ClienteFila>, ErrorRepositorio>;
-    async fn citas(&self, m: &Miembro, id: Uuid) -> Result<Vec<CitaCliente>, ErrorRepositorio>;
+    async fn historial(&self, m: &Miembro, id: Uuid) -> Result<Vec<CitaCliente>, ErrorRepositorio>;
     async fn nota(&self, m: &Miembro, id: Uuid) -> Result<Option<Nota>, ErrorRepositorio>;
     async fn de_cita(
         &self,

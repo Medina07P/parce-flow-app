@@ -74,7 +74,7 @@ impl Clientes {
             .nota(&m, cliente)
             .await?
             .unwrap_or_default();
-        let citas = self.repositorio.citas(&m, cliente).await?;
+        let citas = self.repositorio.historial(&m, cliente).await?;
         let visitas: Vec<Visita> = citas
             .iter()
             .map(|c| Visita {

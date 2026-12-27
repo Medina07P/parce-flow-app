@@ -418,3 +418,28 @@ async fn fuera_de_plazo_no_se_cancela_y_suspendida_sigue_abriendo(
     let (estado, vista) = enlace(&p.app, "/asistencia", &codigo, Some(&visto)).await;
     assert_eq!((estado, &vista["asiste"]), (StatusCode::OK, &json!(true)));
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_enlace_de_un_cliente_anonimizado_no_abre(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let p = preparar(opciones).await;
+    let (codigo, _) = con_enlace(&p).await;
+    // Ya cancelada: con citas por venir no se anonimiza.
+    sqlx::raw_sql(
+        "UPDATE cita SET estado = 'cancelada', cancelada_por = 'dueno';
+         SELECT set_config('app.barberia_id', barberia_id::text, false),
+                set_config('app.dueno', 'si', false),
+                anonimizar_cliente(id)
+         FROM cliente;",
+    )
+    .execute(&p.dueno)
+    .await
+    .unwrap();
+
+    let (estado, error) = enlace(&p.app, "", &codigo, None).await;
+
+    assert_eq!(estado, StatusCode::NOT_FOUND, "{error}");
+    assert_eq!(error["codigo"], "cita_no_encontrada");
+}
