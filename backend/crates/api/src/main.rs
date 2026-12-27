@@ -23,7 +23,18 @@ fn variable(nombre: &str) -> Result<String, String> {
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    dotenvy::dotenv().ok();
+    // Publicada, los secretos llegan juntos en un archivo montado.
+    match std::env::var("ENV_ARCHIVO") {
+        Ok(ruta) => dotenvy::from_path(ruta)?,
+        Err(_) => {
+            dotenvy::dotenv().ok();
+        }
+    }
+    // En Cloud Run, sin estas dos quedaría abierta o perdería las fotos al reiniciar.
+    if std::env::var_os("K_SERVICE").is_some() {
+        variable("PROXY_SECRETO")?;
+        variable("R2_BUCKET")?;
+    }
     let puerto: u16 = match std::env::var("PORT") {
         Ok(valor) => valor.parse()?,
         Err(_) => 8080,
