@@ -15,15 +15,19 @@ impl AlmacenEnDisco {
         Self(carpeta)
     }
 
-    /// Solo los nombres que este almacén genera: así nada sale de la carpeta.
     fn ruta(&self, nombre: &str) -> Option<(PathBuf, TipoImagen)> {
-        let (base, extension) = nombre.split_once('.')?;
-        let id: Uuid = base.parse().ok()?;
-        if id.to_string() != base {
-            return None;
-        }
-        Some((self.0.join(nombre), TipoImagen::desde_extension(extension)?))
+        Some((self.0.join(nombre), tipo_de(nombre)?))
     }
+}
+
+/// Solo los nombres que generan los almacenes, `uuid.extensión`: así nada sale de su sitio.
+pub(crate) fn tipo_de(nombre: &str) -> Option<TipoImagen> {
+    let (base, extension) = nombre.split_once('.')?;
+    let id: Uuid = base.parse().ok()?;
+    if id.to_string() != base {
+        return None;
+    }
+    TipoImagen::desde_extension(extension)
 }
 
 fn fallo(error: std::io::Error) -> ErrorRepositorio {
