@@ -87,6 +87,18 @@ async function resuelta(page: Page) {
   await expect(page.getByText(/^Pasó a/)).toBeVisible();
 }
 
+const editarNota = (page: Page) => page.getByRole('button', { name: 'Editar nota' }).click();
+
+async function notaEnLaCita(page: Page) {
+  await abrirCita(page);
+  await expect(page.getByRole('button', { name: 'Editar nota' })).toBeVisible();
+}
+
+async function editarEnLaCita(page: Page) {
+  await abrirCita(page);
+  await editarNota(page);
+}
+
 const PANTALLAS: Pantalla[] = [
   { ruta: '/entrar', sinSesion: true },
   { ruta: '/' },
@@ -108,6 +120,16 @@ const PANTALLAS: Pantalla[] = [
   { ruta: `${B}/solicitudes` },
   { ruta: `${B}/mas` },
   { ruta: `${B}/mas`, caso: 'barbero' },
+  { ruta: `${B}/clientes` },
+  { ruta: `${B}/clientes`, caso: 'sin-configurar' },
+  { ruta: `${B}/clientes/k1` },
+  {
+    ruta: `${B}/clientes/k1`,
+    antes: (page: Page) => page.getByRole('button', { name: 'Anonimizar cliente' }).click(),
+  },
+  { ruta: `${B}/clientes/k1`, antes: editarNota },
+  { ruta: `${B}/panel`, caso: 'barbero', antes: notaEnLaCita },
+  { ruta: `${B}/panel`, caso: 'barbero', antes: editarEnLaCita },
   { ruta: `${B}/servicios` },
   { ruta: `${B}/servicios/nuevo` },
   { ruta: `${B}/servicios/s1` },

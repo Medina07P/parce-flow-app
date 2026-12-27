@@ -88,6 +88,52 @@ const CITAS = [
   cita('c5', 'b3', '10:00', 'no_asistio'),
 ];
 
+const NOTA = {
+  con_ficha: true,
+  texto: 'Tijera arriba y máquina 2 a los lados. No le gusta la navaja en la nuca.',
+  autor: PERSONA,
+  cambiada: '2026-09-12',
+};
+const CLIENTE = {
+  id: 'k1',
+  nombre: 'Maximiliano José',
+  apellido: 'Buenaventura-Etxeberria',
+  celular: '+573000000000',
+  ultima_visita: '2026-12-12',
+};
+const CLIENTES = [
+  CLIENTE,
+  { ...CLIENTE, id: 'k2', nombre: 'Camila', apellido: 'Rojas' },
+  { ...CLIENTE, id: 'k3', nombre: 'Laura', apellido: 'Díaz', ultima_visita: null },
+];
+const VISITA = {
+  id: 'c1',
+  barbero_id: 'b1',
+  fecha: '2026-12-12',
+  hora: '15:00',
+  servicio: SERVICIO.nombre,
+  barbero: PERSONA,
+  precio: SERVICIO.precio,
+  estado: 'completada',
+  por_venir: false,
+};
+const FICHA = {
+  ...CLIENTE,
+  nota: NOTA,
+  resumen: {
+    barbero: PERSONA,
+    servicio: SERVICIO.nombre,
+    ultima_visita: '2026-12-12',
+    inasistencias: 1,
+  },
+  citas: [
+    { ...VISITA, id: 'c2', fecha: '2026-12-29', estado: 'confirmada', por_venir: true },
+    VISITA,
+    { ...VISITA, id: 'c0', fecha: '2026-11-14', estado: 'no_asistio' },
+    { ...VISITA, id: 'c9', fecha: '2025-10-17', estado: 'cancelada' },
+  ],
+};
+
 function agenda(rol: 'dueno' | 'barbero') {
   const dueno = rol === 'dueno';
   return {
@@ -131,6 +177,11 @@ function respuestas(caso: Caso): Record<string, unknown> {
     '/v1/barberias/1/permisos/p1/citas': [CITAS[1], cita('c6', 'b1', '10:00', 'confirmada')],
     '/v1/barberias/1/permisos/p2/citas': [],
     '/v1/barberias/1/barberos/b1/permisos': { confirmar: true, ver_celular: false, agendar: false },
+    '/v1/barberias/1/clientes': vacia
+      ? { clientes: [], hay_mas: false }
+      : { clientes: CLIENTES, hay_mas: true },
+    '/v1/barberias/1/clientes/k1': FICHA,
+    '/v1/barberias/1/citas/c2/nota': NOTA,
     '/v1/barberias/1/solicitudes': CITAS.filter((c) => c.estado === 'reservada'),
     '/v1/barberias/1/ajustes': {
       nombre: NOMBRE,
