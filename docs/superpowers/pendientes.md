@@ -2,6 +2,20 @@
 
 Lo que se decidió dejar para después. Al aplazar algo, se anota aquí con su origen; al hacerlo, se quita.
 
+## Siguiente sesión (anotado el 2026-12-27)
+
+El entorno de pruebas ya está publicado; `/v1/salud` y la página responden. En orden:
+
+| Pendiente | Detalle |
+|---|---|
+| Correo de contacto para datos con Cloudflare Email Routing | Una dirección de `parceflow.com` que redirija al correo del titular. Activarlo y probarlo antes de publicar la política |
+| Escribir la política en `/privacidad` | Completa, sin textos de «falta» ni campos vacíos: la razón social y los datos que no existan se omiten. Confirmar con el titular qué datos suyos se publican (el Decreto 1377 de 2013 pide nombre, domicilio, dirección, correo y teléfono). Cada barbería es responsable y parce-flow encargado. Con fecha y versión, que se registra en cada autorización. Que la revise un abogado |
+| Verificar pruebas, tanda 1 | Entrar con Google y con correo, sin avisos de CSP; superadministrador; dos barberías que no se vean entre sí |
+| Verificar pruebas, tanda 2 | Reserva desde el celular con Turnstile; la cita llega sola a la agenda; foto que sigue tras publicar otra revisión; anonimizar y ver la marca en R2; registros de Cloud Run sin IP |
+| Confirmar detalles de las cuentas | Regla `mensuales/` de R2 en 365 días (quedó en 368); presupuesto de 1 USD en Google Cloud; revisar un token de API de Cloudflare que no se reconoce |
+| Producción | Firebase `parce-flow-prod`, Google Cloud, roles y base en Neon, secretos, variables `PROD_` y de respaldo, clave `age`; PR a `main` y etiqueta `v0.1.0` |
+| Después de publicar | Vigilancia, respaldo a mano y ensayo de restauración (plan 06a, tarea 9) |
+
 ## Después del MVP
 
 | Pendiente | Cuándo o con qué condición | Origen |
