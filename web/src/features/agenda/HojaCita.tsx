@@ -1,4 +1,5 @@
 import { CalendarDays, Check, EyeOff, X } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { ErrorApi } from '../../api/cliente';
 import type { CitaAgenda, DiaAgenda, EstadoCita } from '../../api/tipos';
@@ -27,6 +28,8 @@ interface Props {
   barberia: string;
   /** La pantalla para moverla; sin permiso no llega. */
   reprogramar?: string;
+  /** Lo que se sabe de los gustos del cliente. */
+  gustos?: ReactNode;
   cancelando: boolean;
   enviando: boolean;
   error: ErrorApi | null;
@@ -109,6 +112,7 @@ export function HojaCita(props: Props) {
           </div>
         ))}
       </dl>
+      {props.gustos}
       <Mensaje error={error} />
       {resto.map((a) =>
         boton(a, a.texto === 'Confirmar', a.texto === 'Confirmar' ? Check : undefined),

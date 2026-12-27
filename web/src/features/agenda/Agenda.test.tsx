@@ -202,3 +202,41 @@ test('la hoja ofrece escribir al cliente por WhatsApp', async () => {
   const enlace = hoja.getByRole('link', { name: 'Escribir para confirmar por WhatsApp' });
   expect(enlace.getAttribute('href')).toContain('https://wa.me/573000000001?text=');
 });
+
+test('al llegar desde la ficha de un cliente abre esa cita', async () => {
+  api('dueno');
+  montar({ pathname: '/b/el-corte/panel', state: { cita: 'c2', barbero: 'b1' } }, authFalsa(ANA));
+
+  expect(await screen.findByRole('dialog', { name: 'Cita de Julián Rojas' })).toBeTruthy();
+});
+
+test('la hoja muestra los gustos del cliente y deja editarlos ahí mismo', async () => {
+  api('barbero', {
+    '/v1/barberias/1/citas/c2/nota': [
+      200,
+      { con_ficha: true, texto: 'Máquina 2 a los lados.', autor: null, cambiada: '2026-12-12' },
+    ],
+  });
+  montar('/b/el-corte/panel', authFalsa(ANA));
+
+  const hoja = await abrir(/Julián Rojas/);
+  await hoja.findByText('Máquina 2 a los lados.');
+  fireEvent.click(hoja.getByRole('button', { name: 'Editar nota' }));
+
+  expect(screen.getAllByRole('dialog')).toHaveLength(1);
+  expect((hoja.getByLabelText('Nota') as HTMLTextAreaElement).value).toBe('Máquina 2 a los lados.');
+});
+
+test('una cita sin ficha no ofrece anotar gustos', async () => {
+  const fetchFalso = api('dueno', {
+    '/v1/barberias/1/citas/c2/nota': [200, { con_ficha: false, texto: '' }],
+  });
+  montar('/b/el-corte/panel', authFalsa(ANA));
+
+  const hoja = await abrir(/Julián Rojas/);
+  await waitFor(() =>
+    expect(fetchFalso).toHaveBeenCalledWith('/v1/barberias/1/citas/c2/nota', expect.anything()),
+  );
+
+  expect(hoja.queryByRole('heading', { name: 'Gustos' })).toBeNull();
+});

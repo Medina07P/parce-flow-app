@@ -44,6 +44,7 @@ Este documento es el índice del proyecto: qué se va a especificar, en qué ord
 | 07d | [Agenda](2026-12-26-07d-agenda-design.md) (aprobado) | Agenda del dueño y del barbero (historia 6) | 07c |
 | 07e | [Sin conexión](2026-12-25-07e-sin-conexion-design.md) (aprobado) | El panel guarda y sincroniza cuando vuelve la conexión | 07d |
 | 07f | [Perfil del barbero y enlace de la cita](2026-12-26-07f-perfil-barbero-enlace-cita-design.md) (en revisión) | Foto y descripción del barbero; confirmar o cancelar desde un enlace. Se construye dentro de 07b a 07d | 07a |
+| 08a | [Clientes](2026-12-26-08a-clientes-design.md) | Ficha, nota de gustos, historial y anonimización (historia 7, MVP) | 07d |
 | 08 | Clientes y equipo | Ficha, historial, bonos, fidelidad, accesos temporales, pedidos, avisos | 07 |
 | 09 | Móvil | Aplicación Android, publicación, luego iOS | 07 |
 | 10 | Comercialización ([cobros](2026-12-25-10-cobros-design.md), preliminar) | Registro autónomo, planes, cobros, facturación, soporte | 07, 03 |
@@ -53,7 +54,7 @@ Este documento es el índice del proyecto: qué se va a especificar, en qué ord
 
 Los specs 01 a 06 cierran la planeación. El 07 (Núcleo) se dividió en 07a a 07d; donde la tabla diga 07, se refiere a los cuatro, y 07f se reparte entre ellos. Del 07a al 11 cada uno tiene su propio ciclo: spec, plan, código y verificación.
 
-Documento de apoyo: [costos, escalabilidad y margen](../../costos-escalabilidad.md).
+Documento de apoyo: [costos, escalabilidad y margen](../../costos-escalabilidad.md). Lo aplazado se anota en [pendientes](../pendientes.md).
 
 ## 3. Cómo no perder el contexto
 

@@ -61,3 +61,9 @@ test('confirmar, recordar y avisar un cambio llevan el enlace; cancelar, no', ()
   expect(leer('cancelada')).not.toContain('/c#');
   expect(mensajeCambio(con('confirmada'), 'El Corte', '2026-12-26')!.texto).toContain(linea);
 });
+
+test('el enlace no lleva el signo del indicativo', () => {
+  const con = cita('reservada', '+573001234567');
+  expect(mensaje(con, 'El Corte')?.enlace).toContain('wa.me/573001234567?');
+  expect(mensajeCambio(con, 'El Corte', '2026-12-26')?.enlace).toContain('wa.me/573001234567?');
+});

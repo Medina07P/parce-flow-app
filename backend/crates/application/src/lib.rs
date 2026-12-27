@@ -4,12 +4,14 @@ mod admin;
 mod agenda;
 mod agendar;
 mod catalogo;
+mod clientes;
 mod enlace;
 mod identidad;
 mod permisos;
 mod puertos;
 mod puertos_agenda;
 mod puertos_catalogo;
+mod puertos_clientes;
 mod puertos_permisos;
 mod puertos_reservas;
 mod reservas;
@@ -18,6 +20,7 @@ pub use admin::{Administracion, Detalle, Resumen, SolicitudBarberia, SolicitudPa
 pub use agenda::{Agenda, DiaAgenda, ResumenDia};
 pub use agendar::{PedidoCita, PedidoMover, Turno};
 pub use catalogo::Catalogo;
+pub use clientes::{Clientes, PaginaClientes};
 pub use enlace::{
     AccionEnlace, CitaEnlace, Enlaces, FirmaDeEnlaces, RepositorioEnlace, VistaEnlace,
 };
@@ -36,6 +39,10 @@ pub use puertos_agenda::{
 pub use puertos_catalogo::{
     Acceso, Ajustes, AlmacenDeImagenes, Barbero, DatosBarbero, DatosServicio, Guardado, Ligado,
     RepositorioCatalogo, Servicio,
+};
+pub use puertos_clientes::{
+    Borrado, CitaCliente, CitaConFicha, ClienteFila, FichaCliente, Nota, OrdenNota,
+    RepositorioClientes, ResultadoNota,
 };
 pub use puertos_permisos::{DatosPermiso, Permiso, RepositorioPermisos};
 pub use puertos_reservas::{

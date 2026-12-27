@@ -8,6 +8,7 @@ import { AvisoError, Cargando } from '../../componentes/Estados';
 import { Insignia } from '../../componentes/Insignia';
 import { Mensaje } from '../../componentes/Mensaje';
 import { Tostada } from '../../componentes/Tostada';
+import { NotaDeCita } from '../clientes/NotaDeCita';
 import { ConBarberia } from '../panel/ConBarberia';
 import { InicioPanel } from '../panel/Panel';
 import { AvisarCambio } from './AvisarCambio';
@@ -58,8 +59,10 @@ interface Abierta {
 
 /** Lo que deja el formulario al volver. */
 export interface Llegada {
-  aviso: string;
+  aviso?: string;
   barbero: string;
+  /** La cita que se quiere ver, si se llega desde la ficha de un cliente. */
+  cita?: string;
   /** La cita reprogramada, si llegó con celular para avisarle. */
   movida?: CitaAgenda;
 }
@@ -71,9 +74,11 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
     `/barberias/${barberia.id}/agenda${pedida ? `?fecha=${pedida}` : ''}`,
   );
   const { cambiar, enviando, error, olvidar } = useCambiarCita(barberia.id);
-  const [abierta, setAbierta] = useState<Abierta | null>(null);
   // Lo que se acaba de guardar en otra pantalla se avisa aquí, en la columna de su barbero.
   const llegada = useLocation().state as Llegada | null;
+  const [abierta, setAbierta] = useState<Abierta | null>(
+    llegada?.cita ? { id: llegada.cita, cancelando: false } : null,
+  );
   const [elegido, setElegido] = useState(llegada?.barbero);
   const [movida, setMovida] = useState(llegada?.movida);
   const [aviso, setAviso] = useState(llegada?.aviso ?? '');
@@ -226,6 +231,9 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
             agendar ? `/b/${barberia.slug}/citas/${cita.id}?fecha=${cita.fecha}` : undefined
           }
           cancelando={abierta.cancelando}
+          gustos={
+            <NotaDeCita key={cita.id} barberia={barberia.id} cita={cita.id} nombre={cita.nombre} />
+          }
           enviando={enviando}
           error={error}
           cerrar={cerrar}

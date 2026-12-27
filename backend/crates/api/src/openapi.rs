@@ -1,6 +1,6 @@
 use utoipa::OpenApi;
 
-use crate::{admin, agenda, catalogo, enlace, identidad, permisos, publico};
+use crate::{admin, agenda, catalogo, clientes, enlace, identidad, permisos, publico};
 
 #[derive(OpenApi)]
 #[openapi(
@@ -42,6 +42,12 @@ use crate::{admin, agenda, catalogo, enlace, identidad, permisos, publico};
         agenda::permisos,
         agenda::guardar_permisos,
         agenda::senal,
+        clientes::lista,
+        clientes::ficha,
+        clientes::guardar_nota,
+        clientes::nota_de_cita,
+        clientes::guardar_nota_de_cita,
+        clientes::anonimizar,
         publico::portada,
         publico::disponibilidad,
         publico::crear_cita,

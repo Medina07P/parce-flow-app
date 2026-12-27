@@ -3,7 +3,15 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
 /** Un renglón de la tabla: con `a` lleva a otra pantalla. Va dentro de una lista. */
-export function Renglon({ a, inicio, children }: { a?: string; inicio?: ReactNode; children: ReactNode }) {
+interface Props {
+  a?: string;
+  /** Lo que viaja con la navegación a `a`. */
+  state?: unknown;
+  inicio?: ReactNode;
+  children: ReactNode;
+}
+
+export function Renglon({ a, state, inicio, children }: Props) {
   const contenido = (
     <>
       {inicio}
@@ -15,7 +23,7 @@ export function Renglon({ a, inicio, children }: { a?: string; inicio?: ReactNod
   return (
     <li className="border-b-2 border-borde">
       {a ? (
-        <Link to={a} className={clase}>
+        <Link to={a} state={state} className={clase}>
           {contenido}
         </Link>
       ) : (

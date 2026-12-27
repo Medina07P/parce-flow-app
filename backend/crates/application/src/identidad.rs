@@ -27,6 +27,10 @@ pub enum ErrorAcceso {
     PermisoYaRespondido,
     #[error("esa cita ya cambió")]
     CitaCambio,
+    #[error("la nota cambió mientras escribías")]
+    NotaCambio,
+    #[error("ese cliente tiene citas por venir")]
+    ClienteConCitas,
     #[error("alguien tomó esa hora")]
     FranjaOcupada,
     #[error("la barbería no está recibiendo reservas")]

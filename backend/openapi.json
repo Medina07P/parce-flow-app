@@ -1062,6 +1062,271 @@
         }
       }
     },
+    "/v1/barberias/{id}/citas/{cita}/nota": {
+      "get": {
+        "tags": [
+          "clientes"
+        ],
+        "operationId": "nota_de_cita",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cita",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "clientes"
+        ],
+        "operationId": "guardar_nota_de_cita",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cita",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotaPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/clientes": {
+      "get": {
+        "tags": [
+          "clientes"
+        ],
+        "operationId": "lista",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "buscar",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaClientesRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/clientes/{cliente}": {
+      "get": {
+        "tags": [
+          "clientes"
+        ],
+        "operationId": "ficha",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cliente",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FichaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "clientes"
+        ],
+        "operationId": "anonimizar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cliente",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnonimizadoRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/clientes/{cliente}/nota": {
+      "put": {
+        "tags": [
+          "clientes"
+        ],
+        "operationId": "guardar_nota",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cliente",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotaPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/permisos": {
       "get": {
         "tags": [
@@ -1831,6 +2096,17 @@
           }
         }
       },
+      "AnonimizadoRespuesta": {
+        "type": "object",
+        "required": [
+          "anonimizado"
+        ],
+        "properties": {
+          "anonimizado": {
+            "type": "boolean"
+          }
+        }
+      },
       "BarberiaFila": {
         "type": "object",
         "required": [
@@ -2131,6 +2407,52 @@
           }
         }
       },
+      "CitaClienteRespuesta": {
+        "type": "object",
+        "required": [
+          "id",
+          "barbero_id",
+          "fecha",
+          "hora",
+          "servicio",
+          "barbero",
+          "precio",
+          "estado",
+          "por_venir"
+        ],
+        "properties": {
+          "barbero": {
+            "type": "string"
+          },
+          "barbero_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "estado": {
+            "$ref": "#/components/schemas/EstadoCitaCodigo"
+          },
+          "fecha": {
+            "type": "string"
+          },
+          "hora": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "por_venir": {
+            "type": "boolean"
+          },
+          "precio": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "servicio": {
+            "type": "string"
+          }
+        }
+      },
       "CitaPeticion": {
         "type": "object",
         "required": [
@@ -2225,6 +2547,36 @@
           },
           "servicio": {
             "type": "string"
+          }
+        }
+      },
+      "ClienteFilaRespuesta": {
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "apellido",
+          "celular"
+        ],
+        "properties": {
+          "apellido": {
+            "type": "string"
+          },
+          "celular": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "ultima_visita": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -2539,6 +2891,45 @@
           "anulado"
         ]
       },
+      "FichaRespuesta": {
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "apellido",
+          "celular",
+          "nota",
+          "resumen",
+          "citas"
+        ],
+        "properties": {
+          "apellido": {
+            "type": "string"
+          },
+          "celular": {
+            "type": "string"
+          },
+          "citas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CitaClienteRespuesta"
+            }
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "nota": {
+            "$ref": "#/components/schemas/NotaRespuesta"
+          },
+          "resumen": {
+            "$ref": "#/components/schemas/ResumenClienteRespuesta"
+          }
+        }
+      },
       "HorarioPeticion": {
         "type": "object",
         "required": [
@@ -2602,6 +2993,24 @@
           }
         }
       },
+      "ListaClientesRespuesta": {
+        "type": "object",
+        "required": [
+          "clientes",
+          "hay_mas"
+        ],
+        "properties": {
+          "clientes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClienteFilaRespuesta"
+            }
+          },
+          "hay_mas": {
+            "type": "boolean"
+          }
+        }
+      },
       "MoverPeticion": {
         "type": "object",
         "required": [
@@ -2631,6 +3040,51 @@
           },
           "visto": {
             "$ref": "#/components/schemas/VistoDato"
+          }
+        }
+      },
+      "NotaPeticion": {
+        "type": "object",
+        "required": [
+          "vista",
+          "nota"
+        ],
+        "properties": {
+          "nota": {
+            "type": "string"
+          },
+          "vista": {
+            "type": "string",
+            "description": "La que se estaba viendo."
+          }
+        }
+      },
+      "NotaRespuesta": {
+        "type": "object",
+        "required": [
+          "con_ficha",
+          "texto"
+        ],
+        "properties": {
+          "autor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "El barbero que la cambió; sin él, fue el dueño."
+          },
+          "cambiada": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "con_ficha": {
+            "type": "boolean",
+            "description": "Una cita sin celular no tiene ficha ni nota."
+          },
+          "texto": {
+            "type": "string"
           }
         }
       },
@@ -3016,6 +3470,37 @@
           },
           "respuesta": {
             "type": "string"
+          }
+        }
+      },
+      "ResumenClienteRespuesta": {
+        "type": "object",
+        "required": [
+          "inasistencias"
+        ],
+        "properties": {
+          "barbero": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "inasistencias": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "servicio": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ultima_visita": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

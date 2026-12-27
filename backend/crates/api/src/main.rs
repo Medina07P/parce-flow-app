@@ -2,8 +2,8 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 
 use application::{
-    Administracion, Agenda, Catalogo, Enlaces, FirmaDeEnlaces, Identidades, Permisos, Reservas,
-    SenalDeCambios, SinSenal,
+    Administracion, Agenda, Catalogo, Clientes, Enlaces, FirmaDeEnlaces, Identidades, Permisos,
+    Reservas, SenalDeCambios, SinSenal,
 };
 use infrastructure::disco::AlmacenEnDisco;
 use infrastructure::enlace::FirmaHmac;
@@ -58,6 +58,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Err(_) => Arc::new(SinSenal),
     };
     let firma: Arc<dyn FirmaDeEnlaces> = Arc::new(FirmaHmac::new(&variable("ENLACE_SECRETO")?)?);
+    let clientes = Clientes::new(
+        identidades.clone(),
+        Arc::new(RepositorioPostgres::new(base.clone())),
+    );
     let agenda = Agenda::new(
         identidades.clone(),
         Arc::new(RepositorioPostgres::new(base)),
@@ -83,6 +87,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Arc::new(permisos),
         Arc::new(agenda),
     )
+    .merge(api::clientes(Arc::new(clientes)))
     .merge(api::publico(
         Arc::new(reservas),
         Arc::new(enlaces),
