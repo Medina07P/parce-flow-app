@@ -2,13 +2,14 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 
 use application::{
-    Administracion, Agenda, Catalogo, Clientes, Enlaces, FirmaDeEnlaces, Identidades, Permisos,
-    Reservas, SenalDeCambios, SinSenal,
+    Administracion, Agenda, AlmacenDeImagenes, Catalogo, Clientes, Enlaces, FirmaDeEnlaces,
+    Identidades, Permisos, RegistroDeBorrados, Reservas, SenalDeCambios, SinSenal,
 };
 use infrastructure::disco::AlmacenEnDisco;
 use infrastructure::enlace::FirmaHmac;
 use infrastructure::firebase::{ClavesDeGoogle, VerificadorFirebase};
 use infrastructure::postgres::{RepositorioPostgres, RepositorioPublico, conectar};
+use infrastructure::r2::R2;
 use infrastructure::reloj::RelojSistema;
 use infrastructure::senal::SenalFirestore;
 use infrastructure::turnstile::Turnstile;
@@ -42,11 +43,28 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Arc::new(RepositorioPostgres::new(base.clone())),
         Arc::new(RelojSistema),
     );
-    let carpeta = variable("CARPETA_FOTOS").unwrap_or_else(|_| "datos/fotos".into());
+    // Con R2 configurado las fotos y las marcas van allá; si no, a una carpeta local.
+    let (fotos, borrados): (Arc<dyn AlmacenDeImagenes>, Arc<dyn RegistroDeBorrados>) =
+        match variable("R2_BUCKET") {
+            Ok(bucket) => {
+                let r2 = Arc::new(R2::new(
+                    &variable("R2_CUENTA")?,
+                    &bucket,
+                    variable("R2_ACCESS_KEY_ID")?,
+                    variable("R2_SECRET_ACCESS_KEY")?,
+                )?);
+                (r2.clone(), r2)
+            }
+            Err(_) => {
+                let carpeta = variable("CARPETA_FOTOS").unwrap_or_else(|_| "datos/fotos".into());
+                let disco = Arc::new(AlmacenEnDisco::new(carpeta.into()));
+                (disco.clone(), disco)
+            }
+        };
     let catalogo = Catalogo::new(
         identidades.clone(),
         Arc::new(RepositorioPostgres::new(base.clone())),
-        Arc::new(AlmacenEnDisco::new(carpeta.into())),
+        fotos,
     );
     let permisos = Permisos::new(
         identidades.clone(),
@@ -61,6 +79,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let clientes = Clientes::new(
         identidades.clone(),
         Arc::new(RepositorioPostgres::new(base.clone())),
+        borrados,
     );
     let agenda = Agenda::new(
         identidades.clone(),

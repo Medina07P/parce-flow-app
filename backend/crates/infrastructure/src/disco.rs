@@ -3,7 +3,7 @@
 use std::io::ErrorKind;
 use std::path::PathBuf;
 
-use application::{AlmacenDeImagenes, ErrorRepositorio};
+use application::{AlmacenDeImagenes, ErrorRepositorio, RegistroDeBorrados};
 use async_trait::async_trait;
 use domain::TipoImagen;
 use uuid::Uuid;
@@ -64,5 +64,16 @@ impl AlmacenDeImagenes for AlmacenEnDisco {
             Err(e) if e.kind() != ErrorKind::NotFound => Err(fallo(e)),
             _ => Ok(()),
         }
+    }
+}
+
+#[async_trait]
+impl RegistroDeBorrados for AlmacenEnDisco {
+    async fn anotar(&self, barberia: Uuid, cliente: Uuid) -> Result<(), ErrorRepositorio> {
+        let carpeta = self.0.join("borrados").join(barberia.to_string());
+        tokio::fs::create_dir_all(&carpeta).await.map_err(fallo)?;
+        tokio::fs::write(carpeta.join(cliente.to_string()), b"borrado\n")
+            .await
+            .map_err(fallo)
     }
 }

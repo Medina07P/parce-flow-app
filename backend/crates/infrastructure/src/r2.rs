@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use application::{AlmacenDeImagenes, ErrorRepositorio};
+use application::{AlmacenDeImagenes, ErrorRepositorio, RegistroDeBorrados};
 use async_trait::async_trait;
 use aws_lc_rs::{digest, hmac};
 use domain::TipoImagen;
@@ -178,5 +178,16 @@ impl AlmacenDeImagenes for R2 {
             .error_for_status()
             .map_err(sin_direccion)?;
         Ok(())
+    }
+}
+
+#[async_trait]
+impl RegistroDeBorrados for R2 {
+    async fn anotar(&self, barberia: Uuid, cliente: Uuid) -> Result<(), ErrorRepositorio> {
+        self.poner(
+            &format!("borrados/{barberia}/{cliente}"),
+            b"borrado\n".to_vec(),
+        )
+        .await
     }
 }

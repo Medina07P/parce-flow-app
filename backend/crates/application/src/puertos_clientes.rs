@@ -106,3 +106,9 @@ pub trait RepositorioClientes: Send + Sync {
         clave: Uuid,
     ) -> Result<Borrado, ErrorRepositorio>;
 }
+
+/// Deja constancia, fuera de la base, de a quién se borró (RS-05).
+#[async_trait]
+pub trait RegistroDeBorrados: Send + Sync {
+    async fn anotar(&self, barberia: Uuid, cliente: Uuid) -> Result<(), ErrorRepositorio>;
+}
