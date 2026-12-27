@@ -202,3 +202,10 @@ test('la hoja ofrece escribir al cliente por WhatsApp', async () => {
   const enlace = hoja.getByRole('link', { name: 'Escribir para confirmar por WhatsApp' });
   expect(enlace.getAttribute('href')).toContain('https://wa.me/573000000001?text=');
 });
+
+test('al llegar desde la ficha de un cliente abre esa cita', async () => {
+  api('dueno');
+  montar({ pathname: '/b/el-corte/panel', state: { cita: 'c2', barbero: 'b1' } }, authFalsa(ANA));
+
+  expect(await screen.findByRole('dialog', { name: 'Cita de Julián Rojas' })).toBeTruthy();
+});

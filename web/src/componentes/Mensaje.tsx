@@ -51,6 +51,9 @@ const CODIGOS: Record<string, string> = {
   sin_conexion: 'Sin conexión. Revisa tu internet y vuelve a intentarlo.',
   sin_permiso: 'No tienes permiso para hacer esto.',
   cita_cambio: 'Esta cita ya cambió. Revisa cómo quedó.',
+  nota_cambio:
+    'Alguien cambió la nota mientras escribías. Esta es la nueva; vuelve a hacer tu cambio.',
+  cliente_con_citas: 'Tiene citas por venir. Cancélalas o espera a que pasen.',
   franja_ocupada: 'Esa hora ya está ocupada, así que no se puede reactivar.',
 };
 

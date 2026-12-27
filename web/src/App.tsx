@@ -9,6 +9,7 @@ import { FormServicio } from './features/catalogo/FormServicio';
 import { Servicios } from './features/catalogo/Servicios';
 import { Cita } from './features/cita/Cita';
 import { Clientes } from './features/clientes/Clientes';
+import { Ficha as FichaCliente } from './features/clientes/Ficha';
 import { Barberos } from './features/equipo/Barberos';
 import { Ficha } from './features/equipo/Ficha';
 import { NuevoBarbero } from './features/equipo/NuevoBarbero';
@@ -234,6 +235,14 @@ export function Rutas() {
             element={
               <Protegida>
                 <Clientes />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/clientes/:clid"
+            element={
+              <Protegida>
+                <FichaCliente />
               </Protegida>
             }
           />

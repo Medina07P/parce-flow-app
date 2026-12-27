@@ -24,7 +24,7 @@ export function authFalsa(usuario: UsuarioSesion | null): Auth {
   };
 }
 
-export function montar(ruta: string, auth: Auth) {
+export function montar(ruta: string | { pathname: string; state: unknown }, auth: Auth) {
   return render(
     <ProveedorSesion auth={auth}>
       <MemoryRouter initialEntries={[ruta]}>
