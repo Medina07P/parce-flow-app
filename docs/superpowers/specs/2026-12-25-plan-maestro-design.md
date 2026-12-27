@@ -53,7 +53,7 @@ Este documento es el índice del proyecto: qué se va a especificar, en qué ord
 
 Los specs 01 a 06 cierran la planeación. El 07 (Núcleo) se dividió en 07a a 07d; donde la tabla diga 07, se refiere a los cuatro, y 07f se reparte entre ellos. Del 07a al 11 cada uno tiene su propio ciclo: spec, plan, código y verificación.
 
-Documento de apoyo: [costos, escalabilidad y margen](../../costos-escalabilidad.md).
+Documento de apoyo: [costos, escalabilidad y margen](../../costos-escalabilidad.md). Lo aplazado se anota en [pendientes](../pendientes.md).
 
 ## 3. Cómo no perder el contexto
 
