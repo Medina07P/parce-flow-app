@@ -3,6 +3,7 @@ import {
   Check,
   ChevronRight,
   Clock,
+  Contact,
   Scissors,
   SlidersHorizontal,
   User,
@@ -108,6 +109,12 @@ function DelDueno({ barberia: { id, slug } }: { barberia: PanelBarberia }) {
       )}
     </Renglon>
   );
+  const filaClientes = (
+    <Renglon a={`/b/${slug}/clientes`} inicio={<Contact aria-hidden className={ICONO} />}>
+      <Titulo>Clientes</Titulo>
+      <span className="text-sm text-suave">Fichas, gustos e historial</span>
+    </Renglon>
+  );
   const ajustes = (
     <Renglon a={`/b/${slug}/ajustes`} inicio={<SlidersHorizontal aria-hidden className={ICONO} />}>
       <Titulo>Ajustes</Titulo>
@@ -163,6 +170,7 @@ function DelDueno({ barberia: { id, slug } }: { barberia: PanelBarberia }) {
           />
         </ol>
         <ul>
+          {filaClientes}
           {filaPermisos}
           {ajustes}
         </ul>
@@ -172,6 +180,7 @@ function DelDueno({ barberia: { id, slug } }: { barberia: PanelBarberia }) {
   return (
     <>
       <ul className="border-t-2 border-borde">
+        {filaClientes}
         {filaPermisos}
         <Renglon a={`/b/${slug}/servicios`} inicio={<Scissors aria-hidden className={ICONO} />}>
           <Titulo>Servicios</Titulo>
