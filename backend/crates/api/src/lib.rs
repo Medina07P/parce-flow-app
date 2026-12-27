@@ -3,6 +3,7 @@
 mod admin;
 mod agenda;
 mod catalogo;
+mod clientes;
 mod enlace;
 mod errores;
 mod identidad;
@@ -26,6 +27,7 @@ struct Salud {
     estado: &'static str,
 }
 
+pub use clientes::clientes;
 pub use openapi::contrato;
 pub use publico::publico;
 

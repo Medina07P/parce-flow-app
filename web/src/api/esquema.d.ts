@@ -292,6 +292,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/citas/{cita}/nota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["nota_de_cita"];
+        put: operations["guardar_nota_de_cita"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/clientes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["lista"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/clientes/{cliente}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ficha"];
+        put?: never;
+        post?: never;
+        delete: operations["anonimizar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/clientes/{cliente}/nota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["guardar_nota"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/permisos": {
         parameters: {
             query?: never;
@@ -572,6 +636,9 @@ export interface components {
             plazo_cancelacion_h: number;
             whatsapp?: string | null;
         };
+        AnonimizadoRespuesta: {
+            anonimizado: boolean;
+        };
         BarberiaFila: {
             estado: components["schemas"]["EstadoCodigo"];
             /** Format: uuid */
@@ -655,6 +722,20 @@ export interface components {
             /** Format: uuid */
             servicio_id: string;
         };
+        CitaClienteRespuesta: {
+            barbero: string;
+            /** Format: uuid */
+            barbero_id: string;
+            estado: components["schemas"]["EstadoCitaCodigo"];
+            fecha: string;
+            hora: string;
+            /** Format: uuid */
+            id: string;
+            por_venir: boolean;
+            /** Format: int64 */
+            precio: number;
+            servicio: string;
+        };
         CitaPeticion: {
             apellido: string;
             autoriza: boolean;
@@ -683,6 +764,14 @@ export interface components {
             /** Format: int64 */
             precio: number;
             servicio: string;
+        };
+        ClienteFilaRespuesta: {
+            apellido: string;
+            celular: string;
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            ultima_visita?: string | null;
         };
         ColumnaRespuesta: {
             /** Format: int32 */
@@ -764,6 +853,16 @@ export interface components {
         EstadoCodigo: "al_dia" | "en_gracia" | "vencida" | "suspendida";
         /** @enum {string} */
         EstadoPermisoCodigo: "pendiente" | "aprobado" | "rechazado" | "anulado";
+        FichaRespuesta: {
+            apellido: string;
+            celular: string;
+            citas: components["schemas"]["CitaClienteRespuesta"][];
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            nota: components["schemas"]["NotaRespuesta"];
+            resumen: components["schemas"]["ResumenClienteRespuesta"];
+        };
         HorarioPeticion: {
             jornadas: components["schemas"]["JornadaDato"][];
         };
@@ -780,6 +879,10 @@ export interface components {
             entrada: string;
             salida: string;
         };
+        ListaClientesRespuesta: {
+            clientes: components["schemas"]["ClienteFilaRespuesta"][];
+            hay_mas: boolean;
+        };
         MoverPeticion: {
             /** Format: uuid */
             barbero_id: string;
@@ -789,6 +892,19 @@ export interface components {
             /** Format: uuid */
             servicio_id: string;
             visto: components["schemas"]["VistoDato"];
+        };
+        NotaPeticion: {
+            nota: string;
+            /** @description La que se estaba viendo. */
+            vista: string;
+        };
+        NotaRespuesta: {
+            /** @description El barbero que la cambió; sin él, fue el dueño. */
+            autor?: string | null;
+            cambiada?: string | null;
+            /** @description Una cita sin celular no tiene ficha ni nota. */
+            con_ficha: boolean;
+            texto: string;
         };
         /** @description La fecha es `AAAA-MM-DD` y la hora `HH:MM`, en la zona de la barbería. */
         NuevaCitaPeticion: {
@@ -898,6 +1014,13 @@ export interface components {
         RespuestaPeticion: {
             accion: components["schemas"]["Accion"];
             respuesta?: string;
+        };
+        ResumenClienteRespuesta: {
+            barbero?: string | null;
+            /** Format: int32 */
+            inasistencias: number;
+            servicio?: string | null;
+            ultima_visita?: string | null;
         };
         ResumenDiaRespuesta: {
             /** Format: int32 */
@@ -1579,6 +1702,148 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CitaAgendaRespuesta"];
+                };
+            };
+        };
+    };
+    nota_de_cita: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cita: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotaRespuesta"];
+                };
+            };
+        };
+    };
+    guardar_nota_de_cita: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cita: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotaPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotaRespuesta"];
+                };
+            };
+        };
+    };
+    lista: {
+        parameters: {
+            query?: {
+                buscar?: string;
+                pagina?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaClientesRespuesta"];
+                };
+            };
+        };
+    };
+    ficha: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cliente: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FichaRespuesta"];
+                };
+            };
+        };
+    };
+    anonimizar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cliente: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnonimizadoRespuesta"];
+                };
+            };
+        };
+    };
+    guardar_nota: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cliente: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotaPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotaRespuesta"];
                 };
             };
         };

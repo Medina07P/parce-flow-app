@@ -1,0 +1,296 @@
+//! Clientes de punta a punta. PostgreSQL real.
+
+use std::sync::Arc;
+
+use application::{Clientes, IdentidadExterna, Identidades, TokenInvalido, VerificadorIdentidad};
+use async_trait::async_trait;
+use axum::{
+    Router,
+    body::Body,
+    http::{Method, Request, StatusCode, header},
+};
+use http_body_util::BodyExt;
+use infrastructure::postgres::RepositorioPostgres;
+use infrastructure::reloj::RelojSistema;
+use serde_json::{Value, json};
+use sqlx::AssertSqlSafe;
+use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions};
+use tower::ServiceExt;
+use uuid::Uuid;
+
+const ANA: &str = "ana@b.co";
+const SANTI: &str = "santi@b.co";
+const LUIS: &str = "luis@b.co";
+
+/// El token de prueba es el correo.
+struct Verificador;
+
+#[async_trait]
+impl VerificadorIdentidad for Verificador {
+    async fn verificar(&self, token: &str) -> Result<IdentidadExterna, TokenInvalido> {
+        Ok(IdentidadExterna {
+            uid: token.into(),
+            correo: token.into(),
+            nombre: String::new(),
+            correo_verificado: true,
+        })
+    }
+}
+
+async fn id(base: &PgPool, sentencia: String) -> Uuid {
+    sqlx::query_scalar(AssertSqlSafe(sentencia))
+        .fetch_one(base)
+        .await
+        .unwrap()
+}
+
+struct Prueba {
+    app: Router,
+    dueno: PgPool,
+    mia: String,
+    ajena: String,
+    camila: Uuid,
+    /// De Santiago, ya atendida.
+    cita: Uuid,
+    /// De Mateo, de otra persona.
+    de_mateo: Uuid,
+}
+
+async fn preparar(opciones: PgConnectOptions) -> Prueba {
+    let dueno = PgPool::connect_with(opciones.clone()).await.unwrap();
+    let mut barberias = Vec::new();
+    for (slug, correo) in [("la-mia", ANA), ("la-ajena", LUIS)] {
+        let barberia = id(
+            &dueno,
+            format!(
+                "INSERT INTO barberia (slug, nombre, zona_horaria, moneda, paga_hasta)
+             VALUES ('{slug}', '{slug}', 'America/Bogota', 'COP', current_date + 7) RETURNING id"
+            ),
+        )
+        .await;
+        id(
+            &dueno,
+            format!(
+                "INSERT INTO membresia (barberia_id, correo, rol)
+             VALUES ('{barberia}', '{correo}', 'dueno') RETURNING id"
+            ),
+        )
+        .await;
+        barberias.push(barberia);
+    }
+    let mia = barberias[0];
+    let sede = id(
+        &dueno,
+        format!("INSERT INTO sede (barberia_id, nombre) VALUES ('{mia}', 'P') RETURNING id"),
+    )
+    .await;
+    let servicio = id(
+        &dueno,
+        format!(
+            "INSERT INTO servicio (barberia_id, nombre, duracion_min, precio)
+         VALUES ('{mia}', 'Corte', 30, 20000) RETURNING id"
+        ),
+    )
+    .await;
+    let cuenta = id(
+        &dueno,
+        format!(
+            "INSERT INTO membresia (barberia_id, correo, rol)
+         VALUES ('{mia}', '{SANTI}', 'barbero') RETURNING id"
+        ),
+    )
+    .await;
+    let mut citas = Vec::new();
+    let mut fichas = Vec::new();
+    for (i, (barbero, membresia, nombre)) in [
+        ("Santiago", format!("'{cuenta}'"), "Camila"),
+        ("Mateo", "NULL".to_owned(), "Julián"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let ficha = id(
+            &dueno,
+            format!(
+                "INSERT INTO barbero (barberia_id, sede_id, membresia_id, nombre, color)
+             VALUES ('{mia}', '{sede}', {membresia}, '{barbero}', {i}) RETURNING id"
+            ),
+        )
+        .await;
+        let cliente = id(
+            &dueno,
+            format!(
+                "INSERT INTO cliente (barberia_id, nombre, apellido, celular)
+             VALUES ('{mia}', '{nombre}', 'Pérez', '+57300000000{i}') RETURNING id"
+            ),
+        )
+        .await;
+        citas.push(
+            id(
+                &dueno,
+                format!(
+            "INSERT INTO cita (barberia_id, barbero_id, servicio_id, cliente_id, periodo, estado,
+                 precio, duracion_min, nombre, apellido, nota, clave, autorizacion_version)
+             VALUES ('{mia}', '{ficha}', '{servicio}', '{cliente}',
+                 tstzrange('2020-01-06 1{i}:00-05', '2020-01-06 1{i}:30-05'), 'completada',
+                 20000, 30, '{nombre}', 'Pérez', 'Sin máquina', gen_random_uuid(), 'v')
+             RETURNING id"
+        ),
+            )
+            .await,
+        );
+        fichas.push(cliente);
+    }
+    let api = PgPool::connect_with(opciones.username("parce_app").password("parce_app_local"))
+        .await
+        .unwrap();
+    let identidades = Arc::new(Identidades::new(
+        Arc::new(Verificador),
+        Arc::new(RepositorioPostgres::new(api.clone())),
+        Arc::new(RelojSistema),
+    ));
+    let clientes = Clientes::new(identidades, Arc::new(RepositorioPostgres::new(api)));
+    Prueba {
+        app: api::clientes(Arc::new(clientes)),
+        mia: format!("/v1/barberias/{mia}"),
+        ajena: format!("/v1/barberias/{}", barberias[1]),
+        dueno,
+        camila: fichas[0],
+        cita: citas[0],
+        de_mateo: citas[1],
+    }
+}
+
+impl Prueba {
+    async fn pedir(
+        &self,
+        metodo: Method,
+        quien: &str,
+        ruta: &str,
+        cuerpo: Value,
+    ) -> (StatusCode, Value) {
+        let peticion = Request::builder()
+            .method(metodo)
+            .uri(ruta)
+            .header(header::AUTHORIZATION, format!("Bearer {quien}"))
+            .header(header::CONTENT_TYPE, "application/json")
+            .header("idempotency-key", Uuid::new_v4().to_string())
+            .body(Body::from(cuerpo.to_string()))
+            .unwrap();
+        let respuesta = self.app.clone().oneshot(peticion).await.unwrap();
+        let estado = respuesta.status();
+        let bytes = respuesta.into_body().collect().await.unwrap().to_bytes();
+        (
+            estado,
+            serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+        )
+    }
+
+    async fn ver(&self, quien: &str, ruta: &str) -> (StatusCode, Value) {
+        self.pedir(Method::GET, quien, ruta, Value::Null).await
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_dueno_busca_y_abre_la_ficha(_: PgPoolOptions, opciones: PgConnectOptions) {
+    let p = preparar(opciones).await;
+
+    for buscar in ["camila", "PEREZ", "3000000000"] {
+        let (estado, lista) = p
+            .ver(ANA, &format!("{}/clientes?buscar={buscar}", p.mia))
+            .await;
+        assert_eq!(estado, StatusCode::OK);
+        assert!(
+            !lista["clientes"].as_array().unwrap().is_empty(),
+            "{buscar}"
+        );
+    }
+    let (_, ficha) = p
+        .ver(ANA, &format!("{}/clientes/{}", p.mia, p.camila))
+        .await;
+    assert_eq!(ficha["resumen"]["barbero"], "Santiago");
+    assert_eq!(ficha["resumen"]["ultima_visita"], "2020-01-06");
+    assert_eq!(ficha["citas"][0]["precio"], 20000);
+    assert_eq!(ficha["citas"][0]["por_venir"], false);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_barbero_solo_anota_en_sus_citas(_: PgPoolOptions, opciones: PgConnectOptions) {
+    let p = preparar(opciones).await;
+    let ficha = format!("{}/clientes/{}", p.mia, p.camila);
+
+    for (metodo, ruta) in [
+        (Method::GET, format!("{}/clientes", p.mia)),
+        (Method::GET, ficha.clone()),
+        (Method::DELETE, ficha),
+    ] {
+        let (estado, _) = p.pedir(metodo, SANTI, &ruta, Value::Null).await;
+        assert_eq!(estado, StatusCode::FORBIDDEN, "{ruta}");
+    }
+    let ajena = format!("{}/citas/{}/nota", p.mia, p.de_mateo);
+    assert_eq!(p.ver(SANTI, &ajena).await.0, StatusCode::NOT_FOUND);
+
+    let mia = format!("{}/citas/{}/nota", p.mia, p.cita);
+    let (estado, nota) = p
+        .pedir(
+            Method::PUT,
+            SANTI,
+            &mia,
+            json!({"vista": "", "nota": " Tijera arriba "}),
+        )
+        .await;
+    assert_eq!(
+        (estado, &nota["texto"]),
+        (StatusCode::OK, &json!("Tijera arriba"))
+    );
+    assert_eq!(nota["autor"], "Santiago");
+
+    // Ana escribía sobre la nota vacía.
+    let (estado, error) = p
+        .pedir(Method::PUT, ANA, &mia, json!({"vista": "", "nota": "Otra"}))
+        .await;
+    assert_eq!(
+        (estado, &error["codigo"]),
+        (StatusCode::CONFLICT, &json!("nota_cambio"))
+    );
+    assert_eq!(p.ver(ANA, &mia).await.1["texto"], "Tijera arriba");
+
+    let (estado, _) = p
+        .pedir(
+            Method::PUT,
+            ANA,
+            &mia,
+            json!({"vista": "Tijera arriba", "nota": "a".repeat(301)}),
+        )
+        .await;
+    assert_eq!(estado, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn anonimizar_no_deja_datos(_: PgPoolOptions, opciones: PgConnectOptions) {
+    let p = preparar(opciones).await;
+    let ficha = format!("{}/clientes/{}", p.mia, p.camila);
+
+    // Desde la otra barbería no existe.
+    let cruzada = format!("{}/clientes/{}", p.ajena, p.camila);
+    assert_eq!(p.ver(LUIS, &cruzada).await.0, StatusCode::NOT_FOUND);
+    let (estado, _) = p.pedir(Method::DELETE, LUIS, &cruzada, Value::Null).await;
+    assert_eq!(estado, StatusCode::NOT_FOUND);
+
+    let (estado, _) = p.pedir(Method::DELETE, ANA, &ficha, Value::Null).await;
+    assert_eq!(estado, StatusCode::OK);
+    assert_eq!(p.ver(ANA, &ficha).await.0, StatusCode::NOT_FOUND);
+    let restos: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM (
+             SELECT nombre || apellido || nota AS t FROM cita WHERE id = $1
+             UNION ALL SELECT detalle::text FROM auditoria) x
+         WHERE t ~ 'Camila|Sin máquina|3000000000'",
+    )
+    .bind(p.cita)
+    .fetch_one(&p.dueno)
+    .await
+    .unwrap();
+    assert_eq!(restos, 0);
+    let nota = format!("{}/citas/{}/nota", p.mia, p.cita);
+    assert_eq!(p.ver(ANA, &nota).await.1["con_ficha"], false);
+}
