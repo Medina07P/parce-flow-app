@@ -3,7 +3,7 @@
 use std::io::ErrorKind;
 use std::path::PathBuf;
 
-use application::{AlmacenDeImagenes, ErrorRepositorio};
+use application::{AlmacenDeImagenes, ErrorRepositorio, RegistroDeBorrados};
 use async_trait::async_trait;
 use domain::TipoImagen;
 use uuid::Uuid;
@@ -15,15 +15,19 @@ impl AlmacenEnDisco {
         Self(carpeta)
     }
 
-    /// Solo los nombres que este almacén genera: así nada sale de la carpeta.
     fn ruta(&self, nombre: &str) -> Option<(PathBuf, TipoImagen)> {
-        let (base, extension) = nombre.split_once('.')?;
-        let id: Uuid = base.parse().ok()?;
-        if id.to_string() != base {
-            return None;
-        }
-        Some((self.0.join(nombre), TipoImagen::desde_extension(extension)?))
+        Some((self.0.join(nombre), tipo_de(nombre)?))
     }
+}
+
+/// Solo los nombres que generan los almacenes, `uuid.extensión`: así nada sale de su sitio.
+pub(crate) fn tipo_de(nombre: &str) -> Option<TipoImagen> {
+    let (base, extension) = nombre.split_once('.')?;
+    let id: Uuid = base.parse().ok()?;
+    if id.to_string() != base {
+        return None;
+    }
+    TipoImagen::desde_extension(extension)
 }
 
 fn fallo(error: std::io::Error) -> ErrorRepositorio {
@@ -60,5 +64,16 @@ impl AlmacenDeImagenes for AlmacenEnDisco {
             Err(e) if e.kind() != ErrorKind::NotFound => Err(fallo(e)),
             _ => Ok(()),
         }
+    }
+}
+
+#[async_trait]
+impl RegistroDeBorrados for AlmacenEnDisco {
+    async fn anotar(&self, barberia: Uuid, cliente: Uuid) -> Result<(), ErrorRepositorio> {
+        let carpeta = self.0.join("borrados").join(barberia.to_string());
+        tokio::fs::create_dir_all(&carpeta).await.map_err(fallo)?;
+        tokio::fs::write(carpeta.join(cliente.to_string()), b"borrado\n")
+            .await
+            .map_err(fallo)
     }
 }

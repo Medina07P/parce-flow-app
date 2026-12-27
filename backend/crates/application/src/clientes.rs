@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 use crate::{
     Borrado, ClienteFila, ErrorAcceso, FichaCliente, Identidades, Miembro, Nota, OrdenNota,
-    RepositorioClientes, ResultadoNota,
+    RegistroDeBorrados, RepositorioClientes, ResultadoNota,
 };
 
 const POR_PAGINA: usize = 50;
@@ -20,13 +20,19 @@ pub struct PaginaClientes {
 pub struct Clientes {
     identidades: Arc<Identidades>,
     repositorio: Arc<dyn RepositorioClientes>,
+    borrados: Arc<dyn RegistroDeBorrados>,
 }
 
 impl Clientes {
-    pub fn new(identidades: Arc<Identidades>, repositorio: Arc<dyn RepositorioClientes>) -> Self {
+    pub fn new(
+        identidades: Arc<Identidades>,
+        repositorio: Arc<dyn RepositorioClientes>,
+        borrados: Arc<dyn RegistroDeBorrados>,
+    ) -> Self {
         Self {
             identidades,
             repositorio,
+            borrados,
         }
     }
 
@@ -165,9 +171,18 @@ impl Clientes {
     ) -> Result<(), ErrorAcceso> {
         let m = self.del_dueno(token, barberia).await?;
         match self.repositorio.anonimizar(&m, cliente, clave).await? {
-            Borrado::Hecho | Borrado::Repetido => Ok(()),
-            Borrado::ConCitas => Err(ErrorAcceso::ClienteConCitas),
-            Borrado::NoExiste => Err(ErrorAcceso::NoEncontrada),
+            Borrado::Hecho => {}
+            // Un reintento: si la marca falló la primera vez, se deja ahora. La clave la
+            // pone quien llama, así que se comprueba que la ficha de verdad ya no esté.
+            Borrado::Repetido => {
+                if self.repositorio.cliente(&m, cliente).await?.is_some() {
+                    return Ok(());
+                }
+            }
+            Borrado::ConCitas => return Err(ErrorAcceso::ClienteConCitas),
+            Borrado::NoExiste => return Err(ErrorAcceso::NoEncontrada),
         }
+        self.borrados.anotar(m.barberia_id, cliente).await?;
+        Ok(())
     }
 }

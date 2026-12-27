@@ -2,13 +2,14 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 
 use application::{
-    Administracion, Agenda, Catalogo, Clientes, Enlaces, FirmaDeEnlaces, Identidades, Permisos,
-    Reservas, SenalDeCambios, SinSenal,
+    Administracion, Agenda, AlmacenDeImagenes, Catalogo, Clientes, Enlaces, FirmaDeEnlaces,
+    Identidades, Permisos, RegistroDeBorrados, Reservas, SenalDeCambios, SinSenal,
 };
 use infrastructure::disco::AlmacenEnDisco;
 use infrastructure::enlace::FirmaHmac;
 use infrastructure::firebase::{ClavesDeGoogle, VerificadorFirebase};
 use infrastructure::postgres::{RepositorioPostgres, RepositorioPublico, conectar};
+use infrastructure::r2::R2;
 use infrastructure::reloj::RelojSistema;
 use infrastructure::senal::SenalFirestore;
 use infrastructure::turnstile::Turnstile;
@@ -22,7 +23,18 @@ fn variable(nombre: &str) -> Result<String, String> {
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    dotenvy::dotenv().ok();
+    // Publicada, los secretos llegan juntos en un archivo montado.
+    match std::env::var("ENV_ARCHIVO") {
+        Ok(ruta) => dotenvy::from_path(ruta)?,
+        Err(_) => {
+            dotenvy::dotenv().ok();
+        }
+    }
+    // En Cloud Run, sin estas dos quedaría abierta o perdería las fotos al reiniciar.
+    if std::env::var_os("K_SERVICE").is_some() {
+        variable("PROXY_SECRETO")?;
+        variable("R2_BUCKET")?;
+    }
     let puerto: u16 = match std::env::var("PORT") {
         Ok(valor) => valor.parse()?,
         Err(_) => 8080,
@@ -42,11 +54,28 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Arc::new(RepositorioPostgres::new(base.clone())),
         Arc::new(RelojSistema),
     );
-    let carpeta = variable("CARPETA_FOTOS").unwrap_or_else(|_| "datos/fotos".into());
+    // Con R2 configurado las fotos y las marcas van allá; si no, a una carpeta local.
+    let (fotos, borrados): (Arc<dyn AlmacenDeImagenes>, Arc<dyn RegistroDeBorrados>) =
+        match variable("R2_BUCKET") {
+            Ok(bucket) => {
+                let r2 = Arc::new(R2::new(
+                    &variable("R2_CUENTA")?,
+                    &bucket,
+                    variable("R2_ACCESS_KEY_ID")?,
+                    variable("R2_SECRET_ACCESS_KEY")?,
+                )?);
+                (r2.clone(), r2)
+            }
+            Err(_) => {
+                let carpeta = variable("CARPETA_FOTOS").unwrap_or_else(|_| "datos/fotos".into());
+                let disco = Arc::new(AlmacenEnDisco::new(carpeta.into()));
+                (disco.clone(), disco)
+            }
+        };
     let catalogo = Catalogo::new(
         identidades.clone(),
         Arc::new(RepositorioPostgres::new(base.clone())),
-        Arc::new(AlmacenEnDisco::new(carpeta.into())),
+        fotos,
     );
     let permisos = Permisos::new(
         identidades.clone(),
@@ -61,6 +90,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let clientes = Clientes::new(
         identidades.clone(),
         Arc::new(RepositorioPostgres::new(base.clone())),
+        borrados,
     );
     let agenda = Agenda::new(
         identidades.clone(),
@@ -93,6 +123,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Arc::new(enlaces),
         variable("CABECERA_IP").ok(),
     ));
+    let app = api::borde(app, variable("PROXY_SECRETO").ok());
     // La IP de la conexión es la que limita las reservas si no hay proxy.
     let servicio = app.into_make_service_with_connect_info::<SocketAddr>();
     axum::serve(escucha, servicio).await?;

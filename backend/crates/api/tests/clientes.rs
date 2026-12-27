@@ -44,8 +44,31 @@ async fn id(base: &PgPool, sentencia: String) -> Uuid {
         .unwrap()
 }
 
+/// Guarda las marcas; la primera vez puede fallar.
+#[derive(Default)]
+struct Marcas {
+    hechas: std::sync::Mutex<Vec<(Uuid, Uuid)>>,
+    fallar: std::sync::atomic::AtomicBool,
+}
+
+#[async_trait]
+impl application::RegistroDeBorrados for Marcas {
+    async fn anotar(
+        &self,
+        barberia: Uuid,
+        cliente: Uuid,
+    ) -> Result<(), application::ErrorRepositorio> {
+        if self.fallar.swap(false, std::sync::atomic::Ordering::SeqCst) {
+            return Err(application::ErrorRepositorio("sin R2".into()));
+        }
+        self.hechas.lock().unwrap().push((barberia, cliente));
+        Ok(())
+    }
+}
+
 struct Prueba {
     app: Router,
+    marcas: Arc<Marcas>,
     dueno: PgPool,
     mia: String,
     ajena: String,
@@ -149,9 +172,15 @@ async fn preparar(opciones: PgConnectOptions) -> Prueba {
         Arc::new(RepositorioPostgres::new(api.clone())),
         Arc::new(RelojSistema),
     ));
-    let clientes = Clientes::new(identidades, Arc::new(RepositorioPostgres::new(api)));
+    let marcas = Arc::new(Marcas::default());
+    let clientes = Clientes::new(
+        identidades,
+        Arc::new(RepositorioPostgres::new(api)),
+        marcas.clone(),
+    );
     Prueba {
         app: api::clientes(Arc::new(clientes)),
+        marcas,
         mia: format!("/v1/barberias/{mia}"),
         ajena: format!("/v1/barberias/{}", barberias[1]),
         dueno,
@@ -293,4 +322,34 @@ async fn anonimizar_no_deja_datos(_: PgPoolOptions, opciones: PgConnectOptions) 
     assert_eq!(restos, 0);
     let nota = format!("{}/citas/{}/nota", p.mia, p.cita);
     assert_eq!(p.ver(ANA, &nota).await.1["con_ficha"], false);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_borrado_deja_marca_y_el_reintento_la_repone(
+    _: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let p = preparar(opciones).await;
+    let clave = Uuid::new_v4().to_string();
+    let borrar = || {
+        let peticion = Request::builder()
+            .method(Method::DELETE)
+            .uri(format!("{}/clientes/{}", p.mia, p.camila))
+            .header(header::AUTHORIZATION, format!("Bearer {ANA}"))
+            .header("idempotency-key", &clave)
+            .body(Body::empty())
+            .unwrap();
+        let app = p.app.clone();
+        async move { app.oneshot(peticion).await.unwrap().status() }
+    };
+    p.marcas
+        .fallar
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    assert_eq!(borrar().await, StatusCode::SERVICE_UNAVAILABLE);
+    assert!(p.marcas.hechas.lock().unwrap().is_empty());
+    assert_eq!(borrar().await, StatusCode::OK);
+    let hechas = p.marcas.hechas.lock().unwrap().clone();
+    assert_eq!(hechas.len(), 1);
+    assert_eq!(hechas[0].1, p.camila);
+    assert!(p.mia.ends_with(&hechas[0].0.to_string()));
 }

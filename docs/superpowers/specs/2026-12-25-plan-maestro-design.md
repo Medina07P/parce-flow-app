@@ -38,6 +38,7 @@ Este documento es el índice del proyecto: qué se va a especificar, en qué ord
 | 04 | [Modelo de dominio y diseño](2026-12-25-04-dominio-diseno-design.md) (aprobado) | Diagramas UML, estados de la cita, patrones, contratos de API | 01, 02 |
 | 05 | [Experiencia de usuario](2026-12-25-05-experiencia-usuario-design.md) (aprobado) | Flujos, pantallas, sistema de diseño, accesibilidad | 01 |
 | 06 | [Calidad y entrega](2026-12-25-06-calidad-entrega-design.md) (aprobado) | Estrategia de pruebas, CI/CD, entornos, observabilidad, respaldos, perfil 29110 | 02 |
+| 06a | [Despliegue](2026-12-26-06a-despliegue-design.md) (aprobado) | Pruebas y producción, publicación automática, respaldos y vigilancia (antes del piloto) | 02, 03, 06 |
 | 07a | [Identidad y barberías](2026-12-25-07a-identidad-barberias-design.md) (aprobado) | Inicio de sesión, roles, aislamiento, alta de barberías y pagos manuales (historias 2 y 3) | 01–06 |
 | 07b | [Catálogo, horarios y permisos](2026-12-26-07b-catalogo-horarios-design.md) (aprobado) | Servicios, barberos, horarios, permisos y ajustes (historia 4) | 07a |
 | 07c | [Reservas](2026-12-26-07c-reservas-design.md) (aprobado) | Disponibilidad y reserva en línea (historia 5) | 07b |

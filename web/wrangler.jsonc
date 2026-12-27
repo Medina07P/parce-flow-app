@@ -1,0 +1,23 @@
+{
+  "name": "parce-flow-pruebas",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // El Worker atiende todo, para poner las cabeceras también a los archivos.
+    "run_worker_first": true,
+  },
+  // Sus registros guardarían la IP de cada visita.
+  "observability": { "enabled": false },
+  "env": {
+    "pruebas": { "name": "parce-flow-pruebas", "workers_dev": true },
+    "produccion": {
+      "name": "parce-flow",
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [{ "pattern": "parceflow.com", "custom_domain": true }],
+    },
+  },
+}

@@ -42,7 +42,7 @@ pub use puertos_catalogo::{
 };
 pub use puertos_clientes::{
     Borrado, CitaCliente, CitaConFicha, ClienteFila, FichaCliente, Nota, OrdenNota,
-    RepositorioClientes, ResultadoNota,
+    RegistroDeBorrados, RepositorioClientes, ResultadoNota,
 };
 pub use puertos_permisos::{DatosPermiso, Permiso, RepositorioPermisos};
 pub use puertos_reservas::{

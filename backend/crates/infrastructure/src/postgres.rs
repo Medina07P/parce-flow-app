@@ -11,12 +11,14 @@ use uuid::Uuid;
 
 mod admin;
 mod agenda;
+mod borrados;
 mod catalogo;
 mod clientes;
 mod enlace;
 mod permisos;
 mod publico;
 
+pub use borrados::aplicar_borrado;
 pub use publico::RepositorioPublico;
 
 /// No conecta hasta la primera consulta, para que `/v1/salud` no dependa de la base.

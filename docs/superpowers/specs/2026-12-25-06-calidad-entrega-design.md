@@ -52,10 +52,10 @@ Se usa como guía; no hay certificación.
 | Entorno | Web | API | Base |
 |---|---|---|---|
 | Local | Vite | `cargo run` | Rama o proyecto de desarrollo en Neon |
-| Pruebas | Dirección de vista previa | Servicio aparte en Cloud Run | Proyecto de pruebas en Neon |
-| Producción | `parceflow.com` | `api.parceflow.com` | Proyecto de producción en Neon |
+| Pruebas | Dirección `workers.dev` | Servicio aparte en Cloud Run | Proyecto de pruebas en Neon |
+| Producción | `parceflow.com` | `parceflow.com/v1` | Proyecto de producción en Neon |
 
-Cada entorno usa su propio proyecto de Firebase y sus propios secretos.
+Cada entorno publicado tiene sus propios secretos. Pruebas reutiliza el proyecto de Firebase de desarrollo; producción tiene el suyo ([spec 06a](2026-12-26-06a-despliegue-design.md)).
 
 ## 6. Verificación de la calidad (ISO/IEC 25010)
 

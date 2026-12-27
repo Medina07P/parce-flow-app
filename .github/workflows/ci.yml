@@ -1,6 +1,10 @@
 name: CI
 
-on: push
+on:
+  push:
+    # `develop` y las etiquetas corren estas pruebas desde publicar.yml.
+    branches-ignore: [develop]
+  workflow_call:
 
 permissions:
   contents: read
@@ -62,6 +66,7 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - run: npx --yes wrangler@4 deploy --dry-run --env produccion
       - run: npm audit --audit-level=high
 
   # Reservar en un celular, con la API, la base y la web de verdad.
