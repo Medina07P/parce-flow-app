@@ -2,6 +2,7 @@
 
 mod admin;
 mod agenda;
+mod borde;
 mod catalogo;
 mod clientes;
 mod enlace;
@@ -27,6 +28,7 @@ struct Salud {
     estado: &'static str,
 }
 
+pub use borde::{Salida, borde, borde_con};
 pub use clientes::clientes;
 pub use openapi::contrato;
 pub use publico::publico;

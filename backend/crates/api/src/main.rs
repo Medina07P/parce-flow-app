@@ -93,6 +93,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Arc::new(enlaces),
         variable("CABECERA_IP").ok(),
     ));
+    let app = api::borde(app, variable("PROXY_SECRETO").ok());
     // La IP de la conexión es la que limita las reservas si no hay proxy.
     let servicio = app.into_make_service_with_connect_info::<SocketAddr>();
     axum::serve(escucha, servicio).await?;

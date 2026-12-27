@@ -1,6 +1,6 @@
 # 06a. Despliegue
 
-**Fecha:** 2026-12-26 · **Estado:** diseño aprobado el 2026-12-26; spec en revisión.
+**Fecha:** 2026-12-26 · **Estado:** aprobado el 2026-12-26.
 
 Depende de [02](2026-12-25-02-arquitectura-design.md), [03](2026-12-25-03-seguridad-cumplimiento-design.md) y [06](2026-12-25-06-calidad-entrega-design.md).
 
