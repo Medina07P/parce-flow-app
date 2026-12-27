@@ -41,6 +41,8 @@ impl IntoResponse for ErrorApi {
             CitaNoEncontrada => (StatusCode::NOT_FOUND, "cita_no_encontrada"),
             PlazoVencido => (StatusCode::CONFLICT, "plazo_vencido"),
             CitaCambio => (StatusCode::CONFLICT, "cita_cambio"),
+            NotaCambio => (StatusCode::CONFLICT, "nota_cambio"),
+            ClienteConCitas => (StatusCode::CONFLICT, "cliente_con_citas"),
             FranjaOcupada => (StatusCode::CONFLICT, "franja_ocupada"),
             NoRecibeReservas => (StatusCode::CONFLICT, "no_recibe_reservas"),
             FueraDeHorario => (StatusCode::UNPROCESSABLE_ENTITY, "fuera_de_horario"),

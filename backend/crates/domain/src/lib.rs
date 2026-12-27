@@ -4,6 +4,7 @@ mod admin;
 mod agendar;
 mod catalogo;
 mod cita;
+mod cliente;
 mod disponibilidad;
 mod enlace;
 mod estado;
@@ -22,6 +23,7 @@ pub use catalogo::{
     leer_whatsapp, nombre_valido, plazo_valido, precio_valido,
 };
 pub use cita::{Cambio, EstadoCita, Momento, PermisosBarbero, QuienCancela, cambiar_cita};
+pub use cliente::{MAX_NOTA, ResumenCliente, Visita, leer_nota, resumir};
 pub use disponibilidad::{Consulta, franjas_libres, turnos};
 pub use enlace::*;
 pub use estado::{DIAS_DE_GRACIA, EstadoBarberia};
