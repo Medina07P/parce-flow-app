@@ -1,7 +1,7 @@
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router';
 import { AvisoSinConexion } from './componentes/Estados';
-import { Franja } from './componentes/Franja';
 import { Logo } from './componentes/Logo';
+import { PieDeMarca } from './componentes/PieDeMarca';
 import { Entrar } from './features/acceso/Entrar';
 import { Detalle } from './features/admin/Detalle';
 import { Lista } from './features/admin/Lista';
@@ -41,25 +41,25 @@ import { ControlTema } from './tema/ControlTema';
 function ConMarca() {
   return (
     <div className="group/marco">
-      <header className="mx-auto flex max-w-md items-center justify-between p-4 group-has-data-sin-marca/marco:hidden min-[900px]:group-has-data-ancha/marco:max-w-6xl">
+      <header className="mx-auto flex max-w-md items-center justify-between p-4 min-[900px]:group-has-data-ancha/marco:max-w-6xl">
         <Logo />
         <ControlTema />
       </header>
       {/* La agenda pide más ancho y el menú del panel, espacio abajo. Con menú, «Salir» está solo
-          en «Más»; y la agenda no lleva marca, para dejar su sitio a las citas. */}
-      <main className="mx-auto max-w-md px-4 pb-8 has-data-agenda:*:data-salir:hidden has-data-menu:not-has-data-mas:*:data-salir:hidden has-data-sin-marca:pt-4 has-data-menu:pb-[calc(6rem+env(safe-area-inset-bottom))] min-[900px]:has-data-ancha:max-w-6xl">
+          en «Más». */}
+      <main className="mx-auto max-w-md px-4 pb-8 has-data-agenda:*:data-salir:hidden has-data-menu:not-has-data-mas:*:data-salir:hidden has-data-menu:pb-[calc(6rem+env(safe-area-inset-bottom))] min-[900px]:has-data-ancha:max-w-6xl">
         <Outlet />
       </main>
     </div>
   );
 }
 
-/** Las páginas del cliente llevan la franja con los colores de su barbería. */
-function ConFranja() {
+/** Las páginas del cliente: arriba la marca de la barbería, al pie la de parce-flow. */
+function DeCliente() {
   return (
     <>
-      <Franja />
       <Outlet />
+      <PieDeMarca />
     </>
   );
 }
@@ -69,7 +69,7 @@ export function Rutas() {
     <>
       <AvisoSinConexion />
       <Routes>
-        <Route element={<ConFranja />}>
+        <Route element={<DeCliente />}>
           <Route path="/b/:slug" element={<Reservar />} />
           <Route path="/b/:slug/con/:barbero" element={<PaginaBarbero />} />
           <Route path="/c" element={<Cita />} />

@@ -7,10 +7,10 @@ export function Muestras({ valor, cambiar }: { valor: string; cambiar: (id: stri
     <fieldset>
       <legend className="font-bold">Colores de tu página</legend>
       <div className="mt-2 grid grid-cols-2 gap-2">
-        {PALETAS.map(({ id, nombre, acento, franja }) => (
+        {PALETAS.map(({ id, nombre, acento }) => (
           <label
             key={id}
-            className="grid cursor-pointer gap-2 rounded-2xl border-2 border-borde bg-superficie p-2 font-bold has-checked:border-texto has-checked:shadow-[inset_0_0_0_1px_var(--texto)] has-focus-visible:outline-3 has-focus-visible:outline-acento"
+            className="flex cursor-pointer items-center rounded-2xl border-2 border-borde bg-superficie p-2 font-bold has-checked:border-texto has-checked:shadow-[inset_0_0_0_1px_var(--texto)] has-focus-visible:outline-3 has-focus-visible:outline-acento"
           >
             <input
               type="radio"
@@ -19,23 +19,15 @@ export function Muestras({ valor, cambiar }: { valor: string; cambiar: (id: stri
               checked={valor === id}
               onChange={() => cambiar(id)}
             />
-            <span
-              aria-hidden
-              className="grid h-6.5 grid-rows-[2fr_1fr_1fr_2fr] overflow-hidden rounded-lg"
-            >
-              {franja.map((color, i) => (
-                <span key={i} style={{ background: color }} />
-              ))}
-            </span>
-            <span className="flex items-center justify-between gap-1.5 peer-checked:[&_svg]:visible">
-              {nombre}
+            <span className="flex flex-1 items-center gap-2.5 peer-checked:[&_svg]:visible">
               <span
                 aria-hidden
-                className="grid size-7 shrink-0 place-items-center rounded-lg text-white"
+                className="grid size-9 shrink-0 place-items-center rounded-lg text-white"
                 style={{ background: acento }}
               >
                 <Check size={18} className="invisible" />
               </span>
+              <span className="min-w-0 break-words">{nombre}</span>
             </span>
           </label>
         ))}

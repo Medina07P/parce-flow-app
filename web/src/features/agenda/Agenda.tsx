@@ -124,7 +124,7 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
   };
 
   return (
-    <section data-agenda data-sin-marca data-ancha={barberos.length > 1 || undefined} className="space-y-4">
+    <section data-agenda data-ancha={barberos.length > 1 || undefined} className="space-y-4">
       {barberia.estado !== 'al_dia' && <Insignia estado={barberia.estado} />}
       {sinSenal && <SinSenal actualizar={reintentar} />}
       <div className="max-w-md space-y-3">

@@ -51,7 +51,6 @@ export function Reservar() {
           <AvisoError codigo={portada.codigo} reintentar={recargar} />
         )}
       </main>
-      <footer className="p-5 text-center text-sm text-suave">Reservas con parce-flow</footer>
     </>
   );
 }

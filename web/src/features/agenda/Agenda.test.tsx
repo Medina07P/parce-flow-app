@@ -70,6 +70,8 @@ test('pinta el día, el resumen, las citas, los huecos y el menú', async () => 
   await screen.findByRole('heading', { name: 'Hoy, 26 dic' });
   // Hoy la agenda solo cuenta; los ingresos de hoy están en «Más».
   expect(screen.getByText('2 citas · 1 por confirmar')).toBeTruthy();
+  expect(screen.getByText('parce-flow')).toBeTruthy();
+  expect(document.querySelector('[data-sin-marca]')).toBeNull();
   expect(screen.queryByText(/20\.000 en ingresos/)).toBeNull();
   expect(screen.getByRole('button', { name: /Julián Rojas/ }).textContent).toContain(
     'Por confirmar',
