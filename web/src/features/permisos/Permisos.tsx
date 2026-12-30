@@ -15,7 +15,7 @@ export function Permisos() {
   return <ConBarberia>{(barberia) => <Lista barberia={barberia} />}</ConBarberia>;
 }
 
-function Lista({ barberia: { id, slug, nombre, rol } }: { barberia: PanelBarberia }) {
+function Lista({ barberia: { id, slug, rol } }: { barberia: PanelBarberia }) {
   const { state } = useLocation() as { state: { aviso?: string } | null };
   const { datos, error, reintentar } = usePermisos(id);
   if (error) return <AvisoError codigo={error} reintentar={reintentar} />;
@@ -30,7 +30,7 @@ function Lista({ barberia: { id, slug, nombre, rol } }: { barberia: PanelBarberi
   );
   return (
     <section className="space-y-4">
-      <Volver a={`/b/${slug}/panel`}>{nombre}</Volver>
+      <Volver a={`/b/${slug}/mas`}>Más</Volver>
       <h1 className="text-3xl">{dueno ? 'Permisos' : 'Mis permisos'}</h1>
       <Hecho aviso={state?.aviso} />
       {vacia && (

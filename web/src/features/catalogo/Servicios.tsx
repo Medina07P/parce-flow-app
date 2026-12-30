@@ -16,7 +16,7 @@ export function Servicios() {
 const MARCA =
   'inline-flex items-center gap-1 rounded-full border-2 border-current px-2 text-xs font-bold text-suave';
 
-function Lista({ barberia: { id, slug, nombre, rol, moneda } }: { barberia: PanelBarberia }) {
+function Lista({ barberia: { id, slug, rol, moneda } }: { barberia: PanelBarberia }) {
   const { state } = useLocation() as { state: { aviso?: string } | null };
   const [lista, reintentar] = useRecurso<Servicio[]>(`/barberias/${id}/servicios`);
   if (lista.estado === 'cargando') return <Cargando />;
@@ -26,7 +26,7 @@ function Lista({ barberia: { id, slug, nombre, rol, moneda } }: { barberia: Pane
   const edita = rol === 'dueno';
   return (
     <section className="space-y-4">
-      <Volver a={`/b/${slug}/panel`}>{nombre}</Volver>
+      <Volver a={`/b/${slug}/mas`}>Más</Volver>
       <h1 className="text-3xl">Servicios</h1>
       <Hecho aviso={state?.aviso} />
       {lista.datos.length === 0 && (

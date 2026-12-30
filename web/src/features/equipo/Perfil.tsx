@@ -107,7 +107,7 @@ function Editar({
 
   const volver = delDueno
     ? `/b/${barberia.slug}/barberos/${barbero.id}`
-    : `/b/${barberia.slug}/panel`;
+    : `/b/${barberia.slug}/mas`;
   const fallo = ilegible ? new ErrorApi('imagen_no_valida') : error;
 
   if (imagen) {
@@ -125,7 +125,7 @@ function Editar({
   }
   return (
     <section className="space-y-4">
-      <Volver a={volver}>{delDueno ? barbero.nombre : barberia.nombre}</Volver>
+      <Volver a={volver}>{delDueno ? barbero.nombre : 'Más'}</Volver>
       <h1 className="text-3xl">{delDueno ? `Perfil de ${barbero.nombre}` : 'Mi perfil'}</h1>
       <div className="flex flex-col items-center gap-3 text-center">
         <Avatar barbero={barbero} grande />

@@ -72,7 +72,7 @@ function Formulario({ barberia, inicial }: { barberia: PanelBarberia; inicial: A
 
   return (
     <section className="space-y-4">
-      <Volver a={`/b/${barberia.slug}/panel`}>{barberia.nombre}</Volver>
+      <Volver a={`/b/${barberia.slug}/mas`}>Más</Volver>
       <h1 className="text-3xl">Ajustes</h1>
       <form className="space-y-4" onSubmit={(e) => void guardar(e)}>
         <label className="block font-bold">
