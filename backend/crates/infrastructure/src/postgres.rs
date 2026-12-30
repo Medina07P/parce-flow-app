@@ -16,6 +16,7 @@ mod catalogo;
 mod clientes;
 mod enlace;
 mod permisos;
+mod portafolio;
 mod publico;
 
 pub use borrados::aplicar_borrado;
