@@ -36,9 +36,9 @@ Se calculan en el navegador a partir del fondo, en una función sin efectos:
 | Token | Regla |
 |---|---|
 | Texto | Negro o blanco, el de mayor contraste con el fondo (siempre llega a 4,5 : 1) |
-| Superficies | El fondo mezclado hacia el lado contrario del texto, para que el contraste no baje |
+| Superficies | El fondo mezclado hacia el texto si sigue dando 4,5 : 1; si no, hacia el lado contrario |
 | Bordes | El fondo mezclado hacia el texto |
-| Texto suave, correcto, aviso y error | Su color habitual o atenuado si llega a 4,5 : 1 sobre fondo y superficie; si no, el del texto |
+| Texto suave, correcto, aviso y error | Su color habitual o atenuado si llega a 4,5 : 1 sobre el fondo y las superficies; si no, el del texto |
 | Acento | El de la paleta (versión clara u oscura según el texto) si llega a 4,5 : 1; si no, el del texto |
 | Sobre el acento | El que corresponda al acento elegido, con 4,5 : 1 |
 
