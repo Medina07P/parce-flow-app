@@ -80,7 +80,7 @@ function Pagina({ barberia, buscar, pagina, mas }: PropsPagina) {
         Ningún cliente coincide con «{buscar}». Prueba con el celular.
       </p>
     ) : (
-      <div className="space-y-1 rounded-2xl border-2 border-borde bg-superficie p-4">
+      <div className="tarjeta space-y-1 p-4">
         <p className="font-bold">Todavía no hay clientes.</p>
         <p className="text-suave">
           La ficha se crea sola cuando alguien reserva o cuando agendas con su celular.

@@ -97,7 +97,7 @@ export function NotaGustos({ ruta, nota, nombre, pedirNota, guardada, enHoja }: 
     vista.cambiada && `La cambió ${vista.autor ?? 'el dueño'} el ${diaLargo(vista.cambiada)}`;
 
   return (
-    <section className="space-y-3 border-t-2 border-borde pt-4">
+    <section className="space-y-3 border-t border-borde pt-4">
       <h2 className="text-xl">Gustos</h2>
       {!enHoja && editor ? (
         editor

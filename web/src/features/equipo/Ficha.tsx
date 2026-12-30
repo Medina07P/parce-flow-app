@@ -82,7 +82,7 @@ function Editar({
   return (
     <section className="space-y-4">
       <Volver a={`/b/${barberia.slug}/barberos`}>Barberos</Volver>
-      <div className="flex items-center gap-4 rounded-2xl border-2 border-texto bg-superficie p-4">
+      <div className="tarjeta flex items-center gap-4 p-4">
         <Avatar barbero={barbero} />
         <div className="min-w-0">
           <h1 className="text-2xl break-words">{barbero.nombre}</h1>
@@ -121,7 +121,7 @@ function Editar({
       </ul>
       <Acceso ruta={ruta} barbero={barbero} cambiado={setBarbero} />
       {barbero.acceso && !barbero.acceso.es_dueno && <PermisosBarbero ruta={ruta} />}
-      <div className="space-y-2 border-t-2 border-borde pt-4">
+      <div className="space-y-2 border-t border-borde pt-4">
         {barbero.activo ? (
           <button
             type="button"

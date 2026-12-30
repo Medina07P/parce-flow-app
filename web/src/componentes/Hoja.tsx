@@ -21,7 +21,7 @@ export function Hoja({ titulo, cerrar, children }: Props) {
       onCancel={cerrar}
       // Un toque fuera de la hoja cae en el propio diálogo.
       onClick={(e) => e.target === e.currentTarget && cerrar()}
-      className="mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl border-2 border-b-0 border-texto bg-fondo p-0 text-texto backdrop:bg-[rgb(9_13_28/0.6)]"
+      className="mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl border-t border-borde bg-fondo p-0 text-texto backdrop:bg-[rgb(9_13_28/0.6)]"
     >
       <div className="space-y-4 px-4 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         {children}

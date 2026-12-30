@@ -31,7 +31,7 @@ export function Boleta(props: Props) {
   return (
     <div
       aria-live="polite"
-      className={`sticky bottom-0 z-10 -mx-4 -mb-8 grid gap-2.5 border-t-2 border-texto bg-superficie px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] [@media(max-height:500px)]:static ${props.ancha ? 'min-[900px]:col-span-2 min-[900px]:grid-cols-[minmax(0,1fr)_20rem] min-[900px]:items-center' : ''}`}
+      className={`sticky bottom-0 z-10 -mx-4 -mb-8 grid gap-2.5 border-t border-borde shadow-[0_-2px_10px_rgb(20_20_20/0.08)] bg-superficie px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] [@media(max-height:500px)]:static ${props.ancha ? 'min-[900px]:col-span-2 min-[900px]:grid-cols-[minmax(0,1fr)_20rem] min-[900px]:items-center' : ''}`}
     >
       <div className="flex min-h-14 items-stretch gap-3">
         <span

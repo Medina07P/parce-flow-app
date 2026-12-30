@@ -142,7 +142,7 @@ function Formulario({ barberia, servicio }: { barberia: PanelBarberia; servicio?
         </button>
       </form>
       {servicio && (
-        <div className="space-y-2 border-t-2 border-borde pt-4">
+        <div className="space-y-2 border-t border-borde pt-4">
           {servicio.activo ? (
             <button
               type="button"

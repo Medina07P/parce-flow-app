@@ -34,13 +34,13 @@ export function Duenos({ barberia, cambiada }: Props) {
   }
 
   return (
-    <section aria-label="Dueños" className="space-y-3 border-t-2 border-borde pt-5">
+    <section aria-label="Dueños" className="space-y-3 border-t border-borde pt-5">
       <h2 className="text-xl">Dueños</h2>
       <ul>
         {barberia.duenos.map((d) => (
           <li
             key={d.id}
-            className="flex items-center justify-between gap-2 border-t-2 border-borde py-2"
+            className="flex items-center justify-between gap-2 border-t border-borde py-2"
           >
             <div className="min-w-0 break-all">
               {d.correo}

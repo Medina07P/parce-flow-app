@@ -17,7 +17,7 @@ export function Confirmar({ titulo, detalle, si, no = 'No, volver', confirmar, v
       ref={dialogo}
       aria-labelledby="confirmar-titulo"
       onCancel={volver}
-      className="m-auto w-[min(22rem,calc(100%-2rem))] space-y-3 rounded-2xl border-2 border-texto bg-superficie p-5 text-texto backdrop:bg-black/60"
+      className="m-auto w-[min(22rem,calc(100%-2rem))] space-y-3 rounded-[1.375rem] border border-borde bg-superficie p-5 text-texto backdrop:bg-black/60"
     >
       <h2 id="confirmar-titulo" className="text-xl">
         {titulo}
