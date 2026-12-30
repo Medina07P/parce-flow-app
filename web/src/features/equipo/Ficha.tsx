@@ -1,13 +1,13 @@
 import { CalendarDays, Camera, CirclePause, CirclePlay } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useCallback, useState, type FormEvent } from 'react';
 import { Navigate, useParams } from 'react-router';
 import type { Barbero, PanelBarberia, Servicio } from '../../api/tipos';
 import { useEnvio } from '../../api/useEnvio';
 import { Confirmar } from '../../componentes/Confirmar';
 import { AvisoError, Cargando } from '../../componentes/Estados';
-import { Hecho } from '../../componentes/Hecho';
 import { Mensaje } from '../../componentes/Mensaje';
 import { Renglon, Titulo } from '../../componentes/Renglon';
+import { Tostada } from '../../componentes/Tostada';
 import { Volver } from '../../componentes/Volver';
 import { resumenSemana } from '../horario/horas';
 import { ConBarberia } from '../panel/ConBarberia';
@@ -51,6 +51,7 @@ function Editar({
     servicios: inicial.servicios,
   });
   const [aviso, setAviso] = useState('');
+  const quitarAviso = useCallback(() => setAviso(''), []);
   const [confirmando, setConfirmando] = useState(false);
   const ruta = `/barberias/${barberia.id}/barberos/${barbero.id}`;
 
@@ -88,7 +89,6 @@ function Editar({
           <p className="text-suave">{barbero.activo ? 'Barbero' : 'Desactivado'}</p>
         </div>
       </div>
-      <Hecho aviso={aviso} />
       <form className="space-y-4" onSubmit={guardar}>
         <CamposBarbero
           datos={datos}
@@ -156,6 +156,7 @@ function Editar({
           volver={() => setConfirmando(false)}
         />
       )}
+      <Tostada aviso={aviso} quitar={quitarAviso} />
     </section>
   );
 }

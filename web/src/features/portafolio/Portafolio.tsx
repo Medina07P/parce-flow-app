@@ -1,12 +1,12 @@
 import { Camera, ChevronLeft, Play } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ErrorApi } from '../../api/cliente';
 import type { Album, PanelBarberia, PublicacionPortafolio } from '../../api/tipos';
 import { useEnvio } from '../../api/useEnvio';
 import { useRecurso } from '../../api/useRecurso';
 import { Confirmar } from '../../componentes/Confirmar';
 import { AvisoError, Cargando } from '../../componentes/Estados';
-import { Hecho } from '../../componentes/Hecho';
+import { Tostada } from '../../componentes/Tostada';
 import { Mensaje } from '../../componentes/Mensaje';
 import { Volver } from '../../componentes/Volver';
 import { ConFicha, type Ficha } from '../equipo/ConFicha';
@@ -70,6 +70,7 @@ function Editar({
   const [acepto, setAcepto] = useState(false);
   const [quitando, setQuitando] = useState<PublicacionPortafolio | null>(null);
   const [aviso, setAviso] = useState('');
+  const quitarAviso = useCallback(() => setAviso(''), []);
   const [ilegible, setIlegible] = useState(false);
   const faltaPermiso = !album.permiso_confirmado && !acepto;
   const lleno = album.publicaciones.length >= album.maximo;
@@ -169,7 +170,6 @@ function Editar({
         </div>
       )}
       <Mensaje error={ilegible ? new ErrorApi('imagen_no_valida') : error} />
-      <Hecho aviso={aviso} />
       {album.publicaciones.length > 0 ? (
         <Muro publicaciones={album.publicaciones} alQuitar={setQuitando} />
       ) : (
@@ -190,6 +190,7 @@ function Editar({
           volver={() => setQuitando(null)}
         />
       )}
+      <Tostada aviso={aviso} quitar={quitarAviso} />
     </section>
   );
 }
