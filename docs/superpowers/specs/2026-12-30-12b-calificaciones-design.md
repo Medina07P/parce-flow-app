@@ -1,6 +1,6 @@
 # Spec 12b: calificaciones
 
-Fecha: 2026-12-30. Reglas y [pantallas](../../prototipos/12b/calificaciones.html) aprobadas por el usuario; la parte técnica está pendiente de su revisión. Entra antes de producción.
+Fecha: 2026-12-30. Reglas y [pantallas](../../prototipos/12b/calificaciones.html) aprobadas por el usuario; aprobado completo por el usuario el 2026-12-30. Entra antes de producción.
 
 Amplía los specs [07f](2026-12-26-07f-perfil-barbero-enlace-cita-design.md) (enlace de la cita), [07d](2026-12-26-07d-agenda-design.md) (agenda) y [12a](2026-12-30-12a-perfil-portafolio-design.md) (página del barbero).
 
