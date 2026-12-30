@@ -177,6 +177,7 @@ const MARCA = {
   youtube: BARBERO.youtube,
   facebook: BARBERO.facebook,
   paleta: 'orquidea',
+  fondo: null,
 };
 
 function respuestas(caso: Caso): Record<string, unknown> {
@@ -249,7 +250,7 @@ function respuestas(caso: Caso): Record<string, unknown> {
       recibe_reservas: true,
       servicios: [SERVICIO],
       barberos: [BARBERO],
-      ...(vacia ? { paleta: 'chiva' } : { ...MARCA, logo: 'l.jpg', portada: 'p.jpg' }),
+      ...(vacia ? { paleta: 'chiva', fondo: null } : { ...MARCA, logo: 'l.jpg', portada: 'p.jpg' }),
     },
     '/v1/barberias/1/pagina': { ...MARCA, logo: '/v1/fotos/l.jpg', portada: '/v1/fotos/p.jpg' },
     '/v1/publico/barberias/compadres/disponibilidad': { horas: ['09:00', '11:30', '15:00'] },
@@ -277,6 +278,7 @@ function respuestas(caso: Caso): Record<string, unknown> {
       cancelar_hasta_hora: '13:00',
       logo: 'l.jpg',
       paleta: MARCA.paleta,
+      fondo: MARCA.fondo,
       direccion: MARCA.direccion,
       mapa: MARCA.mapa,
     },

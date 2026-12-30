@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { apiFalsa, authFalsa, montar } from '../../pruebas/montar';
 
@@ -114,7 +114,7 @@ test('un enlace cortado con puntos suspensivos no se confunde con falta de conex
 test('lleva la paleta, el logo, dónde es y cómo llegar', async () => {
   abrir({ logo: 'l.jpg', paleta: 'caribe', direccion: 'Calle 5', mapa: 'https://waze.com/ul' });
   await screen.findByRole('heading', { name: 'Tu cita' });
-  expect(document.documentElement.dataset.paleta).toBe('caribe');
+  await waitFor(() => expect(document.documentElement.dataset.paleta).toBe('caribe'));
   expect(document.querySelector('img[src="/v1/fotos/l.jpg"]')).not.toBeNull();
   screen.getByText('Dónde');
   screen.getByText('Calle 5');

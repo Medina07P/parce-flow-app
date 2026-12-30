@@ -9,6 +9,7 @@ import { Mensaje } from '../../componentes/Mensaje';
 import { Tostada } from '../../componentes/Tostada';
 import { Volver } from '../../componentes/Volver';
 import { ConBarberia } from '../panel/ConBarberia';
+import { ElegirFondo } from './ElegirFondo';
 import { Imagen, LOGO, PORTADA } from './Imagen';
 import { Muestras } from './Muestras';
 
@@ -48,6 +49,7 @@ function Editar({ barberia, inicial }: { barberia: PanelBarberia; inicial: MiPag
     youtube: inicial.youtube ?? '',
     facebook: inicial.facebook ?? '',
     paleta: inicial.paleta,
+    fondo: inicial.fondo ?? '',
   });
   const [imagenes, setImagenes] = useState({ logo: inicial.logo, portada: inicial.portada });
   const [aviso, setAviso] = useState('');
@@ -74,6 +76,7 @@ function Editar({ barberia, inicial }: { barberia: PanelBarberia; inicial: MiPag
         youtube: oNada(datos.youtube),
         facebook: oNada(datos.facebook),
         paleta: datos.paleta,
+        fondo: oNada(datos.fondo),
       },
     });
     if (guardada) setAviso('Página guardada.');
@@ -152,6 +155,7 @@ function Editar({ barberia, inicial }: { barberia: PanelBarberia; inicial: MiPag
           ))}
         </fieldset>
         <Muestras valor={datos.paleta} cambiar={(paleta) => cambiar({ paleta })} />
+        <ElegirFondo valor={datos.fondo} cambiar={(fondo) => cambiar({ fondo })} />
         <Mensaje error={error} />
         <button type="submit" className="boton-principal w-full" disabled={enviando}>
           Guardar página

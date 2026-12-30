@@ -29,14 +29,14 @@ export function PaginaBarbero() {
     `/publico/barberias/${encodeURIComponent(slug)}`,
   );
   const datos = portada.estado === 'listo' ? portada.datos : null;
-  usePaleta(datos?.paleta);
+  usePaleta(datos?.paleta, datos?.fondo);
   const elegido = datos?.recibe_reservas
     ? datos.barberos.find((b) => b.identificador === barbero)
     : undefined;
 
   return (
     <>
-      <Encabezado nombre={datos?.nombre ?? ''} logo={datos?.logo} />
+      <Encabezado nombre={datos?.nombre ?? ''} logo={datos?.logo} fondo={datos?.fondo} />
       <main className="mx-auto max-w-md px-4">
         {portada.estado === 'cargando' ? (
           <Cargando />

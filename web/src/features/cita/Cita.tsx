@@ -37,11 +37,11 @@ export function Cita() {
     !/^[\w-]+$/.test(codigo) || (vista.estado === 'error' && vista.codigo === 'cita_no_encontrada');
 
   const datos = vista.estado === 'listo' ? vista.datos : null;
-  usePaleta(datos?.paleta);
+  usePaleta(datos?.paleta, datos?.fondo);
 
   return (
     <>
-      <Encabezado nombre={datos?.barberia ?? ''} logo={datos?.logo} />
+      <Encabezado nombre={datos?.barberia ?? ''} logo={datos?.logo} fondo={datos?.fondo} />
       <main className="mx-auto max-w-md px-4">
         {perdida ? (
           <Bloqueo

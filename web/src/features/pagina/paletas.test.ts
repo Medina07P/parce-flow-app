@@ -63,8 +63,14 @@ test.each(PALETAS.flatMap(({ id }) => [[id, 'claro'] as const, [id, 'oscuro'] as
   },
 );
 
-test.each(PALETAS)('el punto de $id usa su acento claro', ({ id, acento }) => {
-  expect(color(variables(id, false), '--acento')).toBe(acento);
+test.each(PALETAS)('$id repite los acentos de la hoja de estilos', (p) => {
+  const claro = variables(p.id, false);
+  const oscuro = variables(p.id, true);
+  expect([color(claro, '--acento'), color(claro, '--sobre-acento')]).toEqual([p.acento, p.sobre]);
+  expect([color(oscuro, '--acento'), color(oscuro, '--sobre-acento')]).toEqual([
+    p.acentoOscuro,
+    p.sobreOscuro,
+  ]);
 });
 
 test.each(['claro', 'oscuro'] as const)('el panel se lee en %s', (tema) => {

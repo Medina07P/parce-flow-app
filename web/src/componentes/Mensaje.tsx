@@ -8,6 +8,7 @@ const CAMPOS: Record<string, string> = {
   direccion: 'La dirección admite hasta 120 caracteres.',
   mapa: 'Pega el enlace de Google Maps o Waze, empezando por https://',
   paleta: 'Elige uno de los colores de la lista.',
+  fondo: 'Ese color no sirve. Elige otro.',
   nombre: 'Escribe un nombre de hasta 80 caracteres.',
   apellido: 'Escribe tu apellido.',
   celular: 'Revisa el celular: 10 dígitos, o con + si es de otro país.',
