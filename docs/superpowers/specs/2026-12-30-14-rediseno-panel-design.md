@@ -96,7 +96,7 @@ Los ingresos siguen llegando solo al dueño. Si un dato de «Más» no carga, su
 
 ## 9. Entrega por tandas
 
-Cada tanda es un pull request que deja la aplicación usable.
+La tanda 1 fue su propio pull request. Las tandas 2 a 4 van juntas en uno solo (decidido el 2026-12-30). Cada una deja la aplicación usable.
 
 1. Colores, logo, componentes base y barra inferior.
 2. «Más» del dueño y del barbero, con el total de clientes.
