@@ -23,8 +23,22 @@ const PORTADA = {
     { id: 's2', nombre: 'Barba', duracion_min: 20, precio: 12000 },
   ],
   barberos: [
-    { id: 'b1', nombre: 'Santiago', color: 0, descripcion: 'Degradados.', servicios: ['s1'] },
-    { id: 'b2', nombre: 'Mateo', color: 6, descripcion: '', servicios: ['s1', 's2'] },
+    {
+      id: 'b1',
+      nombre: 'Santiago',
+      identificador: 'santiago',
+      color: 0,
+      descripcion: 'Degradados.',
+      servicios: ['s1'],
+    },
+    {
+      id: 'b2',
+      nombre: 'Mateo',
+      identificador: 'mateo',
+      color: 6,
+      descripcion: '',
+      servicios: ['s1', 's2'],
+    },
   ],
 };
 const HORAS = `${BASE}/disponibilidad?servicio=s1&barbero=b1&fecha=2026-12-29`;
@@ -212,4 +226,16 @@ test('al terminar se ofrece el enlace de la cita', async () => {
   const ver = await screen.findByRole('link', { name: 'Ver mi cita' });
   expect(ver.getAttribute('href')).toBe('/c#abc');
   screen.getByRole('button', { name: 'Copiar enlace' });
+});
+
+test('con «Reservar con» el barbero llega elegido y solo salen sus servicios', async () => {
+  api();
+  montar('/b/el-corte?barbero=santiago', authFalsa(null));
+
+  await screen.findByText(/Reservas con/);
+  expect(screen.queryByRole('radio', { name: /^Barba/ })).toBeNull();
+  expect(screen.queryByRole('heading', { name: 'Día y hora' })).toBeNull();
+  tocar(/^Corte/);
+  expect(screen.getByRole('radio', { name: /Santiago/ })).toHaveProperty('checked', true);
+  expect(screen.getByRole('heading', { name: 'Día y hora' })).toBeTruthy();
 });
