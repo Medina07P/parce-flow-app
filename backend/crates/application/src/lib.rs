@@ -8,11 +8,13 @@ mod clientes;
 mod enlace;
 mod identidad;
 mod permisos;
+mod portafolio;
 mod puertos;
 mod puertos_agenda;
 mod puertos_catalogo;
 mod puertos_clientes;
 mod puertos_permisos;
+mod puertos_portafolio;
 mod puertos_reservas;
 mod reservas;
 
@@ -26,6 +28,7 @@ pub use enlace::{
 };
 pub use identidad::{ErrorAcceso, Identidades, Miembro, Panel, Yo};
 pub use permisos::Permisos;
+pub use portafolio::{Envio, Portafolio};
 pub use puertos::{
     Alta, BarberiaDeUsuario, Cambios, DatosBarberia, Dueno, ErrorRepositorio, Expediente,
     IdentidadExterna, Membresia, NuevaBarberia, Pago, PagoNuevo, Reloj, RepositorioAdmin,
@@ -45,6 +48,9 @@ pub use puertos_clientes::{
     RegistroDeBorrados, RepositorioClientes, ResultadoNota,
 };
 pub use puertos_permisos::{DatosPermiso, Permiso, RepositorioPermisos};
+pub use puertos_portafolio::{
+    Album, AltaPublicacion, Medio, ObtenedorDePortadas, Publicacion, RepositorioPortafolio,
+};
 pub use puertos_reservas::{
     AltaDeCita, BarberoPublico, Cita, Local, NuevaCita, Ocupacion, Oferta, RepositorioReservas,
     ServicioPublico, VerificadorHumano,
