@@ -6,6 +6,8 @@ import type { CitaCreada, HorasLibres, PortadaPublica } from '../../api/tipos';
 import { AvisoError, Cargando } from '../../componentes/Estados';
 import { Mensaje } from '../../componentes/Mensaje';
 import { hora12 } from '../horario/horas';
+import { DatosLocal } from '../pagina/DatosLocal';
+import { usePaleta } from '../pagina/usePaleta';
 import { Bloqueo } from './Bloqueo';
 import { PasoCuando } from './Cuando';
 import { PasoDatos, SIN_DATOS, type DatosCliente } from './Datos';
@@ -22,11 +24,13 @@ export function Reservar() {
   const { slug = '' } = useParams();
   const ruta = `/publico/barberias/${encodeURIComponent(slug)}`;
   const [portada, recargar] = usePublico<PortadaPublica>(ruta);
-  const nombre = portada.estado === 'listo' ? portada.datos.nombre : '';
+  const datos = portada.estado === 'listo' ? portada.datos : null;
+  usePaleta(datos?.paleta);
 
   return (
     <>
-      <Encabezado nombre={nombre} />
+      {/* Con portada, el logo y el nombre van sobre ella: no se repiten. */}
+      <Encabezado nombre={datos && !datos.portada ? datos.nombre : ''} logo={datos?.logo} />
       <main className="mx-auto max-w-md px-4">
         {portada.estado === 'cargando' ? (
           <Cargando />
@@ -201,6 +205,7 @@ function Recorrido({
 
   return (
     <form noValidate className="space-y-5" onSubmit={(e) => void reservar(e)}>
+      <DatosLocal barberia={portada} />
       {fijo && (
         <p className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-texto bg-superficie px-3.5 py-2">
           <Retrato barbero={fijo} />

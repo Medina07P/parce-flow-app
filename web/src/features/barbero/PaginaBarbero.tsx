@@ -7,6 +7,7 @@ import type {
 } from '../../api/tipos';
 import { AvisoError, Cargando } from '../../componentes/Estados';
 import { iniciales } from '../equipo/iniciales';
+import { usePaleta } from '../pagina/usePaleta';
 import { COLORES } from '../equipo/colores';
 import { Bloqueo } from '../reserva/Bloqueo';
 import { Encabezado } from '../reserva/Encabezado';
@@ -28,13 +29,14 @@ export function PaginaBarbero() {
     `/publico/barberias/${encodeURIComponent(slug)}`,
   );
   const datos = portada.estado === 'listo' ? portada.datos : null;
+  usePaleta(datos?.paleta);
   const elegido = datos?.recibe_reservas
     ? datos.barberos.find((b) => b.identificador === barbero)
     : undefined;
 
   return (
     <>
-      <Encabezado nombre={datos?.nombre ?? ''} />
+      <Encabezado nombre={datos?.nombre ?? ''} logo={datos?.logo} />
       <main className="mx-auto max-w-md px-4">
         {portada.estado === 'cargando' ? (
           <Cargando />

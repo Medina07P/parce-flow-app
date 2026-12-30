@@ -116,3 +116,12 @@ test('sin horario muestra su perfil y sus trabajos, sin ofrecer reservar con él
   expect(screen.getByRole('heading', { name: 'Trabajo de Juan' })).toBeTruthy();
   expect(screen.queryByRole('link', { name: 'Reservar con Juan' })).toBeNull();
 });
+
+test('lleva el logo y la paleta de la barbería', async () => {
+  apiFalsa({ [BASE]: [200, { ...PORTADA, logo: 'l.jpg', paleta: 'corozo' }] });
+  montar('/b/el-corte/con/juan', authFalsa(null));
+
+  await screen.findByRole('heading', { name: 'Juan' });
+  expect(document.querySelector('img[src="/v1/fotos/l.jpg"]')).not.toBeNull();
+  expect(document.documentElement.dataset.paleta).toBe('corozo');
+});
