@@ -1,12 +1,12 @@
 import { Camera } from 'lucide-react';
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useCallback, useState, type ChangeEvent, type FormEvent } from 'react';
 import { ErrorApi } from '../../api/cliente';
 import type { Album, Barbero, PanelBarberia } from '../../api/tipos';
 import { useEnvio } from '../../api/useEnvio';
 import { useRecurso } from '../../api/useRecurso';
-import { Hecho } from '../../componentes/Hecho';
 import { Mensaje } from '../../componentes/Mensaje';
 import { Renglon, Titulo } from '../../componentes/Renglon';
+import { Tostada } from '../../componentes/Tostada';
 import { Volver } from '../../componentes/Volver';
 import { CopiarEnlace } from '../../componentes/CopiarEnlace';
 import { ConBarberia } from '../panel/ConBarberia';
@@ -45,7 +45,9 @@ function Editar({
   inicial: Barbero;
   delDueno: boolean;
 }) {
-  const { enviar, enviando, error } = useEnvio();
+  const { enviar, enviando, error, olvidar } = useEnvio();
+  // La foto se cambia arriba y lo demás se guarda abajo: cada error sale donde se pulsó.
+  const [enLaFoto, setEnLaFoto] = useState(false);
   const [barbero, setBarbero] = useState(inicial);
   const [descripcion, setDescripcion] = useState(inicial.descripcion);
   const [especialidades, setEspecialidades] = useState(inicial.especialidades);
@@ -58,6 +60,7 @@ function Editar({
   const [imagen, setImagen] = useState<ImageBitmap | null>(null);
   const [ilegible, setIlegible] = useState(false);
   const [aviso, setAviso] = useState('');
+  const quitarAviso = useCallback(() => setAviso(''), []);
   const ruta = `/barberias/${barberia.id}/barberos/${barbero.id}`;
   const pagina = `/b/${barberia.slug}/con/${barbero.identificador}`;
   const [album] = useRecurso<Album>(`${ruta}/portafolio`);
@@ -72,6 +75,7 @@ function Editar({
     cuerpo?: unknown,
   ) {
     setAviso('');
+    setEnLaFoto(fin === 'foto');
     const guardado = await enviar<Barbero>(`${ruta}/${fin}`, { metodo, cuerpo });
     if (guardado) {
       setBarbero(guardado);
@@ -86,6 +90,7 @@ function Editar({
     if (!archivo) return;
     setAviso('');
     setIlegible(false);
+    olvidar();
     try {
       setImagen(await createImageBitmap(archivo));
     } catch {
@@ -108,7 +113,7 @@ function Editar({
   const volver = delDueno
     ? `/b/${barberia.slug}/barberos/${barbero.id}`
     : `/b/${barberia.slug}/mas`;
-  const fallo = ilegible ? new ErrorApi('imagen_no_valida') : error;
+  const falloFoto = ilegible ? new ErrorApi('imagen_no_valida') : enLaFoto ? error : null;
 
   if (imagen) {
     return (
@@ -157,8 +162,7 @@ function Editar({
           </p>
         )}
       </div>
-      <Mensaje error={fallo} />
-      <Hecho aviso={aviso} />
+      <Mensaje error={falloFoto} />
       <section>
         <p className="text-sm text-suave">{delDueno ? 'Su' : 'Tu'} página</p>
         <p className="rounded-2xl border-2 border-borde bg-superficie px-3 py-2.5 break-all">
@@ -221,10 +225,12 @@ function Editar({
           Lo que pongas aquí lo ven tus clientes.
           {delDueno && ' Sube su foto solo si te autoriza.'}
         </p>
+        <Mensaje error={enLaFoto ? null : error} />
         <button type="submit" className="boton-principal w-full" disabled={enviando}>
           Guardar perfil
         </button>
       </form>
+      <Tostada aviso={aviso} quitar={quitarAviso} />
     </section>
   );
 }
