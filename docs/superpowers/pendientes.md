@@ -23,6 +23,7 @@ Se lanza la aplicación completa. En orden:
 | Pendiente | Origen |
 |---|---|
 | Perfil público y portafolio | Spec 12a |
+| Página de la barbería: logo, portada, datos, redes y paleta | Spec 13 |
 | Calificaciones | Spec 12b, sin escribir |
 | Recordatorio push y web instalable. En iPhone solo llega si el cliente instala la web: dejar WhatsApp como respaldo | Spec 12c, sin escribir |
 | Trabajar sin conexión | Spec 07e, sin plan |
