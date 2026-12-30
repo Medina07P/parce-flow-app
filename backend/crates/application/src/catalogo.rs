@@ -51,7 +51,7 @@ fn barbero_limpio(mut d: DatosBarbero) -> Result<DatosBarbero, ErrorAcceso> {
 pub struct Catalogo {
     identidades: Arc<Identidades>,
     repositorio: Arc<dyn RepositorioCatalogo>,
-    almacen: Arc<dyn AlmacenDeImagenes>,
+    pub(crate) almacen: Arc<dyn AlmacenDeImagenes>,
 }
 
 impl Catalogo {
@@ -223,7 +223,7 @@ impl Catalogo {
     }
 
     /// El dueño edita cualquier perfil; el barbero, solo el suyo.
-    async fn del_perfil(
+    pub(crate) async fn del_perfil(
         &self,
         token: &str,
         barberia: Uuid,
@@ -311,7 +311,7 @@ impl Catalogo {
     }
 
     /// El cambio ya está guardado: si el borrado falla, queda un archivo suelto y se anota.
-    async fn olvidar(&self, foto: Option<String>) {
+    pub(crate) async fn olvidar(&self, foto: Option<String>) {
         if let Some(nombre) = foto
             && let Err(error) = self.almacen.borrar(&nombre).await
         {

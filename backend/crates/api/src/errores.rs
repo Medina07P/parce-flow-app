@@ -36,6 +36,13 @@ impl IntoResponse for ErrorApi {
             SinPermiso => (StatusCode::FORBIDDEN, "sin_permiso"),
             EnlaceOcupado => (StatusCode::CONFLICT, "enlace_ocupado"),
             UltimoDueno => (StatusCode::CONFLICT, "ultimo_dueno"),
+            PortafolioLleno => (StatusCode::CONFLICT, "portafolio_lleno"),
+            EnlaceNoValido => (StatusCode::UNPROCESSABLE_ENTITY, "enlace_no_valido"),
+            PermisoDeImagenRequerido => (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "permiso_de_imagen_requerido",
+            ),
+            PortadaRequerida => (StatusCode::UNPROCESSABLE_ENTITY, "portada_requerida"),
             PermisoYaRespondido => (StatusCode::CONFLICT, "permiso_ya_respondido"),
             ImagenNoValida => (StatusCode::UNPROCESSABLE_ENTITY, "imagen_no_valida"),
             CitaNoEncontrada => (StatusCode::NOT_FOUND, "cita_no_encontrada"),

@@ -20,6 +20,7 @@ use crate::admin::{Clave, Cuerpo};
 use crate::enlace;
 use crate::errores::ErrorApi;
 use crate::limite::Limitador;
+use crate::portafolio::PublicacionDato;
 
 const MINUTO: Duration = Duration::from_secs(60);
 
@@ -81,6 +82,10 @@ impl Publico {
 pub fn publico(casos: Arc<Reservas>, enlaces: Arc<Enlaces>, cabecera_ip: Option<String>) -> Router {
     Router::new()
         .route("/v1/publico/barberias/{slug}", get(portada))
+        .route(
+            "/v1/publico/barberias/{slug}/barberos/{identificador}",
+            get(trabajos),
+        )
         .route(
             "/v1/publico/barberias/{slug}/disponibilidad",
             get(disponibilidad),
@@ -304,4 +309,25 @@ pub async fn crear_cita(
         StatusCode::CREATED,
         Json(CitaRespuesta::nueva(cita, codigo)),
     ))
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct TrabajosRespuesta {
+    publicaciones: Vec<PublicacionDato>,
+}
+
+#[utoipa::path(get, path = "/v1/publico/barberias/{slug}/barberos/{identificador}",
+    params(("slug" = String, Path), ("identificador" = String, Path)),
+    responses((status = 200, body = TrabajosRespuesta)))]
+pub async fn trabajos(
+    State(p): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Path((slug, identificador)): Path<(String, String)>,
+) -> Result<Json<TrabajosRespuesta>, ErrorApi> {
+    Publico::contar(&p.consultas, &p.ip(&cabeceras, &extensiones))?;
+    let publicaciones = p.casos.trabajos(&slug, &identificador).await?;
+    Ok(Json(TrabajosRespuesta {
+        publicaciones: publicaciones.into_iter().map(Into::into).collect(),
+    }))
 }

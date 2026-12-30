@@ -13,6 +13,7 @@ mod horario;
 mod imagen;
 mod perfil;
 mod permiso;
+mod portafolio;
 mod reserva;
 mod rol;
 mod slug;
@@ -35,6 +36,9 @@ pub use perfil::{
     MAX_ESPECIALIDAD, MAX_ESPECIALIDADES, Red, leer_enlace_de_red, leer_especialidades,
 };
 pub use permiso::{AccionPermiso, EstadoPermiso, Periodo, nota_valida, tras};
+pub use portafolio::{
+    MAX_PORTADA, MAX_PUBLICACIONES, RedVideo, leer_texto, leer_video, portada_permitida,
+};
 pub use reserva::{
     DIAS_ADELANTE, Libre, MAX_CITAS_FUTURAS, anticipacion_valida, candidatos, fecha_reservable,
     leer_celular, union_de_horas,

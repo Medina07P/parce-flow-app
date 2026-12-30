@@ -1,4 +1,5 @@
 import type { BarberoOfrecido } from '../../api/tipos';
+import { iniciales } from '../equipo/iniciales';
 import { COLORES } from '../equipo/colores';
 
 /** La foto del barbero o, sin ella, sus iniciales sobre su color. */
@@ -18,7 +19,7 @@ export function Retrato({ barbero }: { barbero: BarberoOfrecido }) {
       className="grid size-12 shrink-0 place-items-center rounded-2xl font-titulo text-lg font-extrabold text-[#16213a]"
       style={{ background: COLORES[barbero.color]?.[1] }}
     >
-      {barbero.nombre.slice(0, 2).toUpperCase()}
+      {iniciales(barbero.nombre)}
     </span>
   );
 }

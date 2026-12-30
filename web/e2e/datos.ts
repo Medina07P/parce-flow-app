@@ -37,6 +37,14 @@ const BARBERO = {
   es_mio: true,
   horario: HORARIO,
 };
+/** Nueve trabajos; los videos, con el nombre de red y el texto más largos. */
+const TRABAJOS = Array.from({ length: 9 }, (_, i) => ({
+  id: `t${i}`,
+  red: i % 3 === 1 ? 'instagram' : null,
+  enlace: i % 3 === 1 ? 'https://instagram.com/reel/abc' : null,
+  portada: `/v1/fotos/${i}.jpg`,
+  texto: i === 1 ? 'Degradado bajo con diseño a navaja y barba perfilada, como lo pidió' : '',
+}));
 const PERMISO = {
   id: 'p1',
   barbero_id: 'b1',
@@ -178,6 +186,13 @@ function respuestas(caso: Caso): Record<string, unknown> {
     '/v1/barberias/1/barberos': vacia
       ? []
       : [BARBERO, { ...BARBERO, id: 'b2', color: 6, es_mio: false }],
+    // El barbero todavía no ha publicado ni confirmado el permiso de imagen.
+    '/v1/barberias/1/barberos/b1/portafolio': {
+      publicaciones: rol === 'barbero' ? [] : TRABAJOS,
+      permiso_confirmado: rol !== 'barbero',
+      maximo: 30,
+    },
+    '/v1/publico/barberias/compadres/barberos/maximiliano': { publicaciones: TRABAJOS },
     '/v1/barberias/1/permisos': [PERMISO, { ...PERMISO, id: 'p2', estado: 'aprobado' }],
     '/v1/barberias/1/agenda': agenda(rol),
     '/v1/barberias/1/permisos/p1/citas': [CITAS[1], cita('c6', 'b1', '10:00', 'confirmada')],
@@ -254,6 +269,12 @@ function respuestas(caso: Caso): Record<string, unknown> {
 export async function fingirApi(page: Page, caso: Caso) {
   const datos = respuestas(caso);
   await page.route('**/v1/**', (ruta) => {
+    if (ruta.request().url().includes('/v1/fotos/')) {
+      return ruta.fulfill({
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200"><rect width="900" height="1200" fill="#8a93ad"/><circle cx="450" cy="520" r="260" fill="#4d5875"/></svg>',
+      });
+    }
     // Guardar un cambio devuelve la cita.
     const cuerpo =
       ruta.request().method() === 'PUT'

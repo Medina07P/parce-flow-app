@@ -99,6 +99,9 @@ fn cita(nueva: &NuevaCita) -> Cita {
 
 #[async_trait]
 impl RepositorioReservas for Repo {
+    async fn publicaciones(&self, _: Uuid, _: Uuid) -> Result<Vec<Publicacion>, ErrorRepositorio> {
+        Ok(vec![])
+    }
     async fn local(&self, slug: &str) -> Result<Option<Local>, ErrorRepositorio> {
         Ok(self.local.clone().filter(|_| slug == "el-corte"))
     }

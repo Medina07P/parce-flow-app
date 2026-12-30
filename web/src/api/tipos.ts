@@ -34,3 +34,7 @@ export type ClienteFila = Esquemas['ClienteFilaRespuesta'];
 export type FichaCliente = Esquemas['FichaRespuesta'];
 export type CitaCliente = Esquemas['CitaClienteRespuesta'];
 export type NotaCliente = Esquemas['NotaRespuesta'];
+
+export type Album = Esquemas['AlbumRespuesta'];
+export type PublicacionPortafolio = Esquemas['PublicacionDato'];
+export type Trabajos = Esquemas['TrabajosRespuesta'];

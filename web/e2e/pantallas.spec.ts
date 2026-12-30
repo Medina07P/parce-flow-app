@@ -99,6 +99,18 @@ async function editarEnLaCita(page: Page) {
   await editarNota(page);
 }
 
+const tocar = (nombre: string) => (page: Page) =>
+  page.getByRole('button', { name: nombre }).click();
+
+/** Primera vez: el permiso, y luego el video que pide subir su portada. */
+async function videoDeInstagram(page: Page) {
+  await tocar('Agregar video')(page);
+  await page.getByRole('checkbox').check();
+  await tocar('Continuar')(page);
+  await page.getByLabel('Enlace del video').fill('https://instagram.com/reel/abc');
+  await expect(page.getByText(/no entrega la portada/)).toBeVisible();
+}
+
 const PANTALLAS: Pantalla[] = [
   { ruta: '/entrar', sinSesion: true },
   { ruta: '/' },
@@ -138,6 +150,12 @@ const PANTALLAS: Pantalla[] = [
   { ruta: `${B}/barberos/nuevo` },
   { ruta: `${B}/barberos/b1` },
   { ruta: `${B}/barberos/b1/perfil` },
+  { ruta: `${B}/barberos/b1/perfil/portafolio` },
+  { ruta: `${B}/barberos/b1/perfil/portafolio`, antes: tocar('Quitar publicación 1') },
+  { ruta: `${B}/barberos/b1/perfil/portafolio`, antes: tocar('Agregar video') },
+  { ruta: `${B}/perfil/portafolio`, caso: 'barbero' },
+  { ruta: `${B}/perfil/portafolio`, caso: 'barbero', antes: tocar('Subir foto') },
+  { ruta: `${B}/perfil/portafolio`, caso: 'barbero', antes: videoDeInstagram },
   { ruta: `${B}/barberos/b1/horario` },
   { ruta: `${B}/barberos/b1/horario/0` },
   { ruta: `${B}/horario`, caso: 'barbero' },
@@ -157,6 +175,7 @@ const PANTALLAS: Pantalla[] = [
   { ruta: B, sinSesion: true },
   { ruta: B, sinSesion: true, antes: reservaCompleta },
   { ruta: `${B}/con/maximiliano`, sinSesion: true },
+  { ruta: `${B}/con/maximiliano?trabajo=t1`, sinSesion: true },
   { ruta: `${B}/con/nadie`, sinSesion: true },
   { ruta: `${B}?barbero=maximiliano`, sinSesion: true },
   { ruta: '/c#abc', sinSesion: true },

@@ -894,6 +894,143 @@
         }
       }
     },
+    "/v1/barberias/{id}/barberos/{bid}/portafolio": {
+      "get": {
+        "tags": [
+          "portafolio"
+        ],
+        "operationId": "album",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "bid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlbumRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portafolio"
+        ],
+        "operationId": "publicar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "bid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicacionPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlbumRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/barberos/{bid}/portafolio/{pid}": {
+      "delete": {
+        "tags": [
+          "portafolio"
+        ],
+        "operationId": "quitar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "bid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlbumRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/citas": {
       "post": {
         "tags": [
@@ -1734,6 +1871,44 @@
         }
       }
     },
+    "/v1/publico/barberias/{slug}/barberos/{identificador}": {
+      "get": {
+        "tags": [
+          "publico"
+        ],
+        "operationId": "trabajos",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "identificador",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrabajosRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/publico/barberias/{slug}/citas": {
       "post": {
         "tags": [
@@ -2093,6 +2268,29 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "AlbumRespuesta": {
+        "type": "object",
+        "required": [
+          "publicaciones",
+          "permiso_confirmado",
+          "maximo"
+        ],
+        "properties": {
+          "maximo": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "permiso_confirmado": {
+            "type": "boolean"
+          },
+          "publicaciones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicacionDato"
+            }
           }
         }
       },
@@ -3552,6 +3750,73 @@
           }
         }
       },
+      "PublicacionDato": {
+        "type": "object",
+        "required": [
+          "id",
+          "portada",
+          "texto"
+        ],
+        "properties": {
+          "enlace": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "portada": {
+            "type": "string",
+            "description": "Ruta pública de la imagen."
+          },
+          "red": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`youtube`, `tiktok` o `instagram`; vacía en una foto."
+          },
+          "texto": {
+            "type": "string"
+          }
+        }
+      },
+      "PublicacionPeticion": {
+        "type": "object",
+        "description": "Solo para el contrato: los campos del formulario.",
+        "properties": {
+          "acepta": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`si` al confirmar el permiso de las personas que aparecen."
+          },
+          "enlace": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "imagen": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "binary",
+            "description": "La foto, o la portada de un video."
+          },
+          "texto": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "QuienCancelaCodigo": {
         "type": "string",
         "enum": [
@@ -3745,6 +4010,20 @@
           },
           "visible": {
             "type": "boolean"
+          }
+        }
+      },
+      "TrabajosRespuesta": {
+        "type": "object",
+        "required": [
+          "publicaciones"
+        ],
+        "properties": {
+          "publicaciones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicacionDato"
+            }
           }
         }
       },

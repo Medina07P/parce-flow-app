@@ -23,6 +23,7 @@ const CAMPOS: Record<string, string> = {
   precio: 'Escribe el precio en números, sin decimales.',
   color: 'Elige un color.',
   servicios: 'Revisa los servicios: alguno ya no existe.',
+  texto: 'El texto admite hasta 80 caracteres.',
   descripcion: 'La descripción admite hasta 160 caracteres.',
   especialidades: 'Hasta 6 especialidades, de máximo 24 caracteres.',
   instagram: 'Pega la dirección completa de Instagram, empezando por https://',
@@ -45,6 +46,10 @@ const CAMPOS: Record<string, string> = {
 };
 
 const CODIGOS: Record<string, string> = {
+  enlace_no_valido: 'Ese enlace no es de YouTube, TikTok ni Instagram.',
+  portafolio_lleno: 'Tienes las 30 publicaciones. Quita una para subir otra.',
+  permiso_de_imagen_requerido:
+    'Confirma el permiso de las personas que aparecen para poder publicar.',
   enlace_ocupado: 'Ese enlace ya está ocupado. Prueba con otro.',
   imagen_no_valida:
     'Ese archivo no es una imagen que podamos usar. Elige una foto JPG, PNG o WebP.',

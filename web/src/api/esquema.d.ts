@@ -244,6 +244,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/barberos/{bid}/portafolio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["album"];
+        put?: never;
+        post: operations["publicar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/barberos/{bid}/portafolio/{pid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["quitar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/citas": {
         parameters: {
             query?: never;
@@ -500,6 +532,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/publico/barberias/{slug}/barberos/{identificador}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["trabajos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/publico/barberias/{slug}/citas": {
         parameters: {
             query?: never;
@@ -635,6 +683,11 @@ export interface components {
             /** Format: int32 */
             plazo_cancelacion_h: number;
             whatsapp?: string | null;
+        };
+        AlbumRespuesta: {
+            maximo: number;
+            permiso_confirmado: boolean;
+            publicaciones: components["schemas"]["PublicacionDato"][];
         };
         AnonimizadoRespuesta: {
             anonimizado: boolean;
@@ -1026,6 +1079,28 @@ export interface components {
             servicios: components["schemas"]["ServicioOfrecido"][];
             whatsapp?: string | null;
         };
+        PublicacionDato: {
+            enlace?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @description Ruta pública de la imagen. */
+            portada: string;
+            /** @description `youtube`, `tiktok` o `instagram`; vacía en una foto. */
+            red?: string | null;
+            texto: string;
+        };
+        /** @description Solo para el contrato: los campos del formulario. */
+        PublicacionPeticion: {
+            /** @description `si` al confirmar el permiso de las personas que aparecen. */
+            acepta?: string | null;
+            enlace?: string | null;
+            /**
+             * Format: binary
+             * @description La foto, o la portada de un video.
+             */
+            imagen?: string | null;
+            texto?: string | null;
+        };
         /** @enum {string} */
         QuienCancelaCodigo: "dueno" | "barbero" | "cliente";
         RespuestaPeticion: {
@@ -1092,6 +1167,9 @@ export interface components {
             /** Format: int64 */
             precio: number;
             visible: boolean;
+        };
+        TrabajosRespuesta: {
+            publicaciones: components["schemas"]["PublicacionDato"][];
         };
         TurnoDato: {
             desde: string;
@@ -1640,6 +1718,77 @@ export interface operations {
             };
         };
     };
+    album: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlbumRespuesta"];
+                };
+            };
+        };
+    };
+    publicar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["PublicacionPeticion"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlbumRespuesta"];
+                };
+            };
+        };
+    };
+    quitar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                bid: string;
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlbumRespuesta"];
+                };
+            };
+        };
+    };
     crear: {
         parameters: {
             query?: never;
@@ -2110,6 +2259,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PortadaRespuesta"];
+                };
+            };
+        };
+    };
+    trabajos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                identificador: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrabajosRespuesta"];
                 };
             };
         };

@@ -8,6 +8,7 @@ use domain::{
 };
 use uuid::Uuid;
 
+use crate::Publicacion;
 use crate::{
     AltaDeCita, BarberoPublico, Cita, ErrorAcceso, Local, NuevaCita, Ocupacion, Oferta, Reloj,
     RepositorioReservas, SenalDeCambios, ServicioPublico, SinSenal, VerificadorHumano,
@@ -89,6 +90,26 @@ impl Reservas {
     }
 
     /// Minutos de inicio libres. Con «Cualquiera», los de cualquiera de ellos.
+    /// Lo que un barbero muestra en su página. Sin acceso, como si no existiera.
+    pub async fn trabajos(
+        &self,
+        slug: &str,
+        identificador: &str,
+    ) -> Result<Vec<Publicacion>, ErrorAcceso> {
+        let local = self.local(slug).await?;
+        if !self.recibe(&local) {
+            return Err(ErrorAcceso::NoEncontrada);
+        }
+        let barbero = self
+            .oferta(&local)
+            .await?
+            .barberos
+            .into_iter()
+            .find(|b| b.identificador == identificador)
+            .ok_or(ErrorAcceso::NoEncontrada)?;
+        Ok(self.repositorio.publicaciones(local.id, barbero.id).await?)
+    }
+
     pub async fn horas(
         &self,
         slug: &str,

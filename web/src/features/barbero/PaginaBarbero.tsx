@@ -1,12 +1,18 @@
 import { ChevronLeft, CirclePause } from 'lucide-react';
-import { Link, useParams } from 'react-router';
-import type { BarberoOfrecido, PortadaPublica } from '../../api/tipos';
+import { Link, useParams, useSearchParams } from 'react-router';
+import type {
+  BarberoOfrecido,
+  PortadaPublica,
+  Trabajos as TrabajosPublicos,
+} from '../../api/tipos';
 import { AvisoError, Cargando } from '../../componentes/Estados';
+import { iniciales } from '../equipo/iniciales';
 import { COLORES } from '../equipo/colores';
 import { Bloqueo } from '../reserva/Bloqueo';
 import { Encabezado } from '../reserva/Encabezado';
 import { usePublico } from '../reserva/usePublico';
 import { IconoRed } from './IconoRed';
+import { Trabajos, Visor } from './Trabajos';
 
 const REDES = [
   ['instagram', 'Instagram'],
@@ -64,6 +70,18 @@ function Perfil({
   barbero: BarberoOfrecido;
 }) {
   const redes = REDES.filter(([clave]) => barbero[clave]);
+  // Si no llegan, la página se ve sin ellos: reservar no depende de las fotos.
+  const [trabajos] = usePublico<TrabajosPublicos>(
+    `/publico/barberias/${encodeURIComponent(slug)}/barberos/${encodeURIComponent(barbero.identificador)}`,
+  );
+  const publicaciones = trabajos.estado === 'listo' ? trabajos.datos.publicaciones : [];
+  const [busqueda] = useSearchParams();
+  const abierta = publicaciones.find((p) => p.id === busqueda.get('trabajo'));
+  const reservar = `/b/${slug}?barbero=${barbero.identificador}`;
+
+  if (abierta) {
+    return <Visor publicacion={abierta} barbero={barbero.nombre} reservar={reservar} />;
+  }
   return (
     <div className="space-y-4">
       <Link to={`/b/${slug}`} className="inline-flex min-h-11 items-center font-bold text-acento">
@@ -83,7 +101,7 @@ function Perfil({
             className="grid size-32 place-items-center rounded-3xl font-titulo text-4xl font-extrabold text-[#16213a]"
             style={{ background: COLORES[barbero.color]?.[1] }}
           >
-            {barbero.nombre.slice(0, 2).toUpperCase()}
+            {iniciales(barbero.nombre)}
           </span>
         )}
         <h1 className="text-4xl break-words">{barbero.nombre}</h1>
@@ -114,11 +132,9 @@ function Perfil({
           ))}
         </nav>
       )}
+      <Trabajos publicaciones={publicaciones} />
       <div className="sticky bottom-0 -mx-4 border-t-2 border-texto bg-superficie px-4 py-3">
-        <Link
-          className="boton-principal w-full py-2 text-center whitespace-normal"
-          to={`/b/${slug}?barbero=${barbero.identificador}`}
-        >
+        <Link className="boton-principal w-full py-2 text-center whitespace-normal" to={reservar}>
           Reservar con {barbero.nombre}
         </Link>
       </div>

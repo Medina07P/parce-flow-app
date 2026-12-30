@@ -23,6 +23,14 @@ pub enum ErrorAcceso {
     UltimoDueno,
     #[error("el archivo no es una imagen válida")]
     ImagenNoValida,
+    #[error("el portafolio está lleno")]
+    PortafolioLleno,
+    #[error("ese enlace no es de un video que aceptemos")]
+    EnlaceNoValido,
+    #[error("falta confirmar el permiso de las personas que aparecen")]
+    PermisoDeImagenRequerido,
+    #[error("falta la imagen de portada")]
+    PortadaRequerida,
     #[error("el permiso ya fue respondido")]
     PermisoYaRespondido,
     #[error("esa cita ya cambió")]
