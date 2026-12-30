@@ -937,6 +937,7 @@ export interface components {
             cancelada_por?: null | components["schemas"]["QuienCancelaCodigo"];
             cancelar_hasta_fecha: string;
             cancelar_hasta_hora: string;
+            direccion: string;
             /** Format: int32 */
             duracion_min: number;
             en_plazo: boolean;
@@ -946,10 +947,14 @@ export interface components {
             /** @description Hoy en la zona de la barbería. */
             hoy: string;
             inicio_utc: string;
+            /** @description Nombre del archivo. */
+            logo?: string | null;
+            mapa?: string | null;
             moneda: string;
             movida: boolean;
             /** @description Solo el primer nombre. */
             nombre: string;
+            paleta: string;
             pasada: boolean;
             /** Format: int64 */
             precio: number;
@@ -1143,13 +1148,25 @@ export interface components {
         };
         PortadaRespuesta: {
             barberos: components["schemas"]["BarberoOfrecido"][];
+            descripcion: string;
+            direccion: string;
+            facebook?: string | null;
             /** @description En la zona de la barbería, `AAAA-MM-DD`. */
             hoy: string;
+            instagram?: string | null;
+            /** @description Nombre del archivo. */
+            logo?: string | null;
+            mapa?: string | null;
             moneda: string;
             nombre: string;
+            paleta: string;
+            /** @description Nombre del archivo. */
+            portada?: string | null;
             recibe_reservas: boolean;
             servicios: components["schemas"]["ServicioOfrecido"][];
+            tiktok?: string | null;
             whatsapp?: string | null;
+            youtube?: string | null;
         };
         PublicacionDato: {
             enlace?: string | null;

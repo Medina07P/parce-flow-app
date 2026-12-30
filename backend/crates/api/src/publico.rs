@@ -138,11 +138,34 @@ pub struct PortadaRespuesta {
     recibe_reservas: bool,
     servicios: Vec<ServicioOfrecido>,
     barberos: Vec<BarberoOfrecido>,
+    descripcion: String,
+    direccion: String,
+    mapa: Option<String>,
+    instagram: Option<String>,
+    tiktok: Option<String>,
+    youtube: Option<String>,
+    facebook: Option<String>,
+    paleta: String,
+    /// Nombre del archivo.
+    logo: Option<String>,
+    /// Nombre del archivo.
+    portada: Option<String>,
 }
 
 impl From<Portada> for PortadaRespuesta {
     fn from(p: Portada) -> Self {
+        let pagina = p.local.pagina;
         Self {
+            descripcion: pagina.datos.descripcion,
+            direccion: pagina.datos.direccion,
+            mapa: pagina.datos.mapa,
+            instagram: pagina.datos.redes.instagram,
+            tiktok: pagina.datos.redes.tiktok,
+            youtube: pagina.datos.redes.youtube,
+            facebook: pagina.datos.redes.facebook,
+            paleta: pagina.datos.paleta,
+            logo: pagina.logo,
+            portada: pagina.portada,
             nombre: p.local.nombre,
             whatsapp: p.local.whatsapp,
             moneda: p.local.moneda,

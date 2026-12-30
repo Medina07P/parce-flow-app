@@ -30,6 +30,11 @@ fn codigo(cabeceras: &HeaderMap) -> Result<&str, ErrorApi> {
 pub struct EnlaceRespuesta {
     slug: String,
     barberia: String,
+    /// Nombre del archivo.
+    logo: Option<String>,
+    paleta: String,
+    direccion: String,
+    mapa: Option<String>,
     whatsapp: Option<String>,
     moneda: String,
     /// Solo el primer nombre.
@@ -59,6 +64,10 @@ impl From<VistaEnlace> for EnlaceRespuesta {
         Self {
             slug: c.slug,
             barberia: c.barberia,
+            logo: c.logo,
+            paleta: c.paleta,
+            direccion: c.direccion,
+            mapa: c.mapa,
             whatsapp: c.whatsapp,
             moneda: c.moneda,
             nombre: c.nombre,

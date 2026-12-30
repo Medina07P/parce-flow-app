@@ -22,7 +22,7 @@ impl RepositorioEnlace for RepositorioPublico {
         let mut tx = self.abrir(barberia).await?;
         let fila = sqlx::query!(
             r#"SELECT n.slug, n.nombre AS barberia, n.whatsapp, n.zona_horaria, n.moneda,
-                      n.plazo_cancelacion_h, n.senal, c.nombre, s.nombre AS servicio,
+                      n.plazo_cancelacion_h, n.senal, n.logo, n.paleta, n.direccion, n.mapa, c.nombre, s.nombre AS servicio,
                       b.nombre AS barbero, c.precio, c.duracion_min,
                       to_char(lower(c.periodo) AT TIME ZONE n.zona_horaria, 'YYYY-MM-DD') AS "fecha!",
                       to_char(lower(c.periodo) AT TIME ZONE n.zona_horaria, 'HH24:MI') AS "hora!",
@@ -45,6 +45,10 @@ impl RepositorioEnlace for RepositorioPublico {
             Ok(CitaEnlace {
                 slug: f.slug,
                 barberia: f.barberia,
+                logo: f.logo,
+                paleta: f.paleta,
+                direccion: f.direccion,
+                mapa: f.mapa,
                 whatsapp: f.whatsapp,
                 zona_horaria: f.zona_horaria,
                 moneda: f.moneda,

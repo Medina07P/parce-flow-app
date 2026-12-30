@@ -4,6 +4,7 @@ use application::{
     AltaDeCita, BarberoPublico, Cita, ErrorRepositorio, Local, NuevaCita, Ocupacion, Oferta,
     Publicacion, Redes, RepositorioReservas, ServicioPublico,
 };
+use application::{DatosPagina, MiPagina};
 use async_trait::async_trait;
 use domain::{Fecha, Jornada, MAX_CITAS_FUTURAS, Periodo, leer_hora};
 use sqlx::PgPool;
@@ -89,7 +90,9 @@ impl RepositorioReservas for RepositorioPublico {
             r#"SELECT id, nombre, whatsapp, zona_horaria, moneda,
                       to_char(paga_hasta, 'YYYY-MM-DD') AS "paga_hasta!",
                       (suspendida_en IS NOT NULL) AS "suspendida!",
-                      intervalo_min, confirma_sola, anticipacion_min, senal
+                      intervalo_min, confirma_sola, anticipacion_min, senal,
+                      logo, portada, descripcion, direccion, mapa, instagram, tiktok, youtube,
+                      facebook, paleta
                FROM barberia WHERE slug = $1"#,
             slug
         )
@@ -109,6 +112,22 @@ impl RepositorioReservas for RepositorioPublico {
                 confirma_sola: f.confirma_sola,
                 anticipacion_min: f.anticipacion_min.into(),
                 senal: f.senal,
+                pagina: MiPagina {
+                    datos: DatosPagina {
+                        descripcion: f.descripcion,
+                        direccion: f.direccion,
+                        mapa: f.mapa,
+                        redes: Redes {
+                            instagram: f.instagram,
+                            tiktok: f.tiktok,
+                            youtube: f.youtube,
+                            facebook: f.facebook,
+                        },
+                        paleta: f.paleta,
+                    },
+                    logo: f.logo,
+                    portada: f.portada,
+                },
             })
         })
         .transpose()

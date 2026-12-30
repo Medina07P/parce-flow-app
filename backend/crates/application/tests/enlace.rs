@@ -50,6 +50,10 @@ impl FirmaDeEnlaces for Firma {
 /// La cita es hoy a las 15:00 y el plazo, de dos horas.
 fn cita() -> CitaEnlace {
     CitaEnlace {
+        logo: None,
+        paleta: "chiva".into(),
+        direccion: String::new(),
+        mapa: None,
         slug: "el-corte".into(),
         barberia: "El Corte".into(),
         whatsapp: None,
