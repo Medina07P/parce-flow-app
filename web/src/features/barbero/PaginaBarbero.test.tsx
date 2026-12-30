@@ -70,6 +70,7 @@ test('muestra sus trabajos y abre cada uno', async () => {
   expect(screen.getByRole('button', { name: 'Foto' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Video en TikTok: Así quedó el diseño' }));
 
+  expect(screen.getByRole('heading', { name: 'Trabajo de Juan' })).toBeTruthy();
   const ver = screen.getByRole('link', { name: 'Ver el video en TikTok' });
   expect(ver.getAttribute('href')).toBe(VIDEO.enlace);
   expect(ver.getAttribute('target')).toBe('_blank');

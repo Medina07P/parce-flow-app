@@ -37,6 +37,7 @@ export function Visor({
         <ChevronLeft aria-hidden size={18} />
         {barbero}
       </Link>
+      <h1 className="sr-only">Trabajo de {barbero}</h1>
       <img
         src={publicacion.portada}
         alt={publicacion.texto || `Trabajo de ${barbero}`}

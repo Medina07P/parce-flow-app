@@ -1,4 +1,4 @@
-import { ChevronLeft, Play } from 'lucide-react';
+import { Camera, ChevronLeft, Play } from 'lucide-react';
 import { useState } from 'react';
 import { ErrorApi } from '../../api/cliente';
 import type { Album, PanelBarberia, PublicacionPortafolio } from '../../api/tipos';
@@ -151,6 +151,7 @@ function Editar({
         <div className="grid grid-cols-2 gap-2">
           {faltaPermiso ? (
             <button type="button" className="boton-principal" onClick={() => abrir('foto')}>
+              <Camera aria-hidden size={18} />
               Subir foto
             </button>
           ) : (
