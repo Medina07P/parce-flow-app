@@ -2,6 +2,18 @@
 
 Lo que se decidió dejar para después. Al aplazar algo, se anota aquí con su origen; al hacerlo, se quita.
 
+## En espera de los minutos de GitHub Actions (anotado el 2026-12-30)
+
+GitHub no inicia los trabajos («recent account payments have failed or your spending limit needs to be increased»), así que tampoco corre «Publicar». En orden:
+
+| Pendiente | Detalle |
+|---|---|
+| Ver la causa | GitHub, Settings, Billing and licensing: minutos agotados (se renuevan con el ciclo) o un pago fallido (hay que corregirlo) |
+| Fusionar `fix/aviso-visible` y `fix/pagina-sin-horario` | Probadas en local. No corrieron la reserva de extremo a extremo, la cobertura, las auditorías de dependencias ni la búsqueda de secretos |
+| Volver a ejecutar «Publicar» | Y en el entorno de pruebas, comprobar la vista previa del enlace en WhatsApp (spec 12a) |
+| Plan del spec 13 (página de la barbería) | El diseño está aprobado; el plan se aprueba antes de programar |
+| Decidir cómo gastar menos minutos | Propuesta sin decidir: que las ramas no corran `ci.yml` al subirlas (queda manual) y solo corra al publicar |
+
 ## Siguiente sesión (anotado el 2026-12-27)
 
 El entorno de pruebas ya está publicado; `/v1/salud` y la página responden. En orden:
@@ -22,7 +34,6 @@ Se lanza la aplicación completa. En orden:
 
 | Pendiente | Origen |
 |---|---|
-| Portafolio (tanda 2 del spec 12a) | Spec 12a |
 | Página de la barbería: logo, portada, datos, redes y paleta | Spec 13 |
 | Calificaciones | Spec 12b, sin escribir |
 | Recordatorio push y web instalable. En iPhone solo llega si el cliente instala la web: dejar WhatsApp como respaldo | Spec 12c, sin escribir |
