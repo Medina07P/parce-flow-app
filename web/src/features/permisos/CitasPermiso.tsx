@@ -161,7 +161,7 @@ function Citas({ barberia, permiso, barberos, citas, recargar }: Props) {
       ) : (
         <>
           <p>
-            <Marca texto={`${pendientes.length} sin resolver`} Icono={Clock} color="text-alerta" />
+            <Marca texto={`${pendientes.length} sin resolver`} Icono={Clock} color="insignia-aviso" />
           </p>
           <p className="text-sm text-suave">
             Aprobar no cancela nada. Lo que dejes sin resolver sigue en la agenda, marcado «En

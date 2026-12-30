@@ -2,7 +2,7 @@ import { Check, Clock, EyeOff, UserCheck, X } from 'lucide-react';
 import type { EstadoCita } from '../../api/tipos';
 
 const ESTADOS = {
-  reservada: { texto: 'Por confirmar', Icono: Clock, color: 'text-alerta' },
+  reservada: { texto: 'Por confirmar', Icono: Clock, color: 'insignia-aviso' },
   confirmada: { texto: 'Confirmada', Icono: Check, color: 'text-suave' },
   completada: { texto: 'Atendida', Icono: Check, color: 'text-bien' },
   no_asistio: { texto: 'No asistió', Icono: EyeOff, color: 'text-peligro' },
@@ -32,7 +32,7 @@ export function InsigniaCita({ estado }: { estado: EstadoCita }) {
 
 /** La cita quedó dentro de un permiso y nadie la ha resuelto. */
 export function InsigniaPermiso() {
-  return <Marca texto="En permiso" Icono={Clock} color="text-alerta" />;
+  return <Marca texto="En permiso" Icono={Clock} color="insignia-aviso" />;
 }
 
 /** El cliente lo dijo desde su enlace. Solo cuenta mientras la cita sigue en pie. */

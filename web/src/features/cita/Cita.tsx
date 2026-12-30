@@ -82,7 +82,7 @@ function estadoDe(c: EnlaceDeCita) {
   if (c.pasada || c.estado === 'completada' || c.estado === 'no_asistio')
     return { titulo: 'Tu cita ya pasó', texto: 'Ya pasó', Icono: Clock, color: 'text-suave' };
   if (c.estado === 'reservada')
-    return { titulo: 'Tu cita', texto: 'Pendiente', Icono: Clock, color: 'text-alerta' };
+    return { titulo: 'Tu cita', texto: 'Pendiente', Icono: Clock, color: 'insignia-aviso' };
   return { titulo: 'Tu cita', texto: 'Confirmada', Icono: Check, color: 'text-bien' };
 }
 

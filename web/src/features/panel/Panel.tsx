@@ -103,7 +103,7 @@ function DelDueno({ barberia: { id, slug } }: { barberia: PanelBarberia }) {
       <Titulo>Permisos</Titulo>
       <span className="block text-sm text-suave">Festivos, vacaciones y salidas</span>
       {porResponder > 0 && (
-        <span className="inline-flex items-center gap-1 rounded-full border-2 border-current px-2 text-xs font-bold text-alerta">
+        <span className="inline-flex items-center gap-1 rounded-full border-2 border-current px-2 text-xs font-bold insignia-aviso">
           <Clock aria-hidden size={12} />
           {porResponder} por responder
         </span>

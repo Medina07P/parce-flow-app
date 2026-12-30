@@ -109,3 +109,7 @@ test('el panel usa los colores del spec 14', () => {
     '#ffc21a',
   ]);
 });
+
+test('en claro los avisos no son café', () => {
+  expect(bloque(':root')['--alerta']).toBe('#141414');
+});

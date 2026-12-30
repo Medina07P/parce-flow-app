@@ -46,7 +46,7 @@ export function Duenos({ barberia, cambiada }: Props) {
               {d.correo}
               <br />
               <span
-                className={`inline-flex items-center gap-1 rounded-full border-2 border-current px-2 text-sm font-bold ${d.activo ? 'text-bien' : 'text-alerta'}`}
+                className={`inline-flex items-center gap-1 rounded-full border-2 border-current px-2 text-sm font-bold ${d.activo ? 'text-bien' : 'insignia-aviso'}`}
               >
                 {d.activo ? (
                   <CircleCheck aria-hidden size={14} />
