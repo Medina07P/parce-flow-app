@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="es" data-tema="claro" data-paleta="chiva">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>parce-flow · prototipo 13, página de la barbería</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --fondo:#f5f7fc;--superficie:#ffffff;--texto:#16213a;--suave:#4d5875;--borde:#c9d1e4;
+  --acento:#1f3fb8;--sobre-acento:#ffffff;--bien:#146c43;--alerta:#8a4b00;--peligro:#b3232f;
+  --chiva-amarillo:#ffc21a;--chiva-rojo:#e0393e;--chiva-verde:#168a5f;--chiva-azul:#1f3fb8;
+  --titulo:'Bricolage Grotesque',system-ui,sans-serif;--cuerpo:'Figtree',system-ui,sans-serif;
+}
+:root[data-tema='oscuro']{
+  color-scheme:dark;
+  --fondo:#0f1426;--superficie:#19203a;--texto:#eef1fb;--suave:#a9b3d1;--borde:#38436c;
+  --acento:#ffc21a;--sobre-acento:#16213a;--bien:#6fdca6;--alerta:#ffc763;--peligro:#ff9a9f;
+  --chiva-azul:#6d8bff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--fondo);color:var(--texto);font:400 16px/1.5 var(--cuerpo)}
+h1,h2{font-family:var(--titulo);font-weight:800;line-height:1.1;letter-spacing:-.015em;text-wrap:balance}
+h1{font-size:1.85rem}
+h2{font-size:1.25rem}
+svg{flex:none}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
+.franja{display:block;width:100%;height:22px}
+.app{max-width:28rem;margin:0 auto;min-height:100vh;padding-bottom:88px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
+.marca{font:800 1.25rem/1 var(--titulo);letter-spacing:-.02em}
+.marca i{font-style:normal;color:var(--chiva-rojo)}
+.temas{display:flex;gap:4px}
+main{padding:4px 16px 24px}
+.pila>*+*{margin-top:16px}
+.junto>*+*{margin-top:6px}
+.suave{color:var(--suave)}
+.chico{font-size:.875rem}
+
+.boton{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;
+  border:2px solid var(--borde);border-radius:16px;background:var(--superficie);font-weight:700;cursor:pointer;text-decoration:none;color:var(--texto)}
+.boton:hover{border-color:var(--texto)}
+.boton:active{transform:translateY(1px)}
+.boton:disabled{opacity:.6;cursor:default;transform:none}
+.principal{background:var(--acento);border-color:var(--acento);color:var(--sobre-acento)}
+.quitar{color:var(--peligro);border-color:currentColor}
+.quitar:hover{border-color:var(--texto)}
+.ancho{width:100%}
+.tema{min-height:44px;width:44px;padding:0}
+.tema[aria-pressed='true']{border-color:var(--acento);color:var(--acento)}
+.volver{display:inline-flex;align-items:center;gap:4px;min-height:44px;color:var(--acento);font-weight:700;text-decoration:none}
+.volver svg{transform:rotate(180deg)}
+.fila{display:flex;flex-wrap:wrap;gap:8px}
+
+label,legend{display:block;font-weight:700}
+.campo{display:block;width:100%;min-height:48px;margin-top:4px;padding:0 12px;border:2px solid var(--borde);border-radius:16px;background:var(--superficie);font-weight:400}
+textarea.campo{padding:10px 12px;resize:vertical}
+.campo[aria-invalid='true']{border-color:var(--peligro)}
+fieldset{border:0}
+.ayuda{display:block;margin-top:4px;font-weight:400;font-size:.875rem;color:var(--suave)}
+.mensaje{display:flex;gap:8px;align-items:flex-start;color:var(--peligro);font-weight:500}
+.mensaje svg{margin-top:2px}
+
+.placa{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;background:var(--superficie);border:2px solid var(--texto)}
+.iniciales{display:grid;place-items:center;width:60px;height:60px;flex:none;border-radius:16px;background:var(--chiva-amarillo);color:#16213a;font:800 1.4rem/1 var(--titulo);overflow:hidden}
+.iniciales.grande{width:112px;height:112px;font-size:2.4rem;border-radius:24px}
+.iniciales svg{width:100%;height:100%}
+.apagado .iniciales{filter:grayscale(1);opacity:.65}
+
+.insignia{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;border:2px solid currentColor;font-weight:700;font-size:.8rem;white-space:nowrap;line-height:1.4}
+.peligro{color:var(--peligro)}.bien{color:var(--bien)}.alerta{color:var(--alerta)}.neutra{color:var(--suave)}
+
+/* Filas: cada ítem es un renglón de la tabla, sin tarjetas sueltas. */
+.lista{list-style:none;border-top:2px solid var(--borde)}
+.lista li{border-bottom:2px solid var(--borde)}
+.renglon{display:flex;align-items:center;gap:12px;min-height:72px;padding:10px 0;color:inherit;text-decoration:none}
+a.renglon:hover b{text-decoration:underline;text-underline-offset:3px}
+.renglon .medio{flex:1;min-width:0}
+.renglon b{display:block;font:800 1.1rem/1.25 var(--titulo);overflow-wrap:anywhere}
+.renglon small{display:block;color:var(--suave);font-size:.875rem}
+.precio{font:800 1.1rem var(--titulo);font-variant-numeric:tabular-nums;white-space:nowrap}
+.apagado b,.apagado .precio{color:var(--suave)}
+
+/* Primer uso: es una secuencia, por eso se numera. */
+.pasos{list-style:none;counter-reset:paso;border-top:2px solid var(--borde)}
+.pasos li{counter-increment:paso;border-bottom:2px solid var(--borde)}
+.pasos .num{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;border:2px solid var(--texto);font:800 1.1rem var(--titulo)}
+.pasos .num::before{content:counter(paso)}
+.pasos .hecho .num{background:var(--chiva-verde);border-color:var(--chiva-verde);color:#fff}
+.pasos .hecho .num::before{content:none}
+.pasos .luego .num{border:2px dashed var(--borde);color:var(--suave)}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chips label{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:2px solid var(--borde);border-radius:14px;background:var(--superficie);font-weight:500;cursor:pointer}
+.chips input{position:absolute;opacity:0}
+.chips label:has(:checked){border-color:var(--texto);background:var(--texto);color:var(--fondo);font-weight:700}
+.chips label:has(:focus-visible){outline:3px solid var(--acento);outline-offset:2px}
+.chips label svg{display:none}
+.chips label:has(:checked) svg{display:block}
+
+.colores{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-top:6px}
+.colores label{position:relative;display:grid;place-items:center;height:44px;border-radius:12px;cursor:pointer;color:#16213a}
+.colores input{position:absolute;opacity:0}
+.colores svg{display:none}
+.colores label:has(:checked){outline:3px solid var(--texto);outline-offset:-3px}
+.colores label:has(:checked) svg{display:block}
+.colores label:has(:focus-visible){outline:3px solid var(--acento);outline-offset:2px}
+
+.interruptor{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;cursor:pointer}
+.interruptor input{appearance:none;flex:none;width:56px;height:32px;border-radius:999px;border:2px solid var(--suave);background:var(--superficie);position:relative;cursor:pointer}
+.interruptor input::after{content:'';position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:var(--suave);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.interruptor input:checked{background:var(--acento);border-color:var(--acento)}
+.interruptor input:checked::after{transform:translateX(24px);background:var(--sobre-acento)}
+
+.paso-a-paso{display:flex;align-items:center;gap:8px;margin-top:6px}
+.paso-a-paso .boton{width:48px;padding:0}
+.paso-a-paso output{flex:1;text-align:center;font:800 1.2rem var(--titulo);font-variant-numeric:tabular-nums}
+
+.seccion{padding-top:20px;border-top:2px solid var(--borde);margin-top:24px}
+.pila>.lista+.seccion,.pila>.pasos+.lista{border-top:0;margin-top:0}
+.aviso{padding:16px;border-radius:18px;background:var(--superficie);border:2px solid var(--borde)}
+.aviso h2{display:flex;align-items:center;gap:8px}
+.centro{display:grid;justify-items:center;text-align:center;gap:10px}
+
+.recorte{position:relative;aspect-ratio:1;border-radius:24px;overflow:hidden;background:var(--borde);touch-action:none}
+.recorte svg{width:100%;height:100%;transition:transform .15s ease-out}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--acento)}
+
+.toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:var(--texto);color:var(--fondo);font-weight:700;white-space:nowrap}
+.toast[hidden]{display:none}
+.hueso{border-radius:14px;background:var(--borde);animation:pulso 1.4s ease-in-out infinite}
+@keyframes pulso{50%{opacity:.45}}
+
+.proto{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--texto);color:var(--fondo)}
+.proto label{display:flex;align-items:center;gap:10px;max-width:28rem;margin:0 auto;font-size:.85rem}
+.proto select{flex:1;min-height:44px;border-radius:10px;border:0;padding:0 10px;background:var(--fondo);color:var(--texto)}
+.sin-controles .proto{display:none}
+@media (min-width:700px){
+  body{padding:24px 0 96px}
+  .app{max-width:24rem;min-height:760px;padding-bottom:0;border:2px solid var(--borde);border-radius:32px;overflow:hidden}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+/* Reserva pública: un recorrido numerado y, al final, un tiquete. */
+[hidden]{display:none!important}
+.tienda{display:flex;align-items:center;gap:12px;min-width:0}
+.tienda .iniciales{width:44px;height:44px;font-size:1.05rem;border-radius:12px}
+.par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
+.pila .par>*{margin-top:0}
+.iniciales.todos{background:var(--texto);color:var(--fondo)}
+.iniciales.todos svg{width:26px;height:26px}
+.iniciales.grande svg{width:52px;height:52px}
+.pila>.qr{margin:16px auto}
+.sin-controles .resumen{bottom:0}
+.tienda b{font:800 1.15rem/1.15 var(--titulo);overflow-wrap:anywhere}
+.paso{padding-top:20px;scroll-margin-top:8px;border-top:2px solid var(--borde);margin-top:20px}
+.paso:first-of-type{border-top:0;padding-top:0;margin-top:0}
+.paso>h2{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.paso>h2 span{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;border:2px solid var(--texto);font-size:.95rem}
+.opciones{display:grid;gap:8px}
+.opcion{position:relative;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 14px;border:2px solid var(--borde);border-radius:16px;background:var(--superficie);cursor:pointer;font-weight:400}
+.opcion input{position:absolute;opacity:0}
+.opcion .medio{flex:1;min-width:0}
+.opcion b{display:block;font:800 1.05rem/1.25 var(--titulo)}
+.opcion small{display:block;color:var(--suave);font-size:.875rem;line-height:1.35}
+.opcion .marcado{visibility:hidden}
+.opcion:has(:checked){border-color:var(--texto);box-shadow:inset 0 0 0 1px var(--texto)}
+.opcion:has(:checked) .marcado{visibility:visible}
+.opcion:has(:focus-visible),.dia:has(:focus-visible),.hora:has(:focus-visible){outline:3px solid var(--acento);outline-offset:2px}
+.opcion .iniciales{width:48px;height:48px;font-size:1.1rem;border-radius:14px}
+.mes{font-weight:700;color:var(--suave);margin-bottom:6px}
+.dias{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity}
+.dia,.hora{position:relative;display:grid;place-items:center;border:2px solid var(--borde);border-radius:14px;background:var(--superficie);cursor:pointer;font-weight:400}
+.dia{flex:none;width:58px;min-height:62px;scroll-snap-align:start}
+.dia input,.hora input{position:absolute;opacity:0}
+.dia small{font-size:.75rem;line-height:1}
+.dia b{font:800 1.3rem/1 var(--titulo)}
+.dia:has(:checked),.hora:has(:checked){background:var(--texto);border-color:var(--texto);color:var(--fondo)}
+.horas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.hora{min-height:48px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.franja-dia{margin-top:12px;font-weight:700;color:var(--suave)}
+.casilla{display:flex;gap:12px;align-items:flex-start;min-height:44px;font-weight:400;cursor:pointer}
+.casilla input{width:24px;height:24px;flex:none;margin-top:2px;accent-color:var(--acento)}
+.casilla a{color:var(--acento);font-weight:700}
+.turnstile{display:flex;align-items:center;gap:10px;min-height:56px;padding:0 14px;border:2px dashed var(--borde);border-radius:14px;color:var(--suave);font-size:.875rem}
+.resumen{position:sticky;bottom:64px;margin:20px -16px -24px;padding:12px 16px;background:var(--superficie);border-top:2px solid var(--texto)}
+.resumen p{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px;font-weight:700}
+.resumen p span:last-child{white-space:nowrap;font-family:var(--titulo);font-weight:800}
+.pie{padding:0 16px 20px;font-size:.8rem;color:var(--suave);text-align:center}
+
+/* Tiquete: la línea de corte separa el cuándo del resto. */
+.tiquete{border:2px solid var(--texto);border-radius:20px;background:var(--superficie);overflow:hidden}
+.tiquete .cuando{padding:18px 18px 16px;text-align:center}
+.tiquete .cuando strong{display:block;font:800 2.6rem/1 var(--titulo);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tiquete .cuando span{font-weight:700}
+.corte{position:relative;border-top:2px dashed var(--texto)}
+.corte::before,.corte::after{content:'';position:absolute;top:-13px;width:22px;height:22px;border-radius:50%;background:var(--fondo);border:2px solid var(--texto)}
+.corte::before{left:-14px}.corte::after{right:-14px}
+.tiquete dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;padding:18px}
+.tiquete dt{color:var(--suave)}
+.tiquete dd{text-align:right;font-weight:700;overflow-wrap:anywhere}
+
+.qr{display:block;width:180px;height:180px;margin:0 auto;padding:12px;background:#fff;border-radius:16px;border:2px solid var(--borde)}
+.enlace{display:flex;align-items:center;min-height:48px;padding:0 12px;border:2px solid var(--borde);border-radius:16px;background:var(--superficie);overflow-wrap:anywhere}
+@media (min-width:700px){.app{overflow:clip}.resumen{bottom:80px}}
+
+/* 12a: la página del barbero y su portafolio. */
+.placa-barbero{display:grid;justify-items:center;text-align:center;gap:10px;padding:20px 16px 18px;border:2px solid var(--texto);border-radius:24px;background:var(--superficie)}
+.placa-barbero .iniciales{width:128px;height:128px;border-radius:28px;font-size:2.6rem}
+.placa-barbero h1{font-size:2.4rem;overflow-wrap:anywhere}
+.etiquetas{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;list-style:none}
+.etiquetas li{padding:4px 12px;border-radius:999px;background:var(--texto);color:var(--fondo);font-weight:700;font-size:.85rem}
+.redes{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px}
+.redes .boton{flex-direction:column;gap:4px;min-height:64px;padding:6px 2px;font-size:.75rem}
+.muro{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;list-style:none}
+.pieza{position:relative;display:block;width:100%;aspect-ratio:1;border:0;padding:0;border-radius:12px;overflow:hidden;background:var(--borde);cursor:pointer;color:#fff}
+.pieza>svg{display:block;width:100%;height:100%}
+.pieza:hover{filter:brightness(1.08)}
+.red-video{position:absolute;left:4px;bottom:4px;display:flex;align-items:center;gap:4px;padding:3px 8px 3px 6px;border-radius:999px;background:rgba(15,20,38,.82);color:#fff;font-size:.7rem;font-weight:700}
+.quita{position:absolute;right:0;top:0;display:grid;place-items:center;width:44px;height:44px;border:0;background:none;cursor:pointer;color:#fff}
+.quita span{display:grid;place-items:center;width:30px;height:30px;border-radius:999px;background:rgba(15,20,38,.85)}
+.visor>svg,.portada>svg{display:block;width:100%;aspect-ratio:1;border-radius:20px}
+.portada{max-width:14rem;margin:0 auto}
+.pila>.portada{margin:16px auto 0;width:100%}
+.par .boton{padding:0 8px;white-space:nowrap}
+.encabeza{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
+.cuenta{font-weight:700;color:var(--suave);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ver{display:inline-flex;align-items:center;gap:2px;min-height:44px;margin:0 0 0 8px;color:var(--acento);font-weight:700;text-decoration:none;font-size:.9rem}
+.elegido-barbero{display:flex;align-items:center;gap:12px;padding:10px 14px;border:2px solid var(--texto);border-radius:16px;background:var(--superficie)}
+.elegido-barbero .iniciales{width:48px;height:48px;font-size:1.1rem;border-radius:14px}
+.elegido-barbero .medio{flex:1;min-width:0}
+.chips .boton-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:2px dashed var(--borde);border-radius:14px;background:none;cursor:pointer}
+.chips .puesta{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:2px solid var(--texto);border-radius:14px;background:var(--texto);color:var(--fondo);font-weight:700;cursor:pointer}
+.junto-campo{display:flex;gap:8px;align-items:flex-end}
+.junto-campo label{flex:1;min-width:0}
+.barra-fija{position:sticky;bottom:64px;margin:20px -16px -24px;padding:12px 16px;background:var(--superficie);border-top:2px solid var(--texto)}
+.chat{display:grid;gap:8px;padding:16px;border-radius:20px;border:2px solid var(--borde)}
+.burbuja{justify-self:end;max-width:92%;padding:6px;border-radius:18px 18px 4px 18px;background:var(--superficie);border:2px solid var(--borde)}
+.previa{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;background:var(--fondo)}
+.previa .iniciales{width:56px;height:56px;border-radius:12px;font-size:1.2rem}
+.burbuja p{padding:6px 6px 2px;font-size:.9rem;color:var(--acento);overflow-wrap:anywhere}
+@media (min-width:700px){.app{overflow:clip}.barra-fija{bottom:80px}}
+.sin-controles .barra-fija{bottom:0}
+
+/* 13: la página de la barbería. La paleta solo toca el acento y la franja. */
+.portada-local{display:block;width:100%;aspect-ratio:16/9;border-radius:20px;overflow:hidden;border:2px solid var(--texto)}
+.portada-local svg{display:block;width:100%;height:100%}
+.logo{display:grid;place-items:center;width:72px;height:72px;flex:none;border-radius:20px;overflow:hidden;border:2px solid var(--texto);background:var(--f1);color:#16213a;font:800 1.5rem/1 var(--titulo)}
+.logo svg{width:100%;height:100%}
+.marca-local{display:flex;align-items:flex-end;gap:12px}
+.marca-local h1{font-size:2rem;overflow-wrap:anywhere;min-width:0}
+.con-portada .marca-local{margin-top:-32px;padding:0 12px;position:relative}
+.con-portada .marca-local h1{padding-bottom:2px;margin-top:40px}
+.direccion{display:flex;align-items:center;gap:10px}
+.direccion p{flex:1;min-width:0;display:flex;gap:8px;align-items:flex-start;overflow-wrap:anywhere}
+.direccion p svg{margin-top:2px;color:var(--acento)}
+.direccion .boton{min-height:44px;flex:none}
+.redes-local{display:flex;gap:8px}
+.redes-local .boton{width:48px;padding:0;color:var(--acento)}
+.paletas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.paleta{position:relative;display:grid;gap:8px;padding:8px;border:2px solid var(--borde);border-radius:16px;background:var(--superficie);cursor:pointer;font-weight:700}
+.paleta input{position:absolute;opacity:0}
+.paleta .muestra{display:grid;gap:0;height:26px;border-radius:8px;overflow:hidden;grid-template-rows:2fr 1fr 1fr 2fr}
+.paleta .pie-paleta{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.paleta .punto{display:grid;place-items:center;width:28px;height:28px;border-radius:9px}
+.paleta .punto svg{visibility:hidden}
+.paleta:has(:checked){border-color:var(--texto);box-shadow:inset 0 0 0 1px var(--texto)}
+.paleta:has(:checked) .punto svg{visibility:visible}
+.paleta:has(:focus-visible){outline:3px solid var(--acento);outline-offset:2px}
+.subir{display:flex;align-items:center;gap:12px}
+.subir .hueco{display:grid;place-items:center;border:2px dashed var(--borde);border-radius:16px;color:var(--suave)}
+.hueco.cuadro{width:72px;height:72px;flex:none}
+.hueco.ancha{width:100%;aspect-ratio:16/9}
+.previa-grande{border-radius:12px;overflow:hidden;background:var(--fondo)}
+.previa-grande svg{display:block;width:100%;aspect-ratio:16/9}
+.previa-grande div{padding:8px 10px}
+.proto select{min-width:0}
+:root[data-paleta='chiva']{--acento:#1f3fb8;--sobre-acento:#ffffff;--f1:#ffc21a;--f2:#1f3fb8;--f3:#e0393e;--f4:#168a5f}
+:root[data-paleta='chiva'][data-tema='oscuro']{--acento:#ffc21a;--sobre-acento:#16213a}
+:root[data-paleta='cafetal']{--acento:#146c43;--sobre-acento:#ffffff;--f1:#2f9e5b;--f2:#146c43;--f3:#c8372d;--f4:#f2b705}
+:root[data-paleta='cafetal'][data-tema='oscuro']{--acento:#6fdca6;--sobre-acento:#0c2417}
+:root[data-paleta='guayacan']{--acento:#855600;--sobre-acento:#ffffff;--f1:#ffd02e;--f2:#855600;--f3:#4f7d1f;--f4:#b5561d}
+:root[data-paleta='guayacan'][data-tema='oscuro']{--acento:#ffd34d;--sobre-acento:#231a00}
+:root[data-paleta='caribe']{--acento:#00647a;--sobre-acento:#ffffff;--f1:#19b5c4;--f2:#00647a;--f3:#ff7a59;--f4:#ffd166}
+:root[data-paleta='caribe'][data-tema='oscuro']{--acento:#6bdcec;--sobre-acento:#05242b}
+:root[data-paleta='mora']{--acento:#6b2f9c;--sobre-acento:#ffffff;--f1:#8e4bc4;--f2:#4c1f73;--f3:#e0467c;--f4:#ffc21a}
+:root[data-paleta='mora'][data-tema='oscuro']{--acento:#cfaaf7;--sobre-acento:#221036}
+:root[data-paleta='corozo']{--acento:#a81f2d;--sobre-acento:#ffffff;--f1:#e0393e;--f2:#a81f2d;--f3:#ffc21a;--f4:#38436c}
+:root[data-paleta='corozo'][data-tema='oscuro']{--acento:#ffa0a6;--sobre-acento:#2b080c}
+:root[data-paleta='orquidea']{--acento:#a02269;--sobre-acento:#ffffff;--f1:#e0559a;--f2:#a02269;--f3:#168a5f;--f4:#ffc21a}
+:root[data-paleta='orquidea'][data-tema='oscuro']{--acento:#ffa3ce;--sobre-acento:#2e081c}
+:root[data-paleta='carbon']{--acento:#2b2f38;--sobre-acento:#ffffff;--f1:#c9a227;--f2:#4a505e;--f3:#8b93a7;--f4:#2b2f38}
+:root[data-paleta='carbon'][data-tema='oscuro']{--acento:#e6e9f0;--sobre-acento:#16181d}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" id="iconos">
+  <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></symbol>
+  <symbol id="i-luna" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-flecha" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4v16l14-8Z"/></symbol>
+  <symbol id="i-camara" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-circulo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="i-pausa" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M10 9v6M14 9v6"/></symbol>
+  <symbol id="i-copiar" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-fuera" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01"/></symbol>
+  <symbol id="i-tiktok" viewBox="0 0 24 24"><path d="M9 12a4 4 0 1 0 4 4V3c.5 2.8 2.4 4.7 5 5"/></symbol>
+  <symbol id="i-facebook" viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3Z"/></symbol>
+  <symbol id="i-youtube" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3Z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-imagen" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4-4L6 21"/></symbol>
+</svg>
+
+<div class="app">
+  <svg class="franja" aria-hidden="true">
+    <rect width="100%" height="6" fill="var(--f1)"/>
+    <rect y="6" width="100%" height="4" fill="var(--f2)"/>
+    <rect y="10" width="100%" height="4" fill="var(--f3)"/>
+    <pattern id="greca" width="16" height="8" patternUnits="userSpaceOnUse" y="14"><path d="M0 0h16L8 8Z" fill="var(--f4)"/></pattern>
+    <rect y="14" width="100%" height="8" fill="url(#greca)"/>
+  </svg>
+  <header>
+    <div class="tienda" id="tienda"></div>
+    <div class="temas" role="group" aria-label="Tema">
+      <button class="boton tema" data-t="claro" aria-label="Claro"></button>
+      <button class="boton tema" data-t="oscuro" aria-label="Oscuro"></button>
+      <button class="boton tema" data-t="sistema" aria-label="Sistema"></button>
+    </div>
+  </header>
+  <main id="vista"></main>
+  <p class="pie">Reservas con parce-flow</p>
+</div>
+<p class="toast" id="toast" role="status" hidden></p>
+<div class="proto"><label>Pantalla <select id="selector"></select> <select id="cual" aria-label="Paleta" style="flex:0 0 8rem"></select></label></div>
+
+<script>
+const PALETAS = [["chiva", "Chiva", ["#1f3fb8", "#ffffff"], ["#ffc21a", "#16213a"], ["#ffc21a", "#1f3fb8", "#e0393e", "#168a5f"]], ["cafetal", "Cafetal", ["#146c43", "#ffffff"], ["#6fdca6", "#0c2417"], ["#2f9e5b", "#146c43", "#c8372d", "#f2b705"]], ["guayacan", "Guayacán", ["#855600", "#ffffff"], ["#ffd34d", "#231a00"], ["#ffd02e", "#855600", "#4f7d1f", "#b5561d"]], ["caribe", "Caribe", ["#00647a", "#ffffff"], ["#6bdcec", "#05242b"], ["#19b5c4", "#00647a", "#ff7a59", "#ffd166"]], ["mora", "Mora", ["#6b2f9c", "#ffffff"], ["#cfaaf7", "#221036"], ["#8e4bc4", "#4c1f73", "#e0467c", "#ffc21a"]], ["corozo", "Corozo", ["#a81f2d", "#ffffff"], ["#ffa0a6", "#2b080c"], ["#e0393e", "#a81f2d", "#ffc21a", "#38436c"]], ["orquidea", "Orquídea", ["#a02269", "#ffffff"], ["#ffa3ce", "#2e081c"], ["#e0559a", "#a02269", "#168a5f", "#ffc21a"]], ["carbon", "Carbón", ["#2b2f38", "#ffffff"], ["#e6e9f0", "#16181d"], ["#c9a227", "#4a505e", "#8b93a7", "#2b2f38"]]];
+const ico = (n, t = 20) => `<svg width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+// Dibujos de ejemplo: en la aplicación van las imágenes que suba el dueño.
+const local = () => `<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Foto de ejemplo del local">
+  <rect width="160" height="90" fill="#24304f"/><rect y="66" width="160" height="24" fill="#6b4a34"/>
+  <rect x="14" y="12" width="44" height="40" rx="3" fill="#9fc3d6"/><rect x="102" y="12" width="44" height="40" rx="3" fill="#9fc3d6"/>
+  <path d="M26 72V46h20v26M114 72V46h20v26" stroke="#16181d" stroke-width="7" fill="none"/>
+  <rect x="68" y="20" width="24" height="46" fill="#d8b98a"/><circle cx="87" cy="44" r="2" fill="#16181d"/></svg>`;
+const marca = () => `<svg viewBox="0 0 72 72" role="img" aria-label="Logo de ejemplo"><rect width="72" height="72" fill="#16213a"/>
+  <circle cx="24" cy="48" r="9" fill="none" stroke="#ffc21a" stroke-width="5"/><circle cx="48" cy="48" r="9" fill="none" stroke="#ffc21a" stroke-width="5"/>
+  <path d="M30 42 50 14M42 42 22 14" stroke="#ffc21a" stroke-width="5" stroke-linecap="round"/></svg>`;
+const REDES = [['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['youtube', 'YouTube'], ['facebook', 'Facebook']];
+const DESCRIPCION = 'Corte, barba y buena conversa en el barrio La Esmeralda. Te esperamos sin afán.';
+const DIRECCION = 'Calle 5 # 12-40, local 2, Popayán';
+
+const redes = () => `<nav class="redes-local" aria-label="Redes de El Corte">${REDES.map(([i, n]) => `<button type="button" class="boton" aria-label="${n}" data-aviso="Abre ${n}">${ico(i, 22)}</button>`).join('')}</nav>`;
+const servicios = () => `<section class="paso" style="margin-top:20px;border-top:2px solid var(--borde);padding-top:20px"><h2><span aria-hidden="true">1</span>Servicio</h2>
+  <div class="opciones">${[['Corte', '30 min · $20.000'], ['Corte y barba', '50 min · $30.000']].map(([n, d], i) => `<label class="opcion"><input type="radio" name="s" ${i ? '' : 'checked'}><span class="medio"><b>${n}</b><small>${d}</small></span><span class="marcado" style="color:var(--acento)">${ico('check', 22)}</span></label>`).join('')}</div>
+  <a class="boton principal ancho" style="margin-top:12px" href="#cita">Continuar</a></section>`;
+
+const reservas = () => `<div class="pila con-portada"><div class="portada-local">${local()}</div>
+  <div class="marca-local"><span class="logo">${marca()}</span><h1>El Corte</h1></div>
+  <p>${DESCRIPCION}</p>
+  <div class="direccion"><p>${ico('pin')}<span>${DIRECCION}</span></p><button type="button" class="boton" data-aviso="Abre el mapa">Cómo llegar</button></div>
+  ${redes()}${servicios()}</div>`;
+const sinNada = () => `<div>${servicios()}</div>`;
+
+const barbero = () => `<div class="pila"><a class="volver" href="#reservas">${ico('flecha', 18)}El Corte</a>
+  <section class="placa-barbero" style="margin-top:4px"><span class="iniciales" style="background:#5fd3c4">JU</span><h1>Juan</h1><p>Degradados limpios y diseños a navaja.</p>
+  <ul class="etiquetas">${['Degradado', 'Diseños', 'Barba'].map((e) => `<li>${e}</li>`).join('')}</ul></section>
+  <a class="boton principal ancho" href="#reservas">Reservar con Juan</a></div>`;
+
+const cita = () => `<div class="pila"><h1>Tu cita quedó lista</h1><div class="tiquete"><div class="cuando"><strong>3:30 p. m.</strong><span>Viernes 8 de enero</span></div><div class="corte"></div>
+  <dl><dt>Servicio</dt><dd>Corte</dd><dt>Barbero</dt><dd>Juan</dd><dt>Dónde</dt><dd>${DIRECCION}</dd></dl></div>
+  <button type="button" class="boton principal ancho" data-aviso="Cita confirmada">Confirmar que voy</button>
+  <button type="button" class="boton ancho" data-aviso="Abre el mapa">${ico('pin', 18)}Cómo llegar</button></div>`;
+
+const compartir = () => `<div class="pila"><h1>Así se comparte</h1><p class="suave">Cada aplicación dibuja la tarjeta a su manera.</p>
+  <div class="chat"><div class="burbuja" style="width:92%"><div class="previa-grande">${local()}<div><b>El Corte</b><br><small class="suave">${DESCRIPCION}</small></div></div><p>parceflow.com/b/el-corte</p></div></div></div>`;
+
+const subir = (lleno) => `<fieldset><legend>Logo</legend><div class="subir" style="margin-top:6px">${lleno ? `<span class="logo">${marca()}</span>` : `<span class="hueco cuadro">${ico('imagen', 26)}</span>`}
+  <div class="fila"><button type="button" class="boton" data-ir="recorte">${ico('camara', 18)}${lleno ? 'Cambiar' : 'Subir logo'}</button>${lleno ? '<button type="button" class="boton quitar" data-aviso="Logo quitado">Quitar</button>' : ''}</div></div>${lleno ? '' : '<span class="ayuda">Sin logo, tus clientes ven las iniciales.</span>'}</fieldset>
+  <fieldset><legend>Foto de portada</legend><div style="margin-top:6px">${lleno ? `<div class="portada-local">${local()}</div>` : `<div class="hueco ancha">${ico('imagen', 32)}</div>`}</div>
+  <div class="fila" style="margin-top:8px"><button type="button" class="boton" data-ir="recorte">${ico('camara', 18)}${lleno ? 'Cambiar' : 'Subir portada'}</button>${lleno ? '<button type="button" class="boton quitar" data-aviso="Portada quitada">Quitar</button>' : ''}</div></fieldset>`;
+
+const muestras = () => `<fieldset><legend>Colores de tu página</legend><div class="paletas">${PALETAS.map(([k, n, c, , f]) => `<label class="paleta"><input type="radio" name="paleta" value="${k}" ${k === paleta ? 'checked' : ''}>
+  <span class="muestra" aria-hidden="true">${f.map((x) => `<span style="background:${x}"></span>`).join('')}</span>
+  <span class="pie-paleta">${n}<span class="punto" style="background:${c[0]};color:${c[1]}">${ico('check', 18)}</span></span></label>`).join('')}</div></fieldset>`;
+
+const miPagina = (lleno) => `<div class="pila"><a class="volver" href="#mas">${ico('flecha', 18)}Más</a><h1>Mi página</h1>
+  <a class="boton ancho" href="#${lleno ? 'reservas' : 'sin-nada'}">${ico('fuera', 18)}Ver página</a>
+  ${subir(lleno)}
+  <label>Descripción<textarea class="campo" rows="3" maxlength="200" placeholder="Qué hace especial a tu barbería">${lleno ? DESCRIPCION : ''}</textarea><span class="ayuda">${lleno ? DESCRIPCION.length : 0} de 200</span></label>
+  <label>Dirección<input class="campo" maxlength="120" value="${lleno ? DIRECCION : ''}"></label>
+  <label>Enlace al mapa<input class="campo" type="url" inputmode="url" placeholder="https://" value="${lleno ? 'https://maps.app.goo.gl/ejemplo' : ''}"><span class="ayuda">En Google Maps o Waze, toca Compartir y pega aquí el enlace.</span></label>
+  <fieldset class="pila"><legend>Redes (opcionales)</legend>${REDES.map(([, n]) => `<label>${n}<input class="campo" type="url" inputmode="url" placeholder="https://"></label>`).join('')}</fieldset>
+  ${muestras()}
+  <button type="button" class="boton principal ancho" data-aviso="Página guardada">Guardar página</button></div>`;
+
+const mas = () => `<div class="pila"><h1>El Corte</h1><ul class="lista">${[['Clientes', 'Fichas, gustos e historial', ''], ['Barberos', '3 activos', ''], ['Mi página', 'Logo, portada, datos y colores', 'mi-pagina'], ['Ajustes', 'WhatsApp, intervalo y cancelación', '']].map(([n, d, a]) => `<li><a class="renglon" href="#${a || 'mas'}"><span class="medio"><b>${n}</b><small>${d}</small></span>${ico('flecha')}</a></li>`).join('')}</ul></div>`;
+
+const recorte = () => `<div class="pila"><h1>Recorta la portada</h1><div class="portada-local">${local()}</div>
+  <label>Acercar<input type="range" min="1" max="3" step="0.1" value="1"></label>
+  <a class="boton principal ancho" href="#mi-pagina">Usar foto</a><a class="boton ancho" href="#mi-pagina">Cancelar</a></div>`;
+
+const PANTALLAS = {
+  'mi-pagina': ['Dueño · Mi página', () => miPagina(true), true],
+  'mi-pagina-vacia': ['Dueño · Mi página sin llenar', () => miPagina(false), true],
+  mas: ['Dueño · Más', mas, true],
+  recorte: ['Dueño · recortar portada', recorte, true],
+  reservas: ['Cliente · reservas', reservas],
+  'sin-nada': ['Cliente · reservas sin llenar', sinNada],
+  barbero: ['Cliente · página del barbero', barbero],
+  cita: ['Cliente · su cita', cita],
+  compartir: ['Cliente · al compartir', compartir],
+};
+
+const params = new URLSearchParams(location.search);
+const oscuro = matchMedia('(prefers-color-scheme: dark)');
+let tema = params.get('tema') || 'sistema';
+let paleta = params.get('paleta') || 'chiva';
+let actual = 'mi-pagina';
+let reloj;
+const $ = (id) => document.getElementById(id);
+function aplicar() {
+  const r = document.documentElement;
+  r.dataset.tema = tema === 'oscuro' || (tema === 'sistema' && oscuro.matches) ? 'oscuro' : 'claro';
+  // La paleta es de la página del cliente; el panel conserva la de parce-flow.
+  r.dataset.paleta = PANTALLAS[actual][2] ? 'chiva' : paleta;
+  document.querySelectorAll('.tema').forEach((b) => b.setAttribute('aria-pressed', b.dataset.t === tema));
+}
+function pintar() {
+  const h = location.hash.slice(1);
+  if (h in PANTALLAS) actual = h;
+  const [, dibujar, panel] = PANTALLAS[actual];
+  $('vista').innerHTML = dibujar();
+  $('selector').value = actual;
+  $('cual').value = paleta;
+  const sinLogo = actual === 'sin-nada';
+  $('tienda').innerHTML = panel ? '<span class="marca">parce<i>-</i>flow</span>'
+    : ['reservas', 'compartir'].includes(actual) ? ''
+    : `<span class="logo" style="width:44px;height:44px;border-radius:12px;font-size:1.05rem">${sinLogo ? 'EC' : marca()}</span><b>El Corte</b>`;
+  if (sinLogo) $('tienda').innerHTML = `<span class="logo" style="width:44px;height:44px;border-radius:12px;font-size:1.05rem">EC</span><b>El Corte</b>`;
+  document.querySelector('.pie').hidden = !!panel;
+  aplicar();
+  scrollTo(0, 0);
+}
+function avisar(texto) {
+  const t = $('toast');
+  t.innerHTML = ico('check', 18) + texto;
+  t.hidden = false;
+  clearTimeout(reloj);
+  reloj = setTimeout(() => { t.hidden = true; }, 2200);
+}
+document.querySelectorAll('.tema').forEach((b) => {
+  b.innerHTML = ico({ claro: 'sol', oscuro: 'luna', sistema: 'monitor' }[b.dataset.t], 18);
+  b.onclick = () => { tema = b.dataset.t; aplicar(); };
+});
+$('selector').innerHTML = Object.entries(PANTALLAS).map(([id, [n]]) => `<option value="${id}">${n}</option>`).join('');
+$('selector').onchange = (e) => { location.hash = e.target.value; };
+$('cual').innerHTML = PALETAS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+$('cual').onchange = (e) => { paleta = e.target.value; pintar(); };
+document.addEventListener('change', (e) => { if (e.target.name === 'paleta') { paleta = e.target.value; $('cual').value = paleta; } });
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b?.dataset.aviso) avisar(b.dataset.aviso);
+  if (b?.dataset.ir) location.hash = b.dataset.ir;
+});
+oscuro.addEventListener('change', aplicar);
+addEventListener('hashchange', pintar);
+pintar();
+</script>
+</body>
+</html>
