@@ -86,7 +86,7 @@ export function PasoBarbero({
                 target="_blank"
                 rel="noopener"
               >
-                Ver perfil de {b.nombre}
+                Ver trabajos de {b.nombre}
                 <ChevronRight aria-hidden size={16} />
               </a>
             </div>

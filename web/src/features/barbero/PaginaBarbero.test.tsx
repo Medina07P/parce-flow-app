@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { apiFalsa, authFalsa, montar } from '../../pruebas/montar';
 
@@ -50,4 +50,52 @@ test.each([
 
   await screen.findByRole('heading', { name: 'Esta página no está disponible' });
   expect(screen.queryByText('Degradados.')).toBeNull();
+});
+
+const TRABAJOS = `${BASE}/barberos/juan`;
+const VIDEO = {
+  id: 'v1',
+  red: 'tiktok',
+  enlace: 'https://tiktok.com/@juan/video/1',
+  portada: '/v1/fotos/v.jpg',
+  texto: 'Así quedó el diseño',
+};
+const FOTO = { id: 'f1', red: null, enlace: null, portada: '/v1/fotos/f.jpg', texto: '' };
+
+test('muestra sus trabajos y abre cada uno', async () => {
+  apiFalsa({ [BASE]: [200, PORTADA], [TRABAJOS]: [200, { publicaciones: [VIDEO, FOTO] }] });
+  montar('/b/el-corte/con/juan', authFalsa(null));
+
+  await screen.findByRole('heading', { name: 'Sus trabajos' });
+  expect(screen.getByRole('button', { name: 'Foto' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Video en TikTok: Así quedó el diseño' }));
+
+  const ver = screen.getByRole('link', { name: 'Ver el video en TikTok' });
+  expect(ver.getAttribute('href')).toBe(VIDEO.enlace);
+  expect(ver.getAttribute('target')).toBe('_blank');
+  expect(ver.getAttribute('rel')).toBe('noopener noreferrer');
+  expect(screen.getByText('Así quedó el diseño')).toBeTruthy();
+  const reservar = screen.getByRole('link', { name: 'Reservar con Juan' });
+  expect(reservar.getAttribute('href')).toBe('/b/el-corte?barbero=juan');
+
+  fireEvent.click(screen.getByRole('link', { name: 'Juan' }));
+  expect(screen.getByRole('heading', { name: 'Sus trabajos' })).toBeTruthy();
+});
+
+test('un trabajo que no existe muestra la página', async () => {
+  apiFalsa({ [BASE]: [200, PORTADA], [TRABAJOS]: [200, { publicaciones: [FOTO] }] });
+  montar('/b/el-corte/con/juan?trabajo=no-esta', authFalsa(null));
+  await screen.findByRole('heading', { name: 'Sus trabajos' });
+});
+
+test.each([
+  ['no hay publicaciones', [200, { publicaciones: [] }]],
+  ['falla la consulta', [503, { codigo: 'no_disponible' }]],
+] as [string, [number, unknown]][])('sin sección de trabajos si %s', async (_, respuesta) => {
+  const falsa = apiFalsa({ [BASE]: [200, PORTADA], [TRABAJOS]: respuesta });
+  montar('/b/el-corte/con/juan', authFalsa(null));
+
+  await screen.findByRole('heading', { name: 'Juan' });
+  await waitFor(() => expect(falsa.mock.calls.some(([url]) => url === TRABAJOS)).toBe(true));
+  expect(screen.queryByRole('heading', { name: 'Sus trabajos' })).toBeNull();
 });
