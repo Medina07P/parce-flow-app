@@ -1,9 +1,11 @@
-import { Plus } from 'lucide-react';
+import { MessageCircle, Plus } from 'lucide-react';
 import { Link } from 'react-router';
 import type { CitaAgenda, ColumnaAgenda } from '../../api/tipos';
 import { COLORES } from '../equipo/colores';
 import { hora12 } from '../horario/horas';
+import { pesos } from '../reserva/textos';
 import { InsigniaAsiste, InsigniaCita, InsigniaPermiso } from './InsigniaCita';
+import { mensaje } from './mensajes';
 import { huecos, minutos, textoHora, type Hueco } from './textos';
 
 export const colorDe = (color: number) => (COLORES[color] ?? COLORES[0])[1];
@@ -27,6 +29,9 @@ interface Props {
   abrir: (cita: CitaAgenda) => void;
   /** Los huecos que terminan después de `desde` llevan a agendar. */
   agendar?: { desde: number; a: (inicio: number) => string };
+  moneda?: string;
+  /** Su nombre va en el mensaje de WhatsApp. */
+  barberia?: string;
 }
 
 type Fila = { inicio: number } & ({ cita: CitaAgenda } | { hueco: Hueco } | { ahora: string });
@@ -46,7 +51,15 @@ function filas(barbero: ColumnaAgenda, citas: CitaAgenda[], ahora?: string) {
 }
 
 /** El día de un barbero: sus citas en orden, con los huecos libres marcados. */
-export function Columna({ barbero, citas, ahora, abrir, agendar }: Props) {
+export function Columna({
+  barbero,
+  citas,
+  ahora,
+  abrir,
+  agendar,
+  moneda,
+  barberia,
+}: Props) {
   if (!citas.length && !barbero.turnos.length) {
     return <p className="text-suave">No trabaja este día.</p>;
   }
@@ -74,7 +87,7 @@ export function Columna({ barbero, citas, ahora, abrir, agendar }: Props) {
             </>
           );
           const marco =
-            'flex items-center gap-3 rounded-2xl border-2 border-dashed border-borde p-1.5 text-sm text-suave';
+            'flex items-center gap-3 rounded-[1.375rem] border-2 border-dashed border-borde p-1.5 text-sm text-suave';
           return agendar && hasta > agendar.desde ? (
             <li key={`libre-${desde}`}>
               <Link
@@ -83,7 +96,10 @@ export function Columna({ barbero, citas, ahora, abrir, agendar }: Props) {
                 className={`${marco} min-h-12 hover:border-texto hover:text-texto`}
               >
                 {dentro}
-                <Plus aria-hidden size={18} className="mr-1 shrink-0" />
+                <span className="mr-2 flex shrink-0 items-center gap-1 font-bold">
+                  <Plus aria-hidden size={18} />
+                  Agendar
+                </span>
               </Link>
             </li>
           ) : (
@@ -94,7 +110,13 @@ export function Columna({ barbero, citas, ahora, abrir, agendar }: Props) {
         }
         return (
           <li key={fila.cita.id}>
-            <Renglon cita={fila.cita} color={barbero.color} abrir={abrir} />
+            <Renglon
+              cita={fila.cita}
+              abrir={abrir}
+              ahora={ahora}
+              moneda={moneda}
+              barberia={barberia}
+            />
           </li>
         );
       })}
@@ -132,39 +154,73 @@ const QUIEN = { dueno: 'el dueño', barbero: 'el barbero', cliente: 'el cliente'
 
 function Renglon({
   cita,
-  color,
   abrir,
+  ahora,
+  moneda,
+  barberia,
 }: {
   cita: CitaAgenda;
-  color: number;
   abrir: (cita: CitaAgenda) => void;
+  ahora?: string;
+  moneda?: string;
+  barberia?: string;
 }) {
   const cancelada = cita.estado === 'cancelada';
+  const inicio = minutos(cita.hora);
+  const fin = inicio + cita.duracion_min;
+  const enCurso =
+    !!ahora &&
+    (cita.estado === 'reservada' || cita.estado === 'confirmada') &&
+    inicio <= minutos(ahora) &&
+    minutos(ahora) < fin;
+  const whatsapp = barberia ? mensaje(cita, barberia) : null;
   return (
-    <button
-      type="button"
-      onClick={() => abrir(cita)}
-      className="flex min-h-18 w-full cursor-pointer items-stretch gap-3 rounded-2xl border-2 border-borde bg-superficie p-1.5 text-left hover:border-texto"
-    >
-      <Banca hora={cita.hora} color={color} cancelada={cancelada} />
-      <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
-        <b
-          className={`font-titulo text-[1.05rem] leading-tight font-extrabold break-words ${cancelada ? 'line-through' : ''}`}
-        >
-          {cita.nombre} {cita.apellido}
-        </b>
-        <span className="text-sm break-words text-suave">
-          {cita.servicio} · {cita.duracion_min} min
-        </span>
-        <span className="flex flex-wrap gap-1">
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => abrir(cita)}
+        className="tarjeta flex w-full cursor-pointer flex-col gap-2 p-4 text-left"
+      >
+        <span className="flex flex-wrap items-center gap-2">
+          <span
+            className={`inline-flex flex-wrap items-center gap-x-1.5 rounded-full px-3 py-1 text-sm font-bold tabular-nums ${enCurso ? 'bg-relleno text-sobre-relleno' : 'bg-superficie-2'} ${cancelada ? 'line-through' : ''}`}
+          >
+            <span className="whitespace-nowrap">{hora12(cita.hora)}</span>
+            <span aria-hidden="true">→</span>
+            <span className="sr-only">a</span>
+            <span className="whitespace-nowrap">{hora12(textoHora(fin))}</span>
+          </span>
+          {enCurso && <span className="sr-only">En curso</span>}
           <InsigniaCita estado={cita.estado} />
           <InsigniaAsiste cita={cita} />
           {cita.en_permiso && <InsigniaPermiso />}
         </span>
-        {cancelada && cita.cancelada_por && (
-          <span className="text-sm text-suave">Canceló {QUIEN[cita.cancelada_por]}</span>
-        )}
-      </span>
-    </button>
+        <span className={`flex flex-col ${whatsapp ? 'pr-14' : ''}`}>
+          <b
+            className={`font-titulo text-lg leading-tight font-extrabold break-words ${cancelada ? 'line-through' : ''}`}
+          >
+            {cita.nombre} {cita.apellido}
+          </b>
+          <span className="text-sm break-words text-suave">
+            {cita.servicio}
+            {moneda && ` · ${pesos(cita.precio, moneda)}`}
+          </span>
+          {cancelada && cita.cancelada_por && (
+            <span className="text-sm text-suave">Canceló {QUIEN[cita.cancelada_por]}</span>
+          )}
+        </span>
+      </button>
+      {whatsapp && (
+        <a
+          href={whatsapp.enlace}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${whatsapp.etiqueta} a ${cita.nombre}`}
+          className="absolute right-3 bottom-3 grid size-11 place-items-center rounded-full bg-superficie-2"
+        >
+          <MessageCircle aria-hidden size={20} />
+        </a>
+      )}
+    </div>
   );
 }

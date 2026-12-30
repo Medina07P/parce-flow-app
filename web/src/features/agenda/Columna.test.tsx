@@ -75,3 +75,30 @@ test('dice que el cliente confirmó o canceló desde su enlace', () => {
   expect(texto(/Pedro/)).not.toContain('Confirmó que asiste');
   expect(texto(/Marta/)).toContain('Canceló el cliente');
 });
+
+test('cada cita muestra inicio, fin y precio, y ofrece WhatsApp si hay celular', () => {
+  const base = {
+    duracion_min: 40,
+    estado: 'confirmada',
+    servicio: 'Corte',
+    precio: 25000,
+    fecha: '2026-12-26',
+  };
+  const citas = [
+    { ...base, id: 'c1', hora: '10:00', nombre: 'Laura', apellido: 'Díaz', celular: '+573000000001' },
+    { ...base, id: 'c2', hora: '11:00', nombre: 'Pedro', apellido: 'Ruiz' },
+  ] as CitaAgenda[];
+  const barbero = { id: 'b1', nombre: 'Santiago', color: 0, turnos: [], permisos: [] };
+
+  render(
+    <Columna barbero={barbero} citas={citas} abrir={() => {}} moneda="COP" barberia="El Corte" />,
+  );
+
+  const laura = screen.getByRole('button', { name: /Laura Díaz/ }).textContent;
+  expect(laura).toContain('10:00 a. m.');
+  expect(laura).toContain('10:40 a. m.');
+  expect(laura).toContain('25.000');
+  const enlace = screen.getByRole('link', { name: 'Enviar recordatorio por WhatsApp a Laura' });
+  expect(enlace.getAttribute('href')).toContain('https://wa.me/573000000001?text=');
+  expect(screen.queryByRole('link', { name: /a Pedro/ })).toBeNull();
+});
