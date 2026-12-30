@@ -21,6 +21,12 @@ const SANTI = {
   nombre: 'Santiago',
   color: 0,
   descripcion: 'Degradados.',
+  identificador: 'santiago',
+  especialidades: [] as string[],
+  instagram: null,
+  tiktok: null,
+  youtube: null,
+  facebook: null,
   foto: null as string | null,
   activo: true,
   servicios: ['s1'],
@@ -175,7 +181,14 @@ test('el barbero edita su descripción en Mi perfil', async () => {
   pulsar('Guardar perfil');
 
   await screen.findByText('Perfil guardado.');
-  expect(cuerpo(falsa, 'PATCH')).toEqual({ descripcion: 'Barbas.' });
+  expect(cuerpo(falsa, 'PATCH')).toEqual({
+    descripcion: 'Barbas.',
+    especialidades: [],
+    instagram: null,
+    tiktok: null,
+    youtube: null,
+    facebook: null,
+  });
 });
 
 const elegir = () =>
