@@ -1,15 +1,24 @@
 use std::sync::Arc;
 
 use domain::{
-    Jornada, MAX_FOTO, Rol, TipoImagen, anticipacion_valida, color_valido, descripcion_valida,
-    duracion_valida, intervalo_valido, leer_whatsapp, nombre_valido, plazo_valido, precio_valido,
-    semana_valida,
+    Jornada, MAX_FOTO, Red, Rol, TipoImagen, anticipacion_valida, color_valido, descripcion_valida,
+    duracion_valida, intervalo_valido, leer_enlace_de_red, leer_especialidades, leer_whatsapp,
+    nombre_valido, plazo_valido, precio_valido, semana_valida,
 };
 use uuid::Uuid;
 
 use crate::admin::leer_correo;
 use crate::puertos_catalogo::*;
 use crate::{ErrorAcceso, Identidades, Miembro};
+
+fn enlace(
+    red: Red,
+    valor: Option<String>,
+    campo: &'static str,
+) -> Result<Option<String>, ErrorAcceso> {
+    leer_enlace_de_red(red, valor.as_deref().unwrap_or_default())
+        .ok_or(ErrorAcceso::DatoNoValido(campo))
+}
 
 fn exigir(condicion: bool, campo: &'static str) -> Result<(), ErrorAcceso> {
     condicion
@@ -237,12 +246,23 @@ impl Catalogo {
         token: &str,
         barberia: Uuid,
         id: Uuid,
-        descripcion: &str,
+        d: DatosPerfil,
     ) -> Result<Barbero, ErrorAcceso> {
         let m = self.del_perfil(token, barberia, id).await?;
-        let texto =
-            descripcion_valida(descripcion).ok_or(ErrorAcceso::DatoNoValido("descripcion"))?;
-        if !self.repositorio.cambiar_descripcion(&m, id, texto).await? {
+        let datos = DatosPerfil {
+            descripcion: descripcion_valida(&d.descripcion)
+                .ok_or(ErrorAcceso::DatoNoValido("descripcion"))?
+                .to_owned(),
+            especialidades: leer_especialidades(&d.especialidades)
+                .ok_or(ErrorAcceso::DatoNoValido("especialidades"))?,
+            redes: Redes {
+                instagram: enlace(Red::Instagram, d.redes.instagram, "instagram")?,
+                tiktok: enlace(Red::TikTok, d.redes.tiktok, "tiktok")?,
+                youtube: enlace(Red::YouTube, d.redes.youtube, "youtube")?,
+                facebook: enlace(Red::Facebook, d.redes.facebook, "facebook")?,
+            },
+        };
+        if !self.repositorio.cambiar_perfil(&m, id, &datos).await? {
             return Err(ErrorAcceso::NoEncontrada);
         }
         self.barbero(&m, id).await

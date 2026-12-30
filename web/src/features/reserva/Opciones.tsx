@@ -1,4 +1,4 @@
-import { Users } from 'lucide-react';
+import { ChevronRight, Users } from 'lucide-react';
 import type { BarberoOfrecido, ServicioOfrecido } from '../../api/tipos';
 import { Paso, Tarjeta } from './Paso';
 import { Retrato } from './Retrato';
@@ -36,10 +36,12 @@ export function PasoServicio({
 }
 
 export function PasoBarbero({
+  slug,
   barberos,
   elegido,
   elegir,
 }: {
+  slug: string;
   /** Solo quienes hacen el servicio elegido. */
   barberos: BarberoOfrecido[];
   elegido: string | null;
@@ -70,13 +72,24 @@ export function PasoBarbero({
             detalle="El que esté libre a esa hora"
           />
           {barberos.map((b) => (
-            <Tarjeta
-              key={b.id}
-              {...opcion(b.id)}
-              inicio={<Retrato barbero={b} />}
-              titulo={b.nombre}
-              detalle={b.descripcion}
-            />
+            <div key={b.id}>
+              <Tarjeta
+                {...opcion(b.id)}
+                inicio={<Retrato barbero={b} />}
+                titulo={b.nombre}
+                detalle={b.descripcion}
+              />
+              {/* En otra pestaña, para no perder lo ya elegido. */}
+              <a
+                className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-acento"
+                href={`/b/${slug}/con/${b.identificador}`}
+                target="_blank"
+                rel="noopener"
+              >
+                Ver perfil de {b.nombre}
+                <ChevronRight aria-hidden size={16} />
+              </a>
+            </div>
           ))}
         </div>
       )}

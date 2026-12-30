@@ -2165,7 +2165,9 @@
           "id",
           "nombre",
           "color",
+          "identificador",
           "descripcion",
+          "especialidades",
           "servicios"
         ],
         "properties": {
@@ -2175,6 +2177,18 @@
           },
           "descripcion": {
             "type": "string"
+          },
+          "especialidades": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "facebook": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "foto": {
             "type": [
@@ -2186,6 +2200,15 @@
             "type": "string",
             "format": "uuid"
           },
+          "identificador": {
+            "type": "string"
+          },
+          "instagram": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "nombre": {
             "type": "string"
           },
@@ -2195,6 +2218,18 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "tiktok": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "youtube": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -2236,7 +2271,9 @@
           "id",
           "nombre",
           "color",
+          "identificador",
           "descripcion",
+          "especialidades",
           "activo",
           "servicios",
           "es_mio",
@@ -2266,6 +2303,18 @@
           "es_mio": {
             "type": "boolean"
           },
+          "especialidades": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "facebook": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "foto": {
             "type": [
               "string",
@@ -2283,6 +2332,15 @@
             "type": "string",
             "format": "uuid"
           },
+          "identificador": {
+            "type": "string"
+          },
+          "instagram": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "nombre": {
             "type": "string"
           },
@@ -2292,6 +2350,18 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "tiktok": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "youtube": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -3255,11 +3325,42 @@
       "PerfilPeticion": {
         "type": "object",
         "required": [
-          "descripcion"
+          "descripcion",
+          "especialidades"
         ],
         "properties": {
           "descripcion": {
             "type": "string"
+          },
+          "especialidades": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "facebook": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "instagram": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tiktok": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "youtube": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

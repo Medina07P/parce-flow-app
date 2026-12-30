@@ -1,6 +1,6 @@
 import { CalendarX, CirclePause, SearchX } from 'lucide-react';
 import { useCallback, useState, type FormEvent } from 'react';
-import { useParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import { ErrorApi, pedir } from '../../api/cliente';
 import type { CitaCreada, HorasLibres, PortadaPublica } from '../../api/tipos';
 import { AvisoError, Cargando } from '../../componentes/Estados';
@@ -9,6 +9,7 @@ import { hora12 } from '../horario/horas';
 import { Bloqueo } from './Bloqueo';
 import { PasoCuando } from './Cuando';
 import { PasoDatos, SIN_DATOS, type DatosCliente } from './Datos';
+import { Retrato } from './Retrato';
 import { Encabezado } from './Encabezado';
 import { CUALQUIERA, PasoBarbero, PasoServicio } from './Opciones';
 import { claveNueva } from '../../api/clave';
@@ -30,7 +31,7 @@ export function Reservar() {
         {portada.estado === 'cargando' ? (
           <Cargando />
         ) : portada.estado === 'listo' ? (
-          <Recorrido ruta={ruta} portada={portada.datos} />
+          <Recorrido slug={slug} ruta={ruta} portada={portada.datos} />
         ) : portada.codigo === 'no_encontrada' ? (
           <Bloqueo
             Icono={SearchX}
@@ -55,8 +56,22 @@ interface Eleccion {
 
 const SIN_ELEGIR: Eleccion = { servicio: null, barbero: null, dia: null, hora: null };
 
-function Recorrido({ ruta, portada }: { ruta: string; portada: PortadaPublica }) {
-  const [eleccion, setEleccion] = useState(SIN_ELEGIR);
+function Recorrido({
+  slug,
+  ruta,
+  portada,
+}: {
+  slug: string;
+  ruta: string;
+  portada: PortadaPublica;
+}) {
+  // Quien llega desde la página de un barbero ya lo trae elegido.
+  const [parametros, setParametros] = useSearchParams();
+  const fijo = portada.barberos.find((b) => b.identificador === parametros.get('barbero'));
+  const [eleccion, setEleccion] = useState(() => ({ ...SIN_ELEGIR, barbero: fijo?.id ?? null }));
+  const servicios = fijo
+    ? portada.servicios.filter((s) => fijo.servicios.includes(s.id))
+    : portada.servicios;
   const [datos, setDatos] = useState<DatosCliente>(SIN_DATOS);
   const [clave, setClave] = useState(claveNueva);
   const [comprobante, setComprobante] = useState('');
@@ -176,7 +191,7 @@ function Recorrido({ ruta, portada }: { ruta: string; portada: PortadaPublica })
         aNombreDe={`${datos.nombre.trim()} ${datos.apellido.trim()}`}
         otra={() => {
           setCita(null);
-          elegir(SIN_ELEGIR);
+          elegir({ ...SIN_ELEGIR, barbero: fijo?.id ?? null });
         }}
       />
     );
@@ -184,20 +199,39 @@ function Recorrido({ ruta, portada }: { ruta: string; portada: PortadaPublica })
 
   return (
     <form noValidate className="space-y-5" onSubmit={(e) => void reservar(e)}>
+      {fijo && (
+        <p className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-texto bg-superficie px-3.5 py-2">
+          <Retrato barbero={fijo} />
+          <span className="min-w-0 flex-1">
+            Reservas con <b>{fijo.nombre}</b>
+          </span>
+          <button
+            type="button"
+            className="min-h-11 font-bold text-acento"
+            onClick={() => {
+              setParametros({}, { replace: true });
+              elegir({ barbero: null, hora: null });
+            }}
+          >
+            Cambiar
+          </button>
+        </p>
+      )}
       <PasoServicio
-        servicios={portada.servicios}
+        servicios={servicios}
         moneda={portada.moneda}
         elegido={servicio}
         elegir={elegirServicio}
       />
       {servicio && (
         <PasoBarbero
+          slug={slug}
           barberos={capaces}
           elegido={barbero}
           elegir={(id) => elegir({ barbero: id, hora: null })}
         />
       )}
-      {barbero && (
+      {servicio && barbero && (
         <PasoCuando
           hoy={portada.hoy}
           dia={dia}

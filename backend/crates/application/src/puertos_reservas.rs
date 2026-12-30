@@ -1,5 +1,6 @@
 //! Puertos de la reserva en línea.
 
+use crate::Redes;
 use async_trait::async_trait;
 use domain::{Fecha, Jornada, Periodo};
 use uuid::Uuid;
@@ -35,7 +36,10 @@ pub struct BarberoPublico {
     pub id: Uuid,
     pub nombre: String,
     pub color: i32,
+    pub identificador: String,
     pub descripcion: String,
+    pub especialidades: Vec<String>,
+    pub redes: Redes,
     pub foto: Option<String>,
     pub servicios: Vec<Uuid>,
     pub jornadas: Vec<Jornada>,

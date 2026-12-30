@@ -9,9 +9,18 @@ import { Aviso, AvisoError, Cargando } from '../../componentes/Estados';
 import { Hecho } from '../../componentes/Hecho';
 import { Mensaje } from '../../componentes/Mensaje';
 import { Volver } from '../../componentes/Volver';
+import { CopiarEnlace } from '../../componentes/CopiarEnlace';
 import { ConBarberia } from '../panel/ConBarberia';
 import { Avatar } from './Avatar';
+import { Especialidades } from './Especialidades';
 import { Recorte } from './Recorte';
+
+const REDES = [
+  ['instagram', 'Instagram'],
+  ['tiktok', 'TikTok'],
+  ['youtube', 'YouTube'],
+  ['facebook', 'Facebook'],
+] as const;
 
 /** El dueño llega con el barbero en la dirección; el barbero, a su propia ficha. */
 export function Perfil() {
@@ -49,10 +58,18 @@ function Editar({
   const { enviar, enviando, error } = useEnvio();
   const [barbero, setBarbero] = useState(inicial);
   const [descripcion, setDescripcion] = useState(inicial.descripcion);
+  const [especialidades, setEspecialidades] = useState(inicial.especialidades);
+  const [redes, setRedes] = useState({
+    instagram: inicial.instagram ?? '',
+    tiktok: inicial.tiktok ?? '',
+    youtube: inicial.youtube ?? '',
+    facebook: inicial.facebook ?? '',
+  });
   const [imagen, setImagen] = useState<ImageBitmap | null>(null);
   const [ilegible, setIlegible] = useState(false);
   const [aviso, setAviso] = useState('');
   const ruta = `/barberias/${barberia.id}/barberos/${barbero.id}`;
+  const pagina = `/b/${barberia.slug}/con/${barbero.identificador}`;
 
   async function mandar(
     fin: string,
@@ -84,7 +101,14 @@ function Editar({
 
   function guardar(evento: FormEvent) {
     evento.preventDefault();
-    void mandar('perfil', 'PATCH', 'Perfil guardado.', { descripcion });
+    void mandar('perfil', 'PATCH', 'Perfil guardado.', {
+      descripcion,
+      especialidades,
+      instagram: redes.instagram.trim() || null,
+      tiktok: redes.tiktok.trim() || null,
+      youtube: redes.youtube.trim() || null,
+      facebook: redes.facebook.trim() || null,
+    });
   }
 
   const volver = delDueno
@@ -108,7 +132,7 @@ function Editar({
   return (
     <section className="space-y-4">
       <Volver a={volver}>{delDueno ? barbero.nombre : 'Más'}</Volver>
-      <h1 className="text-3xl">{delDueno ? 'Foto y descripción' : 'Mi perfil'}</h1>
+      <h1 className="text-3xl">{delDueno ? `Perfil de ${barbero.nombre}` : 'Mi perfil'}</h1>
       <div className="flex flex-col items-center gap-3 text-center">
         <Avatar barbero={barbero} grande />
         <div className="flex flex-wrap justify-center gap-2">
@@ -141,7 +165,20 @@ function Editar({
       </div>
       <Mensaje error={fallo} />
       <Hecho aviso={aviso} />
-      <form className="space-y-3" onSubmit={guardar}>
+      <section>
+        <p className="text-sm text-suave">{delDueno ? 'Su' : 'Tu'} página</p>
+        <p className="rounded-2xl border-2 border-borde bg-superficie px-3 py-2.5 break-all">
+          {window.location.host}
+          {pagina}
+        </p>
+        <div className="mt-2 space-y-2">
+          <CopiarEnlace texto="Copiar enlace" ruta={pagina} />
+          <a className="boton w-full" href={pagina} target="_blank" rel="noopener">
+            Ver página
+          </a>
+        </div>
+      </section>
+      <form className="space-y-4" onSubmit={guardar}>
         <div>
           <label className="block font-bold">
             Descripción
@@ -158,8 +195,26 @@ function Editar({
             {descripcion.length} de 160
           </p>
         </div>
+        <Especialidades valor={especialidades} cambiar={setEspecialidades} />
+        <fieldset className="space-y-3">
+          <legend className="font-bold">Redes (opcionales)</legend>
+          {REDES.map(([clave, nombre]) => (
+            <label key={clave} className="block font-bold">
+              {nombre}
+              <input
+                className="campo mt-1 font-normal"
+                type="url"
+                inputMode="url"
+                placeholder="https://"
+                maxLength={200}
+                value={redes[clave]}
+                onChange={(e) => setRedes((r) => ({ ...r, [clave]: e.target.value }))}
+              />
+            </label>
+          ))}
+        </fieldset>
         <p className="text-sm text-suave">
-          La foto y la descripción las ven tus clientes.
+          Lo que pongas aquí lo ven tus clientes.
           {delDueno && ' Sube su foto solo si te autoriza.'}
         </p>
         <button type="submit" className="boton-principal w-full" disabled={enviando}>

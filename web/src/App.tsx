@@ -26,6 +26,7 @@ import { NuevaCita, ReprogramarCita } from './features/agenda/FormCita';
 import { Solicitudes } from './features/agenda/Solicitudes';
 import { Inicio } from './features/panel/Inicio';
 import { Panel } from './features/panel/Panel';
+import { PaginaBarbero } from './features/barbero/PaginaBarbero';
 import { Protegida } from './features/panel/Protegida';
 import { Privacidad } from './features/reserva/Privacidad';
 import { Reservar } from './features/reserva/Reservar';
@@ -58,6 +59,7 @@ export function Rutas() {
       <AvisoSinConexion />
       <Routes>
         <Route path="/b/:slug" element={<Reservar />} />
+        <Route path="/b/:slug/con/:barbero" element={<PaginaBarbero />} />
         <Route path="/c" element={<Cita />} />
         <Route path="/privacidad" element={<Privacidad />} />
         <Route element={<ConMarca />}>

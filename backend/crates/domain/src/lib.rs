@@ -11,6 +11,7 @@ mod estado;
 mod fecha;
 mod horario;
 mod imagen;
+mod perfil;
 mod permiso;
 mod reserva;
 mod rol;
@@ -30,6 +31,9 @@ pub use estado::{DIAS_DE_GRACIA, EstadoBarberia};
 pub use fecha::Fecha;
 pub use horario::{Jornada, leer_hora, semana_valida, texto_hora};
 pub use imagen::{MAX_FOTO, TipoImagen};
+pub use perfil::{
+    MAX_ESPECIALIDAD, MAX_ESPECIALIDADES, Red, leer_enlace_de_red, leer_especialidades,
+};
 pub use permiso::{AccionPermiso, EstadoPermiso, Periodo, nota_valida, tras};
 pub use reserva::{
     DIAS_ADELANTE, Libre, MAX_CITAS_FUTURAS, anticipacion_valida, candidatos, fecha_reservable,
