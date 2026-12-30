@@ -69,3 +69,7 @@ test.each(PALETAS.filter((p) => p.id !== 'chiva'))(
     expect(pintada.map((n) => color(v, n))).toEqual([...franja]);
   },
 );
+
+test.each(PALETAS)('el punto de $id usa su acento claro', ({ id, acento }) => {
+  expect(color(variables(id, false), '--acento')).toBe(acento);
+});

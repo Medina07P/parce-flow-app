@@ -5,6 +5,7 @@ import { Entrar } from './features/acceso/Entrar';
 import { Detalle } from './features/admin/Detalle';
 import { Lista } from './features/admin/Lista';
 import { Ajustes } from './features/ajustes/Ajustes';
+import { MiPagina } from './features/pagina/MiPagina';
 import { FormServicio } from './features/catalogo/FormServicio';
 import { Servicios } from './features/catalogo/Servicios';
 import { Cita } from './features/cita/Cita';
@@ -142,6 +143,14 @@ export function Rutas() {
             element={
               <Protegida>
                 <Ajustes />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/mi-pagina"
+            element={
+              <Protegida>
+                <MiPagina />
               </Protegida>
             }
           />

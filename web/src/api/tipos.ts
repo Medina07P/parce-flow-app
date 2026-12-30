@@ -13,6 +13,7 @@ export type DetalleBarberia = Esquemas['DetalleRespuesta'];
 export type Servicio = Esquemas['ServicioRespuesta'];
 export type Barbero = Esquemas['BarberoRespuesta'];
 export type AjustesBarberia = Esquemas['AjustesRespuesta'];
+export type MiPaginaDatos = Esquemas['PaginaRespuesta'];
 export type Jornada = Esquemas['JornadaDato'];
 export type Permiso = Esquemas['PermisoRespuesta'];
 export type PortadaPublica = Esquemas['PortadaRespuesta'];
