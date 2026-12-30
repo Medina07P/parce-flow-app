@@ -39,7 +39,7 @@ function Lista({ barberia: { id, slug, rol, moneda } }: { barberia: PanelBarberi
         </Link>
       )}
       {lista.datos.length > 0 && (
-        <ul className="border-t-2 border-borde">
+        <ul className="space-y-2">
           {lista.datos.map((s) => (
             <Renglon key={s.id} a={edita ? `/b/${slug}/servicios/${s.id}` : undefined}>
               <span className={`flex items-center gap-3 ${s.activo ? '' : 'text-suave'}`}>

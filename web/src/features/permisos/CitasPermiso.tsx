@@ -170,9 +170,9 @@ function Citas({ barberia, permiso, barberos, citas, recargar }: Props) {
         </>
       )}
       {filas.length > 0 && (
-        <ul className="border-t-2 border-borde">
+        <ul className="space-y-2">
           {filas.map(({ cita, que }) => (
-            <li key={cita.id} className="space-y-2.5 border-b-2 border-borde py-3.5">
+            <li key={cita.id} className="tarjeta space-y-2.5 p-4">
               <Resumida
                 cita={cita}
                 color={barberos.find((b) => b.id === cita.barbero_id)?.color ?? 0}

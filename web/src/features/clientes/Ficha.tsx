@@ -28,7 +28,7 @@ export function Ficha() {
 /** Cada renglón abre la cita en la agenda de su día. */
 function Citas({ barberia, citas }: { barberia: PanelBarberia; citas: CitaCliente[] }) {
   return (
-    <ul className="border-t-2 border-borde [&>li:last-child]:border-b-0">
+    <ul className="space-y-2">
       {citas.map((c) => (
         <Renglon
           key={c.id}

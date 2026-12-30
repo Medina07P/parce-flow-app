@@ -19,11 +19,11 @@ export function Renglon({ a, state, inicio, children }: Props) {
       {a && <ChevronRight aria-hidden className="shrink-0" />}
     </>
   );
-  const clase = 'flex min-h-18 items-center gap-3 py-2';
+  const clase = 'flex min-h-18 items-center gap-3 px-4 py-3';
   return (
-    <li className="border-b-2 border-borde">
+    <li className="tarjeta">
       {a ? (
-        <Link to={a} state={state} className={clase}>
+        <Link to={a} state={state} className={`${clase} rounded-[inherit]`}>
           {contenido}
         </Link>
       ) : (

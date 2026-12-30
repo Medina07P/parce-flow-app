@@ -42,7 +42,7 @@ function Lista({ barberia }: { barberia: PanelBarberia }) {
           onChange={(e) => setEscrito(e.target.value)}
         />
       </label>
-      <div>
+      <div className="space-y-2">
         {Array.from({ length: paginas }, (_, i) => (
           <Pagina
             key={`${buscar}:${i}`}
@@ -90,7 +90,7 @@ function Pagina({ barberia, buscar, pagina, mas }: PropsPagina) {
   }
   return (
     <>
-      <ul className={pagina === 1 ? 'border-t-2 border-borde' : undefined}>
+      <ul className="space-y-2">
         {clientes.map((c) => (
           <Fila key={c.id} slug={barberia.slug} cliente={c} />
         ))}

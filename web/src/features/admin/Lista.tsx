@@ -25,12 +25,12 @@ export function Lista() {
       </Link>
       {lista.datos.length > 0 && (
         <>
-          <ul>
+          <ul className="space-y-2">
             {lista.datos.map((b) => (
-              <li key={b.id} className="border-t-2 border-borde">
+              <li key={b.id} className="tarjeta">
                 <Link
                   to={`/admin/barberias/${b.id}`}
-                  className="flex min-h-20 items-center gap-3 py-2"
+                  className="flex min-h-20 items-center gap-3 rounded-[inherit] px-4 py-3"
                 >
                   <Iniciales nombre={b.nombre} />
                   <span className="min-w-0 flex-1">

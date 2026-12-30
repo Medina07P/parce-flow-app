@@ -101,7 +101,7 @@ function Editar({
           Guardar cambios
         </button>
       </form>
-      <ul className="border-t-2 border-borde [&>li:last-child]:border-b-0">
+      <ul className="space-y-2">
         <Renglon
           a={`/b/${barberia.slug}/barberos/${barbero.id}/horario`}
           inicio={<CalendarDays aria-hidden className="shrink-0" />}

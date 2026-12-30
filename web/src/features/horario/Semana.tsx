@@ -64,7 +64,7 @@ export function Semana({
   alTocar?: (dia: number) => string;
 }) {
   return (
-    <ul className="border-t-2 border-borde">
+    <ul className="space-y-2">
       {DIAS.map((nombre, dia) => {
         const j = jornadas.find((x) => x.dia === dia);
         return (
