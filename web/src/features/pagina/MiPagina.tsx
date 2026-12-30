@@ -9,6 +9,7 @@ import { Mensaje } from '../../componentes/Mensaje';
 import { Tostada } from '../../componentes/Tostada';
 import { Volver } from '../../componentes/Volver';
 import { ConBarberia } from '../panel/ConBarberia';
+import { Imagen, LOGO, PORTADA } from './Imagen';
 import { Muestras } from './Muestras';
 
 const REDES = [
@@ -48,11 +49,16 @@ function Editar({ barberia, inicial }: { barberia: PanelBarberia; inicial: MiPag
     facebook: inicial.facebook ?? '',
     paleta: inicial.paleta,
   });
+  const [imagenes, setImagenes] = useState({ logo: inicial.logo, portada: inicial.portada });
   const [aviso, setAviso] = useState('');
   const quitarAviso = useCallback(() => setAviso(''), []);
   const ruta = `/barberias/${barberia.id}/pagina`;
   const cambiar = (cambio: Partial<typeof datos>) => setDatos((d) => ({ ...d, ...cambio }));
   const oNada = (texto: string) => texto.trim() || null;
+  function cambioImagen(pagina: MiPaginaDatos, texto: string) {
+    setImagenes({ logo: pagina.logo, portada: pagina.portada });
+    setAviso(texto);
+  }
 
   async function guardar(evento: FormEvent) {
     evento.preventDefault();
@@ -81,6 +87,8 @@ function Editar({ barberia, inicial }: { barberia: PanelBarberia; inicial: MiPag
         <ExternalLink aria-hidden size={18} />
         Ver página
       </a>
+      <Imagen clase={LOGO} ruta={ruta} url={imagenes.logo} cambio={cambioImagen} />
+      <Imagen clase={PORTADA} ruta={ruta} url={imagenes.portada} cambio={cambioImagen} />
       <form noValidate className="space-y-4" onSubmit={(e) => void guardar(e)}>
         <div>
           <label className="block font-bold">

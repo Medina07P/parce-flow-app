@@ -1,5 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { ANA, apiFalsa, authFalsa, montar } from '../../pruebas/montar';
 
 const BARBERIA = { id: '1', slug: 'el-corte', nombre: 'El Corte', rol: 'dueno' };
@@ -88,4 +88,43 @@ test('el barbero no la ve ni entra', async () => {
   await screen.findAllByRole('link', { name: /Mi perfil/ });
   expect(screen.queryByRole('heading', { name: 'Mi página' })).toBeNull();
   expect(falsa.mock.calls.some(([url]) => url === RUTA)).toBe(false);
+});
+
+test('quita el logo y la portada, sin tocar lo que se está escribiendo', async () => {
+  const falsa = api({
+    [RUTA]: [200, { ...PAGINA, logo: '/v1/fotos/l.jpg' }],
+    [`DELETE ${RUTA}/logo`]: [200, PAGINA],
+  });
+  montar('/b/el-corte/mi-pagina', authFalsa(ANA));
+
+  await screen.findByRole('img', { name: 'Tu logo' });
+  expect(screen.getByLabelText('Subir portada')).toBeDefined();
+  fireEvent.change(screen.getByLabelText('Dirección'), { target: { value: 'Calle 9' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Quitar logo' }));
+
+  await screen.findByText('Logo quitado');
+  expect(screen.getByText('Sin logo, tus clientes ven las iniciales.')).toBeDefined();
+  expect((screen.getByLabelText('Dirección') as HTMLInputElement).value).toBe('Calle 9');
+  expect(falsa.mock.calls.some(([, o]) => o?.method === 'DELETE')).toBe(true);
+});
+
+test('sube el logo ya recortado', async () => {
+  vi.stubGlobal('createImageBitmap', async () => ({ width: 900, height: 600 }));
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((listo) =>
+    listo(new Blob(['x'], { type: 'image/jpeg' })),
+  );
+  const falsa = api({ [`PUT ${RUTA}/logo`]: [200, { ...PAGINA, logo: '/v1/fotos/l.jpg' }] });
+  montar('/b/el-corte/mi-pagina', authFalsa(ANA));
+
+  fireEvent.change(await screen.findByLabelText('Subir logo'), {
+    target: { files: [new File(['x'], 'l.png', { type: 'image/png' })] },
+  });
+  fireEvent.click(await screen.findByRole('button', { name: 'Usar este logo' }));
+
+  await screen.findByText('Logo guardado.');
+  await screen.findByRole('img', { name: 'Tu logo' });
+  const [url, opciones] = falsa.mock.calls.find(([, o]) => o?.method === 'PUT')!;
+  expect(url).toBe(`${RUTA}/logo`);
+  expect(opciones!.body).toBeInstanceOf(Blob);
 });
