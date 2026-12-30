@@ -77,7 +77,9 @@ function Perfil({
   const publicaciones = trabajos.estado === 'listo' ? trabajos.datos.publicaciones : [];
   const [busqueda] = useSearchParams();
   const abierta = publicaciones.find((p) => p.id === busqueda.get('trabajo'));
-  const reservar = `/b/${slug}?barbero=${barbero.identificador}`;
+  // Sin horario o sin servicios no hay qué reservar con él; su página sigue sirviendo.
+  const reservar =
+    barbero.servicios.length > 0 ? `/b/${slug}?barbero=${barbero.identificador}` : null;
 
   if (abierta) {
     return <Visor publicacion={abierta} barbero={barbero.nombre} reservar={reservar} />;
@@ -133,11 +135,17 @@ function Perfil({
         </nav>
       )}
       <Trabajos publicaciones={publicaciones} />
-      <div className="sticky bottom-0 -mx-4 border-t-2 border-texto bg-superficie px-4 py-3">
-        <Link className="boton-principal w-full py-2 text-center whitespace-normal" to={reservar}>
-          Reservar con {barbero.nombre}
-        </Link>
-      </div>
+      {reservar ? (
+        <div className="sticky bottom-0 -mx-4 border-t-2 border-texto bg-superficie px-4 py-3">
+          <Link className="boton-principal w-full py-2 text-center whitespace-normal" to={reservar}>
+            Reservar con {barbero.nombre}
+          </Link>
+        </div>
+      ) : (
+        <p className="text-center text-suave">
+          {barbero.nombre} todavía no recibe reservas en línea.
+        </p>
+      )}
     </div>
   );
 }
