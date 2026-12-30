@@ -93,7 +93,7 @@ function Ver({
   return (
     <form className="space-y-4" onSubmit={aprobar}>
       <Volver a={lista}>{dueno ? 'Permisos' : 'Mis permisos'}</Volver>
-      <div className="flex items-center gap-4 rounded-2xl border-2 border-texto bg-superficie p-4">
+      <div className="tarjeta flex items-center gap-4 p-4">
         <QuienFalta barbero={barbero} />
         <div className="min-w-0">
           <h1 className="text-2xl">{cuando(p)}</h1>
@@ -161,7 +161,7 @@ function Ver({
         </Link>
       )}
       {dueno && p.estado === 'aprobado' && (
-        <div className="space-y-2 border-t-2 border-borde pt-4">
+        <div className="space-y-2 border-t border-borde pt-4">
           <button
             type="button"
             className="boton boton-peligro w-full"
@@ -175,7 +175,7 @@ function Ver({
         </div>
       )}
       {!dueno && p.es_mio && p.estado === 'pendiente' && (
-        <div className="border-t-2 border-borde pt-4">
+        <div className="border-t border-borde pt-4">
           <button
             type="button"
             className="boton boton-peligro w-full"

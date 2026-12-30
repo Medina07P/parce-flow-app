@@ -3506,7 +3506,8 @@
         "type": "object",
         "required": [
           "clientes",
-          "hay_mas"
+          "hay_mas",
+          "total"
         ],
         "properties": {
           "clientes": {
@@ -3517,6 +3518,10 @@
           },
           "hay_mas": {
             "type": "boolean"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

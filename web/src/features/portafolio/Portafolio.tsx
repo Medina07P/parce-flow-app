@@ -145,7 +145,7 @@ function Editar({
         </span>
       </div>
       {lleno ? (
-        <p className="border-borde bg-superficie rounded-2xl border-2 p-4">
+        <p className="tarjeta p-4">
           Tienes las {album.maximo} publicaciones. Quita una para subir otra.
         </p>
       ) : (
@@ -173,7 +173,7 @@ function Editar({
       {album.publicaciones.length > 0 ? (
         <Muro publicaciones={album.publicaciones} alQuitar={setQuitando} />
       ) : (
-        <div className="border-borde bg-superficie space-y-2 rounded-2xl border-2 p-4 text-center">
+        <div className="tarjeta space-y-2 p-4 text-center">
           <h2 className="text-xl">Muestra tu primer corte</h2>
           <p className="text-suave">
             Las fotos que subas salen en tu página y ayudan a que te elijan.

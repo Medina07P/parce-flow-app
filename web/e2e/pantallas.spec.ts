@@ -241,3 +241,17 @@ for (const [i, pantalla] of PANTALLAS.entries()) {
     expect(fallas).toEqual([]);
   });
 }
+
+test('«Salir» sale en «Más» y donde no hay menú, no en cada pantalla', async ({ page }) => {
+  await fingirApi(page, 'dueno');
+  const ir = (ruta: string) => page.goto(`/e2e/vitrina.html?ruta=${encodeURIComponent(ruta)}`);
+  const salir = page.getByRole('button', { name: 'Salir' });
+
+  await ir(`${B}/servicios`);
+  await expect(page.getByRole('navigation', { name: 'Panel' })).toBeVisible();
+  await expect(salir).toBeHidden();
+  await ir(`${B}/mas`);
+  await expect(salir).toBeVisible();
+  await ir('/admin');
+  await expect(salir).toBeVisible();
+});

@@ -634,7 +634,7 @@ function Horas({ libres, ahora, elegida, elegir, todas, verTodas }: PropsHoras) 
               aria-label={`${h === ahora ? 'Ahora, ' : ''}${hora12(textoHora(h))}`}
               aria-pressed={h === elegida}
               onClick={() => elegir(h)}
-              className="min-h-11 cursor-pointer rounded-2xl border-2 border-borde bg-superficie font-medium tabular-nums aria-pressed:border-texto aria-pressed:bg-texto aria-pressed:font-bold aria-pressed:text-fondo"
+              className="min-h-11 cursor-pointer rounded-full border-2 border-borde bg-superficie font-medium tabular-nums aria-pressed:border-texto aria-pressed:bg-texto aria-pressed:font-bold aria-pressed:text-fondo"
             >
               {h === ahora ? (
                 'Ahora'

@@ -15,6 +15,7 @@ const POR_PAGINA: usize = 50;
 pub struct PaginaClientes {
     pub clientes: Vec<ClienteFila>,
     pub hay_mas: bool,
+    pub total: i64,
 }
 
 pub struct Clientes {
@@ -63,7 +64,12 @@ impl Clientes {
             .await?;
         let hay_mas = clientes.len() > POR_PAGINA;
         clientes.truncate(POR_PAGINA);
-        Ok(PaginaClientes { clientes, hay_mas })
+        let total = self.repositorio.total(&m).await?;
+        Ok(PaginaClientes {
+            clientes,
+            hay_mas,
+            total,
+        })
     }
 
     pub async fn ficha(

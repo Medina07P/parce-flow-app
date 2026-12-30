@@ -22,7 +22,7 @@ export function Aviso({
 }) {
   const Icono = bloqueado ? Lock : CircleAlert;
   return (
-    <section className="space-y-3 rounded-2xl border-2 border-borde bg-superficie p-4">
+    <section className="tarjeta space-y-3 p-4">
       <h1 className="flex items-center gap-2 text-2xl">
         <Icono aria-hidden size={20} />
         {titulo}

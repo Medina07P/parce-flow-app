@@ -3,7 +3,7 @@ import type { Estado } from '../api/tipos';
 
 const ESTADOS = {
   al_dia: { texto: 'Al día', Icono: CircleCheck, color: 'text-bien' },
-  en_gracia: { texto: 'En gracia', Icono: Clock, color: 'text-alerta' },
+  en_gracia: { texto: 'En gracia', Icono: Clock, color: 'insignia-aviso' },
   vencida: { texto: 'Vencida', Icono: TriangleAlert, color: 'text-peligro' },
   suspendida: { texto: 'Suspendida', Icono: Lock, color: 'text-peligro' },
 };

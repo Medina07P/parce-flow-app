@@ -41,7 +41,7 @@ function Lista({ barberia: { id, slug, rol } }: { barberia: PanelBarberia }) {
         {vacia ? 'Agregar a otra persona' : 'Nuevo barbero'}
       </Link>
       {!vacia && (
-        <ul className="border-t-2 border-borde">
+        <ul className="space-y-2">
           {lista.datos.map((b) => (
             <Renglon key={b.id} a={`/b/${slug}/barberos/${b.id}`} inicio={<Avatar barbero={b} />}>
               <Titulo>{b.nombre}</Titulo>

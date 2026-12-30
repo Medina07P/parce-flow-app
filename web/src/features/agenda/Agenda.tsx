@@ -11,11 +11,12 @@ import { Tostada } from '../../componentes/Tostada';
 import { NotaDeCita } from '../clientes/NotaDeCita';
 import { ConBarberia } from '../panel/ConBarberia';
 import { InicioPanel } from '../panel/Panel';
+import { pesos } from '../reserva/textos';
 import { AvisarCambio } from './AvisarCambio';
 import { Columna, Punto } from './Columna';
 import { HojaCita } from './HojaCita';
 import { mensajeCambio } from './mensajes';
-import { Resumen } from './Resumen';
+import { Semana } from './Semana';
 import { SinSenal } from './SinSenal';
 import { minutos, otroDia, textoHora, tituloDia } from './textos';
 import { useCambiarCita } from './useCambiarCita';
@@ -66,6 +67,8 @@ export interface Llegada {
   /** La cita reprogramada, si llegó con celular para avisarle. */
   movida?: CitaAgenda;
 }
+
+const cuantas = (n: number, uno: string) => `${n} ${uno}${n === 1 ? '' : 's'}`;
 
 function Dia({ barberia }: { barberia: PanelBarberia }) {
   const [busqueda, setBusqueda] = useSearchParams();
@@ -121,7 +124,7 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
   };
 
   return (
-    <section data-agenda data-ancha={barberos.length > 1 || undefined} className="space-y-4">
+    <section data-agenda data-sin-marca data-ancha={barberos.length > 1 || undefined} className="space-y-4">
       {barberia.estado !== 'al_dia' && <Insignia estado={barberia.estado} />}
       {sinSenal && <SinSenal actualizar={reintentar} />}
       <div className="max-w-md space-y-3">
@@ -129,7 +132,7 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
           <button
             type="button"
             aria-label="Día anterior"
-            className="boton w-12 shrink-0 px-0"
+            className="boton w-12 shrink-0 rounded-full px-0"
             onClick={() => ir(otroDia(fecha, -1))}
           >
             <ChevronLeft aria-hidden />
@@ -138,7 +141,7 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
           <button
             type="button"
             aria-label="Día siguiente"
-            className="boton w-12 shrink-0 px-0"
+            className="boton w-12 shrink-0 rounded-full px-0"
             onClick={() => ir(otroDia(fecha, 1))}
           >
             <ChevronRight aria-hidden />
@@ -149,7 +152,16 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
             Volver a hoy
           </button>
         )}
-        {!llegando && <Resumen resumen={datos.resumen} moneda={barberia.moneda} />}
+        <Semana fecha={fecha} ir={ir} />
+        {!llegando && (
+          <p className="text-sm font-bold text-suave">
+            {`${cuantas(datos.resumen.citas, 'cita')} · ${datos.resumen.por_confirmar} por confirmar${
+              datos.fecha !== datos.hoy && datos.resumen.ingresos != null
+                ? ` · ${pesos(datos.resumen.ingresos, barberia.moneda)} en ingresos`
+                : ''
+            }`}
+          </p>
+        )}
       </div>
       {/* Un error con la hoja abierta se dice dentro de ella. */}
       {!cita && <Mensaje error={error} />}
@@ -175,7 +187,7 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
                   type="button"
                   aria-pressed={b.id === activo?.id}
                   onClick={() => setElegido(b.id)}
-                  className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-2xl border-2 border-borde bg-superficie px-3 aria-pressed:border-texto aria-pressed:font-bold aria-pressed:shadow-[inset_0_0_0_1px_var(--texto)]"
+                  className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border-2 border-borde bg-superficie px-4 aria-pressed:border-texto aria-pressed:font-bold"
                 >
                   <Punto color={b.color} />
                   <span className="max-w-40 truncate">{b.nombre}</span>
@@ -206,6 +218,8 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
                   citas={datos.citas.filter((c) => c.barbero_id === b.id)}
                   ahora={datos.fecha === datos.hoy ? datos.ahora : undefined}
                   abrir={abrir}
+                  moneda={barberia.moneda}
+                  barberia={barberia.nombre}
                   agendar={
                     desdeHueco === undefined
                       ? undefined
@@ -269,10 +283,10 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
             >
               <Link
                 to={nueva}
-                className="boton-principal pointer-events-auto min-h-14 rounded-full pr-6 pl-5 shadow-[0_6px_18px_rgb(9_13_28/0.28)]"
+                aria-label="Nueva cita"
+                className="pointer-events-auto grid size-15 place-items-center rounded-[1.25rem] bg-relleno text-sobre-relleno shadow-[0_6px_18px_rgb(9_13_28/0.28)]"
               >
-                <Plus aria-hidden />
-                Nueva cita
+                <Plus aria-hidden size={28} />
               </Link>
             </div>
           </div>

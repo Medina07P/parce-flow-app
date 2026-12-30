@@ -71,7 +71,7 @@ function DelLocal({
       lista.length > 0 && (
         <section key={titulo} className="space-y-1">
           <h2 className="text-xl">{titulo}</h2>
-          <ul className="border-t-2 border-borde">
+          <ul className="space-y-2">
             {lista.map((p) => (
               <Renglon
                 key={p.id}
@@ -99,7 +99,7 @@ function detalle(p: Permiso) {
 
 function Propios({ slug, permisos }: { slug: string; permisos: Permiso[] }) {
   return (
-    <ul className="border-t-2 border-borde">
+    <ul className="space-y-2">
       {[...permisos]
         .sort((a, b) => b.desde.localeCompare(a.desde))
         .map((p) => (

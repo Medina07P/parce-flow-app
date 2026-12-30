@@ -38,7 +38,7 @@ export function Acceso({ ruta, barbero, cambiado }: Props) {
   }
 
   return (
-    <section aria-label="Acceso" className="space-y-3 border-t-2 border-borde pt-5">
+    <section aria-label="Acceso" className="space-y-3 border-t border-borde pt-5">
       <h2 className="text-xl">Acceso</h2>
       {!acceso ? (
         <form className="space-y-3" onSubmit={(e) => void dar(e)}>

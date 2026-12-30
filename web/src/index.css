@@ -17,7 +17,7 @@
   --sobre-relleno: #16130a;
   --icono-fondo: #ffefc2;
   --bien: #146c43;
-  --alerta: #8a4b00;
+  --alerta: #141414;
   --peligro: #b3232f;
   --chiva-amarillo: #ffc21a;
   --chiva-rojo: #e0393e;
@@ -90,6 +90,15 @@ h2 {
 
 @utility boton-principal {
   @apply boton border-relleno bg-relleno text-sobre-relleno;
+}
+
+/* En claro un aviso oscurecido se ve café: la insignia va en amarillo con texto negro. */
+@utility insignia-aviso {
+  @apply text-alerta;
+  :root:not([data-tema='oscuro']) & {
+    border-color: #ffc21a;
+    background-color: #ffc21a;
+  }
 }
 
 @utility tarjeta {

@@ -2,7 +2,7 @@ import { Check, CirclePause, Clock, X } from 'lucide-react';
 import type { Permiso } from '../../api/tipos';
 
 const ESTADOS = {
-  pendiente: [Clock, 'Pendiente', 'text-alerta'],
+  pendiente: [Clock, 'Pendiente', 'insignia-aviso'],
   aprobado: [Check, 'Aprobado', 'text-bien'],
   rechazado: [X, 'Rechazado', 'text-peligro'],
   anulado: [CirclePause, 'Anulado', 'text-suave'],

@@ -28,7 +28,7 @@ export function PermisosBarbero({ ruta }: { ruta: string }) {
   }
 
   return (
-    <section aria-label="Permisos" className="space-y-3 border-t-2 border-borde pt-5">
+    <section aria-label="Permisos" className="space-y-3 border-t border-borde pt-5">
       <h2 className="text-xl">Permisos</h2>
       <p className="text-suave">Siempre ve sus citas y marca si el cliente asistió.</p>
       {permisos.estado === 'error' ? (

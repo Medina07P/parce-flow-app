@@ -176,7 +176,7 @@ function Editar({
           </a>
         </div>
       </section>
-      <ul className="border-borde border-t-2">
+      <ul className="space-y-2">
         <Renglon a={portafolio}>
           <Titulo>Portafolio</Titulo>
           {album.estado === 'listo' && (

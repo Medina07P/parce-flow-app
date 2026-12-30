@@ -51,7 +51,7 @@ export function PaginaDeReservas({ slug }: { slug: string }) {
   }
 
   return (
-    <section className="space-y-3 border-t-2 border-borde pt-5">
+    <section className="space-y-3 border-t border-borde pt-5">
       <h2 className="text-xl">Tu página de reservas</h2>
       <p className="text-suave">Compártela con tus clientes o pega el código QR en el local.</p>
       <p className="rounded-2xl border-2 border-borde bg-superficie p-3 break-all select-all">

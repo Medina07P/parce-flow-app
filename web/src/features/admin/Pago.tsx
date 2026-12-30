@@ -38,7 +38,7 @@ export function Pago({ barberia, guardado, descartar }: Props) {
   return (
     <form
       aria-label="Registrar pago"
-      className="space-y-3 rounded-2xl border-2 border-borde bg-superficie p-4"
+      className="tarjeta space-y-3 p-4"
       onSubmit={(e) => void guardar(e)}
     >
       <h2 className="text-xl">Registrar pago</h2>

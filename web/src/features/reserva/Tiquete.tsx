@@ -39,7 +39,7 @@ export function Tiquete({
           {cita.confirmada ? 'Tu cita quedó lista' : 'Solicitud enviada'}
         </h1>
         <p
-          className={`inline-flex items-center gap-1 rounded-full border-2 border-current px-3 py-0.5 text-sm font-bold ${cita.confirmada ? 'text-bien' : 'text-alerta'}`}
+          className={`inline-flex items-center gap-1 rounded-full border-2 border-current px-3 py-0.5 text-sm font-bold ${cita.confirmada ? 'text-bien' : 'insignia-aviso'}`}
         >
           {cita.confirmada ? <Check aria-hidden size={14} /> : <Clock aria-hidden size={14} />}
           {cita.confirmada ? 'Confirmada' : 'Pendiente'}

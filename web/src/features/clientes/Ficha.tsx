@@ -28,7 +28,7 @@ export function Ficha() {
 /** Cada renglón abre la cita en la agenda de su día. */
 function Citas({ barberia, citas }: { barberia: PanelBarberia; citas: CitaCliente[] }) {
   return (
-    <ul className="border-t-2 border-borde [&>li:last-child]:border-b-0">
+    <ul className="space-y-2">
       {citas.map((c) => (
         <Renglon
           key={c.id}
@@ -136,7 +136,7 @@ function DeCliente({ barberia }: { barberia: PanelBarberia }) {
           recargar();
         }}
       />
-      <section className="space-y-2 border-t-2 border-borde pt-4">
+      <section className="space-y-2 border-t border-borde pt-4">
         <h2 className="text-xl">Resumen</h2>
         {!ultima_visita && <p className="text-suave">Todavía no hay visitas.</p>}
         {datos.length > 0 && (
@@ -151,18 +151,18 @@ function DeCliente({ barberia }: { barberia: PanelBarberia }) {
         )}
       </section>
       {porVenir.length > 0 && (
-        <section className="space-y-2 border-t-2 border-borde pt-4">
+        <section className="space-y-2 border-t border-borde pt-4">
           <h2 className="text-xl">Citas por venir</h2>
           <Citas barberia={barberia} citas={porVenir} />
         </section>
       )}
       {historial.length > 0 && (
-        <section className="space-y-2 border-t-2 border-borde pt-4">
+        <section className="space-y-2 border-t border-borde pt-4">
           <h2 className="text-xl">Historial</h2>
           <Citas barberia={barberia} citas={historial} />
         </section>
       )}
-      <section className="space-y-3 border-t-2 border-borde pt-4">
+      <section className="space-y-3 border-t border-borde pt-4">
         <h2 className="text-xl">Datos del cliente</h2>
         <p className="text-suave">Si pide que borres sus datos, anonimízalo.</p>
         <button

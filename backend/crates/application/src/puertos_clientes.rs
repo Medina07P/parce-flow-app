@@ -84,6 +84,8 @@ pub trait RepositorioClientes: Send + Sync {
         salto: i64,
         tope: i64,
     ) -> Result<Vec<ClienteFila>, ErrorRepositorio>;
+    /// Cuántas fichas tiene la barbería.
+    async fn total(&self, m: &Miembro) -> Result<i64, ErrorRepositorio>;
     async fn cliente(&self, m: &Miembro, id: Uuid)
     -> Result<Option<ClienteFila>, ErrorRepositorio>;
     async fn historial(&self, m: &Miembro, id: Uuid) -> Result<Vec<CitaCliente>, ErrorRepositorio>;

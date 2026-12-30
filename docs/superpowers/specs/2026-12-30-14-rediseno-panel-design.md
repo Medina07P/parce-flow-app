@@ -29,7 +29,7 @@ La identidad de parce-flow y la de cada barbería quedan separadas: la paleta qu
 | `--sobre-relleno` (nuevo) | `#16130A` | `#16130A` | Texto sobre el relleno |
 | `--icono-fondo` (nuevo) | `#242427` | `#FFEFC2` | Caja de los iconos del menú |
 
-`--bien`, `--alerta` y `--peligro` no cambian.
+`--bien` y `--peligro` no cambian. `--alerta` en claro pasa a `#141414`, y sus insignias van con fondo amarillo.
 
 - El amarillo solo se usa como relleno o como detalle gráfico. En tema claro nunca es color de texto: oscurecido se ve café, y el usuario lo rechazó.
 - Verde: estados positivos. Rojo: errores y acciones destructivas.
@@ -96,7 +96,7 @@ Los ingresos siguen llegando solo al dueño. Si un dato de «Más» no carga, su
 
 ## 9. Entrega por tandas
 
-Cada tanda es un pull request que deja la aplicación usable.
+La tanda 1 fue su propio pull request. Las tandas 2 a 4 van juntas en uno solo (decidido el 2026-12-30). Cada una deja la aplicación usable.
 
 1. Colores, logo, componentes base y barra inferior.
 2. «Más» del dueño y del barbero, con el total de clientes.

@@ -42,7 +42,7 @@ function Lista({ barberia }: { barberia: PanelBarberia }) {
           onChange={(e) => setEscrito(e.target.value)}
         />
       </label>
-      <div>
+      <div className="space-y-2">
         {Array.from({ length: paginas }, (_, i) => (
           <Pagina
             key={`${buscar}:${i}`}
@@ -80,7 +80,7 @@ function Pagina({ barberia, buscar, pagina, mas }: PropsPagina) {
         Ningún cliente coincide con «{buscar}». Prueba con el celular.
       </p>
     ) : (
-      <div className="space-y-1 rounded-2xl border-2 border-borde bg-superficie p-4">
+      <div className="tarjeta space-y-1 p-4">
         <p className="font-bold">Todavía no hay clientes.</p>
         <p className="text-suave">
           La ficha se crea sola cuando alguien reserva o cuando agendas con su celular.
@@ -90,7 +90,7 @@ function Pagina({ barberia, buscar, pagina, mas }: PropsPagina) {
   }
   return (
     <>
-      <ul className={pagina === 1 ? 'border-t-2 border-borde' : undefined}>
+      <ul className="space-y-2">
         {clientes.map((c) => (
           <Fila key={c.id} slug={barberia.slug} cliente={c} />
         ))}

@@ -1,7 +1,5 @@
 import {
   CalendarDays,
-  Check,
-  ChevronRight,
   Clock,
   Contact,
   Scissors,
@@ -10,80 +8,97 @@ import {
   User,
   Users,
 } from 'lucide-react';
-import { Link } from 'react-router';
-import type { Barbero, PanelBarberia, Permiso, Servicio } from '../../api/tipos';
-import { useRecurso } from '../../api/useRecurso';
+import type {
+  Barbero,
+  CitaAgenda,
+  DiaAgenda,
+  ListaClientes,
+  PanelBarberia,
+  Permiso,
+  Servicio,
+} from '../../api/tipos';
+import { type Recurso, useRecurso } from '../../api/useRecurso';
 import { AvisoError, Cargando } from '../../componentes/Estados';
 import { Iniciales } from '../../componentes/Iniciales';
 import { Insignia } from '../../componentes/Insignia';
-import { Renglon, Titulo } from '../../componentes/Renglon';
 import { hoy, turno } from '../horario/horas';
 import { EstadoPermiso } from '../permisos/EstadoPermiso';
+import { diaCorto } from '../reserva/textos';
 import { ConBarberia } from './ConBarberia';
+import { Baldosa, Mosaico } from './Mosaico';
+import { cuantos, Pasos } from './Pasos';
+import { disponibles, estadoDelDia, proximaAusencia } from './resumen';
+import { TarjetaHoy } from './TarjetaHoy';
 
 export function Panel() {
   return <ConBarberia>{(barberia) => <InicioPanel barberia={barberia} />}</ConBarberia>;
 }
 
 export function InicioPanel({ barberia }: { barberia: PanelBarberia }) {
-  const { nombre, rol, estado } = barberia;
-  return (
-    <section className="space-y-4">
-      <div className="flex items-center gap-4 rounded-2xl border-2 border-texto bg-superficie p-4">
-        <Iniciales nombre={nombre} />
-        <div>
-          <h1 className="text-2xl">{nombre}</h1>
-          <p className="text-suave">{rol === 'dueno' ? 'Dueño' : 'Barbero'}</p>
-        </div>
-      </div>
-      <Insignia estado={estado} />
-      {rol === 'dueno' ? <DelDueno barberia={barberia} /> : <DelBarbero barberia={barberia} />}
-    </section>
+  return barberia.rol === 'dueno' ? (
+    <DelDueno barberia={barberia} />
+  ) : (
+    <DelBarbero barberia={barberia} />
   );
 }
 
-const ICONO = 'shrink-0';
-
-function DelBarbero({ barberia: { id, slug } }: { barberia: PanelBarberia }) {
-  const [barberos] = useRecurso<Barbero[]>(`/barberias/${id}/barberos`);
-  const mio = barberos.estado === 'listo' ? barberos.datos.find((b) => b.es_mio) : undefined;
-  const deHoy = mio?.horario.find((j) => j.dia === hoy());
-  const [permisos] = useRecurso<Permiso[]>(`/barberias/${id}/permisos`);
-  const esperando =
-    permisos.estado === 'listo' && permisos.datos.some((p) => p.es_mio && p.estado === 'pendiente');
+function Cabecera({ barberia: { nombre, estado }, dia }: { barberia: PanelBarberia; dia?: string }) {
   return (
     <>
-      <ul className="border-t-2 border-borde">
-        <Renglon a={`/b/${slug}/horario`} inicio={<CalendarDays aria-hidden className={ICONO} />}>
-          <Titulo>Mi horario</Titulo>
-          <span className="text-sm text-suave">
-            {mio ? `Hoy: ${deHoy ? turno(deHoy) : 'libre'}` : 'Tus días y horas'}
-          </span>
-        </Renglon>
-        <Renglon a={`/b/${slug}/permisos`} inicio={<Clock aria-hidden className={ICONO} />}>
-          <Titulo>Mis permisos</Titulo>
-          <span className="block text-sm text-suave">Pedir y ver respuestas</span>
-          {esperando && <EstadoPermiso estado="pendiente" />}
-        </Renglon>
-        <Renglon a={`/b/${slug}/perfil`} inicio={<User aria-hidden className={ICONO} />}>
-          <Titulo>Mi perfil</Titulo>
-          <span className="text-sm text-suave">Foto, especialidades y redes</span>
-        </Renglon>
-        <Renglon a={`/b/${slug}/servicios`} inicio={<Scissors aria-hidden className={ICONO} />}>
-          <Titulo>Servicios</Titulo>
-          <span className="text-sm text-suave">Precios y duración</span>
-        </Renglon>
-      </ul>
+      <div className="flex items-center gap-3">
+        <Iniciales nombre={nombre} />
+        <div className="min-w-0">
+          <h1 className="text-2xl">{nombre}</h1>
+          {dia && <p className="text-sm text-suave">{dia}</p>}
+        </div>
+      </div>
+      {estado !== 'al_dia' && <Insignia estado={estado} />}
     </>
   );
 }
 
-const cuantos = (n: number, uno: string) => `${n} ${uno}${n === 1 ? '' : 's'}`;
+function Cifra({ titulo, valor }: { titulo: string; valor: number | undefined }) {
+  return (
+    <div className="tarjeta px-4 py-3">
+      <p className="text-sm text-suave">{titulo}</p>
+      <p className="font-titulo text-3xl font-extrabold tabular-nums">{valor ?? '—'}</p>
+    </div>
+  );
+}
 
-function DelDueno({ barberia: { id, slug } }: { barberia: PanelBarberia }) {
+/** Las cifras de un día normal; solo se piden cuando la barbería ya está configurada. */
+function HoyDelDueno({
+  barberia: { id, moneda },
+  dia,
+}: {
+  barberia: PanelBarberia;
+  dia: Recurso<DiaAgenda>;
+}) {
+  const [solicitudes] = useRecurso<CitaAgenda[]>(`/barberias/${id}/solicitudes`);
+  const [clientes] = useRecurso<ListaClientes>(`/barberias/${id}/clientes`);
+  return (
+    <>
+      <TarjetaHoy dia={dia} moneda={moneda} />
+      <div className="grid grid-cols-2 gap-2.5">
+        <Cifra
+          titulo="Solicitudes"
+          valor={solicitudes.estado === 'listo' ? solicitudes.datos.length : undefined}
+        />
+        <Cifra
+          titulo="Clientes registrados"
+          valor={clientes.estado === 'listo' ? clientes.datos.total : undefined}
+        />
+      </div>
+    </>
+  );
+}
+
+function DelDueno({ barberia }: { barberia: PanelBarberia }) {
+  const { id, slug } = barberia;
   const [servicios, repetirServicios] = useRecurso<Servicio[]>(`/barberias/${id}/servicios`);
   const [barberos, repetirBarberos] = useRecurso<Barbero[]>(`/barberias/${id}/barberos`);
   const [permisos] = useRecurso<Permiso[]>(`/barberias/${id}/permisos`);
+  const [dia] = useRecurso<DiaAgenda>(`/barberias/${id}/agenda`);
   if (servicios.estado === 'error') {
     return <AvisoError codigo={servicios.codigo} reintentar={repetirServicios} />;
   }
@@ -94,168 +109,94 @@ function DelDueno({ barberia: { id, slug } }: { barberia: PanelBarberia }) {
 
   const conServicio = servicios.datos.filter((s) => s.activo).length;
   const activos = barberos.datos.filter((b) => b.activo);
-  const conBarbero = activos.length;
   const faltan = activos.filter((b) => b.horario.length === 0).map((b) => b.nombre);
+  const sinConfigurar = conServicio === 0 || activos.length === 0 || faltan.length > 0;
+  const datos = dia.estado === 'listo' ? dia.datos : undefined;
+  const hoyHay = datos && disponibles(datos);
   const porResponder =
     permisos.estado === 'listo' ? permisos.datos.filter((p) => p.estado === 'pendiente').length : 0;
-  const filaPermisos = (
-    <Renglon a={`/b/${slug}/permisos`} inicio={<CalendarDays aria-hidden className={ICONO} />}>
-      <Titulo>Permisos</Titulo>
-      <span className="block text-sm text-suave">Festivos, vacaciones y salidas</span>
-      {porResponder > 0 && (
-        <span className="inline-flex items-center gap-1 rounded-full border-2 border-current px-2 text-xs font-bold text-alerta">
-          <Clock aria-hidden size={12} />
-          {porResponder} por responder
-        </span>
-      )}
-    </Renglon>
-  );
-  const filaClientes = (
-    <Renglon a={`/b/${slug}/clientes`} inicio={<Contact aria-hidden className={ICONO} />}>
-      <Titulo>Clientes</Titulo>
-      <span className="text-sm text-suave">Fichas, gustos e historial</span>
-    </Renglon>
-  );
-  const miPagina = (
-    <Renglon a={`/b/${slug}/mi-pagina`} inicio={<Store aria-hidden className={ICONO} />}>
-      <Titulo>Mi página</Titulo>
-      <span className="text-sm text-suave">Logo, portada, datos y colores</span>
-    </Renglon>
-  );
-  const ajustes = (
-    <Renglon a={`/b/${slug}/ajustes`} inicio={<SlidersHorizontal aria-hidden className={ICONO} />}>
-      <Titulo>Ajustes</Titulo>
-      <span className="text-sm text-suave">WhatsApp, intervalo y cancelación</span>
-    </Renglon>
-  );
+  const ausencia =
+    datos && permisos.estado === 'listo'
+      ? proximaAusencia(permisos.datos, datos.hoy)
+      : undefined;
 
-  if (conServicio === 0 || conBarbero === 0 || faltan.length > 0) {
-    const soloHorarios = conServicio > 0 && conBarbero > 0;
-    return (
-      <>
-        <div>
-          <h2 className="text-xl">
-            {soloHorarios
-              ? 'Falta un paso'
-              : conServicio
-                ? 'Vas bien. Sigue el equipo.'
-                : 'Deja tu barbería lista'}
-          </h2>
-          <p className="text-suave">
-            {soloHorarios
-              ? 'Con los horarios, tus clientes ya podrán reservar.'
-              : 'Con esto tus clientes podrán reservar.'}
-          </p>
-        </div>
-        <ol className="border-t-2 border-borde">
-          <Paso
-            numero={1}
-            a={`/b/${slug}/servicios`}
-            hecho={conServicio > 0}
-            titulo={conServicio ? 'Servicios' : 'Agrega tus servicios'}
-            detalle={
-              conServicio
-                ? `Hecho: ${cuantos(conServicio, 'servicio')}`
-                : 'Qué haces, cuánto dura y cuánto vale'
-            }
-          />
-          <Paso
-            numero={2}
-            a={`/b/${slug}/barberos`}
-            hecho={conBarbero > 0}
-            titulo={conBarbero ? 'Barberos' : 'Agrega tus barberos'}
-            detalle={
-              conBarbero ? `Hecho: ${cuantos(conBarbero, 'barbero')}` : 'Incluido tú, si cortas'
-            }
-          />
-          <Paso
-            numero={3}
-            a={conBarbero ? `/b/${slug}/barberos` : undefined}
-            hecho={conBarbero > 0 && faltan.length === 0}
-            titulo="Pon los horarios"
-            detalle={detalleHorarios(conBarbero, faltan)}
-          />
-        </ol>
-        <ul>
-          {filaClientes}
-          {filaPermisos}
-          {miPagina}
-          {ajustes}
-        </ul>
-      </>
-    );
-  }
   return (
-    <>
-      <ul className="border-t-2 border-borde">
-        {filaClientes}
-        {filaPermisos}
-        <Renglon a={`/b/${slug}/servicios`} inicio={<Scissors aria-hidden className={ICONO} />}>
-          <Titulo>Servicios</Titulo>
-          <span className="text-sm text-suave">{cuantos(conServicio, 'activo')}</span>
-        </Renglon>
-        <Renglon a={`/b/${slug}/barberos`} inicio={<Users aria-hidden className={ICONO} />}>
-          <Titulo>Barberos</Titulo>
-          <span className="text-sm text-suave">{cuantos(conBarbero, 'activo')}</span>
-        </Renglon>
-        {miPagina}
-        {ajustes}
-      </ul>
-    </>
-  );
-}
-
-function detalleHorarios(barberos: number, faltan: string[]) {
-  if (!barberos) return 'Cuando tengas barberos';
-  if (!faltan.length) return 'Hecho';
-  const lista = new Intl.ListFormat('es').format(faltan);
-  return `${faltan.length === 1 ? 'Falta' : 'Faltan'} ${lista}`;
-}
-
-/** El primer uso es una secuencia, por eso se numera. Sin `a`, todavía no se puede hacer. */
-function Paso({
-  numero,
-  titulo,
-  detalle,
-  hecho = false,
-  a,
-}: {
-  numero: number;
-  titulo: string;
-  detalle: string;
-  hecho?: boolean;
-  a?: string;
-}) {
-  const marco = hecho
-    ? 'border-bien text-bien'
-    : a
-      ? 'border-texto'
-      : 'border-dashed border-borde text-suave';
-  const contenido = (
-    <>
-      <span
-        aria-hidden="true"
-        className={`font-titulo grid size-10 shrink-0 place-items-center rounded-xl border-2 text-lg font-extrabold ${marco}`}
-      >
-        {hecho ? <Check size={22} /> : numero}
-      </span>
-      <span className="min-w-0 flex-1">
-        <Titulo>{titulo}</Titulo>
-        <span className="text-sm text-suave">{detalle}</span>
-      </span>
-      {a && <ChevronRight aria-hidden className="shrink-0" />}
-    </>
-  );
-  const clase = 'flex min-h-18 items-center gap-3 py-2';
-  return (
-    <li className="border-b-2 border-borde">
-      {a ? (
-        <Link to={a} className={clase}>
-          {contenido}
-        </Link>
+    <section data-mas className="space-y-3">
+      <Cabecera barberia={barberia} dia={datos && !sinConfigurar ? estadoDelDia(datos) : undefined} />
+      {sinConfigurar ? (
+        <Pasos slug={slug} conServicio={conServicio} conBarbero={activos.length} faltan={faltan} />
       ) : (
-        <div className={clase}>{contenido}</div>
+        <HoyDelDueno barberia={barberia} dia={dia} />
       )}
-    </li>
+      <h2 className="pt-1 text-xl">Administrar</h2>
+      <Mosaico>
+        {!sinConfigurar && (
+          <>
+            <Baldosa
+              a={`/b/${slug}/barberos`}
+              Icono={Users}
+              titulo="Barberos"
+              detalle={hoyHay ? `${hoyHay.hoy} de ${hoyHay.total} hoy` : cuantos(activos.length, 'activo')}
+            />
+            <Baldosa
+              a={`/b/${slug}/servicios`}
+              Icono={Scissors}
+              titulo="Servicios"
+              detalle={cuantos(conServicio, 'activo')}
+            />
+          </>
+        )}
+        <Baldosa a={`/b/${slug}/clientes`} Icono={Contact} titulo="Clientes" detalle="Fichas e historial" />
+        <Baldosa
+          a={`/b/${slug}/permisos`}
+          Icono={CalendarDays}
+          titulo="Permisos"
+          detalle={
+            ausencia
+              ? `${ausencia.barbero?.split(' ')[0] ?? 'Todos'}, ${diaCorto(ausencia.desde)}`
+              : 'Festivos y salidas'
+          }
+        >
+          {porResponder > 0 && (
+            <span className="insignia-aviso mt-1 inline-flex items-center gap-1 rounded-full border-2 border-current px-2 text-xs font-bold">
+              <Clock aria-hidden size={12} />
+              {porResponder} por responder
+            </span>
+          )}
+        </Baldosa>
+        <Baldosa a={`/b/${slug}/mi-pagina`} Icono={Store} titulo="Mi página" detalle="Cómo te ve el cliente" />
+        <Baldosa a={`/b/${slug}/ajustes`} Icono={SlidersHorizontal} titulo="Ajustes" detalle="WhatsApp y citas" />
+      </Mosaico>
+    </section>
+  );
+}
+
+function DelBarbero({ barberia }: { barberia: PanelBarberia }) {
+  const { id, slug, moneda } = barberia;
+  const [barberos] = useRecurso<Barbero[]>(`/barberias/${id}/barberos`);
+  const [permisos] = useRecurso<Permiso[]>(`/barberias/${id}/permisos`);
+  const [dia] = useRecurso<DiaAgenda>(`/barberias/${id}/agenda`);
+  const mio = barberos.estado === 'listo' ? barberos.datos.find((b) => b.es_mio) : undefined;
+  const deHoy = mio?.horario.find((j) => j.dia === hoy());
+  const esperando =
+    permisos.estado === 'listo' && permisos.datos.some((p) => p.es_mio && p.estado === 'pendiente');
+
+  return (
+    <section data-mas className="space-y-3">
+      <Cabecera barberia={barberia} dia={dia.estado === 'listo' ? estadoDelDia(dia.datos) : undefined} />
+      <TarjetaHoy
+        dia={dia}
+        moneda={moneda}
+        turnoPropio={!mio ? '—' : deHoy ? turno(deHoy) : 'Libre'}
+      />
+      <Mosaico>
+        <Baldosa a={`/b/${slug}/horario`} Icono={CalendarDays} titulo="Mi horario" detalle="Tus días y horas" />
+        <Baldosa a={`/b/${slug}/permisos`} Icono={Clock} titulo="Mis permisos" detalle="Pedir y ver respuestas">
+          {esperando && <EstadoPermiso estado="pendiente" />}
+        </Baldosa>
+        <Baldosa a={`/b/${slug}/perfil`} Icono={User} titulo="Mi perfil" detalle="Foto y redes" />
+        <Baldosa a={`/b/${slug}/servicios`} Icono={Scissors} titulo="Servicios" detalle="Precios y duración" />
+      </Mosaico>
+    </section>
   );
 }

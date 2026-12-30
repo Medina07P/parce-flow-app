@@ -1000,6 +1000,8 @@ export interface components {
         ListaClientesRespuesta: {
             clientes: components["schemas"]["ClienteFilaRespuesta"][];
             hay_mas: boolean;
+            /** Format: int64 */
+            total: number;
         };
         MoverPeticion: {
             /** Format: uuid */

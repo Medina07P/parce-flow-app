@@ -77,7 +77,7 @@ function Ficha({ inicial }: { inicial: DetalleBarberia }) {
   return (
     <section className="space-y-4">
       <Volver />
-      <div className="flex items-center gap-4 rounded-2xl border-2 border-texto bg-superficie p-4">
+      <div className="tarjeta flex items-center gap-4 p-4">
         <Iniciales nombre={barberia.nombre} />
         <div className="min-w-0">
           <h1 className="text-2xl">{barberia.nombre}</h1>
@@ -113,7 +113,7 @@ function Ficha({ inicial }: { inicial: DetalleBarberia }) {
       {abierto === 'fecha' ? (
         <form
           aria-label="Cambiar fecha"
-          className="space-y-3 rounded-2xl border-2 border-borde bg-superficie p-4"
+          className="tarjeta space-y-3 p-4"
           onSubmit={guardarFecha}
         >
           <label className="block font-bold">
@@ -134,7 +134,7 @@ function Ficha({ inicial }: { inicial: DetalleBarberia }) {
           </button>
         </form>
       ) : (
-        <div className="flex items-center justify-between gap-2 border-t-2 border-borde py-2">
+        <div className="flex items-center justify-between gap-2 border-t border-borde py-2">
           <p>
             <span className="block text-sm text-suave">Paga hasta</span>
             <b>{larga(barberia.paga_hasta)}</b>
@@ -152,7 +152,7 @@ function Ficha({ inicial }: { inicial: DetalleBarberia }) {
         </div>
       )}
 
-      <section aria-label="Pagos" className="space-y-3 border-t-2 border-borde pt-5">
+      <section aria-label="Pagos" className="space-y-3 border-t border-borde pt-5">
         <h2 className="text-xl">Pagos</h2>
         {barberia.pagos.length === 0 ? (
           <p className="text-suave">Todavía no hay pagos. El primero que registres aparece aquí.</p>
@@ -161,7 +161,7 @@ function Ficha({ inicial }: { inicial: DetalleBarberia }) {
             {barberia.pagos.map((p, i) => (
               <li
                 key={i}
-                className="flex items-center justify-between gap-2 border-t-2 border-borde py-2"
+                className="flex items-center justify-between gap-2 border-t border-borde py-2"
               >
                 <p>
                   <b className="block tabular-nums">{dinero(p.valor, p.moneda)}</b>
@@ -178,7 +178,7 @@ function Ficha({ inicial }: { inicial: DetalleBarberia }) {
 
       <Duenos barberia={barberia} cambiada={cambiada} />
 
-      <div className="border-t-2 border-borde pt-5">
+      <div className="border-t border-borde pt-5">
         {suspendida ? (
           <button
             type="button"

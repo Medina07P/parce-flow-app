@@ -6,12 +6,12 @@ export function EstadoBarbero({ barbero: { activo, acceso, horario } }: { barber
   const [Icono, texto, color] = !activo
     ? [CirclePause, 'Desactivado', 'text-suave']
     : horario.length === 0
-      ? [CalendarDays, 'Sin horario', 'text-alerta']
+      ? [CalendarDays, 'Sin horario', 'insignia-aviso']
       : !acceso
         ? [User, 'Sin acceso', 'text-suave']
         : acceso.activo
           ? [KeyRound, 'Con acceso', 'text-bien']
-          : [Clock, 'Invitado', 'text-alerta'];
+          : [Clock, 'Invitado', 'insignia-aviso'];
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full border-2 border-current px-2 text-xs font-bold ${color}`}

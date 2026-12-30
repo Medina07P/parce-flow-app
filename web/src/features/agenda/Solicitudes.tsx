@@ -61,11 +61,11 @@ function Lista({ barberia }: { barberia: PanelBarberia }) {
       {lista.datos.length === 0 ? (
         <p className="pt-4">No hay solicitudes pendientes.</p>
       ) : (
-        <ul className="border-t-2 border-borde">
+        <ul className="space-y-2">
           {lista.datos.map((cita) => {
             const barbero = barberos.find((b) => b.id === cita.barbero_id)?.nombre;
             return (
-              <li key={cita.id} className="space-y-2 border-b-2 border-borde py-3">
+              <li key={cita.id} className="tarjeta space-y-2 p-4">
                 <p className="font-bold">{`${tituloDia(cita.fecha, hoy)}, ${hora12(cita.hora)}`}</p>
                 <p className="break-words">
                   {`${cita.nombre} ${cita.apellido} · ${cita.servicio}${
