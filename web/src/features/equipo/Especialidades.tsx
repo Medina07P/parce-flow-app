@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 const SUGERIDAS = ['Degradado', 'Barba', 'Diseños', 'Corte clásico', 'Niños', 'Color', 'Cejas'];
 const TOPE = 6;
-const CHIP = 'inline-flex min-h-11 items-center gap-1.5 rounded-2xl border-2 px-3.5';
+const CHIP = 'inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 px-3.5';
 
 export function Especialidades({
   valor,

@@ -7,7 +7,8 @@ import { AvisoError, Cargando } from '../../componentes/Estados';
 import { Hecho } from '../../componentes/Hecho';
 import { Volver } from '../../componentes/Volver';
 import { AvisarCambio } from '../agenda/AvisarCambio';
-import { Banca } from '../agenda/Columna';
+import { colorDe } from '../agenda/Columna';
+import { HoraPildora } from '../agenda/HoraPildora';
 import { ConfirmarCancelar } from '../agenda/ConfirmarCancelar';
 import { Marca } from '../agenda/InsigniaCita';
 import { mensaje, mensajeCambio } from '../agenda/mensajes';
@@ -182,7 +183,7 @@ function Citas({ barberia, permiso, barberos, citas, recargar }: Props) {
               {que ? (
                 <Avisar cita={cita} barberia={barberia.nombre} reprogramada={setAvisar} />
               ) : (
-                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2">
                   <button
                     type="button"
                     className="boton-principal col-span-full"
@@ -283,22 +284,20 @@ function Resumida({
   que?: string;
 }) {
   return (
-    <div className="flex min-h-14 items-stretch gap-3">
-      <Banca hora={cita.hora} color={color} />
-      <span className="flex min-w-0 flex-1 flex-col justify-center">
-        <b className="font-titulo text-[1.05rem] leading-tight font-extrabold break-words">
-          {cita.nombre} {cita.apellido}
-        </b>
-        <span className="text-sm break-words text-suave">
-          {cita.servicio}, {cita.duracion_min} min
-        </span>
-        {conFecha && <span className="text-sm font-bold">{diaLargo(cita.fecha)}</span>}
-        {que && (
-          <span className="mt-1 flex">
-            <Marca texto={que} Icono={Check} color="text-bien" larga />
-          </span>
-        )}
+    <div className="flex min-h-14 min-w-0 flex-col gap-0.5">
+      <HoraPildora hora={cita.hora} color={colorDe(color)} />
+      <b className="font-titulo text-[1.05rem] leading-tight font-extrabold break-words">
+        {cita.nombre} {cita.apellido}
+      </b>
+      <span className="text-sm break-words text-suave">
+        {cita.servicio}, {cita.duracion_min} min
       </span>
+      {conFecha && <span className="text-sm font-bold">{diaLargo(cita.fecha)}</span>}
+      {que && (
+        <span className="mt-1 flex">
+          <Marca texto={que} Icono={Check} color="text-bien" larga />
+        </span>
+      )}
     </div>
   );
 }

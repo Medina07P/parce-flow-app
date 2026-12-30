@@ -132,7 +132,7 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
           <button
             type="button"
             aria-label="Día anterior"
-            className="boton w-12 shrink-0 px-0"
+            className="boton w-12 shrink-0 rounded-full px-0"
             onClick={() => ir(otroDia(fecha, -1))}
           >
             <ChevronLeft aria-hidden />
@@ -141,7 +141,7 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
           <button
             type="button"
             aria-label="Día siguiente"
-            className="boton w-12 shrink-0 px-0"
+            className="boton w-12 shrink-0 rounded-full px-0"
             onClick={() => ir(otroDia(fecha, 1))}
           >
             <ChevronRight aria-hidden />

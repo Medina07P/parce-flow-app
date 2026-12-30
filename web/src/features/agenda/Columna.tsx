@@ -124,32 +124,6 @@ export function Columna({
   );
 }
 
-/** La hora es la banca de la chiva: su color dice de quién es la cita. */
-export function Banca({
-  hora,
-  color,
-  cancelada = false,
-}: {
-  hora: string;
-  color: number;
-  cancelada?: boolean;
-}) {
-  const [reloj, ...franja] = hora12(hora).split(' ');
-  return (
-    <span
-      className={`grid w-17 shrink-0 place-content-center justify-items-center rounded-[11px] tabular-nums ${cancelada ? 'bg-borde text-texto' : 'text-[#16213a]'}`}
-      style={cancelada ? undefined : { background: colorDe(color) }}
-    >
-      <b
-        className={`font-titulo text-xl leading-none font-extrabold ${cancelada ? 'line-through' : ''}`}
-      >
-        {reloj}
-      </b>
-      <span className="text-xs font-bold whitespace-nowrap">{franja.join(' ')}</span>
-    </span>
-  );
-}
-
 const QUIEN = { dueno: 'el dueño', barbero: 'el barbero', cliente: 'el cliente' };
 
 function Renglon({
