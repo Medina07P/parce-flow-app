@@ -49,6 +49,7 @@ impl From<ClienteFila> for ClienteFilaRespuesta {
 pub struct ListaClientesRespuesta {
     clientes: Vec<ClienteFilaRespuesta>,
     hay_mas: bool,
+    total: i64,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -172,6 +173,7 @@ pub async fn lista(
     Ok(Json(ListaClientesRespuesta {
         clientes: pagina.clientes.into_iter().map(Into::into).collect(),
         hay_mas: pagina.hay_mas,
+        total: pagina.total,
     }))
 }
 

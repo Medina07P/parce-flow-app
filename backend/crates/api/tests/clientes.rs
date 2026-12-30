@@ -353,3 +353,21 @@ async fn el_borrado_deja_marca_y_el_reintento_la_repone(
     assert_eq!(hechas[0].1, p.camila);
     assert!(p.mia.ends_with(&hechas[0].0.to_string()));
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn la_lista_cuenta_todas_las_fichas_aunque_se_busque(
+    _: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let p = preparar(opciones).await;
+
+    let (_, todas) = p.ver(ANA, &format!("{}/clientes", p.mia)).await;
+    let cuantas = todas["clientes"].as_array().unwrap().len();
+    assert_eq!(todas["total"], cuantas);
+
+    let (_, ninguna) = p
+        .ver(ANA, &format!("{}/clientes?buscar=nadie", p.mia))
+        .await;
+    assert_eq!(ninguna["clientes"].as_array().unwrap().len(), 0);
+    assert_eq!(ninguna["total"], cuantas);
+}

@@ -101,6 +101,17 @@ impl RepositorioClientes for RepositorioPostgres {
         fichas(self, m, None, buscar, salto, tope).await
     }
 
+    async fn total(&self, m: &Miembro) -> Result<i64, ErrorRepositorio> {
+        let mut tx = abrir(self, m).await?;
+        sqlx::query_scalar!(
+            r#"SELECT count(*) AS "total!" FROM cliente WHERE barberia_id = $1"#,
+            m.barberia_id
+        )
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(fallo)
+    }
+
     async fn cliente(
         &self,
         m: &Miembro,
