@@ -20,14 +20,14 @@ export function ControlTema() {
   }, [elegido]);
 
   return (
-    <div role="group" aria-label="Tema" className="flex gap-1">
+    <div role="group" aria-label="Tema" className="flex rounded-full bg-superficie p-0.5">
       {OPCIONES.map(({ tema, nombre, Icono }) => (
         <button
           key={tema}
           type="button"
           aria-label={nombre}
           aria-pressed={elegido === tema}
-          className="boton min-w-11 px-0 aria-pressed:border-acento aria-pressed:text-acento"
+          className="grid size-11 cursor-pointer place-items-center rounded-full text-suave aria-pressed:bg-superficie-2 aria-pressed:text-texto"
           onClick={() => {
             guardarTema(tema);
             setElegido(tema);

@@ -36,7 +36,7 @@ export function MenuPanel({ barberia: { id, slug, rol } }: { barberia: PanelBarb
     <nav
       aria-label="Panel"
       data-menu
-      className="fixed inset-x-0 bottom-0 z-10 border-t-2 border-texto bg-superficie pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-10 border-t border-borde bg-superficie pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="mx-auto flex max-w-md">
         {enlaces.map(({ a, texto, Icono, cuenta }) => (
@@ -44,10 +44,10 @@ export function MenuPanel({ barberia: { id, slug, rol } }: { barberia: PanelBarb
             <Link
               to={`/b/${slug}/${a}`}
               aria-current={aqui === a ? 'page' : undefined}
-              className="flex min-h-15 flex-col items-center justify-center gap-0.5 text-sm font-bold text-suave aria-[current=page]:text-acento"
+              className="-mt-px flex min-h-16 flex-col items-center justify-center gap-1 border-t-3 border-transparent text-sm font-bold text-suave aria-[current=page]:border-relleno aria-[current=page]:text-texto"
             >
               <span className="relative">
-                <Icono aria-hidden size={22} />
+                <Icono aria-hidden size={24} />
                 {cuenta > 0 && (
                   <span className="absolute -top-2 left-3.5 min-w-5 rounded-full bg-peligro px-1 text-center text-xs leading-5 text-fondo">
                     {cuenta}
