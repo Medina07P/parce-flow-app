@@ -33,3 +33,13 @@ test('un cliente reserva desde el celular', async ({ page }) => {
   await page.getByRole('button', { name: 'Sí, cancelar mi cita' }).click();
   await expect(page.getByRole('heading', { name: 'Cancelaste tu cita' })).toBeVisible();
 });
+
+test('desde la página de un barbero se reserva con él', async ({ page }) => {
+  await page.goto('/b/e2e/con/santiago');
+  await expect(page.getByRole('heading', { name: 'Santiago' })).toBeVisible();
+  await page.getByRole('link', { name: 'Reservar con Santiago' }).click();
+  await expect(page.getByText(/Reservas con/)).toBeVisible();
+  await page.locator('label:has(input[name=servicio])').first().click();
+  await expect(page.getByRole('radio', { name: /Santiago/ })).toBeChecked();
+  await expect(page.getByRole('heading', { name: 'Día y hora' })).toBeVisible();
+});

@@ -34,12 +34,31 @@ pub struct Acceso {
     pub es_dueno: bool,
 }
 
+#[derive(Debug, Clone, Default)]
+pub struct Redes {
+    pub instagram: Option<String>,
+    pub tiktok: Option<String>,
+    pub youtube: Option<String>,
+    pub facebook: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct DatosPerfil {
+    pub descripcion: String,
+    pub especialidades: Vec<String>,
+    pub redes: Redes,
+}
+
 #[derive(Debug, Clone)]
 pub struct Barbero {
     pub id: Uuid,
     pub nombre: String,
     pub color: i32,
+    /// Lo que va en la dirección de su página.
+    pub identificador: String,
     pub descripcion: String,
+    pub especialidades: Vec<String>,
+    pub redes: Redes,
     /// Nombre del archivo en el almacén.
     pub foto: Option<String>,
     pub activo: bool,
@@ -133,11 +152,11 @@ pub trait RepositorioCatalogo: Send + Sync {
         correo: &str,
     ) -> Result<Ligado, ErrorRepositorio>;
     async fn quitar_acceso(&self, m: &Miembro, id: Uuid) -> Result<bool, ErrorRepositorio>;
-    async fn cambiar_descripcion(
+    async fn cambiar_perfil(
         &self,
         m: &Miembro,
         id: Uuid,
-        texto: &str,
+        datos: &DatosPerfil,
     ) -> Result<bool, ErrorRepositorio>;
     /// Devuelve la foto anterior para borrarla; `None` si el barbero no existe.
     async fn cambiar_foto(

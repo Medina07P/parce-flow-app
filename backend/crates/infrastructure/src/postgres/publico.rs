@@ -1,7 +1,7 @@
 //! Rutas de reserva: rol `parce_publico`, que solo ve la barbería que se abre.
 
 use application::{
-    AltaDeCita, BarberoPublico, Cita, ErrorRepositorio, Local, NuevaCita, Ocupacion, Oferta,
+    AltaDeCita, BarberoPublico, Cita, ErrorRepositorio, Local, NuevaCita, Ocupacion, Oferta, Redes,
     RepositorioReservas, ServicioPublico,
 };
 use async_trait::async_trait;
@@ -124,7 +124,9 @@ impl RepositorioReservas for RepositorioPublico {
         .await
         .map_err(fallo)?;
         let barberos = sqlx::query!(
-            "SELECT id, nombre, color, descripcion, foto FROM barbero
+            "SELECT id, nombre, color, descripcion, foto, identificador, especialidades, instagram,
+                    tiktok, youtube, facebook
+             FROM barbero
              WHERE barberia_id = $1 AND activo ORDER BY creado_en, id",
             local
         )
@@ -176,7 +178,15 @@ impl RepositorioReservas for RepositorioPublico {
                 id: b.id,
                 nombre: b.nombre,
                 color: b.color.into(),
+                identificador: b.identificador,
                 descripcion: b.descripcion,
+                especialidades: b.especialidades,
+                redes: Redes {
+                    instagram: b.instagram,
+                    tiktok: b.tiktok,
+                    youtube: b.youtube,
+                    facebook: b.facebook,
+                },
                 foto: b.foto,
                 servicios: hace
                     .iter()

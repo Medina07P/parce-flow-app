@@ -115,8 +115,8 @@ function Editar({
           a={`/b/${barberia.slug}/barberos/${barbero.id}/perfil`}
           inicio={<Camera aria-hidden className="shrink-0" />}
         >
-          <Titulo>Foto y descripción</Titulo>
-          <span className="text-sm text-suave">Lo que ve el cliente al reservar</span>
+          <Titulo>Perfil</Titulo>
+          <span className="text-sm text-suave">Foto, especialidades y redes</span>
         </Renglon>
       </ul>
       <Acceso ruta={ruta} barbero={barbero} cambiado={setBarbero} />

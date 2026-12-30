@@ -205,7 +205,11 @@ async fn el_dueno_arma_su_barberia_y_el_barbero_entra(
     let (_, lista) = pedir(&app, Method::GET, &ruta("/servicios"), SANTI, Value::Null).await;
     assert_eq!(lista.as_array().unwrap().len(), 1);
 
-    let perfil = json!({"descripcion": "Degradados"});
+    let perfil = json!({
+        "descripcion": "Degradados",
+        "especialidades": ["Barba"],
+        "instagram": "https://instagram.com/santi",
+    });
     let (estado, mio) = pedir(
         &app,
         Method::PATCH,
@@ -218,6 +222,10 @@ async fn el_dueno_arma_su_barberia_y_el_barbero_entra(
         (estado, &mio["descripcion"]),
         (StatusCode::OK, &json!("Degradados"))
     );
+    assert_eq!(mio["especialidades"], json!(["Barba"]));
+    assert_eq!(mio["instagram"], "https://instagram.com/santi");
+    assert_eq!(mio["tiktok"], Value::Null);
+    assert_eq!(mio["identificador"], "santiago");
 
     let foto = format!("{de_santi}/foto");
     let (estado, con_foto) = enviar(&app, Method::PUT, &foto, SANTI, JPEG.to_vec()).await;
@@ -333,7 +341,7 @@ async fn ninguna_ruta_toca_otra_barberia(_grupo: PgPoolOptions, opciones: PgConn
             (
                 Method::PATCH,
                 format!("{ficha}/perfil"),
-                json!({"descripcion": "x"}),
+                json!({"descripcion": "x", "especialidades": []}),
             ),
             (Method::DELETE, format!("{ficha}/foto"), Value::Null),
         ];
