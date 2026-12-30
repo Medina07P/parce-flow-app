@@ -1,6 +1,6 @@
 # Spec 12a: Perfil público y portafolio del barbero
 
-**Fecha:** 2026-12-30 · **Estado:** diseño aprobado el 2026-12-30; falta revisar este documento. Entra antes de producción.
+**Fecha:** 2026-12-30 · **Estado:** aprobado el 2026-12-30. Entra antes de producción.
 
 Amplía el [spec 07f](2026-12-26-07f-perfil-barbero-enlace-cita-design.md). Es la primera parte del spec 12; siguen 12b (calificaciones) y 12c (recordatorio push), que se muestran o se enganchan aquí.
 
