@@ -1,17 +1,17 @@
 import { Camera } from 'lucide-react';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { Navigate, useParams } from 'react-router';
 import { ErrorApi } from '../../api/cliente';
-import type { Barbero, PanelBarberia } from '../../api/tipos';
+import type { Album, Barbero, PanelBarberia } from '../../api/tipos';
 import { useEnvio } from '../../api/useEnvio';
 import { useRecurso } from '../../api/useRecurso';
-import { Aviso, AvisoError, Cargando } from '../../componentes/Estados';
 import { Hecho } from '../../componentes/Hecho';
 import { Mensaje } from '../../componentes/Mensaje';
+import { Renglon, Titulo } from '../../componentes/Renglon';
 import { Volver } from '../../componentes/Volver';
 import { CopiarEnlace } from '../../componentes/CopiarEnlace';
 import { ConBarberia } from '../panel/ConBarberia';
 import { Avatar } from './Avatar';
+import { ConFicha } from './ConFicha';
 import { Especialidades } from './Especialidades';
 import { Recorte } from './Recorte';
 
@@ -22,28 +22,18 @@ const REDES = [
   ['facebook', 'Facebook'],
 ] as const;
 
-/** El dueño llega con el barbero en la dirección; el barbero, a su propia ficha. */
 export function Perfil() {
-  return <ConBarberia>{(barberia) => <Traer barberia={barberia} />}</ConBarberia>;
-}
-
-function Traer({ barberia }: { barberia: PanelBarberia }) {
-  const { bid } = useParams();
-  const [lista, reintentar] = useRecurso<Barbero[]>(`/barberias/${barberia.id}/barberos`);
-  if (lista.estado === 'cargando') return <Cargando />;
-  if (lista.estado === 'error') {
-    return <AvisoError codigo={lista.codigo} reintentar={reintentar} />;
-  }
-  const barbero = lista.datos.find((b) => (bid ? b.id === bid : b.es_mio));
-  if (!barbero) {
-    if (bid) return <Navigate to={`/b/${barberia.slug}/panel`} replace />;
-    return (
-      <Aviso titulo="Aún no tienes ficha">
-        <p>Pide al dueño que cree tu ficha de barbero.</p>
-      </Aviso>
-    );
-  }
-  return <Editar key={barbero.id} barberia={barberia} inicial={barbero} delDueno={!!bid} />;
+  return (
+    <ConBarberia>
+      {(barberia) => (
+        <ConFicha barberia={barberia}>
+          {({ barbero, delDueno }) => (
+            <Editar key={barbero.id} barberia={barberia} inicial={barbero} delDueno={delDueno} />
+          )}
+        </ConFicha>
+      )}
+    </ConBarberia>
+  );
 }
 
 function Editar({
@@ -70,6 +60,10 @@ function Editar({
   const [aviso, setAviso] = useState('');
   const ruta = `/barberias/${barberia.id}/barberos/${barbero.id}`;
   const pagina = `/b/${barberia.slug}/con/${barbero.identificador}`;
+  const [album] = useRecurso<Album>(`${ruta}/portafolio`);
+  const portafolio = delDueno
+    ? `/b/${barberia.slug}/barberos/${barbero.id}/perfil/portafolio`
+    : `/b/${barberia.slug}/perfil/portafolio`;
 
   async function mandar(
     fin: string,
@@ -178,6 +172,16 @@ function Editar({
           </a>
         </div>
       </section>
+      <ul className="border-borde border-t-2">
+        <Renglon a={portafolio}>
+          <Titulo>Portafolio</Titulo>
+          {album.estado === 'listo' && (
+            <span className="text-suave text-sm">
+              {album.datos.publicaciones.length} de {album.datos.maximo} publicaciones
+            </span>
+          )}
+        </Renglon>
+      </ul>
       <form className="space-y-4" onSubmit={guardar}>
         <div>
           <label className="block font-bold">

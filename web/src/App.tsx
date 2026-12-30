@@ -25,6 +25,7 @@ import { Agenda } from './features/agenda/Agenda';
 import { NuevaCita, ReprogramarCita } from './features/agenda/FormCita';
 import { Solicitudes } from './features/agenda/Solicitudes';
 import { Inicio } from './features/panel/Inicio';
+import { Portafolio } from './features/portafolio/Portafolio';
 import { Panel } from './features/panel/Panel';
 import { PaginaBarbero } from './features/barbero/PaginaBarbero';
 import { Protegida } from './features/panel/Protegida';
@@ -169,6 +170,14 @@ export function Rutas() {
             }
           />
           <Route
+            path="/b/:slug/barberos/:bid/perfil/portafolio"
+            element={
+              <Protegida>
+                <Portafolio />
+              </Protegida>
+            }
+          />
+          <Route
             path="/b/:slug/barberos/:bid/perfil"
             element={
               <Protegida>
@@ -245,6 +254,14 @@ export function Rutas() {
             element={
               <Protegida>
                 <FichaCliente />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/perfil/portafolio"
+            element={
+              <Protegida>
+                <Portafolio />
               </Protegida>
             }
           />

@@ -4,11 +4,12 @@ interface Props {
   titulo: string;
   detalle: string;
   si: string;
+  no?: string;
   confirmar: () => void;
   volver: () => void;
 }
 
-export function Confirmar({ titulo, detalle, si, confirmar, volver }: Props) {
+export function Confirmar({ titulo, detalle, si, no = 'No, volver', confirmar, volver }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   useEffect(() => dialogo.current?.showModal(), []);
   return (
@@ -26,7 +27,7 @@ export function Confirmar({ titulo, detalle, si, confirmar, volver }: Props) {
         {si}
       </button>
       <button type="button" className="boton w-full" onClick={volver}>
-        No, volver
+        {no}
       </button>
     </dialog>
   );
