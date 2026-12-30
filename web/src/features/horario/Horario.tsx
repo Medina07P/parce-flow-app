@@ -99,7 +99,7 @@ export function MiHorario() {
   return <ConBarberia>{(barberia) => <Propio barberia={barberia} />}</ConBarberia>;
 }
 
-function Propio({ barberia: { id, slug, nombre } }: { barberia: PanelBarberia }) {
+function Propio({ barberia: { id, slug } }: { barberia: PanelBarberia }) {
   const [lista, reintentar] = useRecurso<Barbero[]>(`/barberias/${id}/barberos`);
   if (lista.estado === 'cargando') return <Cargando />;
   if (lista.estado === 'error') return <AvisoError codigo={lista.codigo} reintentar={reintentar} />;
@@ -107,7 +107,7 @@ function Propio({ barberia: { id, slug, nombre } }: { barberia: PanelBarberia })
   if (!barbero) return <Navigate to={`/b/${slug}/panel`} replace />;
   return (
     <section className="space-y-4">
-      <Volver a={`/b/${slug}/panel`}>{nombre}</Volver>
+      <Volver a={`/b/${slug}/mas`}>Más</Volver>
       <h1 className="text-3xl">Mi horario</h1>
       {barbero.horario.length === 0 ? (
         <p>Todavía no tienes horario. Lo pone el dueño.</p>

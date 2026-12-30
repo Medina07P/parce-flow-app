@@ -14,7 +14,7 @@ export function Barberos() {
   return <ConBarberia>{(barberia) => <Lista barberia={barberia} />}</ConBarberia>;
 }
 
-function Lista({ barberia: { id, slug, nombre, rol } }: { barberia: PanelBarberia }) {
+function Lista({ barberia: { id, slug, rol } }: { barberia: PanelBarberia }) {
   const { state } = useLocation() as { state: { aviso?: string } | null };
   const [lista, reintentar] = useRecurso<Barbero[]>(`/barberias/${id}/barberos`);
   if (rol !== 'dueno') return <Navigate to={`/b/${slug}/panel`} replace />;
@@ -26,7 +26,7 @@ function Lista({ barberia: { id, slug, nombre, rol } }: { barberia: PanelBarberi
   const nueva = `/b/${slug}/barberos/nuevo`;
   return (
     <section className="space-y-4">
-      <Volver a={`/b/${slug}/panel`}>{nombre}</Volver>
+      <Volver a={`/b/${slug}/mas`}>Más</Volver>
       <h1 className="text-3xl">Barberos</h1>
       <Hecho aviso={state?.aviso} />
       {vacia && <p>Aún no hay barberos. No necesitan cuenta para recibir reservas.</p>}
