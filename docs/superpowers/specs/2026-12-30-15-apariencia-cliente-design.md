@@ -1,6 +1,6 @@
 # Spec 15: apariencia de las páginas del cliente
 
-Fecha: 2026-12-30. Diseño aprobado por el usuario en la conversación; pendiente de su revisión por escrito.
+Fecha: 2026-12-30. Aprobado el 2026-12-30.
 
 Cambia los specs [13](2026-12-30-13-pagina-barberia-design.md) (franja, muestras y color libre, que §7 dejaba fuera) y [14](2026-12-30-14-rediseno-panel-design.md) (logo en la agenda y franja en las páginas del cliente).
 

@@ -115,6 +115,7 @@ test('lleva la paleta, el logo, dónde es y cómo llegar', async () => {
   abrir({ logo: 'l.jpg', paleta: 'caribe', direccion: 'Calle 5', mapa: 'https://waze.com/ul' });
   await screen.findByRole('heading', { name: 'Tu cita' });
   await waitFor(() => expect(document.documentElement.dataset.paleta).toBe('caribe'));
+  expect(screen.getAllByRole('contentinfo')).toHaveLength(1);
   expect(document.querySelector('img[src="/v1/fotos/l.jpg"]')).not.toBeNull();
   screen.getByText('Dónde');
   screen.getByText('Calle 5');
