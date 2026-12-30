@@ -25,8 +25,8 @@ La identidad de parce-flow y la de cada barbería quedan separadas: la paleta qu
 | `--suave` | `#ADADB2` | `#55555A` | Texto secundario |
 | `--acento` | `#FFC21A` | `#141414` | Cifras, texto destacado y foco |
 | `--sobre-acento` | `#16130A` | `#FFFFFF` | Texto sobre `--acento` |
-| `--marca-fondo` | `#FFC21A` | `#FFC21A` | Rellenos: botón principal, día elegido, hora en curso, botón flotante, anillo |
-| `--marca-texto` | `#16130A` | `#16130A` | Texto sobre el relleno |
+| `--relleno` (nuevo) | `#FFC21A` | `#FFC21A` | Rellenos: botón principal, día elegido, hora en curso, botón flotante, anillo |
+| `--sobre-relleno` (nuevo) | `#16130A` | `#16130A` | Texto sobre el relleno |
 | `--icono-fondo` (nuevo) | `#242427` | `#FFEFC2` | Caja de los iconos del menú |
 
 `--bien`, `--alerta` y `--peligro` no cambian.
@@ -35,6 +35,7 @@ La identidad de parce-flow y la de cada barbería quedan separadas: la paleta qu
 - Verde: estados positivos. Rojo: errores y acciones destructivas.
 - El estado activo no depende solo del amarillo: lo acompañan el peso o el color del texto y `aria-current` o `aria-pressed`. El amarillo sobre blanco no alcanza 3:1.
 - El cliente con la paleta `chiva` conserva su acento azul en tema claro.
+- En las páginas del cliente, `--relleno` es el acento de la barbería.
 
 ## 3. Tipografía, forma y marca
 

@@ -20,6 +20,7 @@ function variables(paleta: string, oscuro: boolean): Variables {
   return {
     ...bloque(':root'),
     ...(oscuro ? bloque(":root[data-tema='oscuro']") : {}),
+    ...bloque(':root[data-paleta]'),
     ...(paleta === 'chiva' ? {} : bloque(":root[data-paleta]:not([data-paleta='chiva'])")),
     ...bloque(`:root[data-paleta='${paleta}']`),
     ...(oscuro ? bloque(`:root[data-paleta='${paleta}'][data-tema='oscuro']`) : {}),
@@ -54,6 +55,7 @@ test.each(PALETAS.flatMap(({ id }) => [[id, 'claro'] as const, [id, 'oscuro'] as
       ['--acento', '--fondo'],
       ['--acento', '--superficie'],
       ['--marca-texto', '--marca-fondo'],
+      ['--sobre-relleno', '--relleno'],
     ]) {
       const razon = contraste(color(v, texto), color(v, fondo));
       expect(razon, `${texto} sobre ${fondo}`).toBeGreaterThanOrEqual(4.5);
@@ -72,4 +74,38 @@ test.each(PALETAS.filter((p) => p.id !== 'chiva'))(
 
 test.each(PALETAS)('el punto de $id usa su acento claro', ({ id, acento }) => {
   expect(color(variables(id, false), '--acento')).toBe(acento);
+});
+
+test.each(['claro', 'oscuro'] as const)('el panel se lee en %s', (tema) => {
+  const v = {
+    ...bloque(':root'),
+    ...(tema === 'oscuro' ? bloque(":root[data-tema='oscuro']") : {}),
+  };
+  for (const [texto, fondo] of [
+    ['--texto', '--fondo'],
+    ['--texto', '--superficie-2'],
+    ['--suave', '--superficie'],
+    ['--suave', '--superficie-2'],
+    ['--acento', '--superficie'],
+    ['--texto', '--icono-fondo'],
+    ['--sobre-relleno', '--relleno'],
+  ]) {
+    const razon = contraste(color(v, texto), color(v, fondo));
+    expect(razon, `${texto} sobre ${fondo}`).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
+test('el panel usa los colores del spec 14', () => {
+  const claro = bloque(':root');
+  const oscuro = bloque(":root[data-tema='oscuro']");
+  expect([claro['--fondo'], claro['--acento'], claro['--relleno']]).toEqual([
+    '#f4f4f2',
+    '#141414',
+    '#ffc21a',
+  ]);
+  expect([oscuro['--fondo'], oscuro['--superficie'], oscuro['--acento']]).toEqual([
+    '#0b0b0c',
+    '#18181a',
+    '#ffc21a',
+  ]);
 });

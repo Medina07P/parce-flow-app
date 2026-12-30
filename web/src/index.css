@@ -2,16 +2,20 @@
 @import '@fontsource-variable/bricolage-grotesque';
 @import '@fontsource-variable/figtree';
 
-/* Aspecto aprobado en docs/prototipos/07a (spec 05, sección 10). */
+/* Spec 14: negro y dorado. Las paletas de las barberías van más abajo y solo tocan sus páginas. */
 :root {
   color-scheme: light;
-  --fondo: #f5f7fc;
+  --fondo: #f4f4f2;
   --superficie: #ffffff;
-  --texto: #16213a;
-  --suave: #4d5875;
-  --borde: #c9d1e4;
-  --acento: #1f3fb8;
+  --superficie-2: #ebebe8;
+  --texto: #141414;
+  --suave: #55555a;
+  --borde: #dadad5;
+  --acento: #141414;
   --sobre-acento: #ffffff;
+  --relleno: #ffc21a;
+  --sobre-relleno: #16130a;
+  --icono-fondo: #ffefc2;
   --bien: #146c43;
   --alerta: #8a4b00;
   --peligro: #b3232f;
@@ -23,13 +27,15 @@
 
 :root[data-tema='oscuro'] {
   color-scheme: dark;
-  --fondo: #0f1426;
-  --superficie: #19203a;
-  --texto: #eef1fb;
-  --suave: #a9b3d1;
-  --borde: #38436c;
+  --fondo: #0b0b0c;
+  --superficie: #18181a;
+  --superficie-2: #242427;
+  --texto: #f6f6f4;
+  --suave: #adadb2;
+  --borde: #333337;
   --acento: #ffc21a;
-  --sobre-acento: #16213a;
+  --sobre-acento: #16130a;
+  --icono-fondo: #242427;
   --bien: #6fdca6;
   --alerta: #ffc763;
   --peligro: #ff9a9f;
@@ -44,6 +50,10 @@
   --color-borde: var(--borde);
   --color-acento: var(--acento);
   --color-sobre-acento: var(--sobre-acento);
+  --color-superficie-2: var(--superficie-2);
+  --color-relleno: var(--relleno);
+  --color-sobre-relleno: var(--sobre-relleno);
+  --color-icono-fondo: var(--icono-fondo);
   --color-bien: var(--bien);
   --color-alerta: var(--alerta);
   --color-peligro: var(--peligro);
@@ -79,7 +89,11 @@ h2 {
 }
 
 @utility boton-principal {
-  @apply boton border-acento bg-acento text-sobre-acento;
+  @apply boton border-relleno bg-relleno text-sobre-relleno;
+}
+
+@utility tarjeta {
+  @apply rounded-[1.375rem] bg-superficie shadow-[0_1px_3px_rgb(20_20_20/0.1)];
 }
 
 @utility boton-peligro {
@@ -91,7 +105,7 @@ h2 {
 }
 
 @utility interruptor {
-  @apply relative h-8 w-14 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-suave bg-superficie checked:border-acento checked:bg-acento disabled:cursor-default disabled:opacity-60 after:absolute after:top-1 after:left-1 after:size-5 after:rounded-full after:bg-suave after:transition-transform after:content-[''] checked:after:translate-x-6 checked:after:bg-sobre-acento;
+  @apply relative h-8 w-14 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-suave bg-superficie checked:border-acento checked:bg-relleno disabled:cursor-default disabled:opacity-60 after:absolute after:top-1 after:left-1 after:size-5 after:rounded-full after:bg-suave after:transition-transform after:content-[''] checked:after:translate-x-6 checked:after:bg-sobre-relleno;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -104,11 +118,15 @@ h2 {
 
 /* Spec 13: la paleta de cada barbería. Solo la ponen las páginas del cliente, y solo cambia el
    acento y la franja. */
-:root { --marca-fondo: var(--chiva-amarillo); --marca-texto: #16213a; }
+:root { --marca-fondo: var(--chiva-amarillo); --marca-texto: #16130a; }
 :root[data-paleta]:not([data-paleta='chiva']) {
   --marca-fondo: var(--acento);
   --marca-texto: var(--sobre-acento);
 }
+/* En sus páginas, los botones van con el color de la barbería, no con el amarillo del panel. */
+:root[data-paleta] { --relleno: var(--acento); --sobre-relleno: var(--sobre-acento); }
+:root[data-paleta='chiva'] { --acento:#1f3fb8; --sobre-acento:#ffffff; }
+:root[data-paleta='chiva'][data-tema='oscuro'] { --acento:#ffc21a; --sobre-acento:#16130a; }
 :root[data-paleta='cafetal'] { --acento:#146c43; --sobre-acento:#ffffff; --chiva-amarillo:#2f9e5b; --chiva-azul:#146c43; --chiva-rojo:#c8372d; --chiva-verde:#f2b705; }
 :root[data-paleta='cafetal'][data-tema='oscuro'] { --acento:#6fdca6; --sobre-acento:#0c2417; }
 :root[data-paleta='guayacan'] { --acento:#855600; --sobre-acento:#ffffff; --chiva-amarillo:#ffd02e; --chiva-azul:#855600; --chiva-rojo:#4f7d1f; --chiva-verde:#b5561d; }

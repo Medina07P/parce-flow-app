@@ -32,7 +32,7 @@ export function Interruptor({
       <input
         type="checkbox"
         role="switch"
-        className="relative h-8 w-14 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-suave bg-superficie after:absolute after:top-1 after:left-1 after:size-5 after:rounded-full after:bg-suave after:transition-transform checked:border-acento checked:bg-acento checked:after:translate-x-6 checked:after:bg-sobre-acento"
+        className="relative h-8 w-14 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-suave bg-superficie after:absolute after:top-1 after:left-1 after:size-5 after:rounded-full after:bg-suave after:transition-transform checked:border-acento checked:bg-relleno checked:after:translate-x-6 checked:after:bg-sobre-relleno"
         checked={activo}
         onChange={(e) => cambiar(e.target.checked)}
       />
