@@ -4,6 +4,8 @@ on:
   push:
     branches: [develop]
     tags: ['v*']
+    # Solo aplica a las ramas: una etiqueta siempre publica.
+    paths-ignore: ['docs/**', '**.md']
 
 permissions:
   contents: read
