@@ -167,6 +167,18 @@ function agenda(rol: 'dueno' | 'barbero') {
 
 export type Caso = 'dueno' | 'barbero' | 'sin-configurar';
 
+/** La marca con todo al máximo: descripción sin un solo espacio y las cuatro redes. */
+const MARCA = {
+  descripcion: 'x'.repeat(200),
+  direccion: 'Carrera 100 # 123-456, Centro Comercial La Esmeralda, local 2045, Popayán, Cauca',
+  mapa: 'https://maps.app.goo.gl/abc',
+  instagram: BARBERO.instagram,
+  tiktok: BARBERO.tiktok,
+  youtube: BARBERO.youtube,
+  facebook: BARBERO.facebook,
+  paleta: 'orquidea',
+};
+
 function respuestas(caso: Caso): Record<string, unknown> {
   const rol = caso === 'barbero' ? 'barbero' : 'dueno';
   const barberia = { id: '1', slug: 'compadres', nombre: NOMBRE, rol };
@@ -237,7 +249,9 @@ function respuestas(caso: Caso): Record<string, unknown> {
       recibe_reservas: true,
       servicios: [SERVICIO],
       barberos: [BARBERO],
+      ...(vacia ? { paleta: 'chiva' } : { ...MARCA, logo: 'l.jpg', portada: 'p.jpg' }),
     },
+    '/v1/barberias/1/pagina': { ...MARCA, logo: '/v1/fotos/l.jpg', portada: '/v1/fotos/p.jpg' },
     '/v1/publico/barberias/compadres/disponibilidad': { horas: ['09:00', '11:30', '15:00'] },
     '/v1/publico/cita': {
       slug: 'compadres',
@@ -261,6 +275,10 @@ function respuestas(caso: Caso): Record<string, unknown> {
       en_plazo: true,
       cancelar_hasta_fecha: '2026-12-29',
       cancelar_hasta_hora: '13:00',
+      logo: 'l.jpg',
+      paleta: MARCA.paleta,
+      direccion: MARCA.direccion,
+      mapa: MARCA.mapa,
     },
   };
 }

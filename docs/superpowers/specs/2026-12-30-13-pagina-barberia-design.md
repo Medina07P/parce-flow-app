@@ -42,6 +42,11 @@ El panel conserva los colores de parce-flow. La página `/privacidad` también.
 
 No se incrusta un mapa, así que la CSP no cambia.
 
+Decisiones tomadas al planear:
+
+- Sin logo, las iniciales van en amarillo con `chiva` y en el color de acento con las otras siete paletas.
+- Al compartir la página de un barbero va su foto; la portada o el logo solo si no tiene.
+
 ## 4. Paletas
 
 Una paleta cambia **solo** el color de acento (botones, enlaces, foco) y los cuatro colores de la franja de chiva. Fondos, textos y bordes son los mismos en las ocho.

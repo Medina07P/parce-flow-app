@@ -239,3 +239,65 @@ test('con «Reservar con» el barbero llega elegido y solo salen sus servicios',
   expect(screen.getByRole('radio', { name: /Santiago/ })).toHaveProperty('checked', true);
   expect(screen.getByRole('heading', { name: 'Día y hora' })).toBeTruthy();
 });
+
+const MARCA = {
+  logo: 'l.jpg',
+  portada: 'p.jpg',
+  descripcion: 'Sin afán.',
+  direccion: 'Calle 5 # 12-40',
+  mapa: 'https://waze.com/ul',
+  instagram: 'https://instagram.com/elcorte',
+  tiktok: null,
+  youtube: null,
+  facebook: null,
+  paleta: 'mora',
+};
+
+test('muestra la página de la barbería con su paleta', async () => {
+  api({ [BASE]: [200, { ...PORTADA, ...MARCA }] });
+  const { unmount } = montar('/b/el-corte', authFalsa(null));
+
+  await screen.findByRole('heading', { level: 1, name: 'El Corte' });
+  expect(screen.getAllByText('El Corte')).toHaveLength(1);
+  expect(document.querySelector('img[src="/v1/fotos/p.jpg"]')).not.toBeNull();
+  expect(document.querySelector('img[src="/v1/fotos/l.jpg"]')).not.toBeNull();
+  screen.getByText('Sin afán.');
+  screen.getByText('Calle 5 # 12-40');
+  const llegar = screen.getByRole('link', { name: 'Cómo llegar' });
+  expect(llegar.getAttribute('href')).toBe('https://waze.com/ul');
+  expect(llegar.getAttribute('target')).toBe('_blank');
+  expect(llegar.getAttribute('rel')).toBe('noopener noreferrer');
+  expect(screen.getByRole('link', { name: 'Instagram' })).toBeDefined();
+  expect(screen.queryByRole('link', { name: 'TikTok' })).toBeNull();
+  expect(document.documentElement.dataset.paleta).toBe('mora');
+
+  unmount();
+  expect(document.documentElement.dataset.paleta).toBeUndefined();
+});
+
+test('sin datos de la barbería no aparece nada de eso', async () => {
+  api();
+  montar('/b/el-corte', authFalsa(null));
+
+  await screen.findByRole('radio', { name: /^Corte/ });
+  expect(document.querySelector('img')).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Cómo llegar' })).toBeNull();
+  expect(screen.queryByRole('navigation', { name: 'Redes de El Corte' })).toBeNull();
+});
+
+test('privacidad no lleva la paleta de ninguna barbería', async () => {
+  montar('/privacidad', authFalsa(null));
+  await screen.findByRole('heading', { level: 1 });
+  expect(document.documentElement.dataset.paleta).toBeUndefined();
+});
+
+test('al quedar lista la cita, el encabezado vuelve a decir de quién es', async () => {
+  api({ [BASE]: [200, { ...PORTADA, ...MARCA }] });
+  montar('/b/el-corte', authFalsa(null));
+
+  await elegirHora();
+  await llenar();
+  confirmar();
+  await screen.findByRole('heading', { name: 'Tu cita quedó lista' });
+  expect(screen.getByRole('banner').textContent).toContain('El Corte');
+});

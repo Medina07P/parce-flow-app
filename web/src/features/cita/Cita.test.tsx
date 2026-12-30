@@ -110,3 +110,21 @@ test('un enlace cortado con puntos suspensivos no se confunde con falta de conex
   await screen.findByRole('heading', { name: 'No encontramos esa cita' });
   expect(falsa).not.toHaveBeenCalled();
 });
+
+test('lleva la paleta, el logo, dónde es y cómo llegar', async () => {
+  abrir({ logo: 'l.jpg', paleta: 'caribe', direccion: 'Calle 5', mapa: 'https://waze.com/ul' });
+  await screen.findByRole('heading', { name: 'Tu cita' });
+  expect(document.documentElement.dataset.paleta).toBe('caribe');
+  expect(document.querySelector('img[src="/v1/fotos/l.jpg"]')).not.toBeNull();
+  screen.getByText('Dónde');
+  screen.getByText('Calle 5');
+  const llegar = screen.getByRole('link', { name: 'Cómo llegar' });
+  expect(llegar.getAttribute('rel')).toBe('noopener noreferrer');
+});
+
+test('sin dirección ni mapa no los menciona', async () => {
+  abrir();
+  await screen.findByRole('heading', { name: 'Tu cita' });
+  expect(screen.queryByText('Dónde')).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Cómo llegar' })).toBeNull();
+});

@@ -9,6 +9,8 @@ import { AvisoError, Cargando } from '../../componentes/Estados';
 import { Hoja } from '../../componentes/Hoja';
 import { Tostada } from '../../componentes/Tostada';
 import { hora12 } from '../horario/horas';
+import { ComoLlegar } from '../pagina/DatosLocal';
+import { usePaleta } from '../pagina/usePaleta';
 import { Bloqueo } from '../reserva/Bloqueo';
 import { Boleto, BotonCalendario } from '../reserva/Boleto';
 import { Encabezado } from '../reserva/Encabezado';
@@ -34,9 +36,12 @@ export function Cita() {
   const perdida =
     !/^[\w-]+$/.test(codigo) || (vista.estado === 'error' && vista.codigo === 'cita_no_encontrada');
 
+  const datos = vista.estado === 'listo' ? vista.datos : null;
+  usePaleta(datos?.paleta);
+
   return (
     <>
-      <Encabezado nombre={vista.estado === 'listo' ? vista.datos.barberia : ''} />
+      <Encabezado nombre={datos?.barberia ?? ''} logo={datos?.logo} />
       <main className="mx-auto max-w-md px-4">
         {perdida ? (
           <Bloqueo
@@ -175,6 +180,7 @@ function Vista({
           ['Barbero', cita.barbero],
           ['Valor', pesos(cita.precio, cita.moneda)],
           ['A nombre de', cita.nombre],
+          ...(cita.direccion ? [['Dónde', cita.direccion]] : []),
         ]}
       />
       {abierta ? (
@@ -210,6 +216,7 @@ function Vista({
               Escribir por WhatsApp
             </a>
           )}
+          {cita.mapa && <ComoLlegar mapa={cita.mapa} ancho />}
           <BotonCalendario cita={cita} barberia={cita.barberia} enlace={enlaceCita(codigo)} />
           {whatsapp && cita.en_plazo && (
             <a className="boton w-full" href={whatsapp}>

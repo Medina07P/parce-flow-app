@@ -6,6 +6,8 @@ import type { CitaCreada, HorasLibres, PortadaPublica } from '../../api/tipos';
 import { AvisoError, Cargando } from '../../componentes/Estados';
 import { Mensaje } from '../../componentes/Mensaje';
 import { hora12 } from '../horario/horas';
+import { DatosLocal } from '../pagina/DatosLocal';
+import { usePaleta } from '../pagina/usePaleta';
 import { Bloqueo } from './Bloqueo';
 import { PasoCuando } from './Cuando';
 import { PasoDatos, SIN_DATOS, type DatosCliente } from './Datos';
@@ -22,16 +24,23 @@ export function Reservar() {
   const { slug = '' } = useParams();
   const ruta = `/publico/barberias/${encodeURIComponent(slug)}`;
   const [portada, recargar] = usePublico<PortadaPublica>(ruta);
-  const nombre = portada.estado === 'listo' ? portada.datos.nombre : '';
+  const datos = portada.estado === 'listo' ? portada.datos : null;
+  usePaleta(datos?.paleta);
+  // Con la cita hecha, o con el cupo lleno, ya no se ve la portada.
+  const [terminado, setTerminado] = useState(false);
 
   return (
     <>
-      <Encabezado nombre={nombre} />
+      {/* Mientras se ve la portada, el logo y el nombre van sobre ella: no se repiten. */}
+      <Encabezado
+        nombre={datos && (!datos.portada || terminado) ? datos.nombre : ''}
+        logo={datos?.logo}
+      />
       <main className="mx-auto max-w-md px-4">
         {portada.estado === 'cargando' ? (
           <Cargando />
         ) : portada.estado === 'listo' ? (
-          <Recorrido slug={slug} ruta={ruta} portada={portada.datos} />
+          <Recorrido slug={slug} ruta={ruta} portada={portada.datos} alTerminar={setTerminado} />
         ) : portada.codigo === 'no_encontrada' ? (
           <Bloqueo
             Icono={SearchX}
@@ -60,10 +69,12 @@ function Recorrido({
   slug,
   ruta,
   portada,
+  alTerminar,
 }: {
   slug: string;
   ruta: string;
   portada: PortadaPublica;
+  alTerminar: (terminado: boolean) => void;
 }) {
   // Quien llega desde la página de un barbero ya lo trae elegido.
   const [parametros, setParametros] = useSearchParams();
@@ -138,6 +149,7 @@ function Recorrido({
         },
       });
       setCita(creada);
+      alTerminar(true);
       window.scrollTo?.(0, 0);
     } catch (fallo) {
       const problema = fallo instanceof ErrorApi ? fallo : new ErrorApi('sin_conexion');
@@ -154,6 +166,7 @@ function Recorrido({
         recargarHoras();
       } else if (problema.codigo === 'limite_de_citas') {
         setLleno(true);
+        alTerminar(true);
       } else if (problema.codigo === 'no_recibe_reservas') {
         setCerrada(true);
       } else {
@@ -193,6 +206,7 @@ function Recorrido({
         aNombreDe={`${datos.nombre.trim()} ${datos.apellido.trim()}`}
         otra={() => {
           setCita(null);
+          alTerminar(false);
           elegir({ ...SIN_ELEGIR, barbero: fijo?.id ?? null });
         }}
       />
@@ -201,6 +215,7 @@ function Recorrido({
 
   return (
     <form noValidate className="space-y-5" onSubmit={(e) => void reservar(e)}>
+      <DatosLocal barberia={portada} />
       {fijo && (
         <p className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-texto bg-superficie px-3.5 py-2">
           <Retrato barbero={fijo} />
