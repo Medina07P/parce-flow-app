@@ -1,8 +1,8 @@
 //! Rutas de reserva: rol `parce_publico`, que solo ve la barbería que se abre.
 
 use application::{
-    AltaDeCita, BarberoPublico, Cita, ErrorRepositorio, Local, NuevaCita, Ocupacion, Oferta, Redes,
-    RepositorioReservas, ServicioPublico,
+    AltaDeCita, BarberoPublico, Cita, ErrorRepositorio, Local, NuevaCita, Ocupacion, Oferta,
+    Publicacion, Redes, RepositorioReservas, ServicioPublico,
 };
 use async_trait::async_trait;
 use domain::{Fecha, Jornada, MAX_CITAS_FUTURAS, Periodo, leer_hora};
@@ -10,6 +10,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use super::catalogo::corto;
+use super::portafolio::medio;
 use super::{fallo, fijar};
 
 pub(super) type Tx = sqlx::Transaction<'static, sqlx::Postgres>;
@@ -111,6 +112,34 @@ impl RepositorioReservas for RepositorioPublico {
             })
         })
         .transpose()
+    }
+
+    async fn publicaciones(
+        &self,
+        local: Uuid,
+        barbero: Uuid,
+    ) -> Result<Vec<Publicacion>, ErrorRepositorio> {
+        let mut tx = self.abrir(local).await?;
+        sqlx::query!(
+            "SELECT id, red, enlace, portada, texto FROM publicacion
+             WHERE barberia_id = $1 AND barbero_id = $2
+             ORDER BY creado_en DESC, id",
+            local,
+            barbero
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(fallo)?
+        .into_iter()
+        .map(|f| {
+            Ok(Publicacion {
+                id: f.id,
+                medio: medio(f.red, f.enlace)?,
+                portada: f.portada,
+                texto: f.texto,
+            })
+        })
+        .collect()
     }
 
     async fn oferta(&self, local: Uuid) -> Result<Oferta, ErrorRepositorio> {

@@ -3,11 +3,12 @@ use std::sync::Arc;
 
 use application::{
     Administracion, Agenda, AlmacenDeImagenes, Catalogo, Clientes, Enlaces, FirmaDeEnlaces,
-    Identidades, Permisos, RegistroDeBorrados, Reservas, SenalDeCambios, SinSenal,
+    Identidades, Permisos, Portafolio, RegistroDeBorrados, Reservas, SenalDeCambios, SinSenal,
 };
 use infrastructure::disco::AlmacenEnDisco;
 use infrastructure::enlace::FirmaHmac;
 use infrastructure::firebase::{ClavesDeGoogle, VerificadorFirebase};
+use infrastructure::portadas::PortadasPorOembed;
 use infrastructure::postgres::{RepositorioPostgres, RepositorioPublico, conectar};
 use infrastructure::r2::R2;
 use infrastructure::reloj::RelojSistema;
@@ -77,6 +78,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Arc::new(RepositorioPostgres::new(base.clone())),
         fotos,
     );
+    let catalogo = Arc::new(catalogo);
+    let portafolio = Portafolio::new(
+        catalogo.clone(),
+        Arc::new(RepositorioPostgres::new(base.clone())),
+        Arc::new(PortadasPorOembed::new()?),
+    );
     let permisos = Permisos::new(
         identidades.clone(),
         Arc::new(RepositorioPostgres::new(base.clone())),
@@ -113,11 +120,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let app = api::app(
         identidades,
         Arc::new(administracion),
-        Arc::new(catalogo),
+        catalogo,
         Arc::new(permisos),
         Arc::new(agenda),
     )
     .merge(api::clientes(Arc::new(clientes)))
+    .merge(api::portafolio(Arc::new(portafolio)))
     .merge(api::publico(
         Arc::new(reservas),
         Arc::new(enlaces),

@@ -5,7 +5,7 @@ use async_trait::async_trait;
 use domain::{Fecha, Jornada, Periodo};
 use uuid::Uuid;
 
-use crate::ErrorRepositorio;
+use crate::{ErrorRepositorio, Publicacion};
 
 #[derive(Debug, Clone)]
 pub struct Local {
@@ -109,6 +109,13 @@ pub trait RepositorioReservas: Send + Sync {
     async fn local(&self, slug: &str) -> Result<Option<Local>, ErrorRepositorio>;
 
     async fn oferta(&self, local: Uuid) -> Result<Oferta, ErrorRepositorio>;
+
+    /// El portafolio de un barbero, de lo más reciente a lo más antiguo.
+    async fn publicaciones(
+        &self,
+        local: Uuid,
+        barbero: Uuid,
+    ) -> Result<Vec<Publicacion>, ErrorRepositorio>;
 
     async fn ocupacion(
         &self,

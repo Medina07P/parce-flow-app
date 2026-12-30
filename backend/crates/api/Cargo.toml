@@ -7,7 +7,7 @@ default-run = "api"
 
 [dependencies]
 application = { path = "../application" }
-axum = "0.8"
+axum = { version = "0.8", features = ["multipart"] }
 domain = { path = "../domain" }
 dotenvy = "0.15"
 infrastructure = { path = "../infrastructure" }

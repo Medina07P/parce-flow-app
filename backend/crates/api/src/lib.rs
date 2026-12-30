@@ -11,6 +11,7 @@ mod identidad;
 mod limite;
 mod openapi;
 mod permisos;
+mod portafolio;
 mod publico;
 
 use std::sync::Arc;
@@ -31,6 +32,7 @@ struct Salud {
 pub use borde::{Salida, borde, borde_con};
 pub use clientes::clientes;
 pub use openapi::contrato;
+pub use portafolio::portafolio;
 pub use publico::publico;
 
 /// Algo más que la foto más grande; lo que pase ni se lee.
