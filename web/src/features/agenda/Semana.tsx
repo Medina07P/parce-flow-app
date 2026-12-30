@@ -4,8 +4,13 @@ import { otroDia } from './textos';
 /** Los siete días, de lunes a domingo, de la semana de `fecha`. */
 export function Semana({ fecha, ir }: { fecha: string; ir: (fecha: string) => void }) {
   const lunes = otroDia(fecha, -((new Date(`${fecha}T00:00:00Z`).getUTCDay() + 6) % 7));
+  // En los celulares angostos la semana usa parte del margen: cada día necesita 44 px.
   return (
-    <div role="group" aria-label="Semana" className="grid grid-cols-7 gap-1">
+    <div
+      role="group"
+      aria-label="Semana"
+      className="grid grid-cols-7 gap-px max-[359px]:-mx-3.5 min-[375px]:gap-1"
+    >
       {Array.from({ length: 7 }, (_, i) => otroDia(lunes, i)).map((dia) => {
         const [nombre, numero] = diaCorto(dia).split(' ');
         return (

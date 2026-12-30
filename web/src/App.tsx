@@ -41,12 +41,13 @@ import { ControlTema } from './tema/ControlTema';
 function ConMarca() {
   return (
     <div className="group/marco">
-      <header className="mx-auto flex max-w-md items-center justify-between p-4 min-[900px]:group-has-data-ancha/marco:max-w-6xl">
+      <header className="mx-auto flex max-w-md items-center justify-between p-4 group-has-data-sin-marca/marco:hidden min-[900px]:group-has-data-ancha/marco:max-w-6xl">
         <Logo />
         <ControlTema />
       </header>
-      {/* La agenda pide más ancho y el menú del panel, espacio abajo; en la agenda, «Salir» está en «Más». */}
-      <main className="mx-auto max-w-md px-4 pb-8 has-data-agenda:*:data-salir:hidden has-data-menu:pb-[calc(6rem+env(safe-area-inset-bottom))] min-[900px]:has-data-ancha:max-w-6xl">
+      {/* La agenda pide más ancho y el menú del panel, espacio abajo; en la agenda, «Salir» está en «Más»
+          y la marca deja su sitio a las citas. */}
+      <main className="mx-auto max-w-md px-4 pb-8 has-data-agenda:*:data-salir:hidden has-data-sin-marca:pt-4 has-data-menu:pb-[calc(6rem+env(safe-area-inset-bottom))] min-[900px]:has-data-ancha:max-w-6xl">
         <Outlet />
       </main>
     </div>
