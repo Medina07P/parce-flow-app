@@ -2,7 +2,21 @@
 
 pub const MAX_ESPECIALIDADES: usize = 6;
 pub const MAX_ESPECIALIDAD: usize = 24;
-const MAX_ENLACE: usize = 200;
+pub(crate) const MAX_ENLACE: usize = 200;
+
+/// El dominio de una dirección `https`, en minúsculas. `None` si tiene algo raro.
+/// La barra invertida se rechaza porque los navegadores la leen como `/`.
+pub(crate) fn dominio_https(texto: &str) -> Option<String> {
+    let raro = |c: char| c.is_whitespace() || c.is_control() || "\"'<>\\".contains(c);
+    if texto.chars().any(raro) {
+        return None;
+    }
+    let dominio = texto
+        .strip_prefix("https://")?
+        .split(['/', '?', '#'])
+        .next()?;
+    Some(dominio.to_ascii_lowercase())
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Red {
@@ -48,15 +62,10 @@ pub fn leer_enlace_de_red(red: Red, texto: &str) -> Option<Option<String>> {
     if texto.is_empty() {
         return Some(None);
     }
-    let raro = |c: char| c.is_whitespace() || c.is_control() || "\"'<>\\".contains(c);
-    if texto.len() > MAX_ENLACE || texto.chars().any(raro) {
+    if texto.len() > MAX_ENLACE {
         return None;
     }
-    let dominio = texto
-        .strip_prefix("https://")?
-        .split(['/', '?', '#'])
-        .next()?
-        .to_ascii_lowercase();
+    let dominio = dominio_https(texto)?;
     red.dominios()
         .contains(&dominio.as_str())
         .then(|| Some(texto.to_owned()))
