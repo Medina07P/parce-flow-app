@@ -24,7 +24,7 @@ export function DatosLocal({ barberia }: { barberia: PortadaPublica }) {
             alt=""
             className="aspect-video w-full rounded-3xl border-2 border-texto object-cover"
           />
-          <div className="relative -mt-11 flex items-end gap-3 px-3">
+          <div className="relative -mt-11 flex items-start gap-3 px-3">
             <Marca nombre={nombre} logo={logo} grande />
             <h1 className="mt-10 min-w-0 text-3xl break-words">{nombre}</h1>
           </div>

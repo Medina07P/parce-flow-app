@@ -26,16 +26,21 @@ export function Reservar() {
   const [portada, recargar] = usePublico<PortadaPublica>(ruta);
   const datos = portada.estado === 'listo' ? portada.datos : null;
   usePaleta(datos?.paleta);
+  // Con la cita hecha, o con el cupo lleno, ya no se ve la portada.
+  const [terminado, setTerminado] = useState(false);
 
   return (
     <>
-      {/* Con portada, el logo y el nombre van sobre ella: no se repiten. */}
-      <Encabezado nombre={datos && !datos.portada ? datos.nombre : ''} logo={datos?.logo} />
+      {/* Mientras se ve la portada, el logo y el nombre van sobre ella: no se repiten. */}
+      <Encabezado
+        nombre={datos && (!datos.portada || terminado) ? datos.nombre : ''}
+        logo={datos?.logo}
+      />
       <main className="mx-auto max-w-md px-4">
         {portada.estado === 'cargando' ? (
           <Cargando />
         ) : portada.estado === 'listo' ? (
-          <Recorrido slug={slug} ruta={ruta} portada={portada.datos} />
+          <Recorrido slug={slug} ruta={ruta} portada={portada.datos} alTerminar={setTerminado} />
         ) : portada.codigo === 'no_encontrada' ? (
           <Bloqueo
             Icono={SearchX}
@@ -64,10 +69,12 @@ function Recorrido({
   slug,
   ruta,
   portada,
+  alTerminar,
 }: {
   slug: string;
   ruta: string;
   portada: PortadaPublica;
+  alTerminar: (terminado: boolean) => void;
 }) {
   // Quien llega desde la página de un barbero ya lo trae elegido.
   const [parametros, setParametros] = useSearchParams();
@@ -142,6 +149,7 @@ function Recorrido({
         },
       });
       setCita(creada);
+      alTerminar(true);
       window.scrollTo?.(0, 0);
     } catch (fallo) {
       const problema = fallo instanceof ErrorApi ? fallo : new ErrorApi('sin_conexion');
@@ -158,6 +166,7 @@ function Recorrido({
         recargarHoras();
       } else if (problema.codigo === 'limite_de_citas') {
         setLleno(true);
+        alTerminar(true);
       } else if (problema.codigo === 'no_recibe_reservas') {
         setCerrada(true);
       } else {
@@ -197,6 +206,7 @@ function Recorrido({
         aNombreDe={`${datos.nombre.trim()} ${datos.apellido.trim()}`}
         otra={() => {
           setCita(null);
+          alTerminar(false);
           elegir({ ...SIN_ELEGIR, barbero: fijo?.id ?? null });
         }}
       />

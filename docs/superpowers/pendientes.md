@@ -9,9 +9,7 @@ GitHub no inicia los trabajos («recent account payments have failed or your spe
 | Pendiente | Detalle |
 |---|---|
 | Ver la causa | GitHub, Settings, Billing and licensing: minutos agotados (se renuevan con el ciclo) o un pago fallido (hay que corregirlo) |
-| Fusionar `fix/aviso-visible` y `fix/pagina-sin-horario` | Probadas en local. No corrieron la reserva de extremo a extremo, la cobertura, las auditorías de dependencias ni la búsqueda de secretos |
 | Volver a ejecutar «Publicar» | Y en el entorno de pruebas, comprobar la vista previa del enlace en WhatsApp (spec 12a) |
-| Plan del spec 13 (página de la barbería) | El diseño está aprobado; el plan se aprueba antes de programar |
 | Decidir cómo gastar menos minutos | Propuesta sin decidir: que las ramas no corran `ci.yml` al subirlas (queda manual) y solo corra al publicar |
 
 ## Siguiente sesión (anotado el 2026-12-27)
@@ -34,7 +32,6 @@ Se lanza la aplicación completa. En orden:
 
 | Pendiente | Origen |
 |---|---|
-| Página de la barbería: logo, portada, datos, redes y paleta | Spec 13 |
 | Calificaciones | Spec 12b, sin escribir |
 | Recordatorio push y web instalable. En iPhone solo llega si el cliente instala la web: dejar WhatsApp como respaldo | Spec 12c, sin escribir |
 | Trabajar sin conexión | Spec 07e, sin plan |

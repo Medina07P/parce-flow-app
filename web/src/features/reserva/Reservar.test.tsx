@@ -290,3 +290,14 @@ test('privacidad no lleva la paleta de ninguna barbería', async () => {
   await screen.findByRole('heading', { level: 1 });
   expect(document.documentElement.dataset.paleta).toBeUndefined();
 });
+
+test('al quedar lista la cita, el encabezado vuelve a decir de quién es', async () => {
+  api({ [BASE]: [200, { ...PORTADA, ...MARCA }] });
+  montar('/b/el-corte', authFalsa(null));
+
+  await elegirHora();
+  await llenar();
+  confirmar();
+  await screen.findByRole('heading', { name: 'Tu cita quedó lista' });
+  expect(screen.getByRole('banner').textContent).toContain('El Corte');
+});

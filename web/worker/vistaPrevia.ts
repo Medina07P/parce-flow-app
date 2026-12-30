@@ -7,6 +7,9 @@ interface Env {
 interface Portada {
   nombre: string;
   recibe_reservas: boolean;
+  descripcion?: string;
+  logo?: string | null;
+  portada?: string | null;
   barberos: { nombre: string; identificador: string; foto: string | null }[];
 }
 
@@ -34,11 +37,15 @@ export async function vistaPrevia(peticion: Request, respuesta: Response, env: E
 
   const etiquetas: [string, string][] = [
     ['og:title', barbero ? `${barbero.nombre} · ${portada.nombre}` : portada.nombre],
-    ['og:description', barbero ? 'Mira su perfil y reserva.' : 'Reserva tu cita en línea.'],
+    [
+      'og:description',
+      barbero ? 'Mira su perfil y reserva.' : portada.descripcion || 'Reserva tu cita en línea.',
+    ],
     ['og:url', `${url.origin}${url.pathname}`],
     ['og:type', 'website'],
   ];
-  if (barbero?.foto) etiquetas.push(['og:image', `${url.origin}/v1/fotos/${barbero.foto}`]);
+  const imagen = barbero?.foto ?? portada.portada ?? portada.logo;
+  if (imagen) etiquetas.push(['og:image', `${url.origin}/v1/fotos/${imagen}`]);
   const meta = etiquetas.map(([p, v]) => `<meta property="${p}" content="${escapar(v)}">`).join('');
 
   const cabeceras = new Headers(respuesta.headers);

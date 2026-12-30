@@ -146,6 +146,7 @@ const PANTALLAS: Pantalla[] = [
   { ruta: `${B}/servicios/nuevo` },
   { ruta: `${B}/servicios/s1` },
   { ruta: `${B}/ajustes` },
+  { ruta: `${B}/mi-pagina` },
   { ruta: `${B}/barberos` },
   { ruta: `${B}/barberos/nuevo` },
   { ruta: `${B}/barberos/b1` },
@@ -173,6 +174,8 @@ const PANTALLAS: Pantalla[] = [
   { ruta: '/admin/barberias/nueva' },
   { ruta: '/admin/barberias/1' },
   { ruta: B, sinSesion: true },
+  // Sin nada publicado: como estaba antes de «Mi página».
+  { ruta: B, sinSesion: true, caso: 'sin-configurar' },
   { ruta: B, sinSesion: true, antes: reservaCompleta },
   { ruta: `${B}/con/maximiliano`, sinSesion: true },
   { ruta: `${B}/con/maximiliano?trabajo=t1`, sinSesion: true },
