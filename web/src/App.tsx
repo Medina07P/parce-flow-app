@@ -45,9 +45,9 @@ function ConMarca() {
         <Logo />
         <ControlTema />
       </header>
-      {/* La agenda pide más ancho y el menú del panel, espacio abajo; en la agenda, «Salir» está en «Más»
-          y la marca deja su sitio a las citas. */}
-      <main className="mx-auto max-w-md px-4 pb-8 has-data-agenda:*:data-salir:hidden has-data-sin-marca:pt-4 has-data-menu:pb-[calc(6rem+env(safe-area-inset-bottom))] min-[900px]:has-data-ancha:max-w-6xl">
+      {/* La agenda pide más ancho y el menú del panel, espacio abajo. Con menú, «Salir» está solo
+          en «Más»; y la agenda no lleva marca, para dejar su sitio a las citas. */}
+      <main className="mx-auto max-w-md px-4 pb-8 has-data-agenda:*:data-salir:hidden has-data-menu:not-has-data-mas:*:data-salir:hidden has-data-sin-marca:pt-4 has-data-menu:pb-[calc(6rem+env(safe-area-inset-bottom))] min-[900px]:has-data-ancha:max-w-6xl">
         <Outlet />
       </main>
     </div>

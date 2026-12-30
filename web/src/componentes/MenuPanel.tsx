@@ -1,4 +1,4 @@
-import { CalendarDays, Clock, List } from 'lucide-react';
+import { CalendarDays, Clock, LayoutGrid } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
 import type { CitaAgenda, PanelBarberia } from '../api/tipos';
@@ -29,7 +29,7 @@ export function MenuPanel({ barberia: { id, slug, rol } }: { barberia: PanelBarb
     ...(conSolicitudes
       ? [{ a: 'solicitudes', texto: 'Solicitudes', Icono: Clock, cuenta: pendientes }]
       : []),
-    { a: 'mas', texto: 'Más', Icono: List, cuenta: 0 },
+    { a: 'mas', texto: 'Más', Icono: LayoutGrid, cuenta: 0 },
   ];
 
   return (

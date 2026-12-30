@@ -121,7 +121,7 @@ function DelDueno({ barberia }: { barberia: PanelBarberia }) {
       : undefined;
 
   return (
-    <section className="space-y-3">
+    <section data-mas className="space-y-3">
       <Cabecera barberia={barberia} dia={datos && !sinConfigurar ? estadoDelDia(datos) : undefined} />
       {sinConfigurar ? (
         <Pasos slug={slug} conServicio={conServicio} conBarbero={activos.length} faltan={faltan} />
@@ -182,7 +182,7 @@ function DelBarbero({ barberia }: { barberia: PanelBarberia }) {
     permisos.estado === 'listo' && permisos.datos.some((p) => p.es_mio && p.estado === 'pendiente');
 
   return (
-    <section className="space-y-3">
+    <section data-mas className="space-y-3">
       <Cabecera barberia={barberia} dia={dia.estado === 'listo' ? estadoDelDia(dia.datos) : undefined} />
       <TarjetaHoy
         dia={dia}
