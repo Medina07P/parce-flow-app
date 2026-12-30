@@ -15,6 +15,7 @@ mod borrados;
 mod catalogo;
 mod clientes;
 mod enlace;
+mod pagina;
 mod permisos;
 mod portafolio;
 mod publico;

@@ -13,6 +13,7 @@ use crate::{
     AltaDeCita, BarberoPublico, Cita, ErrorAcceso, Local, NuevaCita, Ocupacion, Oferta, Reloj,
     RepositorioReservas, SenalDeCambios, ServicioPublico, SinSenal, VerificadorHumano,
 };
+use crate::{DatosPagina, MiPagina};
 
 /// Versión del texto de autorización que acepta el cliente.
 pub const AUTORIZACION_VERSION: &str = "2026-12-26-borrador";
@@ -74,11 +75,20 @@ impl Reservas {
     }
 
     pub async fn portada(&self, slug: &str) -> Result<Portada, ErrorAcceso> {
-        let local = self.local(slug).await?;
+        let mut local = self.local(slug).await?;
         let recibe_reservas = self.recibe(&local);
         let oferta = if recibe_reservas {
             self.oferta(&local).await?
         } else {
+            // Quedan el logo y la paleta, para que se reconozca de quién es la página.
+            local.pagina = MiPagina {
+                datos: DatosPagina {
+                    paleta: local.pagina.datos.paleta,
+                    ..DatosPagina::default()
+                },
+                logo: local.pagina.logo,
+                portada: None,
+            };
             Oferta::default()
         };
         Ok(Portada {

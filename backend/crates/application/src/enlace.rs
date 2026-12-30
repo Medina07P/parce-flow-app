@@ -23,6 +23,11 @@ pub struct CitaEnlace {
     /// Para reservar otra.
     pub slug: String,
     pub barberia: String,
+    /// Nombre del archivo.
+    pub logo: Option<String>,
+    pub paleta: String,
+    pub direccion: String,
+    pub mapa: Option<String>,
     pub whatsapp: Option<String>,
     pub zona_horaria: String,
     pub moneda: String,

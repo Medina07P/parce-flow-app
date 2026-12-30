@@ -4,6 +4,10 @@ import type { ErrorApi } from '../api/cliente';
 const CAMPOS: Record<string, string> = {
   enlace:
     'El enlace debe tener de 3 a 40 minúsculas, números o guiones, y no ser una palabra reservada.',
+  descripcion_local: 'La descripción admite hasta 200 caracteres.',
+  direccion: 'La dirección admite hasta 120 caracteres.',
+  mapa: 'Pega el enlace de Google Maps o Waze, empezando por https://',
+  paleta: 'Elige uno de los colores de la lista.',
   nombre: 'Escribe un nombre de hasta 80 caracteres.',
   apellido: 'Escribe tu apellido.',
   celular: 'Revisa el celular: 10 dígitos, o con + si es de otro país.',

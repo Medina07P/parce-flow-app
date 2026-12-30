@@ -5,7 +5,7 @@ use async_trait::async_trait;
 use domain::{Fecha, Jornada, Periodo};
 use uuid::Uuid;
 
-use crate::{ErrorRepositorio, Publicacion};
+use crate::{ErrorRepositorio, MiPagina, Publicacion};
 
 #[derive(Debug, Clone)]
 pub struct Local {
@@ -21,6 +21,8 @@ pub struct Local {
     pub anticipacion_min: i32,
     /// Documento de la señal de cambios.
     pub senal: Uuid,
+    /// Lo que el dueño publica de su barbería (spec 13).
+    pub pagina: MiPagina,
 }
 
 #[derive(Debug, Clone)]

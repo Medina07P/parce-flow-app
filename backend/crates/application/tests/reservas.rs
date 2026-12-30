@@ -31,6 +31,7 @@ fn local() -> Local {
         confirma_sola: true,
         anticipacion_min: 0,
         senal: SENAL,
+        pagina: MiPagina::default(),
     }
 }
 

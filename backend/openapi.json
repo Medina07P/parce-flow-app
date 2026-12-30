@@ -1464,6 +1464,226 @@
         }
       }
     },
+    "/v1/barberias/{id}/pagina": {
+      "get": {
+        "tags": [
+          "pagina"
+        ],
+        "operationId": "ver",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "pagina"
+        ],
+        "operationId": "guardar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaginaPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/pagina/logo": {
+      "put": {
+        "tags": [
+          "pagina"
+        ],
+        "operationId": "poner_logo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "pagina"
+        ],
+        "operationId": "quitar_logo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/pagina/portada": {
+      "put": {
+        "tags": [
+          "pagina"
+        ],
+        "operationId": "poner_portada",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "pagina"
+        ],
+        "operationId": "quitar_portada",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/permisos": {
       "get": {
         "tags": [
@@ -3032,6 +3252,8 @@
         "required": [
           "slug",
           "barberia",
+          "paleta",
+          "direccion",
           "moneda",
           "nombre",
           "servicio",
@@ -3076,6 +3298,9 @@
           "cancelar_hasta_hora": {
             "type": "string"
           },
+          "direccion": {
+            "type": "string"
+          },
           "duracion_min": {
             "type": "integer",
             "format": "int32"
@@ -3099,6 +3324,19 @@
           "inicio_utc": {
             "type": "string"
           },
+          "logo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nombre del archivo."
+          },
+          "mapa": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "moneda": {
             "type": "string"
           },
@@ -3108,6 +3346,9 @@
           "nombre": {
             "type": "string",
             "description": "Solo el primer nombre."
+          },
+          "paleta": {
+            "type": "string"
           },
           "pasada": {
             "type": "boolean"
@@ -3436,6 +3677,118 @@
           }
         }
       },
+      "PaginaPeticion": {
+        "type": "object",
+        "required": [
+          "descripcion",
+          "direccion",
+          "paleta"
+        ],
+        "properties": {
+          "descripcion": {
+            "type": "string"
+          },
+          "direccion": {
+            "type": "string"
+          },
+          "facebook": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "instagram": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mapa": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paleta": {
+            "type": "string"
+          },
+          "tiktok": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "youtube": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PaginaRespuesta": {
+        "type": "object",
+        "required": [
+          "descripcion",
+          "direccion",
+          "paleta"
+        ],
+        "properties": {
+          "descripcion": {
+            "type": "string"
+          },
+          "direccion": {
+            "type": "string"
+          },
+          "facebook": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "instagram": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "logo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Ruta pública de la imagen."
+          },
+          "mapa": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paleta": {
+            "type": "string"
+          },
+          "portada": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Ruta pública de la imagen."
+          },
+          "tiktok": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "youtube": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "PagoPeticion": {
         "type": "object",
         "required": [
@@ -3714,7 +4067,10 @@
           "hoy",
           "recibe_reservas",
           "servicios",
-          "barberos"
+          "barberos",
+          "descripcion",
+          "direccion",
+          "paleta"
         ],
         "properties": {
           "barberos": {
@@ -3723,15 +4079,56 @@
               "$ref": "#/components/schemas/BarberoOfrecido"
             }
           },
+          "descripcion": {
+            "type": "string"
+          },
+          "direccion": {
+            "type": "string"
+          },
+          "facebook": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "hoy": {
             "type": "string",
             "description": "En la zona de la barbería, `AAAA-MM-DD`."
+          },
+          "instagram": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "logo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nombre del archivo."
+          },
+          "mapa": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "moneda": {
             "type": "string"
           },
           "nombre": {
             "type": "string"
+          },
+          "paleta": {
+            "type": "string"
+          },
+          "portada": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nombre del archivo."
           },
           "recibe_reservas": {
             "type": "boolean"
@@ -3742,7 +4139,19 @@
               "$ref": "#/components/schemas/ServicioOfrecido"
             }
           },
+          "tiktok": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "whatsapp": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "youtube": {
             "type": [
               "string",
               "null"

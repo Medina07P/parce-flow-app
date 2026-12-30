@@ -6,6 +6,7 @@ import {
   Contact,
   Scissors,
   SlidersHorizontal,
+  Store,
   User,
   Users,
 } from 'lucide-react';
@@ -115,6 +116,12 @@ function DelDueno({ barberia: { id, slug } }: { barberia: PanelBarberia }) {
       <span className="text-sm text-suave">Fichas, gustos e historial</span>
     </Renglon>
   );
+  const miPagina = (
+    <Renglon a={`/b/${slug}/mi-pagina`} inicio={<Store aria-hidden className={ICONO} />}>
+      <Titulo>Mi página</Titulo>
+      <span className="text-sm text-suave">Logo, portada, datos y colores</span>
+    </Renglon>
+  );
   const ajustes = (
     <Renglon a={`/b/${slug}/ajustes`} inicio={<SlidersHorizontal aria-hidden className={ICONO} />}>
       <Titulo>Ajustes</Titulo>
@@ -172,6 +179,7 @@ function DelDueno({ barberia: { id, slug } }: { barberia: PanelBarberia }) {
         <ul>
           {filaClientes}
           {filaPermisos}
+          {miPagina}
           {ajustes}
         </ul>
       </>
@@ -190,6 +198,7 @@ function DelDueno({ barberia: { id, slug } }: { barberia: PanelBarberia }) {
           <Titulo>Barberos</Titulo>
           <span className="text-sm text-suave">{cuantos(conBarbero, 'activo')}</span>
         </Renglon>
+        {miPagina}
         {ajustes}
       </ul>
     </>

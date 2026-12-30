@@ -170,6 +170,50 @@ fn solicitud(servicio: Uuid, fecha: &str) -> Value {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn el_cliente_ve_la_marca_de_la_barberia(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let p = preparar(opciones).await;
+    let (_, portada) = ver(&p.app, "el-corte").await;
+    assert_eq!(portada["paleta"], "chiva");
+    assert_eq!(portada["descripcion"], "");
+    assert_eq!(portada["logo"], Value::Null);
+
+    sqlx::query(
+        "UPDATE barberia SET logo = 'l.jpg', portada = 'p.jpg', descripcion = 'Sin afán.',
+                direccion = 'Calle 5', mapa = 'https://waze.com/ul', paleta = 'mora',
+                instagram = 'https://instagram.com/c' WHERE slug = 'el-corte'",
+    )
+    .execute(&p.dueno)
+    .await
+    .unwrap();
+    let (_, portada) = ver(&p.app, "el-corte").await;
+    for (campo, valor) in [
+        ("logo", "l.jpg"),
+        ("portada", "p.jpg"),
+        ("descripcion", "Sin afán."),
+        ("direccion", "Calle 5"),
+        ("mapa", "https://waze.com/ul"),
+        ("paleta", "mora"),
+        ("instagram", "https://instagram.com/c"),
+    ] {
+        assert_eq!(portada[campo], valor, "{campo}");
+    }
+
+    // Suspendida conserva con qué reconocerla y nada más.
+    sqlx::query("UPDATE barberia SET suspendida_en = now() WHERE slug = 'el-corte'")
+        .execute(&p.dueno)
+        .await
+        .unwrap();
+    let (_, portada) = ver(&p.app, "el-corte").await;
+    assert_eq!(portada["logo"], "l.jpg");
+    assert_eq!(portada["paleta"], "mora");
+    assert_eq!(portada["descripcion"], "");
+    assert_eq!(portada["direccion"], "");
+    for campo in ["portada", "mapa", "instagram"] {
+        assert_eq!(portada[campo], Value::Null, "{campo}");
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn un_cliente_reserva(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
     let p = preparar(opciones).await;
     let (estado, portada) = ver(&p.app, "el-corte").await;

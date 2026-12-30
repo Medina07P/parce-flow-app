@@ -10,6 +10,7 @@ mod errores;
 mod identidad;
 mod limite;
 mod openapi;
+mod pagina;
 mod permisos;
 mod portafolio;
 mod publico;
@@ -32,6 +33,7 @@ struct Salud {
 pub use borde::{Salida, borde, borde_con};
 pub use clientes::clientes;
 pub use openapi::contrato;
+pub use pagina::pagina;
 pub use portafolio::portafolio;
 pub use publico::publico;
 
