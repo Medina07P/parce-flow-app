@@ -11,11 +11,12 @@ import { Tostada } from '../../componentes/Tostada';
 import { NotaDeCita } from '../clientes/NotaDeCita';
 import { ConBarberia } from '../panel/ConBarberia';
 import { InicioPanel } from '../panel/Panel';
+import { pesos } from '../reserva/textos';
 import { AvisarCambio } from './AvisarCambio';
 import { Columna, Punto } from './Columna';
 import { HojaCita } from './HojaCita';
 import { mensajeCambio } from './mensajes';
-import { Resumen } from './Resumen';
+import { Semana } from './Semana';
 import { SinSenal } from './SinSenal';
 import { minutos, otroDia, textoHora, tituloDia } from './textos';
 import { useCambiarCita } from './useCambiarCita';
@@ -66,6 +67,8 @@ export interface Llegada {
   /** La cita reprogramada, si llegó con celular para avisarle. */
   movida?: CitaAgenda;
 }
+
+const cuantas = (n: number, uno: string) => `${n} ${uno}${n === 1 ? '' : 's'}`;
 
 function Dia({ barberia }: { barberia: PanelBarberia }) {
   const [busqueda, setBusqueda] = useSearchParams();
@@ -149,7 +152,16 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
             Volver a hoy
           </button>
         )}
-        {!llegando && <Resumen resumen={datos.resumen} moneda={barberia.moneda} />}
+        <Semana fecha={fecha} ir={ir} />
+        {!llegando && (
+          <p className="text-sm font-bold text-suave">
+            {`${cuantas(datos.resumen.citas, 'cita')} · ${datos.resumen.por_confirmar} por confirmar${
+              datos.fecha !== datos.hoy && datos.resumen.ingresos != null
+                ? ` · ${pesos(datos.resumen.ingresos, barberia.moneda)} en ingresos`
+                : ''
+            }`}
+          </p>
+        )}
       </div>
       {/* Un error con la hoja abierta se dice dentro de ella. */}
       {!cita && <Mensaje error={error} />}

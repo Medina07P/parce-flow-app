@@ -68,7 +68,9 @@ test('pinta el día, el resumen, las citas, los huecos y el menú', async () => 
   montar('/b/el-corte/panel', authFalsa(ANA));
 
   await screen.findByRole('heading', { name: 'Hoy, 26 dic' });
-  expect(screen.getByText(/20\.000/)).toBeTruthy();
+  // Hoy la agenda solo cuenta; los ingresos de hoy están en «Más».
+  expect(screen.getByText('2 citas · 1 por confirmar')).toBeTruthy();
+  expect(screen.queryByText(/20\.000 en ingresos/)).toBeNull();
   expect(screen.getByRole('button', { name: /Julián Rojas/ }).textContent).toContain(
     'Por confirmar',
   );
@@ -239,4 +241,43 @@ test('una cita sin ficha no ofrece anotar gustos', async () => {
   );
 
   expect(hoja.queryByRole('heading', { name: 'Gustos' })).toBeNull();
+});
+
+test('la semana de la fecha se abre con un toque', async () => {
+  const fetchFalso = api('dueno');
+  montar('/b/el-corte/panel', authFalsa(ANA));
+
+  // El 26 de diciembre de 2026 es sábado: la semana va del lunes 21 al domingo 27.
+  const semana = within(await screen.findByRole('group', { name: 'Semana' }));
+  expect(semana.getAllByRole('button')).toHaveLength(7);
+  expect(semana.getByRole('button', { name: 'sáb 26' }).getAttribute('aria-pressed')).toBe('true');
+  fireEvent.click(semana.getByRole('button', { name: 'lun 21' }));
+
+  await waitFor(() =>
+    expect(fetchFalso).toHaveBeenCalledWith(
+      '/v1/barberias/1/agenda?fecha=2026-12-21',
+      expect.anything(),
+    ),
+  );
+});
+
+test('en otro día el dueño ve los ingresos de ese día', async () => {
+  api('dueno', {
+    '/v1/barberias/1/agenda?fecha=2026-12-25': [
+      200,
+      {
+        fecha: '2026-12-25',
+        hoy: '2026-12-26',
+        ahora: '11:00',
+        rol: 'dueno',
+        permisos: { confirmar: true, ver_celular: true, agendar: true },
+        barberos: [],
+        citas: [],
+        resumen: { citas: 3, por_confirmar: 0, atendidas: 3, ingresos: 90000 },
+      },
+    ],
+  });
+  montar('/b/el-corte/panel?fecha=2026-12-25', authFalsa(ANA));
+
+  expect(await screen.findByText(/3 citas · 0 por confirmar · .*90\.000 en ingresos/)).toBeTruthy();
 });
