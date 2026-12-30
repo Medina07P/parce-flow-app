@@ -119,6 +119,8 @@ Antes de programar cada pantalla se hace un prototipo navegable. Lo prueban al m
 
 Aprobado el 2026-12-25 sobre el [prototipo de 07a](../../prototipos/07a/index.html).
 
+En el panel, el acceso y la administración lo reemplaza el [spec 14](2026-12-30-14-rediseno-panel-design.md) (2026-12-30).
+
 - **Idea:** la chiva. Franja de cuatro colores con greca arriba, placa de la barbería con sus iniciales como tabla de destino y las horas de la agenda como bancas. Sin clichés de barbería; el color fuerte queda en la franja y la placa.
 - **Tipografía:** Bricolage Grotesque en títulos y Figtree en el texto.
 - **Logo:** provisional, `parce-flow` escrito con el guion en rojo.

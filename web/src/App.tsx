@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router';
 import { AvisoSinConexion } from './componentes/Estados';
 import { Franja } from './componentes/Franja';
+import { Logo } from './componentes/Logo';
 import { Entrar } from './features/acceso/Entrar';
 import { Detalle } from './features/admin/Detalle';
 import { Lista } from './features/admin/Lista';
@@ -41,9 +42,7 @@ function ConMarca() {
   return (
     <div className="group/marco">
       <header className="mx-auto flex max-w-md items-center justify-between p-4 min-[900px]:group-has-data-ancha/marco:max-w-6xl">
-        <span className="font-titulo text-xl font-extrabold tracking-tight">
-          parce<span className="text-chiva-rojo">-</span>flow
-        </span>
+        <Logo />
         <ControlTema />
       </header>
       {/* La agenda pide más ancho y el menú del panel, espacio abajo; en la agenda, «Salir» está en «Más». */}
@@ -54,16 +53,27 @@ function ConMarca() {
   );
 }
 
-export function Rutas() {
+/** Las páginas del cliente llevan la franja con los colores de su barbería. */
+function ConFranja() {
   return (
     <>
       <Franja />
+      <Outlet />
+    </>
+  );
+}
+
+export function Rutas() {
+  return (
+    <>
       <AvisoSinConexion />
       <Routes>
-        <Route path="/b/:slug" element={<Reservar />} />
-        <Route path="/b/:slug/con/:barbero" element={<PaginaBarbero />} />
-        <Route path="/c" element={<Cita />} />
-        <Route path="/privacidad" element={<Privacidad />} />
+        <Route element={<ConFranja />}>
+          <Route path="/b/:slug" element={<Reservar />} />
+          <Route path="/b/:slug/con/:barbero" element={<PaginaBarbero />} />
+          <Route path="/c" element={<Cita />} />
+          <Route path="/privacidad" element={<Privacidad />} />
+        </Route>
         <Route element={<ConMarca />}>
           <Route path="/entrar" element={<Entrar />} />
           <Route

@@ -32,7 +32,7 @@ export function Inicio() {
       {barberias.map((b) => (
         <Link
           key={b.id}
-          className="flex items-center gap-4 rounded-2xl border-2 border-borde bg-superficie p-4 hover:border-texto"
+          className="tarjeta flex items-center gap-4 p-4"
           to={`/b/${b.slug}/panel`}
         >
           <Iniciales nombre={b.nombre} />
