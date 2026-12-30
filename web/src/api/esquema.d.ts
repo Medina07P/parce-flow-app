@@ -388,6 +388,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/pagina": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ver"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["guardar"];
+        trace?: never;
+    };
+    "/v1/barberias/{id}/pagina/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["poner_logo"];
+        post?: never;
+        delete: operations["quitar_logo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/pagina/portada": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["poner_portada"];
+        post?: never;
+        delete: operations["quitar_portada"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/permisos": {
         parameters: {
             query?: never;
@@ -995,6 +1043,30 @@ export interface components {
             paga_hasta?: string | null;
             slug: string;
             zona_horaria: string;
+        };
+        PaginaPeticion: {
+            descripcion: string;
+            direccion: string;
+            facebook?: string | null;
+            instagram?: string | null;
+            mapa?: string | null;
+            paleta: string;
+            tiktok?: string | null;
+            youtube?: string | null;
+        };
+        PaginaRespuesta: {
+            descripcion: string;
+            direccion: string;
+            facebook?: string | null;
+            instagram?: string | null;
+            /** @description Ruta pública de la imagen. */
+            logo?: string | null;
+            mapa?: string | null;
+            paleta: string;
+            /** @description Ruta pública de la imagen. */
+            portada?: string | null;
+            tiktok?: string | null;
+            youtube?: string | null;
         };
         PagoPeticion: {
             fecha: string;
@@ -2010,6 +2082,144 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotaRespuesta"];
+                };
+            };
+        };
+    };
+    ver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaRespuesta"];
+                };
+            };
+        };
+    };
+    guardar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaginaPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaRespuesta"];
+                };
+            };
+        };
+    };
+    poner_logo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": number[];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaRespuesta"];
+                };
+            };
+        };
+    };
+    quitar_logo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaRespuesta"];
+                };
+            };
+        };
+    };
+    poner_portada: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": number[];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaRespuesta"];
+                };
+            };
+        };
+    };
+    quitar_portada: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaRespuesta"];
                 };
             };
         };

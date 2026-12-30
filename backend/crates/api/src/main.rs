@@ -3,7 +3,8 @@ use std::sync::Arc;
 
 use application::{
     Administracion, Agenda, AlmacenDeImagenes, Catalogo, Clientes, Enlaces, FirmaDeEnlaces,
-    Identidades, Permisos, Portafolio, RegistroDeBorrados, Reservas, SenalDeCambios, SinSenal,
+    Identidades, PaginaLocal, Permisos, Portafolio, RegistroDeBorrados, Reservas, SenalDeCambios,
+    SinSenal,
 };
 use infrastructure::disco::AlmacenEnDisco;
 use infrastructure::enlace::FirmaHmac;
@@ -76,13 +77,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let catalogo = Catalogo::new(
         identidades.clone(),
         Arc::new(RepositorioPostgres::new(base.clone())),
-        fotos,
+        fotos.clone(),
     );
     let catalogo = Arc::new(catalogo);
     let portafolio = Portafolio::new(
         catalogo.clone(),
         Arc::new(RepositorioPostgres::new(base.clone())),
         Arc::new(PortadasPorOembed::new()?),
+    );
+    let pagina = PaginaLocal::new(
+        identidades.clone(),
+        Arc::new(RepositorioPostgres::new(base.clone())),
+        fotos.clone(),
     );
     let permisos = Permisos::new(
         identidades.clone(),
@@ -126,6 +132,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     )
     .merge(api::clientes(Arc::new(clientes)))
     .merge(api::portafolio(Arc::new(portafolio)))
+    .merge(api::pagina(Arc::new(pagina)))
     .merge(api::publico(
         Arc::new(reservas),
         Arc::new(enlaces),
