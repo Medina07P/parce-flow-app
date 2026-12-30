@@ -16,12 +16,25 @@ El entorno de pruebas ya está publicado; `/v1/salud` y la página responden. En
 | Producción | Firebase `parce-flow-prod`, Google Cloud, roles y base en Neon, secretos, variables `PROD_` y de respaldo, clave `age`; PR a `main` y etiqueta `v0.1.0` |
 | Después de publicar | Vigilancia, respaldo a mano y ensayo de restauración (plan 06a, tarea 9) |
 
+## Antes de producción (decidido el 2026-12-30)
+
+Se lanza la aplicación completa. En orden:
+
+| Pendiente | Origen |
+|---|---|
+| Perfil público y portafolio | Spec 12a |
+| Calificaciones | Spec 12b, sin escribir |
+| Recordatorio push y web instalable. En iPhone solo llega si el cliente instala la web: dejar WhatsApp como respaldo | Spec 12c, sin escribir |
+| Trabajar sin conexión | Spec 07e, sin plan |
+| Página de presentación en la raíz, favicon y términos del servicio. La vista previa al compartir va en el 12a | Spec 05 y revisión del 2026-12-30 |
+| Prueba de carga con k6, pruebas en Safari, Firefox y Edge, extremo a extremo más allá de la reserva y accesibilidad automática | Spec 06 §6 |
+| Prueba con un barbero y tres clientes, si aún no se hizo | Spec 05 §9 |
+
 ## Después del MVP
 
 | Pendiente | Cuándo o con qué condición | Origen |
 |---|---|---|
 | Anonimizar sola la ficha tras 24 meses sin citas, como tarea programada. Reutiliza el borrado manual de la historia 7 y debe alcanzar también las citas sin celular | Antes de que la primera ficha cumpla 24 meses; necesita producción. Decidido el 2026-12-26 | Spec 03 |
-| Portafolio de cortes, calificaciones y recordatorio push con confirmar o cancelar | Spec 12, sin escribir; después del piloto | Specs 07f y 12 |
 | Bonos prepagados, fidelidad, pedidos de cambio del barbero y accesos temporales | Spec 08 | Spec 01 §5 |
 | Aplicación móvil (Android y luego iOS) | Spec 09 | Spec 01 §5 |
 | Registro autónomo, cobro automático de suscripciones y facturación | Spec 10, en borrador | Spec 10 |
@@ -45,9 +58,3 @@ El entorno de pruebas ya está publicado; `/v1/salud` y la página responden. En
 | Condiciones de suscripción, cancelación y reembolso; revisión de textos por un abogado y de la figura tributaria con un contador | Specs 03 y plan maestro |
 | Acuerdo escrito entre los socios | Plan maestro §1 |
 | Pasar a planes pagos de infraestructura, si los gratuitos no bastan | Plan maestro §4 |
-
-## Sin fecha decidida
-
-| Pendiente | Origen |
-|---|---|
-| Trabajar sin conexión: spec aprobado, sin plan | Spec 07e |

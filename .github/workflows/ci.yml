@@ -4,6 +4,8 @@ on:
   push:
     # `develop` y las etiquetas corren estas pruebas desde publicar.yml.
     branches-ignore: [develop]
+    # Si solo cambia documentación no se corre nada, para no gastar minutos.
+    paths-ignore: ['docs/**', '**.md']
   workflow_call:
 
 permissions:

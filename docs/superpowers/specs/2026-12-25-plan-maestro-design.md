@@ -50,7 +50,9 @@ Este documento es el índice del proyecto: qué se va a especificar, en qué ord
 | 09 | Móvil | Aplicación Android, publicación, luego iOS | 07 |
 | 10 | Comercialización ([cobros](2026-12-25-10-cobros-design.md), preliminar) | Registro autónomo, planes, cobros, facturación, soporte | 07, 03 |
 | 11 | [Reportes](2026-12-25-11-reportes-design.md), preliminar | 07 |
-| 12 | Portafolio, calificaciones y recordatorios (sin spec; después del piloto) | Fotos cargadas y videos por enlace con vista previa; estrellas y comentario opcional después del corte; push antes de la cita para confirmar o cancelar | 07f |
+| 12a | [Perfil público y portafolio](2026-12-30-12a-perfil-portafolio-design.md) (aprobado; antes de producción) | Página por barbero, especialidades, redes, fotos y videos por enlace | 07f |
+| 12b | Calificaciones (sin spec; antes de producción) | Estrellas y comentario opcional después del corte | 12a |
+| 12c | Recordatorio push (sin spec; antes de producción) | Aviso antes de la cita para confirmar o cancelar; web instalable | 07f |
 | S | Skill de arquitectura | Auditar un proyecto existente y definir uno nuevo | se alimenta de 01–06 |
 
 Los specs 01 a 06 cierran la planeación. El 07 (Núcleo) se dividió en 07a a 07d; donde la tabla diga 07, se refiere a los cuatro, y 07f se reparte entre ellos. Del 07a al 11 cada uno tiene su propio ciclo: spec, plan, código y verificación.
