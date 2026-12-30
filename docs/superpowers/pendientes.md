@@ -28,13 +28,14 @@ El entorno de pruebas ya está publicado; `/v1/salud` y la página responden. En
 
 ## Antes de producción (decidido el 2026-12-30)
 
-Se lanza la aplicación completa. En orden:
+Se lanza la aplicación completa, con un solo pull request cuando todo esté integrado. En orden:
 
 | Pendiente | Origen |
 |---|---|
 | Calificaciones | Spec 12b, sin escribir |
 | Recordatorio push y web instalable. En iPhone solo llega si el cliente instala la web: dejar WhatsApp como respaldo | Spec 12c, sin escribir |
 | Trabajar sin conexión | Spec 07e, sin plan |
+| Reportes inteligentes para el dueño y el barbero. El usuario pidió el 2026-12-30 tenerlos presentes; falta que confirme si entran antes de producción | Spec 11, en borrador |
 | Página de presentación en la raíz, favicon y términos del servicio. La vista previa al compartir va en el 12a | Spec 05 y revisión del 2026-12-30 |
 | Prueba de carga con k6, pruebas en Safari, Firefox y Edge, extremo a extremo más allá de la reserva y accesibilidad automática | Spec 06 §6 |
 | Prueba con un barbero y tres clientes, si aún no se hizo | Spec 05 §9 |
@@ -47,7 +48,6 @@ Se lanza la aplicación completa. En orden:
 | Bonos prepagados, fidelidad, pedidos de cambio del barbero y accesos temporales | Spec 08 | Spec 01 §5 |
 | Aplicación móvil (Android y luego iOS) | Spec 09 | Spec 01 §5 |
 | Registro autónomo, cobro automático de suscripciones y facturación | Spec 10, en borrador | Spec 10 |
-| Reportes e indicadores | Spec 11, en borrador | Spec 11 |
 | Unir fichas repetidas, editar nombre o celular de una ficha, crear clientes a mano y exportarlos | Sin spec. Decidido el 2026-12-26 | Spec 08a §8 |
 | Datos de ejemplo y exportación desde la interfaz | Sin spec | Spec 01 §5 |
 | Vista previa de «Mi página» antes de guardar. Aplazado el 2026-12-30 | Spec 14 §8 |
