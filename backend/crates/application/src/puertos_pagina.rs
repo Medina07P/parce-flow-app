@@ -11,6 +11,8 @@ pub struct DatosPagina {
     pub mapa: Option<String>,
     pub redes: Redes,
     pub paleta: String,
+    /// `#rrggbb`. Sin él, la página va en claro u oscuro.
+    pub fondo: Option<String>,
 }
 
 #[derive(Debug, Clone, Default)]

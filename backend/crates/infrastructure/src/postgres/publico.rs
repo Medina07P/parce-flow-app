@@ -92,7 +92,7 @@ impl RepositorioReservas for RepositorioPublico {
                       (suspendida_en IS NOT NULL) AS "suspendida!",
                       intervalo_min, confirma_sola, anticipacion_min, senal,
                       logo, portada, descripcion, direccion, mapa, instagram, tiktok, youtube,
-                      facebook, paleta
+                      facebook, paleta, fondo
                FROM barberia WHERE slug = $1"#,
             slug
         )
@@ -124,6 +124,7 @@ impl RepositorioReservas for RepositorioPublico {
                             facebook: f.facebook,
                         },
                         paleta: f.paleta,
+                        fondo: f.fondo,
                     },
                     logo: f.logo,
                     portada: f.portada,

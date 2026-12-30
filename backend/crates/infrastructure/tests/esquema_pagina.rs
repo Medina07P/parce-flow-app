@@ -114,7 +114,7 @@ async fn el_publico_la_lee_y_no_la_escribe(_grupo: PgPoolOptions, opciones: PgCo
     let mut tx = contexto(&mut publico, &a, false).await;
     let paleta: String = sqlx::query_scalar(
         "SELECT paleta FROM (SELECT logo, portada, descripcion, direccion, mapa, instagram,
-                                    tiktok, youtube, facebook, paleta
+                                    tiktok, youtube, facebook, paleta, fondo
                              FROM barberia) AS pagina",
     )
     .fetch_one(&mut *tx)
@@ -135,6 +135,7 @@ async fn la_base_rechaza_lo_que_no_cabe(_grupo: PgPoolOptions, opciones: PgConne
     let a = local(&admin, "a").await;
     for cambio in [
         "paleta = 'neon'".to_owned(),
+        "fondo = 'rojo'".to_owned(),
         format!("descripcion = '{}'", "a".repeat(201)),
         format!("direccion = '{}'", "a".repeat(121)),
         format!("mapa = '{}'", "a".repeat(301)),

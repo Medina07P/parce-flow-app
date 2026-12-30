@@ -33,6 +33,7 @@ pub struct EnlaceRespuesta {
     /// Nombre del archivo.
     logo: Option<String>,
     paleta: String,
+    fondo: Option<String>,
     direccion: String,
     mapa: Option<String>,
     whatsapp: Option<String>,
@@ -66,6 +67,7 @@ impl From<VistaEnlace> for EnlaceRespuesta {
             barberia: c.barberia,
             logo: c.logo,
             paleta: c.paleta,
+            fondo: c.fondo,
             direccion: c.direccion,
             mapa: c.mapa,
             whatsapp: c.whatsapp,

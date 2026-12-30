@@ -31,6 +31,7 @@ pub struct PaginaRespuesta {
     youtube: Option<String>,
     facebook: Option<String>,
     paleta: String,
+    fondo: Option<String>,
     /// Ruta pública de la imagen.
     logo: Option<String>,
     /// Ruta pública de la imagen.
@@ -49,6 +50,7 @@ impl From<MiPagina> for PaginaRespuesta {
             youtube: p.datos.redes.youtube,
             facebook: p.datos.redes.facebook,
             paleta: p.datos.paleta,
+            fondo: p.datos.fondo,
             logo: p.logo.map(ruta),
             portada: p.portada.map(ruta),
         }
@@ -65,6 +67,7 @@ pub struct PaginaPeticion {
     youtube: Option<String>,
     facebook: Option<String>,
     paleta: String,
+    fondo: Option<String>,
 }
 
 #[utoipa::path(get, path = "/v1/barberias/{id}/pagina", params(("id" = Uuid, Path)),
@@ -92,6 +95,7 @@ pub async fn guardar(
             facebook: p.facebook,
         },
         paleta: p.paleta,
+        fondo: p.fondo,
     };
     Ok(Json(casos.guardar(&token, id, datos).await?.into()))
 }

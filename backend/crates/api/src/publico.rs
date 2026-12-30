@@ -146,6 +146,7 @@ pub struct PortadaRespuesta {
     youtube: Option<String>,
     facebook: Option<String>,
     paleta: String,
+    fondo: Option<String>,
     /// Nombre del archivo.
     logo: Option<String>,
     /// Nombre del archivo.
@@ -164,6 +165,7 @@ impl From<Portada> for PortadaRespuesta {
             youtube: pagina.datos.redes.youtube,
             facebook: pagina.datos.redes.facebook,
             paleta: pagina.datos.paleta,
+            fondo: pagina.datos.fondo,
             logo: pagina.logo,
             portada: pagina.portada,
             nombre: p.local.nombre,

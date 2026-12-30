@@ -12,7 +12,7 @@ impl RepositorioPagina for RepositorioPostgres {
         let mut tx = abrir(self, m).await?;
         let f = sqlx::query!(
             "SELECT logo, portada, descripcion, direccion, mapa, instagram, tiktok, youtube,
-                    facebook, paleta
+                    facebook, paleta, fondo
              FROM barberia WHERE id = $1",
             m.barberia_id
         )
@@ -31,6 +31,7 @@ impl RepositorioPagina for RepositorioPostgres {
                     facebook: f.facebook,
                 },
                 paleta: f.paleta,
+                fondo: f.fondo,
             },
             logo: f.logo,
             portada: f.portada,
@@ -41,7 +42,8 @@ impl RepositorioPagina for RepositorioPostgres {
         let mut tx = abrir(self, m).await?;
         sqlx::query!(
             "UPDATE barberia SET descripcion = $2, direccion = $3, mapa = $4, instagram = $5,
-                    tiktok = $6, youtube = $7, facebook = $8, paleta = $9
+                    tiktok = $6, youtube = $7, facebook = $8, paleta = $9,
+                    fondo = $10
              WHERE id = $1",
             m.barberia_id,
             d.descripcion,
@@ -51,7 +53,8 @@ impl RepositorioPagina for RepositorioPostgres {
             d.redes.tiktok,
             d.redes.youtube,
             d.redes.facebook,
-            d.paleta
+            d.paleta,
+            d.fondo
         )
         .execute(&mut *tx)
         .await

@@ -124,7 +124,7 @@ fn datos() -> Value {
     json!({
         "descripcion": "Sin afán.", "direccion": "Calle 5", "mapa": null,
         "instagram": "https://instagram.com/c", "tiktok": null, "youtube": null,
-        "facebook": null, "paleta": "mora"
+        "facebook": null, "paleta": "mora", "fondo": "#1A2B3C"
     })
 }
 
@@ -141,6 +141,7 @@ async fn el_dueno_guarda_y_lee_su_pagina(_grupo: PgPoolOptions, opciones: PgConn
 
     let (_, pagina) = pedir(&app, Method::GET, &ruta, ANA, Body::empty()).await;
     assert_eq!(pagina["paleta"], "mora");
+    assert_eq!(pagina["fondo"], "#1a2b3c");
     assert_eq!(pagina["descripcion"], "Sin afán.");
     assert_eq!(pagina["portada"], Value::Null);
 
@@ -173,6 +174,13 @@ async fn dice_que_dato_no_sirvio(_grupo: PgPoolOptions, opciones: PgConnectOptio
     let (estado, respuesta) = pedir(&app, Method::PATCH, &ruta, ANA, cuerpo).await;
     assert_eq!(estado, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(respuesta["campo"], "mapa");
+
+    let mut pedido = datos();
+    pedido["fondo"] = json!("rojo");
+    let cuerpo = Body::from(pedido.to_string());
+    let (estado, respuesta) = pedir(&app, Method::PATCH, &ruta, ANA, cuerpo).await;
+    assert_eq!(estado, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(respuesta["campo"], "fondo");
 
     let grande = Body::from(vec![0xFF; 700_000]);
     let portada = format!("{ruta}/portada");

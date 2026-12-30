@@ -3314,6 +3314,12 @@
           "fecha": {
             "type": "string"
           },
+          "fondo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "hora": {
             "type": "string"
           },
@@ -3702,6 +3708,12 @@
               "null"
             ]
           },
+          "fondo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "instagram": {
             "type": [
               "string",
@@ -3746,6 +3758,12 @@
             "type": "string"
           },
           "facebook": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fondo": {
             "type": [
               "string",
               "null"
@@ -4091,6 +4109,12 @@
             "type": "string"
           },
           "facebook": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fondo": {
             "type": [
               "string",
               "null"

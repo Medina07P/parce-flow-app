@@ -36,6 +36,17 @@ pub fn leer_mapa(texto: &str) -> Option<Option<String>> {
     vale.then(|| Some(texto.to_owned()))
 }
 
+/// `Some(None)` si está vacío; `None` si no es `#rrggbb`.
+pub fn leer_fondo(texto: &str) -> Option<Option<String>> {
+    let texto = texto.trim();
+    if texto.is_empty() {
+        return Some(None);
+    }
+    let cifras = texto.strip_prefix('#')?;
+    (cifras.len() == 6 && cifras.bytes().all(|b| b.is_ascii_hexdigit()))
+        .then(|| Some(texto.to_ascii_lowercase()))
+}
+
 pub fn paleta_valida(texto: &str) -> bool {
     PALETAS.contains(&texto)
 }
@@ -80,6 +91,15 @@ mod tests {
         }
         let largo = format!("https://waze.com/{}", "a".repeat(300));
         assert_eq!(leer_mapa(&largo), None);
+    }
+
+    #[test]
+    fn el_fondo_es_un_color_o_nada() {
+        assert_eq!(leer_fondo(""), Some(None));
+        assert_eq!(leer_fondo(" #1A2b3C "), Some(Some("#1a2b3c".into())));
+        for malo in ["rojo", "#123", "123456", "#12345g", "#1234567", "#ñññ"] {
+            assert_eq!(leer_fondo(malo), None, "{malo}");
+        }
     }
 
     #[test]

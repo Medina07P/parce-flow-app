@@ -943,6 +943,7 @@ export interface components {
             en_plazo: boolean;
             estado: components["schemas"]["EstadoCitaCodigo"];
             fecha: string;
+            fondo?: string | null;
             hora: string;
             /** @description Hoy en la zona de la barbería. */
             hoy: string;
@@ -1055,6 +1056,7 @@ export interface components {
             descripcion: string;
             direccion: string;
             facebook?: string | null;
+            fondo?: string | null;
             instagram?: string | null;
             mapa?: string | null;
             paleta: string;
@@ -1065,6 +1067,7 @@ export interface components {
             descripcion: string;
             direccion: string;
             facebook?: string | null;
+            fondo?: string | null;
             instagram?: string | null;
             /** @description Ruta pública de la imagen. */
             logo?: string | null;
@@ -1153,6 +1156,7 @@ export interface components {
             descripcion: string;
             direccion: string;
             facebook?: string | null;
+            fondo?: string | null;
             /** @description En la zona de la barbería, `AAAA-MM-DD`. */
             hoy: string;
             instagram?: string | null;

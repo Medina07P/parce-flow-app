@@ -80,10 +80,11 @@ impl Reservas {
         let oferta = if recibe_reservas {
             self.oferta(&local).await?
         } else {
-            // Quedan el logo y la paleta, para que se reconozca de quién es la página.
+            // Quedan el logo y los colores, para que se reconozca de quién es la página.
             local.pagina = MiPagina {
                 datos: DatosPagina {
                     paleta: local.pagina.datos.paleta,
+                    fondo: local.pagina.datos.fondo,
                     ..DatosPagina::default()
                 },
                 logo: local.pagina.logo,

@@ -64,6 +64,7 @@ async fn guarda_la_pagina_y_la_deja_auditada(_grupo: PgPoolOptions, opciones: Pg
             ..Redes::default()
         },
         paleta: "caribe".into(),
+        fondo: None,
         ..DatosPagina::default()
     };
     base.repo.guardar_pagina(&base.ana, &datos).await.unwrap();

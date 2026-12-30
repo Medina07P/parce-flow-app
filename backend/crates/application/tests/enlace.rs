@@ -51,6 +51,7 @@ impl FirmaDeEnlaces for Firma {
 fn cita() -> CitaEnlace {
     CitaEnlace {
         logo: None,
+        fondo: None,
         paleta: "chiva".into(),
         direccion: String::new(),
         mapa: None,

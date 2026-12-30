@@ -176,11 +176,12 @@ async fn el_cliente_ve_la_marca_de_la_barberia(_grupo: PgPoolOptions, opciones: 
     assert_eq!(portada["paleta"], "chiva");
     assert_eq!(portada["descripcion"], "");
     assert_eq!(portada["logo"], Value::Null);
+    assert_eq!(portada["fondo"], Value::Null);
 
     sqlx::query(
         "UPDATE barberia SET logo = 'l.jpg', portada = 'p.jpg', descripcion = 'Sin afán.',
                 direccion = 'Calle 5', mapa = 'https://waze.com/ul', paleta = 'mora',
-                instagram = 'https://instagram.com/c' WHERE slug = 'el-corte'",
+                fondo = '#102030', instagram = 'https://instagram.com/c' WHERE slug = 'el-corte'",
     )
     .execute(&p.dueno)
     .await
@@ -193,6 +194,7 @@ async fn el_cliente_ve_la_marca_de_la_barberia(_grupo: PgPoolOptions, opciones: 
         ("direccion", "Calle 5"),
         ("mapa", "https://waze.com/ul"),
         ("paleta", "mora"),
+        ("fondo", "#102030"),
         ("instagram", "https://instagram.com/c"),
     ] {
         assert_eq!(portada[campo], valor, "{campo}");
@@ -206,6 +208,7 @@ async fn el_cliente_ve_la_marca_de_la_barberia(_grupo: PgPoolOptions, opciones: 
     let (_, portada) = ver(&p.app, "el-corte").await;
     assert_eq!(portada["logo"], "l.jpg");
     assert_eq!(portada["paleta"], "mora");
+    assert_eq!(portada["fondo"], "#102030");
     assert_eq!(portada["descripcion"], "");
     assert_eq!(portada["direccion"], "");
     for campo in ["portada", "mapa", "instagram"] {

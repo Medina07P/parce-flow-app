@@ -26,6 +26,7 @@ pub struct CitaEnlace {
     /// Nombre del archivo.
     pub logo: Option<String>,
     pub paleta: String,
+    pub fondo: Option<String>,
     pub direccion: String,
     pub mapa: Option<String>,
     pub whatsapp: Option<String>,

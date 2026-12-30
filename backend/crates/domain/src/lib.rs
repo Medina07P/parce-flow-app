@@ -34,8 +34,8 @@ pub use fecha::Fecha;
 pub use horario::{Jornada, leer_hora, semana_valida, texto_hora};
 pub use imagen::{MAX_FOTO, TipoImagen};
 pub use pagina::{
-    MAX_DESCRIPCION_LOCAL, MAX_DIRECCION, MAX_MAPA, PALETAS, leer_mapa, leer_texto_local,
-    paleta_valida,
+    MAX_DESCRIPCION_LOCAL, MAX_DIRECCION, MAX_MAPA, PALETAS, leer_fondo, leer_mapa,
+    leer_texto_local, paleta_valida,
 };
 pub use perfil::{
     MAX_ESPECIALIDAD, MAX_ESPECIALIDADES, Red, leer_enlace_de_red, leer_especialidades,
