@@ -1,6 +1,6 @@
 use application::{
-    Acceso, Ajustes, Barbero, DatosBarbero, DatosServicio, ErrorRepositorio, Guardado, Ligado,
-    Miembro, RepositorioCatalogo, Servicio,
+    Acceso, Ajustes, Barbero, DatosBarbero, DatosPerfil, DatosServicio, ErrorRepositorio, Guardado,
+    Ligado, Miembro, Redes, RepositorioCatalogo, Servicio,
 };
 use async_trait::async_trait;
 use domain::{Jornada, Rol};
@@ -183,6 +183,8 @@ impl RepositorioCatalogo for RepositorioPostgres {
         let mut tx = abrir(self, m).await?;
         let filas = sqlx::query!(
             r#"SELECT b.id, b.nombre, b.color, b.descripcion, b.foto, b.activo,
+                      b.identificador, b.especialidades, b.instagram, b.tiktok, b.youtube,
+                      b.facebook,
                       c.correo AS "correo?", c.rol AS "rol?",
                       (c.usuario_id IS NOT NULL) AS "entro!",
                       coalesce(c.usuario_id = $2, false) AS "es_mio!"
@@ -216,7 +218,15 @@ impl RepositorioCatalogo for RepositorioPostgres {
                 id: f.id,
                 nombre: f.nombre,
                 color: f.color.into(),
+                identificador: f.identificador,
                 descripcion: f.descripcion,
+                especialidades: f.especialidades,
+                redes: Redes {
+                    instagram: f.instagram,
+                    tiktok: f.tiktok,
+                    youtube: f.youtube,
+                    facebook: f.facebook,
+                },
                 foto: f.foto,
                 activo: f.activo,
                 servicios: ligas
@@ -459,18 +469,25 @@ impl RepositorioCatalogo for RepositorioPostgres {
         Ok(true)
     }
 
-    async fn cambiar_descripcion(
+    async fn cambiar_perfil(
         &self,
         m: &Miembro,
         id: Uuid,
-        texto: &str,
+        d: &DatosPerfil,
     ) -> Result<bool, ErrorRepositorio> {
         let mut tx = abrir(self, m).await?;
         let cambiadas = sqlx::query!(
-            "UPDATE barbero SET descripcion = $3 WHERE barberia_id = $1 AND id = $2",
+            "UPDATE barbero SET descripcion = $3, especialidades = $4, instagram = $5,
+                    tiktok = $6, youtube = $7, facebook = $8
+             WHERE barberia_id = $1 AND id = $2",
             m.barberia_id,
             id,
-            texto
+            d.descripcion,
+            &d.especialidades,
+            d.redes.instagram.as_deref(),
+            d.redes.tiktok.as_deref(),
+            d.redes.youtube.as_deref(),
+            d.redes.facebook.as_deref()
         )
         .execute(&mut *tx)
         .await

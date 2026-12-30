@@ -66,7 +66,7 @@ function DelBarbero({ barberia: { id, slug } }: { barberia: PanelBarberia }) {
         </Renglon>
         <Renglon a={`/b/${slug}/perfil`} inicio={<User aria-hidden className={ICONO} />}>
           <Titulo>Mi perfil</Titulo>
-          <span className="text-sm text-suave">Foto y descripción</span>
+          <span className="text-sm text-suave">Foto, especialidades y redes</span>
         </Renglon>
         <Renglon a={`/b/${slug}/servicios`} inicio={<Scissors aria-hidden className={ICONO} />}>
           <Titulo>Servicios</Titulo>

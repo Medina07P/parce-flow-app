@@ -658,11 +658,17 @@ export interface components {
             /** Format: int32 */
             color: number;
             descripcion: string;
+            especialidades: string[];
+            facebook?: string | null;
             foto?: string | null;
             /** Format: uuid */
             id: string;
+            identificador: string;
+            instagram?: string | null;
             nombre: string;
             servicios: string[];
+            tiktok?: string | null;
+            youtube?: string | null;
         };
         BarberoPeticion: {
             activo: boolean;
@@ -680,13 +686,19 @@ export interface components {
             color: number;
             descripcion: string;
             es_mio: boolean;
+            especialidades: string[];
+            facebook?: string | null;
             /** @description Ruta pública de la imagen. */
             foto?: string | null;
             horario: components["schemas"]["JornadaDato"][];
             /** Format: uuid */
             id: string;
+            identificador: string;
+            instagram?: string | null;
             nombre: string;
             servicios: string[];
+            tiktok?: string | null;
+            youtube?: string | null;
         };
         CambioPeticion: {
             estado: components["schemas"]["EstadoCitaCodigo"];
@@ -957,6 +969,11 @@ export interface components {
         };
         PerfilPeticion: {
             descripcion: string;
+            especialidades: string[];
+            facebook?: string | null;
+            instagram?: string | null;
+            tiktok?: string | null;
+            youtube?: string | null;
         };
         PermisoPeticion: {
             /**

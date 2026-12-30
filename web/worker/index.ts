@@ -1,3 +1,5 @@
+import { vistaPrevia } from './vistaPrevia';
+
 /** Sirve la web y reenvía `/v1` a Cloud Run (ADR 013). */
 interface Env {
   ASSETS: { fetch(peticion: Request): Promise<Response> };
@@ -49,7 +51,7 @@ export default {
     const url = new URL(peticion.url);
     const respuesta = url.pathname.startsWith('/v1/')
       ? await reenviar(peticion, url, env)
-      : await env.ASSETS.fetch(peticion);
+      : await vistaPrevia(peticion, await env.ASSETS.fetch(peticion), env);
     return asegurar(respuesta, env);
   },
 };

@@ -177,6 +177,11 @@ async fn un_cliente_reserva(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
     assert_eq!(portada["recibe_reservas"], true);
     assert_eq!(portada["servicios"][0]["precio"], 20000);
     assert_eq!(portada["barberos"][0]["nombre"], "Santi");
+    assert_eq!(portada["barberos"][0]["identificador"], "santi");
+    assert_eq!(
+        portada["barberos"][0]["especialidades"],
+        serde_json::json!([])
+    );
 
     let fecha = fecha_futura(&p.app).await;
     let horas = format!(

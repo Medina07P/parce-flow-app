@@ -100,6 +100,14 @@ async fn sembrar(dueno: &PgPool, slug: &str, correo: &str) -> Miembro {
     }
 }
 
+fn perfil(descripcion: &str) -> DatosPerfil {
+    DatosPerfil {
+        descripcion: descripcion.into(),
+        especialidades: vec![],
+        redes: Redes::default(),
+    }
+}
+
 fn ficha(nombre: &str, servicios: Vec<Uuid>) -> DatosBarbero {
     DatosBarbero {
         nombre: nombre.into(),
@@ -190,7 +198,7 @@ async fn lo_de_otra_barberia_no_se_toca(_grupo: PgPoolOptions, opciones: PgConne
     assert!(
         !base
             .repo
-            .cambiar_descripcion(&ana, suyo, "x")
+            .cambiar_perfil(&ana, suyo, &perfil("x"))
             .await
             .unwrap()
     );
@@ -243,17 +251,32 @@ async fn el_acceso_se_da_y_se_quita(_grupo: PgPoolOptions, opciones: PgConnectOp
     assert!(base.ver(&ana, santi).await.acceso.unwrap().activo);
     assert!(
         base.repo
-            .cambiar_descripcion(&santiago, santi, "Hola")
+            .cambiar_perfil(&santiago, santi, &perfil("Hola"))
             .await
             .unwrap()
     );
     assert!(
         !base
             .repo
-            .cambiar_descripcion(&santiago, mateo, "No")
+            .cambiar_perfil(&santiago, mateo, &perfil("No"))
             .await
             .unwrap()
     );
+    let mut completo = perfil("Hola");
+    completo.especialidades = vec!["Barba".into()];
+    completo.redes.instagram = Some("https://instagram.com/santi".into());
+    base.repo
+        .cambiar_perfil(&santiago, santi, &completo)
+        .await
+        .unwrap();
+    let ficha = base.ver(&ana, santi).await;
+    assert_eq!(ficha.identificador, "santiago");
+    assert_eq!(ficha.especialidades, ["Barba"]);
+    assert_eq!(
+        ficha.redes.instagram.as_deref(),
+        Some("https://instagram.com/santi")
+    );
+    assert_eq!(ficha.redes.tiktok, None);
     let foto = base
         .repo
         .cambiar_foto(&santiago, santi, Some("a.jpg"))

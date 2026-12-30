@@ -37,8 +37,8 @@ pub use puertos_agenda::{
     Resultado, Visto,
 };
 pub use puertos_catalogo::{
-    Acceso, Ajustes, AlmacenDeImagenes, Barbero, DatosBarbero, DatosServicio, Guardado, Ligado,
-    RepositorioCatalogo, Servicio,
+    Acceso, Ajustes, AlmacenDeImagenes, Barbero, DatosBarbero, DatosPerfil, DatosServicio,
+    Guardado, Ligado, Redes, RepositorioCatalogo, Servicio,
 };
 pub use puertos_clientes::{
     Borrado, CitaCliente, CitaConFicha, ClienteFila, FichaCliente, Nota, OrdenNota,
