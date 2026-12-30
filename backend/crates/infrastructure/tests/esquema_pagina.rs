@@ -18,8 +18,6 @@ struct Local {
     barberia: Uuid,
     /// El usuario del barbero con acceso.
     usuario: Uuid,
-    suyo: Uuid,
-    companero: Uuid,
 }
 
 async fn local(pool: &PgPool, slug: &str) -> Local {
@@ -31,11 +29,6 @@ async fn local(pool: &PgPool, slug: &str) -> Local {
         ),
     )
     .await;
-    let sede: Uuid = valor(
-        pool,
-        format!("INSERT INTO sede (barberia_id, nombre) VALUES ('{barberia}', 'P') RETURNING id"),
-    )
-    .await;
     let usuario: Uuid = valor(
         pool,
         format!(
@@ -44,7 +37,7 @@ async fn local(pool: &PgPool, slug: &str) -> Local {
         ),
     )
     .await;
-    let membresia: Uuid = valor(
+    let _: Uuid = valor(
         pool,
         format!(
             "INSERT INTO membresia (barberia_id, correo, rol, usuario_id)
@@ -52,28 +45,7 @@ async fn local(pool: &PgPool, slug: &str) -> Local {
         ),
     )
     .await;
-    let suyo = valor(
-        pool,
-        format!(
-            "INSERT INTO barbero (barberia_id, sede_id, membresia_id, nombre, color)
-             VALUES ('{barberia}', '{sede}', '{membresia}', 'Santi', 0) RETURNING id"
-        ),
-    )
-    .await;
-    let companero = valor(
-        pool,
-        format!(
-            "INSERT INTO barbero (barberia_id, sede_id, nombre, color)
-             VALUES ('{barberia}', '{sede}', 'Mateo', 1) RETURNING id"
-        ),
-    )
-    .await;
-    Local {
-        barberia,
-        usuario,
-        suyo,
-        companero,
-    }
+    Local { barberia, usuario }
 }
 
 async fn como(opciones: &PgConnectOptions, rol: &str) -> PgConnection {

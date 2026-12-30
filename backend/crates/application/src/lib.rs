@@ -7,12 +7,14 @@ mod catalogo;
 mod clientes;
 mod enlace;
 mod identidad;
+mod pagina;
 mod permisos;
 mod portafolio;
 mod puertos;
 mod puertos_agenda;
 mod puertos_catalogo;
 mod puertos_clientes;
+mod puertos_pagina;
 mod puertos_permisos;
 mod puertos_portafolio;
 mod puertos_reservas;
@@ -27,6 +29,7 @@ pub use enlace::{
     AccionEnlace, CitaEnlace, Enlaces, FirmaDeEnlaces, RepositorioEnlace, VistaEnlace,
 };
 pub use identidad::{ErrorAcceso, Identidades, Miembro, Panel, Yo};
+pub use pagina::PaginaLocal;
 pub use permisos::Permisos;
 pub use portafolio::{Envio, Portafolio};
 pub use puertos::{
@@ -47,6 +50,7 @@ pub use puertos_clientes::{
     Borrado, CitaCliente, CitaConFicha, ClienteFila, FichaCliente, Nota, OrdenNota,
     RegistroDeBorrados, RepositorioClientes, ResultadoNota,
 };
+pub use puertos_pagina::{DatosPagina, ImagenLocal, MiPagina, RepositorioPagina};
 pub use puertos_permisos::{DatosPermiso, Permiso, RepositorioPermisos};
 pub use puertos_portafolio::{
     Album, AltaPublicacion, Medio, ObtenedorDePortadas, Publicacion, RepositorioPortafolio,
