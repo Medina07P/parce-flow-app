@@ -51,6 +51,7 @@ Se lanza la aplicación completa. En orden:
 | Unir fichas repetidas, editar nombre o celular de una ficha, crear clientes a mano y exportarlos | Sin spec. Decidido el 2026-12-26 | Spec 08a §8 |
 | Datos de ejemplo y exportación desde la interfaz | Sin spec | Spec 01 §5 |
 | Vista previa de «Mi página» antes de guardar. Aplazado el 2026-12-30 | Spec 14 §8 |
+| Sin foto, las iniciales de un barbero salen distintas en la reserva y en «Mi perfil»: unificarlas. Visto el 2026-12-30 | Spec 14, tanda 4 |
 
 ## Antes del piloto (no es para después)
 
