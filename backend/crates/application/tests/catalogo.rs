@@ -103,12 +103,23 @@ fn servicio(activo: bool) -> Servicio {
     }
 }
 
+fn perfil(descripcion: &str) -> DatosPerfil {
+    DatosPerfil {
+        descripcion: descripcion.into(),
+        especialidades: vec![],
+        redes: Redes::default(),
+    }
+}
+
 fn barbero(id: Uuid, es_mio: bool) -> Barbero {
     Barbero {
         id,
         nombre: "Santiago".into(),
         color: 0,
+        identificador: "santiago".into(),
         descripcion: String::new(),
+        especialidades: vec![],
+        redes: Redes::default(),
         foto: None,
         activo: true,
         servicios: vec![],
@@ -206,13 +217,16 @@ impl RepositorioCatalogo for Catalogos {
         self.anotar("quitar_acceso");
         Ok(id == MIO)
     }
-    async fn cambiar_descripcion(
+    async fn cambiar_perfil(
         &self,
         _: &Miembro,
         _: Uuid,
-        texto: &str,
+        d: &DatosPerfil,
     ) -> Result<bool, ErrorRepositorio> {
-        self.anotar(format!("descripcion {texto}"));
+        self.anotar(format!(
+            "perfil {} {:?} {:?}",
+            d.descripcion, d.especialidades, d.redes.instagram
+        ));
         Ok(true)
     }
     async fn cambiar_foto(
@@ -352,17 +366,19 @@ async fn el_barbero_solo_escribe_su_perfil() {
     assert!(negado(c.quitar_acceso("t", b, MIO).await));
     assert!(negado(c.ajustes("t", b).await));
     assert!(negado(c.cambiar_ajustes("t", b, ajustes()).await));
-    assert!(negado(c.cambiar_perfil("t", b, AJENO, "x").await));
+    assert!(negado(c.cambiar_perfil("t", b, AJENO, perfil("x")).await));
     assert!(negado(c.poner_foto("t", b, AJENO, &JPEG).await));
     assert!(negado(c.quitar_foto("t", b, AJENO).await));
     assert!(m.repo.escrituras.lock().unwrap().is_empty());
     assert!(m.almacen.guardadas.lock().unwrap().is_empty());
 
-    c.cambiar_perfil("t", b, MIO, " Degradados ").await.unwrap();
+    c.cambiar_perfil("t", b, MIO, perfil(" Degradados "))
+        .await
+        .unwrap();
     c.poner_foto("t", b, MIO, &JPEG).await.unwrap();
     assert_eq!(
         *m.repo.escrituras.lock().unwrap(),
-        ["descripcion Degradados", "foto nueva.jpg"]
+        ["perfil Degradados [] None", "foto nueva.jpg"]
     );
 }
 
@@ -402,9 +418,21 @@ async fn cada_dato_fuera_de_limite_dice_su_campo() {
     ficha.nombre = "a".repeat(81);
     assert_eq!(campo(c.cambiar_barbero("t", b, MIO, ficha).await), "nombre");
     assert_eq!(
-        campo(c.cambiar_perfil("t", b, MIO, &"a".repeat(161)).await),
+        campo(
+            c.cambiar_perfil("t", b, MIO, perfil(&"a".repeat(161)))
+                .await
+        ),
         "descripcion"
     );
+    let mut malo = perfil("x");
+    malo.especialidades = vec!["a".repeat(25)];
+    assert_eq!(
+        campo(c.cambiar_perfil("t", b, MIO, malo).await),
+        "especialidades"
+    );
+    let mut malo = perfil("x");
+    malo.redes.tiktok = Some("https://malo.co".into());
+    assert_eq!(campo(c.cambiar_perfil("t", b, MIO, malo).await), "tiktok");
     assert_eq!(
         campo(c.dar_acceso("t", b, MIO, "sin-arroba").await),
         "correo"
@@ -493,7 +521,10 @@ async fn lo_que_no_existe_no_se_encuentra() {
         .await
         .map(drop)));
     assert!(no(c.quitar_acceso("t", b, otro).await.map(drop)));
-    assert!(no(c.cambiar_perfil("t", b, otro, "x").await.map(drop)));
+    assert!(no(c
+        .cambiar_perfil("t", b, otro, perfil("x"))
+        .await
+        .map(drop)));
     assert!(no(c.poner_foto("t", b, otro, &JPEG).await.map(drop)));
     assert!(no(c.foto("../secreto").await.map(drop)));
     assert_eq!(c.foto("nueva.jpg").await.unwrap().0, TipoImagen::Jpeg);

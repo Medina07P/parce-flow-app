@@ -2,7 +2,10 @@
 
 use std::sync::Arc;
 
-use application::{Ajustes, Barbero, Catalogo, DatosBarbero, DatosServicio, ErrorAcceso, Servicio};
+use application::{
+    Ajustes, Barbero, Catalogo, DatosBarbero, DatosPerfil, DatosServicio, ErrorAcceso, Redes,
+    Servicio,
+};
 use axum::{
     Json,
     body::Bytes,
@@ -121,7 +124,13 @@ pub struct BarberoRespuesta {
     id: Uuid,
     nombre: String,
     color: i32,
+    identificador: String,
     descripcion: String,
+    especialidades: Vec<String>,
+    instagram: Option<String>,
+    tiktok: Option<String>,
+    youtube: Option<String>,
+    facebook: Option<String>,
     /// Ruta pública de la imagen.
     foto: Option<String>,
     activo: bool,
@@ -137,7 +146,13 @@ impl From<Barbero> for BarberoRespuesta {
             id: b.id,
             nombre: b.nombre,
             color: b.color,
+            identificador: b.identificador,
             descripcion: b.descripcion,
+            especialidades: b.especialidades,
+            instagram: b.redes.instagram,
+            tiktok: b.redes.tiktok,
+            youtube: b.redes.youtube,
+            facebook: b.redes.facebook,
             foto: b.foto.map(|nombre| format!("/v1/fotos/{nombre}")),
             activo: b.activo,
             servicios: b.servicios,
@@ -182,6 +197,26 @@ pub struct AccesoPeticion {
 #[derive(Deserialize, ToSchema)]
 pub struct PerfilPeticion {
     descripcion: String,
+    especialidades: Vec<String>,
+    instagram: Option<String>,
+    tiktok: Option<String>,
+    youtube: Option<String>,
+    facebook: Option<String>,
+}
+
+impl From<PerfilPeticion> for DatosPerfil {
+    fn from(p: PerfilPeticion) -> Self {
+        Self {
+            descripcion: p.descripcion,
+            especialidades: p.especialidades,
+            redes: Redes {
+                instagram: p.instagram,
+                tiktok: p.tiktok,
+                youtube: p.youtube,
+                facebook: p.facebook,
+            },
+        }
+    }
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -346,9 +381,7 @@ pub async fn cambiar_perfil(
     Path((id, bid)): Path<(Uuid, Uuid)>,
     Cuerpo(p): Cuerpo<PerfilPeticion>,
 ) -> UnBarbero {
-    let barbero = casos
-        .cambiar_perfil(&token, id, bid, &p.descripcion)
-        .await?;
+    let barbero = casos.cambiar_perfil(&token, id, bid, p.into()).await?;
     Ok(Json(barbero.into()))
 }
 
