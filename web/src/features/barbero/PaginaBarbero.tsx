@@ -115,7 +115,10 @@ function Perfil({
         </nav>
       )}
       <div className="sticky bottom-0 -mx-4 border-t-2 border-texto bg-superficie px-4 py-3">
-        <Link className="boton-principal w-full" to={`/b/${slug}?barbero=${barbero.identificador}`}>
+        <Link
+          className="boton-principal w-full py-2 text-center whitespace-normal"
+          to={`/b/${slug}?barbero=${barbero.identificador}`}
+        >
           Reservar con {barbero.nombre}
         </Link>
       </div>

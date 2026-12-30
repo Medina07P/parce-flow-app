@@ -57,7 +57,7 @@ pub fn leer_especialidades(lista: &[String]) -> Option<Vec<String>>;
 pub fn leer_enlace_de_red(red: Red, texto: &str) -> Option<Option<String>>;
 ```
 
-- [ ] **Paso 1: escribir las pruebas** en `perfil.rs`:
+- [x] **Paso 1: escribir las pruebas** en `perfil.rs`:
 
 ```rust
 //! Especialidades y redes del perfil del barbero (spec 12a, §2).
@@ -121,9 +121,9 @@ mod tests {
 }
 ```
 
-- [ ] **Paso 2:** en `lib.rs` agregar `mod perfil;` y `pub use perfil::{MAX_ESPECIALIDAD, MAX_ESPECIALIDADES, Red, leer_enlace_de_red, leer_especialidades};`. `cargo test -p domain`. Esperado: no compila.
+- [x] **Paso 2:** en `lib.rs` agregar `mod perfil;` y `pub use perfil::{MAX_ESPECIALIDAD, MAX_ESPECIALIDADES, Red, leer_enlace_de_red, leer_especialidades};`. `cargo test -p domain`. Esperado: no compila.
 
-- [ ] **Paso 3: implementar**, encima de las pruebas:
+- [x] **Paso 3: implementar**, encima de las pruebas:
 
 ```rust
 pub const MAX_ESPECIALIDADES: usize = 6;
@@ -189,8 +189,8 @@ pub fn leer_enlace_de_red(red: Red, texto: &str) -> Option<Option<String>> {
 }
 ```
 
-- [ ] **Paso 4:** `cargo test -p domain` (pasa) y `cargo llvm-cov -p domain --fail-under-lines 90`.
-- [ ] **Paso 5:** commit `feat: reglas de especialidades y redes del barbero`.
+- [x] **Paso 4:** `cargo test -p domain` (pasa) y `cargo llvm-cov -p domain --fail-under-lines 90`.
+- [x] **Paso 5:** commit `feat: reglas de especialidades y redes del barbero`.
 
 ## Tarea 2: la base
 
@@ -198,7 +198,7 @@ pub fn leer_enlace_de_red(red: Red, texto: &str) -> Option<Option<String>> {
 
 **Produce:** columnas de `barbero`: `identificador text NOT NULL`, `especialidades text[] NOT NULL`, `instagram`, `tiktok`, `youtube`, `facebook` (`text` nulos).
 
-- [ ] **Paso 1: escribir la prueba** `tests/esquema_perfil.rs`:
+- [x] **Paso 1: escribir la prueba** `tests/esquema_perfil.rs`:
 
 ```rust
 //! El identificador público del barbero y lo que ve el rol público.
@@ -288,9 +288,9 @@ async fn el_publico_lee_el_perfil(_grupo: PgPoolOptions, opciones: PgConnectOpti
 }
 ```
 
-- [ ] **Paso 2:** `cargo test -p infrastructure --test esquema_perfil`. Esperado: falla, `column "identificador" does not exist`.
+- [x] **Paso 2:** `cargo test -p infrastructure --test esquema_perfil`. Esperado: falla, `column "identificador" does not exist`.
 
-- [ ] **Paso 3: escribir la migración:**
+- [x] **Paso 3: escribir la migración:**
 
 ```sql
 -- Perfil público del barbero (spec 12a).
@@ -352,8 +352,8 @@ GRANT SELECT (identificador, especialidades, instagram, tiktok, youtube, faceboo
   ON barbero TO parce_publico;
 ```
 
-- [ ] **Paso 4:** `sqlx migrate run`, `cargo test -p infrastructure --test esquema_perfil` (pasa) y `cargo test`.
-- [ ] **Paso 5:** commit `feat: identificador, especialidades y redes del barbero en la base`.
+- [x] **Paso 4:** `sqlx migrate run`, `cargo test -p infrastructure --test esquema_perfil` (pasa) y `cargo test`.
+- [x] **Paso 5:** commit `feat: identificador, especialidades y redes del barbero en la base`.
 
 ## Tarea 3: el perfil en la API
 
@@ -387,7 +387,7 @@ async fn cambiar_perfil(&self, m: &Miembro, id: Uuid, datos: &DatosPerfil)
 
 JSON de `BarberoRespuesta` y `BarberoOfrecido`: `identificador`, `especialidades`, `instagram`, `tiktok`, `youtube`, `facebook` (los cuatro últimos, `string | null`).
 
-- [ ] **Paso 1: escribir las pruebas.** En `application/tests/catalogo.rs`, el falso reemplaza `cambiar_descripcion` por:
+- [x] **Paso 1: escribir las pruebas.** En `application/tests/catalogo.rs`, el falso reemplaza `cambiar_descripcion` por:
 
 ```rust
     async fn cambiar_perfil(
@@ -429,9 +429,9 @@ y se agrega, con los mismos ayudantes que usan las pruebas del perfil de ese arc
 
 En `infrastructure/tests/catalogo.rs`, las tres llamadas a `cambiar_descripcion(&x, id, "t")` pasan a `cambiar_perfil(&x, id, &perfil("t"))`, y la prueba del barbero que edita lo suyo comprueba que vuelven `especialidades` y `redes`. En `api/tests/catalogo.rs`, el `PATCH` del perfil envía y comprueba `especialidades` e `instagram`; en `api/tests/publico.rs`, la portada trae `identificador`.
 
-- [ ] **Paso 2:** `cargo test`. Esperado: no compila.
+- [x] **Paso 2:** `cargo test`. Esperado: no compila.
 
-- [ ] **Paso 3: implementar.** En `catalogo.rs` (aplicación), reemplazar `cambiar_perfil`:
+- [x] **Paso 3: implementar.** En `catalogo.rs` (aplicación), reemplazar `cambiar_perfil`:
 
 ```rust
     pub async fn cambiar_perfil(
@@ -558,14 +558,14 @@ impl From<PerfilPeticion> for DatosPerfil {
 
 El manejador llama `casos.cambiar_perfil(&token, id, bid, p.into())`. `BarberoRespuesta` (y `BarberoOfrecido` en `publico.rs`) suman `identificador: String`, `especialidades: Vec<String>`, `instagram`, `tiktok`, `youtube`, `facebook: Option<String>`, llenados desde `b.redes`.
 
-- [ ] **Paso 4:** regenerar el contrato y los tipos:
+- [x] **Paso 4:** regenerar el contrato y los tipos:
 
 ```bash
 cd backend && ACTUALIZAR_CONTRATO=1 cargo test -p api --test contrato && cargo test
 cd ../web && npm run api:tipos
 ```
 
-- [ ] **Paso 5:** commit `feat: especialidades y redes del barbero en la API`.
+- [x] **Paso 5:** commit `feat: especialidades y redes del barbero en la API`.
 
 ## Tarea 4: editar el perfil
 
@@ -573,7 +573,7 @@ cd ../web && npm run api:tipos
 
 **Produce:** `<Especialidades valor={string[]} cambiar={(v: string[]) => void} />`.
 
-- [ ] **Paso 1: escribir la prueba** `Perfil.test.tsx`:
+- [x] **Paso 1: escribir la prueba** `Perfil.test.tsx`:
 
 ```tsx
 import { fireEvent, screen, waitFor } from '@testing-library/react';
@@ -633,9 +633,9 @@ test('guarda especialidades y redes, y muestra la dirección de la página', asy
 });
 ```
 
-- [ ] **Paso 2:** `npm test -- Perfil`. Esperado: falla, no existe el botón «Degradado».
+- [x] **Paso 2:** `npm test -- Perfil`. Esperado: falla, no existe el botón «Degradado».
 
-- [ ] **Paso 3: implementar** `Especialidades.tsx`:
+- [x] **Paso 3: implementar** `Especialidades.tsx`:
 
 ```tsx
 import { Plus, X } from 'lucide-react';
@@ -816,8 +816,8 @@ El título del dueño pasa a `Perfil de ${barbero.nombre}` y el texto de ayuda a
 
 `SANTI` en `Equipo.test.tsx` suma los seis campos nuevos, y las pruebas que buscan «Foto y descripción» usan los textos nuevos.
 
-- [ ] **Paso 4:** `npm test`, `npm run lint`, `npm run build`.
-- [ ] **Paso 5:** commit `feat: editar especialidades y redes en el perfil`.
+- [x] **Paso 4:** `npm test`, `npm run lint`, `npm run build`.
+- [x] **Paso 5:** commit `feat: editar especialidades y redes en el perfil`.
 
 ## Tarea 5: la página pública y «Reservar con»
 
@@ -825,7 +825,7 @@ El título del dueño pasa a `Perfil de ${barbero.nombre}` y el texto de ayuda a
 
 **Consume:** `PortadaPublica` con los campos de la tarea 3; `Retrato`, `Encabezado`, `Bloqueo`, `usePublico`.
 
-- [ ] **Paso 1: escribir las pruebas.** `PaginaBarbero.test.tsx`:
+- [x] **Paso 1: escribir las pruebas.** `PaginaBarbero.test.tsx`:
 
 ```tsx
 import { screen } from '@testing-library/react';
@@ -899,9 +899,9 @@ test('con «Reservar con» el barbero llega elegido y solo salen sus servicios',
 });
 ```
 
-- [ ] **Paso 2:** `npm test`. Esperado: fallan las dos nuevas.
+- [x] **Paso 2:** `npm test`. Esperado: fallan las dos nuevas.
 
-- [ ] **Paso 3: implementar.** `IconoRed.tsx` (`lucide-react` no trae marcas):
+- [x] **Paso 3: implementar.** `IconoRed.tsx` (`lucide-react` no trae marcas):
 
 ```tsx
 const TRAZOS = {
@@ -1120,8 +1120,8 @@ En `Opciones.tsx`, `PasoBarbero` recibe `slug: string` (lo pasa `Reservar` desde
 
 Se abre en otra pestaña para no perder lo que ya se eligió. `tocar(/Santiago/)` de las pruebas sigue apuntando al `radio`.
 
-- [ ] **Paso 4:** `npm test`, `npm run lint`, `npm run build`. Revisar las tres pantallas a 320 y 1100 px, en claro y oscuro, contra el prototipo.
-- [ ] **Paso 5:** commit `feat: página pública del barbero y reservar con él`.
+- [x] **Paso 4:** `npm test`, `npm run lint`, `npm run build`. Revisar las tres pantallas a 320 y 1100 px, en claro y oscuro, contra el prototipo.
+- [x] **Paso 5:** commit `feat: página pública del barbero y reservar con él`.
 
 ## Tarea 6: la vista previa al compartir
 
@@ -1129,7 +1129,7 @@ Se abre en otra pestaña para no perder lo que ya se eligió. `tocar(/Santiago/)
 
 **Produce:** `vistaPrevia(peticion: Request, respuesta: Response, env): Promise<Response>`.
 
-- [ ] **Paso 1: escribir la prueba:**
+- [x] **Paso 1: escribir la prueba:**
 
 ```ts
 // @vitest-environment node
@@ -1204,9 +1204,9 @@ describe('vista previa', () => {
 });
 ```
 
-- [ ] **Paso 2:** `npm test -- vistaPrevia`. Esperado: fallan las dos primeras.
+- [x] **Paso 2:** `npm test -- vistaPrevia`. Esperado: fallan las dos primeras.
 
-- [ ] **Paso 3: implementar** `vistaPrevia.ts`:
+- [x] **Paso 3: implementar** `vistaPrevia.ts`:
 
 ```ts
 /** Las etiquetas que leen WhatsApp y compañía al pegar un enlace (spec 12a, §2). */
@@ -1287,14 +1287,14 @@ const respuesta = url.pathname.startsWith('/v1/')
   : await vistaPrevia(peticion, await env.ASSETS.fetch(peticion), env);
 ```
 
-- [ ] **Paso 4:** `npm test`, `npm run lint`, `npm run build` y `npx wrangler@4 deploy --dry-run --env produccion`.
-- [ ] **Paso 5:** commit `feat: vista previa al compartir la página de reservas y la del barbero`.
+- [x] **Paso 4:** `npm test`, `npm run lint`, `npm run build` y `npx wrangler@4 deploy --dry-run --env produccion`.
+- [x] **Paso 5:** commit `feat: vista previa al compartir la página de reservas y la del barbero`.
 
 ## Tarea 7: extremo a extremo y cierre
 
 **Archivos:** modificar `web/e2e/reservar.spec.ts`, `docs/superpowers/pendientes.md`.
 
-- [ ] **Paso 1:** agregar a `reservar.spec.ts` (los barberos de `sembrar.sql` quedan como `santiago` y `mateo` por el disparador):
+- [x] **Paso 1:** agregar a `reservar.spec.ts` (los barberos de `sembrar.sql` quedan como `santiago` y `mateo` por el disparador):
 
 ```ts
 test('desde la página de un barbero se reserva con él', async ({ page }) => {
@@ -1308,6 +1308,6 @@ test('desde la página de un barbero se reserva con él', async ({ page }) => {
 });
 ```
 
-- [ ] **Paso 2:** con la API local arriba, `npm run e2e`. Esperado: pasa.
-- [ ] **Paso 3:** en `pendientes.md`, la fila del 12a queda «Portafolio (tanda 2 del spec 12a)».
-- [ ] **Paso 4:** commit `test: reservar desde la página del barbero`, subir la rama y entregar título y descripción del pull request hacia `develop`.
+- [x] **Paso 2:** con la API local arriba, `npm run e2e`. Esperado: pasa.
+- [x] **Paso 3:** en `pendientes.md`, la fila del 12a queda «Portafolio (tanda 2 del spec 12a)».
+- [x] **Paso 4:** commit `test: reservar desde la página del barbero`, subir la rama y entregar título y descripción del pull request hacia `develop`.
