@@ -217,10 +217,12 @@ impl Reservas {
         EstadoBarberia::calcular(hoy, local.paga_hasta, local.suspendida).recibe_reservas()
     }
 
-    /// La oferta, sin barberos que no tengan horario.
+    /// La oferta. Quien no tiene horario queda sin servicios: tiene página, pero no se reserva.
     async fn oferta(&self, local: &Local) -> Result<Oferta, ErrorAcceso> {
         let mut oferta = self.repositorio.oferta(local.id).await?;
-        oferta.barberos.retain(|b| !b.jornadas.is_empty());
+        for barbero in oferta.barberos.iter_mut().filter(|b| b.jornadas.is_empty()) {
+            barbero.servicios.clear();
+        }
         Ok(oferta)
     }
 

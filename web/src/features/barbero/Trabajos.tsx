@@ -24,7 +24,7 @@ export function Visor({
 }: {
   publicacion: PublicacionPortafolio;
   barbero: string;
-  reservar: string;
+  reservar: string | null;
 }) {
   const red = publicacion.red ? RED_VIDEO[publicacion.red] : null;
   return (
@@ -55,9 +55,11 @@ export function Visor({
           Ver el video en {red}
         </a>
       )}
-      <Link className="boton-principal w-full py-2 text-center whitespace-normal" to={reservar}>
-        Reservar con {barbero}
-      </Link>
+      {reservar && (
+        <Link className="boton-principal w-full py-2 text-center whitespace-normal" to={reservar}>
+          Reservar con {barbero}
+        </Link>
+      )}
     </div>
   );
 }

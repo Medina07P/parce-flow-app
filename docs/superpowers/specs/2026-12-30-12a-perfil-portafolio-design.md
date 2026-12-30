@@ -28,6 +28,8 @@ Foto (o iniciales), nombre, descripción, especialidades, redes, portafolio y el
 
 Un barbero inactivo, inexistente, o de una barbería que no recibe reservas (suspendida o vencida) recibe la misma respuesta: la página no está disponible.
 
+Un barbero activo sin horario o sin servicios sí tiene página, con su perfil y sus trabajos, pero sin el botón de reservar.
+
 ### Especialidades
 
 Etiquetas libres con sugerencias («Degradado», «Barba», «Diseños»…). Máximo 6, de hasta 24 caracteres, sin repetidas.

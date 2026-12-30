@@ -100,3 +100,19 @@ test.each([
   await waitFor(() => expect(falsa.mock.calls.some(([url]) => url === TRABAJOS)).toBe(true));
   expect(screen.queryByRole('heading', { name: 'Sus trabajos' })).toBeNull();
 });
+
+test('sin horario muestra su perfil y sus trabajos, sin ofrecer reservar con él', async () => {
+  apiFalsa({
+    [BASE]: [200, { ...PORTADA, barberos: [{ ...JUAN, servicios: [] }] }],
+    [TRABAJOS]: [200, { publicaciones: [FOTO] }],
+  });
+  montar('/b/el-corte/con/juan', authFalsa(null));
+
+  await screen.findByRole('heading', { name: 'Sus trabajos' });
+  expect(screen.getByText('Juan todavía no recibe reservas en línea.')).toBeTruthy();
+  expect(screen.queryByRole('link', { name: 'Reservar con Juan' })).toBeNull();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Foto' }));
+  expect(screen.getByRole('heading', { name: 'Trabajo de Juan' })).toBeTruthy();
+  expect(screen.queryByRole('link', { name: 'Reservar con Juan' })).toBeNull();
+});

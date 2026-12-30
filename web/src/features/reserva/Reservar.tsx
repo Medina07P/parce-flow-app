@@ -67,7 +67,9 @@ function Recorrido({
 }) {
   // Quien llega desde la página de un barbero ya lo trae elegido.
   const [parametros, setParametros] = useSearchParams();
-  const fijo = portada.barberos.find((b) => b.identificador === parametros.get('barbero'));
+  const fijo = portada.barberos.find(
+    (b) => b.identificador === parametros.get('barbero') && b.servicios.length > 0,
+  );
   const [eleccion, setEleccion] = useState(() => ({ ...SIN_ELEGIR, barbero: fijo?.id ?? null }));
   const servicios = fijo
     ? portada.servicios.filter((s) => fijo.servicios.includes(s.id))

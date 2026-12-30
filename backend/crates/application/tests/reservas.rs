@@ -275,7 +275,9 @@ async fn suspendida_o_vencida_hace_mas_de_cinco_dias_no_recibe() {
 async fn solo_ofrece_barberos_con_horario_que_hacen_el_servicio() {
     let m = mundo(Repo::default());
     let portada = m.casos.portada("el-corte").await.unwrap();
-    let ids: Vec<Uuid> = portada.oferta.barberos.iter().map(|b| b.id).collect();
+    let barberos = portada.oferta.barberos.iter();
+    let ofrecen = barberos.filter(|b| b.servicios.contains(&SERVICIO));
+    let ids: Vec<Uuid> = ofrecen.map(|b| b.id).collect();
     assert_eq!(ids, [SANTI, MATEO]);
     let pedir = |servicio, barbero| m.casos.horas("el-corte", servicio, barbero, LUNES);
     assert_eq!(campo(pedir(SERVICIO, Some(SIN_HORARIO)).await), "barbero");
@@ -517,4 +519,20 @@ async fn avisa_al_reservar_y_no_si_no_se_guardo() {
             .is_err()
     );
     assert_eq!(oidos.0.lock().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn sin_horario_su_pagina_existe_pero_no_se_reserva_con_el() {
+    let m = mundo(Repo::default());
+
+    let portada = m.casos.portada("el-corte").await.unwrap();
+    let suyo = portada.oferta.barberos.iter().find(|b| b.id == SIN_HORARIO);
+    assert!(suyo.expect("su página lo necesita").servicios.is_empty());
+    assert!(m.casos.trabajos("el-corte", "barbero").await.is_ok());
+
+    let horas = m
+        .casos
+        .horas("el-corte", SERVICIO, Some(SIN_HORARIO), LUNES)
+        .await;
+    assert!(horas.is_err());
 }
