@@ -172,6 +172,8 @@ test('el inicio del barbero muestra su turno de hoy', async () => {
   api({ [BARBEROS]: [200, [{ ...SANTI, es_mio: true, horario: semana }]] }, 'barbero');
   montar('/b/el-corte/mas', authFalsa(ANA));
 
-  const deHoy = await screen.findByText('Hoy: 8:00 a. m. a 6:00 p. m.');
-  expect(deHoy.closest('a')!.getAttribute('href')).toBe('/b/el-corte/horario');
+  expect(await screen.findByText('8:00 a. m. a 6:00 p. m.')).toBeTruthy();
+  expect(screen.getByRole('link', { name: /Mi horario/ }).getAttribute('href')).toBe(
+    '/b/el-corte/horario',
+  );
 });
