@@ -56,6 +56,7 @@ Este documento es el índice del proyecto: qué se va a especificar, en qué ord
 | 13 | [Página de la barbería](2026-12-30-13-pagina-barberia-design.md) (antes de producción) | Logo, portada, descripción, dirección, redes y paleta de la barbería | 07c, 12a |
 | 14 | [Rediseño del panel](2026-12-30-14-rediseno-panel-design.md) (diseño aprobado) | Identidad de parce-flow, «Más» y agenda nuevas | 07d, 13 |
 | 15 | [Apariencia del cliente](2026-12-30-15-apariencia-cliente-design.md) (aprobado; antes de producción) | Marca de parce-flow, sin franja y color de fondo propio | 13, 14 |
+| 18 | [Recordatorios para volver](2026-12-31-18-recordatorios-notas.md), notas preliminares (versión 2.0, tras 16 cuenta del cliente y 17 fidelidad) | 16 |
 | S | Skill de arquitectura | Auditar un proyecto existente y definir uno nuevo | se alimenta de 01–06 |
 
 Los specs 01 a 06 cierran la planeación. El 07 (Núcleo) se dividió en 07a a 07d; donde la tabla diga 07, se refiere a los cuatro, y 07f se reparte entre ellos. Del 07a al 11 cada uno tiene su propio ciclo: spec, plan, código y verificación.
