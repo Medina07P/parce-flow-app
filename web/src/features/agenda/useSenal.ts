@@ -3,13 +3,26 @@ import { useRecurso } from '../../api/useRecurso';
 import { CITAS_CAMBIARON } from '../../componentes/MenuPanel';
 
 /**
- * Recarga cuando la API avisa de un cambio (ADR 009) y al volver a la app.
+ * Recarga cuando la API avisa de un cambio (ADR 009), al volver a la app y al volver la señal.
  * Devuelve `true` si no se puede escuchar.
  */
 export function useSenal(barberia: string, recargar: () => void) {
-  const [recurso] = useRecurso<{ senal: string }>(`/barberias/${barberia}/senal`);
+  const [recurso, , renovar] = useRecurso<{ senal: string }>(`/barberias/${barberia}/senal`);
   const senal = recurso.estado === 'listo' ? recurso.datos.senal : undefined;
   const [sinEscuchar, setSinEscuchar] = useState(false);
+  const [vuelta, setVuelta] = useState(0);
+
+  // Sin señal no se pudo escuchar: al volver, se intenta de nuevo.
+  useEffect(() => {
+    const volvio = () => {
+      setSinEscuchar(false);
+      setVuelta((v) => v + 1);
+      renovar();
+      recargar();
+    };
+    window.addEventListener('online', volvio);
+    return () => window.removeEventListener('online', volvio);
+  }, [renovar, recargar]);
 
   useEffect(() => {
     const alDia = () => {
@@ -39,7 +52,7 @@ export function useSenal(barberia: string, recargar: () => void) {
       dejar?.();
       document.removeEventListener('visibilitychange', alVolver);
     };
-  }, [senal, recargar]);
+  }, [senal, recargar, vuelta]);
 
   return sinEscuchar || recurso.estado === 'error';
 }

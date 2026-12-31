@@ -195,3 +195,17 @@ test('sin red, la hora avanza y la cita que ya empezó se puede marcar', async (
   fireEvent.click(screen.getByRole('button', { name: /Julián Rojas/ }));
   await screen.findByText('12:00 p. m.');
 });
+
+test('al volver la señal se vuelve a escuchar y se quita el aviso', async () => {
+  const fetchFalso = api({ '/v1/barberias/1/senal': [200, { senal: '' }] });
+  const conRed = fetchFalso.getMockImplementation()!;
+  fetchFalso.mockImplementation(async (url, opciones) =>
+    url === '/v1/barberias/1/senal' ? sinRed() : conRed(url, opciones),
+  );
+  montar('/b/el-corte/panel', authFalsa(ANA));
+  await screen.findByText('No se está actualizando sola.');
+
+  fetchFalso.mockImplementation(conRed);
+  fireEvent(window, new Event('online'));
+  await waitFor(() => expect(screen.queryByText('No se está actualizando sola.')).toBeNull());
+});
