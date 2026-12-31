@@ -4,12 +4,12 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use application::{CitaGuardada, CuentaCliente, Cuentas, DatosCuenta, ErrorAcceso};
+use application::{CitaGuardada, CuentaCliente, Cuentas, DatosCuenta, ErrorAcceso, MiBarberia};
 use axum::{
     Json, Router,
     extract::{Path, Query, State, rejection::QueryRejection},
     http::{Extensions, HeaderMap, StatusCode},
-    routing::{delete, get},
+    routing::{delete, get, put},
 };
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
@@ -54,6 +54,11 @@ pub fn cuentas(casos: Arc<Cuentas>, cabecera_ip: Option<String>) -> Router {
         .route("/v1/mi/cuenta", get(ver).put(guardar).delete(eliminar))
         .route("/v1/mi/citas", get(citas).post(guardar_cita))
         .route("/v1/mi/citas/{cita}", delete(quitar_cita))
+        .route("/v1/mi/barberias", get(barberias))
+        .route(
+            "/v1/mi/barberias/{id}/favorita",
+            put(marcar).delete(desmarcar),
+        )
         .with_state(Arc::new(Rutas {
             casos,
             cabecera_ip,
@@ -209,5 +214,72 @@ pub async fn quitar_cita(
 ) -> Result<StatusCode, ErrorApi> {
     r.contar(&r.cambios, &cabeceras, &extensiones)?;
     r.casos.quitar_cita(&token, cita).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct MiBarberiaRespuesta {
+    id: Uuid,
+    nombre: String,
+    slug: String,
+    visitas: u32,
+    promedio: Option<f64>,
+    /// `AAAA-MM-DD`.
+    ultima_visita: Option<String>,
+    favorita: bool,
+}
+
+impl From<MiBarberia> for MiBarberiaRespuesta {
+    fn from(b: MiBarberia) -> Self {
+        Self {
+            id: b.id,
+            nombre: b.nombre,
+            slug: b.slug,
+            visitas: b.visitas,
+            promedio: b.promedio,
+            ultima_visita: b.ultima_visita.map(|f| f.to_string()),
+            favorita: b.favorita,
+        }
+    }
+}
+
+#[utoipa::path(get, path = "/v1/mi/barberias",
+    responses((status = 200, body = [MiBarberiaRespuesta])))]
+pub async fn barberias(
+    State(r): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Token(token): Token,
+) -> Result<Json<Vec<MiBarberiaRespuesta>>, ErrorApi> {
+    r.contar(&r.consultas, &cabeceras, &extensiones)?;
+    let lista = r.casos.barberias(&token).await?;
+    Ok(Json(lista.into_iter().map(Into::into).collect()))
+}
+
+#[utoipa::path(put, path = "/v1/mi/barberias/{id}/favorita", params(("id" = Uuid, Path)),
+    responses((status = 204)))]
+pub async fn marcar(
+    State(r): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Token(token): Token,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, ErrorApi> {
+    r.contar(&r.cambios, &cabeceras, &extensiones)?;
+    r.casos.marcar_favorita(&token, id, true).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(delete, path = "/v1/mi/barberias/{id}/favorita", params(("id" = Uuid, Path)),
+    responses((status = 204)))]
+pub async fn desmarcar(
+    State(r): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Token(token): Token,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, ErrorApi> {
+    r.contar(&r.cambios, &cabeceras, &extensiones)?;
+    r.casos.marcar_favorita(&token, id, false).await?;
     Ok(StatusCode::NO_CONTENT)
 }

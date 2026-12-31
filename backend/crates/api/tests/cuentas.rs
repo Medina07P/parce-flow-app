@@ -237,6 +237,7 @@ async fn sin_sesion_no_hay_cuenta(_grupo: PgPoolOptions, opciones: PgConnectOpti
     let p = preparar(opciones).await;
     let cita = format!("/mi/citas/{}", Uuid::new_v4());
     let datos = json!({"nombre": "Leo", "celular": "", "acepta": true});
+    let favorita = format!("/mi/barberias/{}/favorita", Uuid::new_v4());
     for (metodo, ruta, cuerpo) in [
         (Method::GET, "/mi/cuenta", None),
         (Method::PUT, "/mi/cuenta", Some(datos)),
@@ -244,6 +245,8 @@ async fn sin_sesion_no_hay_cuenta(_grupo: PgPoolOptions, opciones: PgConnectOpti
         (Method::POST, "/mi/citas", None),
         (Method::GET, "/mi/citas", None),
         (Method::DELETE, cita.as_str(), None),
+        (Method::GET, "/mi/barberias", None),
+        (Method::PUT, favorita.as_str(), None),
     ] {
         for token in [None, Some("nulo")] {
             let (estado, _) =
@@ -340,4 +343,33 @@ async fn los_cambios_tienen_tope(_grupo: PgPoolOptions, opciones: PgConnectOptio
         };
         assert_eq!(estado, esperado, "petición {n}");
     }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn mis_barberias_y_favoritas(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let p = preparar(opciones).await;
+    crear_cuenta(&p, "u1").await;
+    crear_cuenta(&p, "u2").await;
+    let codigo = reservar(&p).await;
+    guardar(&p, "u1", &codigo).await;
+
+    let (estado, lista) = pedir(&p, Method::GET, "/mi/barberias", Some("u1"), None, None).await;
+    assert_eq!(estado, StatusCode::OK);
+    assert_eq!(lista[0]["slug"], "el-corte");
+    assert_eq!(lista[0]["visitas"], 0);
+    assert_eq!(lista[0]["favorita"], false);
+    let ruta = format!(
+        "/mi/barberias/{}/favorita",
+        lista[0]["id"].as_str().unwrap()
+    );
+
+    let (estado, _) = pedir(&p, Method::PUT, &ruta, Some("u2"), None, None).await;
+    assert_eq!(estado, StatusCode::NOT_FOUND, "sin citas allí");
+    let (estado, _) = pedir(&p, Method::PUT, &ruta, Some("u1"), None, None).await;
+    assert_eq!(estado, StatusCode::NO_CONTENT);
+    let (_, lista) = pedir(&p, Method::GET, "/mi/barberias", Some("u1"), None, None).await;
+    assert_eq!(lista[0]["favorita"], true);
+    pedir(&p, Method::DELETE, &ruta, Some("u1"), None, None).await;
+    let (_, lista) = pedir(&p, Method::GET, "/mi/barberias", Some("u1"), None, None).await;
+    assert_eq!(lista[0]["favorita"], false);
 }

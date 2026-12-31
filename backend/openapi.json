@@ -2220,6 +2220,75 @@
         }
       }
     },
+    "/v1/mi/barberias": {
+      "get": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "barberias",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MiBarberiaRespuesta"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mi/barberias/{id}/favorita": {
+      "put": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "marcar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "desmarcar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/mi/citas": {
       "get": {
         "tags": [
@@ -4196,6 +4265,50 @@
           "total": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "MiBarberiaRespuesta": {
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "slug",
+          "visitas",
+          "favorita"
+        ],
+        "properties": {
+          "favorita": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "promedio": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "ultima_visita": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`AAAA-MM-DD`."
+          },
+          "visitas": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           }
         }
       },

@@ -81,6 +81,9 @@ use crate::{
         cuentas::guardar_cita,
         cuentas::citas,
         cuentas::quitar_cita,
+        cuentas::barberias,
+        cuentas::marcar,
+        cuentas::desmarcar,
     )
 )]
 struct Contrato;

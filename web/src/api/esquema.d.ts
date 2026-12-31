@@ -612,6 +612,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/mi/barberias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["barberias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mi/barberias/{id}/favorita": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["marcar"];
+        post?: never;
+        delete: operations["desmarcar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/mi/citas": {
         parameters: {
             query?: never;
@@ -1214,6 +1246,19 @@ export interface components {
             hay_mas: boolean;
             /** Format: int64 */
             total: number;
+        };
+        MiBarberiaRespuesta: {
+            favorita: boolean;
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            /** Format: double */
+            promedio?: number | null;
+            slug: string;
+            /** @description `AAAA-MM-DD`. */
+            ultima_visita?: string | null;
+            /** Format: int32 */
+            visitas: number;
         };
         MiCita: components["schemas"]["EnlaceRespuesta"] & {
             /** Format: uuid */
@@ -2807,6 +2852,63 @@ export interface operations {
         responses: {
             /** @description La imagen */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    barberias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MiBarberiaRespuesta"][];
+                };
+            };
+        };
+    };
+    marcar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    desmarcar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
