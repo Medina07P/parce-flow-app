@@ -65,6 +65,8 @@ test('si falla lo dice y deja reintentar', async () => {
   pintar();
   fireEvent.click(boton()!);
   await screen.findByText('No se pudo activar. Intenta de nuevo.');
+  // El motivo sirve para saber qué pasó en ese celular.
+  expect(screen.getByRole('alert').textContent).toContain('Detalle: Error: x');
   expect(boton()).toBeTruthy();
 });
 
@@ -72,9 +74,22 @@ test('salir deja de avisar antes de cerrar la sesión', async () => {
   apiFalsa({ '/v1/yo': [200, { correo: ANA.correo, es_superadmin: false, barberias: [] }] });
   const auth = authFalsa(ANA);
   const orden: string[] = [];
-  vi.mocked(avisos.olvidarAvisosEquipo).mockImplementation(async () => void orden.push('avisos'));
+  let dadaDeBaja = () => {};
+  vi.mocked(avisos.olvidarAvisosEquipo).mockImplementation(
+    () =>
+      new Promise((listo) => {
+        dadaDeBaja = () => {
+          orden.push('avisos');
+          listo();
+        };
+      }),
+  );
   vi.mocked(auth.salir).mockImplementation(async () => void orden.push('salir'));
   montar('/b/el-corte/mas', auth);
   fireEvent.click(await screen.findByRole('button', { name: 'Salir' }));
+  // Mientras tanto se ve que está saliendo y no se puede tocar dos veces.
+  const boton = await screen.findByRole('button', { name: 'Saliendo…' });
+  expect(boton.hasAttribute('disabled')).toBe(true);
+  dadaDeBaja();
   await waitFor(() => expect(orden).toEqual(['avisos', 'salir']));
 });

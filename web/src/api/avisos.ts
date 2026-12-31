@@ -103,14 +103,21 @@ export async function quitarAvisosEquipo(
   localStorage.removeItem(EQUIPO + barberia);
 }
 
+/** Con el servidor dormido la respuesta tarda: salir no la espera más que esto. */
+const ESPERA_AL_SALIR = 3000;
+
 /** Antes de salir: este celular deja de recibir en todas las barberías. Nunca falla. */
 export async function olvidarAvisosEquipo(sesion: () => Promise<string>): Promise<void> {
   const barberias = Object.keys(localStorage)
     .filter((clave) => clave.startsWith(EQUIPO))
     .map((clave) => clave.slice(EQUIPO.length));
   if (barberias.length === 0) return;
+  let reloj: ReturnType<typeof setTimeout> | undefined;
   try {
-    await Promise.all(barberias.map((b) => quitarAvisosEquipo(b, sesion)));
+    await Promise.race([
+      Promise.all(barberias.map((b) => quitarAvisosEquipo(b, sesion))),
+      new Promise<never>((_, fallar) => (reloj = setTimeout(fallar, ESPERA_AL_SALIR))),
+    ]);
   } catch {
     // Sin poder avisar a la API, se anula en el navegador: Firebase lo dará por desaparecido.
     barberias.forEach((b) => localStorage.removeItem(EQUIPO + b));
@@ -120,5 +127,7 @@ export async function olvidarAvisosEquipo(sesion: () => Promise<string>): Promis
     } catch {
       /* Salir no se bloquea por esto. */
     }
+  } finally {
+    clearTimeout(reloj);
   }
 }

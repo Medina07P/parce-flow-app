@@ -7,6 +7,7 @@ import {
   quitarAvisos,
   soporte,
 } from '../../api/avisos';
+import { motivo } from '../../componentes/motivo';
 
 /** El botón para recibir el recordatorio de esta cita en este celular. */
 export function AvisarCita({ codigo }: { codigo: string }) {
@@ -15,6 +16,7 @@ export function AvisarCita({ codigo }: { codigo: string }) {
   const [bloqueado, setBloqueado] = useState(permisoBloqueado);
   const [enviando, setEnviando] = useState(false);
   const [fallo, setFallo] = useState('');
+  const [detalle, setDetalle] = useState('');
 
   // Si la instalan desde aquí, el icono abre esta cita y no el inicio.
   useEffect(() => {
@@ -28,6 +30,7 @@ export function AvisarCita({ codigo }: { codigo: string }) {
   async function cambiar(activar: boolean) {
     setEnviando(true);
     setFallo('');
+    setDetalle('');
     try {
       if (activar) {
         setActivo(await activarAvisos(codigo));
@@ -36,7 +39,8 @@ export function AvisarCita({ codigo }: { codigo: string }) {
         await quitarAvisos(codigo);
         setActivo(false);
       }
-    } catch {
+    } catch (error) {
+      setDetalle(motivo(error));
       setFallo(`No se pudo ${activar ? 'activar' : 'quitar'}. Intenta de nuevo.`);
     } finally {
       setEnviando(false);
@@ -88,6 +92,9 @@ export function AvisarCita({ codigo }: { codigo: string }) {
       )}
       <p role="alert" className="text-center font-bold text-alerta empty:hidden">
         {fallo}
+        {detalle && (
+          <span className="block text-sm font-normal break-words text-suave">Detalle: {detalle}</span>
+        )}
       </p>
     </div>
   );
