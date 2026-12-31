@@ -267,7 +267,7 @@ function Vista({
               Cancelar mi cita
             </button>
           )}
-          <p className="text-center text-sm text-suave">
+          <p className="text-center text-sm text-pretty text-suave">
             {cita.en_plazo
               ? `Puedes ${cambiable ? 'cambiar o cancelar' : 'cancelar'} hasta ${hasta} ${aLas(cita.cancelar_hasta_hora)}`
               : 'Ya pasó el plazo para cambiar o cancelar por aquí. Si no puedes ir, avísale a la barbería.'}

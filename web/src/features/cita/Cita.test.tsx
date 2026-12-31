@@ -252,3 +252,16 @@ test('si nadie hace ya el servicio, manda a escribirle a la barbería', async ()
   fireEvent.click(await screen.findByRole('button', { name: 'Cambiar hora' }));
   await screen.findByText('Por ahora nadie ofrece este servicio. Escríbele a la barbería.');
 });
+
+test('aguanta un navegador cuyo scrollTo devuelve una promesa', async () => {
+  const antes = window.scrollTo;
+  window.scrollTo = (() => Promise.resolve()) as unknown as typeof window.scrollTo;
+  try {
+    abrir(CAMBIABLE, { '/v1/publico/barberias/el-corte': [200, PORTADA] });
+    fireEvent.click(await screen.findByRole('button', { name: 'Cambiar hora' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Dejar mi cita como está' }));
+    await screen.findByRole('button', { name: 'Cambiar hora' });
+  } finally {
+    window.scrollTo = antes;
+  }
+});

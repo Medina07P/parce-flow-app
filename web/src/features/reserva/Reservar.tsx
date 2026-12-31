@@ -316,7 +316,11 @@ function Recorrido({
           <p className="flex justify-between gap-3 font-bold">
             <span>
               {marcados.map((s) => s.nombre).join(' + ')}
-              {dia && hora && ` · ${diaCorto(dia)}, ${hora12(hora)}`}
+              {dia && hora && (
+                <span className="block text-sm font-normal whitespace-nowrap">
+                  {diaCorto(dia)}, {hora12(hora)}
+                </span>
+              )}
             </span>
             <span className="font-titulo font-extrabold whitespace-nowrap">
               {marcados.length > 1 && `${total.duracion_min} min · `}

@@ -40,7 +40,10 @@ export function CambiarHora({
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState('');
   // Se llega desde un botón de abajo: la pantalla nueva empieza arriba.
-  useEffect(() => window.scrollTo?.(0, 0), []);
+  // Con llaves: `scrollTo` puede devolver una promesa, y React la tomaría por la limpieza.
+  useEffect(() => {
+    window.scrollTo?.(0, 0);
+  }, []);
   const { barbero, dia, hora } = eleccion;
   const consulta =
     barbero && dia
