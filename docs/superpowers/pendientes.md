@@ -61,6 +61,7 @@ Se lanza la aplicación completa, con un solo pull request cuando todo esté int
 |---|---|
 | Publicar la política de tratamiento de datos y el aviso de privacidad | Specs 03 y 07c |
 | Guardar la aceptación escrita de `/terminos` de cada barbería antes de darle acceso, y responder peticiones con número de radicado, fecha y hora | Spec 03 y `/terminos` |
+| Crear la base de Firestore del proyecto de pruebas (`parce-flow`, `us-east4`, modo producción) y publicar `firebase/firestore.rules` | El 2026-12-30 no existía: sin ella la agenda publicada no se actualiza sola |
 | Que un abogado confirme que la casilla marcada por el equipo vale como autorización (Ley 1581) | Spec 07d |
 | Historia de despliegue: producción y fotos en R2 | Specs 06 y 07b |
 
