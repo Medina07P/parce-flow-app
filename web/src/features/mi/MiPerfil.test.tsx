@@ -41,6 +41,7 @@ describe('mi perfil', () => {
     const respuestas: Record<string, [number, unknown]> = {
       'GET /v1/mi/cuenta': [404, { codigo: 'no_encontrada' }],
       'PUT /v1/mi/cuenta': CUENTA,
+      'GET /v1/mi/barberias': [200, []],
       'GET /v1/mi/citas?pagina=0': citas(),
     };
     const fetch = apiFalsa(respuestas);
@@ -64,6 +65,7 @@ describe('mi perfil', () => {
   it('muestra las próximas y el historial, cada cita con su enlace', async () => {
     apiFalsa({
       'GET /v1/mi/cuenta': CUENTA,
+      'GET /v1/mi/barberias': [200, []],
       'GET /v1/mi/citas?pagina=0': citas({
         proximas: [cita('1')],
         historial: [
@@ -94,6 +96,7 @@ describe('mi perfil', () => {
   it('quitar del perfil pide confirmar', async () => {
     const fetch = apiFalsa({
       'GET /v1/mi/cuenta': CUENTA,
+      'GET /v1/mi/barberias': [200, []],
       'GET /v1/mi/citas?pagina=0': citas({ proximas: [cita('1')] }),
       'DELETE /v1/mi/citas/1': [204, null],
     });
@@ -112,6 +115,7 @@ describe('mi perfil', () => {
   it('trae más historial', async () => {
     apiFalsa({
       'GET /v1/mi/cuenta': CUENTA,
+      'GET /v1/mi/barberias': [200, []],
       'GET /v1/mi/citas?pagina=0': citas({
         historial: [cita('1', { pasada: true, barbero: 'Julián' })],
         hay_mas: true,
@@ -141,6 +145,7 @@ describe('mi perfil', () => {
   async function eliminar(yo: [number, unknown]) {
     const fetch = apiFalsa({
       'GET /v1/mi/cuenta': CUENTA,
+      'GET /v1/mi/barberias': [200, []],
       'GET /v1/mi/citas?pagina=0': citas(),
       'DELETE /v1/mi/cuenta': [204, null],
       'GET /v1/yo': yo,
@@ -169,5 +174,54 @@ describe('mi perfil', () => {
     const auth = await eliminar([200, { es_superadmin: false, barberias: [{ slug: 'x' }] }]);
     await waitFor(() => expect(auth.salir).toHaveBeenCalled());
     expect(auth.borrarUsuario).not.toHaveBeenCalled();
+  });
+
+  const barberia = (cambios: Record<string, unknown> = {}) => ({
+    id: 'b1',
+    nombre: 'El Corte',
+    slug: 'el-corte',
+    visitas: 3,
+    promedio: 4.5,
+    ultima_visita: '2026-12-20',
+    favorita: false,
+    ...cambios,
+  });
+
+  it('muestra cada barbería con sus visitas y deja volver a reservar', async () => {
+    apiFalsa({
+      'GET /v1/mi/cuenta': CUENTA,
+      'GET /v1/mi/citas?pagina=0': citas(),
+      'GET /v1/mi/barberias': [
+        200,
+        [
+          barberia(),
+          barberia({ id: 'b2', nombre: 'La Once', visitas: 0, promedio: null, ultima_visita: null }),
+        ],
+      ],
+    });
+    montar('/mi', authFalsa(LEO));
+    const seccion = await screen.findByRole('region', { name: 'Mis barberías' });
+    expect(within(seccion).getByText(/3 visitas/)).toBeTruthy();
+    expect(within(seccion).getByText(/4,5/)).toBeTruthy();
+    expect(within(seccion).getByText(/Aún sin visitas/)).toBeTruthy();
+    expect(
+      within(seccion).getAllByRole('link', { name: 'Reservar de nuevo' })[0].getAttribute('href'),
+    ).toBe('/b/el-corte');
+  });
+
+  it('marca una favorita', async () => {
+    const respuestas: Record<string, [number, unknown]> = {
+      'GET /v1/mi/cuenta': CUENTA,
+      'GET /v1/mi/citas?pagina=0': citas(),
+      'GET /v1/mi/barberias': [200, [barberia()]],
+      'PUT /v1/mi/barberias/b1/favorita': [204, null],
+    };
+    apiFalsa(respuestas);
+    montar('/mi', authFalsa(LEO));
+    const boton = await screen.findByRole('button', { name: 'Favorita: El Corte' });
+    expect(boton.getAttribute('aria-pressed')).toBe('false');
+    respuestas['GET /v1/mi/barberias'] = [200, [barberia({ favorita: true })]];
+    fireEvent.click(boton);
+    await waitFor(() => expect(boton.getAttribute('aria-pressed')).toBe('true'));
   });
 });

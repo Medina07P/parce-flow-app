@@ -10,6 +10,7 @@ import { hora12 } from '../horario/horas';
 import { fechaLarga, pesos } from '../reserva/textos';
 import { NO_SE_PUDO } from './CrearPerfil';
 import { useMio } from './useMio';
+import { Barberias } from './Barberias';
 
 function estadoDe(c: MiCita) {
   if (c.estado === 'cancelada') return 'Cancelada';
@@ -83,6 +84,8 @@ export function Citas() {
   const [mas, setMas] = useState<MisCitas[]>([]);
   const [porQuitar, setPorQuitar] = useState<MiCita | null>(null);
   const [mensaje, setMensaje] = useState('');
+  /** Al quitar una cita cambian las visitas por barbería. */
+  const [cambios, setCambios] = useState(0);
 
   if (mias.estado === 'cargando') return <Cargando />;
   if (mias.estado === 'error') return <AvisoError codigo={mias.codigo} reintentar={recargar} />;
@@ -107,6 +110,7 @@ export function Citas() {
     try {
       await pedir(`/mi/citas/${cita.cita}`, await auth.token(), { metodo: 'DELETE' });
       setMas([]);
+      setCambios((n) => n + 1);
       recargar();
     } catch {
       setMensaje(NO_SE_PUDO);
@@ -129,6 +133,7 @@ export function Citas() {
         }
         quitar={setPorQuitar}
       />
+      <Barberias key={cambios} />
       <Seccion
         id="historial"
         titulo="Historial"
