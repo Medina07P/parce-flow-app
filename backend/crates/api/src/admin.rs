@@ -56,6 +56,10 @@ pub struct BarberiaFila {
     paga_hasta: String,
     #[schema(value_type = EstadoCodigo)]
     estado: &'static str,
+    en_prueba: bool,
+    pidio_premium: bool,
+    /// `registrada`, `lista`, `primera_reserva`, `pidio_premium` o `pago`.
+    paso: Option<&'static str>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -87,6 +91,9 @@ pub struct DetalleRespuesta {
     estado: &'static str,
     duenos: Vec<DuenoRespuesta>,
     pagos: Vec<PagoRespuesta>,
+    celular: Option<String>,
+    pidio_premium: bool,
+    paso: Option<&'static str>,
 }
 
 impl From<Detalle> for DetalleRespuesta {
@@ -100,6 +107,9 @@ impl From<Detalle> for DetalleRespuesta {
             paga_hasta: d.barberia.paga_hasta.to_string(),
             siguiente_paga_hasta: d.siguiente_paga_hasta.to_string(),
             estado: d.estado.codigo(),
+            celular: d.celular,
+            pidio_premium: d.pidio_premium,
+            paso: d.paso.map(|p| p.codigo()),
             duenos: d
                 .duenos
                 .into_iter()
@@ -171,6 +181,9 @@ pub async fn listar(
                 nombre: r.barberia.nombre,
                 paga_hasta: r.barberia.paga_hasta.to_string(),
                 estado: r.estado.codigo(),
+                en_prueba: r.barberia.en_prueba,
+                pidio_premium: r.pidio_premium,
+                paso: r.paso.map(|p| p.codigo()),
             })
             .collect(),
     ))

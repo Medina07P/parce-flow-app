@@ -1,9 +1,9 @@
 use application::{
-    Alta, Cambios, DatosBarberia, Dueno, ErrorRepositorio, Expediente, NuevaBarberia, Pago,
-    PagoNuevo, RepositorioAdmin, Retiro,
+    Alta, Cambios, DatosBarberia, Dueno, EnEmbudo, ErrorRepositorio, Expediente, NuevaBarberia,
+    Pago, PagoNuevo, RepositorioAdmin, Retiro,
 };
 use async_trait::async_trait;
-use domain::{Fecha, MedioPago};
+use domain::{Fecha, Hechos, MedioPago};
 use sqlx::{Postgres, Transaction};
 use uuid::Uuid;
 
@@ -72,6 +72,32 @@ impl RepositorioAdmin for RepositorioPostgres {
                 paga_hasta: Fecha::desde_dias(f.paga_hasta),
                 suspendida: f.suspendida,
                 en_prueba: f.en_prueba,
+            })
+            .collect())
+    }
+
+    async fn embudo(&self) -> Result<Vec<EnEmbudo>, ErrorRepositorio> {
+        let mut tx = abrir(self).await?;
+        let filas = sqlx::query!(
+            r#"SELECT barberia_id AS "barberia!", lista AS "lista!",
+                      con_reserva AS "con_reserva!", con_pago AS "con_pago!",
+                      pidio AS "pidio!", celular AS "celular?"
+               FROM embudo()"#
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(fallo)?;
+        Ok(filas
+            .into_iter()
+            .map(|f| EnEmbudo {
+                barberia: f.barberia,
+                hechos: Hechos {
+                    lista: f.lista,
+                    con_reserva: f.con_reserva,
+                    con_pago: f.con_pago,
+                    pidio: f.pidio,
+                },
+                celular: f.celular,
             })
             .collect())
     }

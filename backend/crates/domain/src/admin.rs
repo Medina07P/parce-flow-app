@@ -37,6 +37,51 @@ impl MedioPago {
     }
 }
 
+/// Lo que ya pasó con una barbería (spec 20 §11).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Hechos {
+    pub lista: bool,
+    pub con_reserva: bool,
+    pub con_pago: bool,
+    pub pidio: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Paso {
+    Registrada,
+    Lista,
+    PrimeraReserva,
+    PidioPremium,
+    Pago,
+}
+
+impl Hechos {
+    /// El más avanzado de lo que ya pasó.
+    pub fn paso(self) -> Paso {
+        match self {
+            Self { con_pago: true, .. } => Paso::Pago,
+            Self { pidio: true, .. } => Paso::PidioPremium,
+            Self {
+                con_reserva: true, ..
+            } => Paso::PrimeraReserva,
+            Self { lista: true, .. } => Paso::Lista,
+            _ => Paso::Registrada,
+        }
+    }
+}
+
+impl Paso {
+    pub fn codigo(self) -> &'static str {
+        match self {
+            Self::Registrada => "registrada",
+            Self::Lista => "lista",
+            Self::PrimeraReserva => "primera_reserva",
+            Self::PidioPremium => "pidio_premium",
+            Self::Pago => "pago",
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -53,6 +98,24 @@ mod tests {
     fn la_prueba_cuenta_el_dia_del_registro() {
         let f = |t| Fecha::desde_iso(t).unwrap();
         assert_eq!(fin_de_prueba(f("2027-01-01")), f("2027-01-07"));
+    }
+
+    #[test]
+    fn el_paso_es_el_mas_avanzado() {
+        let h = |lista, con_reserva, con_pago, pidio| Hechos {
+            lista,
+            con_reserva,
+            con_pago,
+            pidio,
+        };
+        assert_eq!(h(false, false, false, false).paso().codigo(), "registrada");
+        assert_eq!(h(true, false, false, false).paso().codigo(), "lista");
+        assert_eq!(
+            h(true, true, false, false).paso().codigo(),
+            "primera_reserva"
+        );
+        assert_eq!(h(true, true, false, true).paso().codigo(), "pidio_premium");
+        assert_eq!(h(true, true, true, false).paso().codigo(), "pago");
     }
 
     #[test]

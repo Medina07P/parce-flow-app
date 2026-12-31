@@ -1,5 +1,5 @@
 use async_trait::async_trait;
-use domain::{Fecha, MedioPago, Rol, Slug};
+use domain::{Fecha, Hechos, MedioPago, Rol, Slug};
 use uuid::Uuid;
 
 /// Lo que dice un token ya validado.
@@ -103,6 +103,14 @@ pub struct DatosBarberia {
     pub en_prueba: bool,
 }
 
+/// Lo que el superadministrador sabe de una barbería además de sus datos.
+#[derive(Debug, Clone)]
+pub struct EnEmbudo {
+    pub barberia: Uuid,
+    pub hechos: Hechos,
+    pub celular: Option<String>,
+}
+
 #[derive(Debug, Clone)]
 pub struct Dueno {
     /// Identificador de la membresía.
@@ -170,6 +178,9 @@ pub enum Retiro {
 /// en la misma transacción. `false` significa que la barbería no existe.
 #[async_trait]
 pub trait RepositorioAdmin: Send + Sync {
+    async fn embudo(&self) -> Result<Vec<EnEmbudo>, ErrorRepositorio> {
+        Ok(Vec::new())
+    }
     async fn listar(&self) -> Result<Vec<DatosBarberia>, ErrorRepositorio>;
     async fn ver(&self, id: Uuid) -> Result<Option<Expediente>, ErrorRepositorio>;
     async fn crear(&self, actor: Uuid, nueva: &NuevaBarberia) -> Result<Alta, ErrorRepositorio>;

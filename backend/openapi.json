@@ -3406,9 +3406,14 @@
           "slug",
           "nombre",
           "paga_hasta",
-          "estado"
+          "estado",
+          "en_prueba",
+          "pidio_premium"
         ],
         "properties": {
+          "en_prueba": {
+            "type": "boolean"
+          },
           "estado": {
             "$ref": "#/components/schemas/EstadoCodigo"
           },
@@ -3421,6 +3426,16 @@
           },
           "paga_hasta": {
             "type": "string"
+          },
+          "paso": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`registrada`, `lista`, `primera_reserva`, `pidio_premium` o `pago`."
+          },
+          "pidio_premium": {
+            "type": "boolean"
           },
           "slug": {
             "type": "string"
@@ -4221,9 +4236,16 @@
           "siguiente_paga_hasta",
           "estado",
           "duenos",
-          "pagos"
+          "pagos",
+          "pidio_premium"
         ],
         "properties": {
+          "celular": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "duenos": {
             "type": "array",
             "items": {
@@ -4251,6 +4273,15 @@
             "items": {
               "$ref": "#/components/schemas/PagoRespuesta"
             }
+          },
+          "paso": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pidio_premium": {
+            "type": "boolean"
           },
           "siguiente_paga_hasta": {
             "type": "string"

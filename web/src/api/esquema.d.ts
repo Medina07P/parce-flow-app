@@ -1052,11 +1052,15 @@ export interface components {
             cita: string;
         };
         BarberiaFila: {
+            en_prueba: boolean;
             estado: components["schemas"]["EstadoCodigo"];
             /** Format: uuid */
             id: string;
             nombre: string;
             paga_hasta: string;
+            /** @description `registrada`, `lista`, `primera_reserva`, `pidio_premium` o `pago`. */
+            paso?: string | null;
+            pidio_premium: boolean;
             slug: string;
         };
         BarberiaResumen: {
@@ -1274,6 +1278,7 @@ export interface components {
             nombre: string;
         };
         DetalleRespuesta: {
+            celular?: string | null;
             duenos: components["schemas"]["DuenoRespuesta"][];
             estado: components["schemas"]["EstadoCodigo"];
             /** Format: uuid */
@@ -1282,6 +1287,8 @@ export interface components {
             nombre: string;
             paga_hasta: string;
             pagos: components["schemas"]["PagoRespuesta"][];
+            paso?: string | null;
+            pidio_premium: boolean;
             siguiente_paga_hasta: string;
             slug: string;
             zona_horaria: string;

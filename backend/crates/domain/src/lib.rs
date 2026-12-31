@@ -22,7 +22,7 @@ mod reserva;
 mod rol;
 mod slug;
 
-pub use admin::{DIAS_DE_PRUEBA, MedioPago, fin_de_prueba, siguiente_paga_hasta};
+pub use admin::{DIAS_DE_PRUEBA, Hechos, MedioPago, Paso, fin_de_prueba, siguiente_paga_hasta};
 pub use agendar::{
     DIAS_AGENDA, afectada, en_horario, fecha_agendable, fecha_atrasada_agendable, hora_agendable,
 };

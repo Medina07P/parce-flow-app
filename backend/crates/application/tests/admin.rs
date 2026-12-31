@@ -72,6 +72,7 @@ struct Memoria {
     barberias: Mutex<Vec<DatosBarberia>>,
     altas: Mutex<Vec<NuevaBarberia>>,
     pagos: Mutex<Vec<PagoNuevo>>,
+    embudo: Mutex<Vec<EnEmbudo>>,
 }
 
 fn datos(id: u128, nombre: &str, paga_hasta: &str, suspendida: bool) -> DatosBarberia {
@@ -89,6 +90,9 @@ fn datos(id: u128, nombre: &str, paga_hasta: &str, suspendida: bool) -> DatosBar
 
 #[async_trait]
 impl RepositorioAdmin for Memoria {
+    async fn embudo(&self) -> Result<Vec<EnEmbudo>, ErrorRepositorio> {
+        Ok(self.embudo.lock().unwrap().clone())
+    }
     async fn listar(&self) -> Result<Vec<DatosBarberia>, ErrorRepositorio> {
         Ok(self.barberias.lock().unwrap().clone())
     }
@@ -317,4 +321,35 @@ async fn la_lista_pone_primero_las_vencidas() {
         nombres,
         ["Vencida", "Gracia", "Cerca", "Lejos", "Suspendida"]
     );
+}
+
+#[tokio::test]
+async fn el_paso_solo_se_dice_de_quien_esta_en_prueba() {
+    let memoria = Arc::new(Memoria::default());
+    let mut en_prueba = datos(1, "Nueva", "2027-01-07", false);
+    en_prueba.en_prueba = true;
+    let vieja = datos(2, "Vieja", "2027-01-18", false);
+    memoria.barberias.lock().unwrap().extend([en_prueba, vieja]);
+    memoria
+        .embudo
+        .lock()
+        .unwrap()
+        .extend([1, 2].map(|id| EnEmbudo {
+            barberia: Uuid::from_u128(id),
+            hechos: domain::Hechos {
+                lista: true,
+                pidio: true,
+                ..Default::default()
+            },
+            celular: Some("3001112233".into()),
+        }));
+
+    let lista = casos(memoria.clone()).listar(JEFE).await.unwrap();
+    let de = |nombre: &str| lista.iter().find(|r| r.barberia.nombre == nombre).unwrap();
+    assert_eq!(de("Nueva").paso.map(|p| p.codigo()), Some("pidio_premium"));
+    assert_eq!(de("Vieja").paso, None);
+    assert!(de("Vieja").pidio_premium);
+
+    let detalle = casos(memoria).ver(JEFE, Uuid::from_u128(1)).await.unwrap();
+    assert_eq!(detalle.celular.as_deref(), Some("3001112233"));
 }

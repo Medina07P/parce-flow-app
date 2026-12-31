@@ -56,7 +56,7 @@ pub use pagina::PaginaLocal;
 pub use permisos::Permisos;
 pub use portafolio::{Envio, Portafolio};
 pub use puertos::{
-    Alta, BarberiaDeUsuario, Cambios, DatosBarberia, Dueno, ErrorRepositorio, Expediente,
+    Alta, BarberiaDeUsuario, Cambios, DatosBarberia, Dueno, EnEmbudo, ErrorRepositorio, Expediente,
     IdentidadExterna, Membresia, NuevaBarberia, Pago, PagoNuevo, Reloj, RepositorioAdmin,
     RepositorioIdentidad, Retiro, SenalDeCambios, SinSenal, TokenInvalido, Usuario,
     VerificadorIdentidad,
