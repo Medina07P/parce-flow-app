@@ -85,6 +85,10 @@ pub struct Panel {
     pub rol: Rol,
     pub estado: EstadoBarberia,
     pub moneda: String,
+    pub en_prueba: bool,
+    /// Días de prueba que quedan, contando hoy.
+    pub dias_prueba: Option<i32>,
+    pub pidio_premium: bool,
 }
 
 /// Alguien con acceso a una barbería que no está suspendida.
@@ -137,6 +141,7 @@ impl Identidades {
 
     pub async fn panel(&self, token: &str, barberia: Uuid) -> Result<Panel, ErrorAcceso> {
         let (_, b, estado) = self.entrar(token, barberia).await?;
+        let dias = b.paga_hasta.dias() - self.reloj.hoy(&b.zona_horaria).dias() + 1;
         Ok(Panel {
             id: b.id,
             slug: b.slug,
@@ -144,6 +149,9 @@ impl Identidades {
             rol: b.rol,
             estado,
             moneda: b.moneda,
+            en_prueba: b.en_prueba,
+            dias_prueba: (b.en_prueba && dias > 0).then_some(dias),
+            pidio_premium: b.pidio_premium,
         })
     }
 

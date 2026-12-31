@@ -564,6 +564,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/premium": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["premium"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/senal": {
         parameters: {
             query?: never;
@@ -916,6 +932,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/registro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["crear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/registro/enlace/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["enlace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/yo": {
         parameters: {
             query?: never;
@@ -1246,6 +1294,9 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        EnlaceLibre: {
+            libre: boolean;
+        };
         EnlaceRespuesta: {
             asiste: boolean;
             barberia: string;
@@ -1459,11 +1510,18 @@ export interface components {
             valor: number;
         };
         PanelRespuesta: {
+            /**
+             * Format: int32
+             * @description Contando hoy.
+             */
+            dias_prueba?: number | null;
+            en_prueba: boolean;
             estado: components["schemas"]["EstadoCodigo"];
             /** Format: uuid */
             id: string;
             moneda: string;
             nombre: string;
+            pidio_premium: boolean;
             rol: components["schemas"]["RolCodigo"];
             slug: string;
         };
@@ -1563,6 +1621,17 @@ export interface components {
         };
         /** @enum {string} */
         QuienCancelaCodigo: "dueno" | "barbero" | "cliente";
+        RegistroPeticion: {
+            acepta: boolean;
+            barbero?: string | null;
+            celular: string;
+            nombre: string;
+            slug: string;
+            turnstile: string;
+        };
+        RegistroRespuesta: {
+            slug: string;
+        };
         RespuestaPeticion: {
             accion: components["schemas"]["Accion"];
             respuesta?: string;
@@ -2844,6 +2913,25 @@ export interface operations {
             };
         };
     };
+    premium: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     senal: {
         parameters: {
             query?: never;
@@ -3518,6 +3606,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EnlaceRespuesta"];
+                };
+            };
+        };
+    };
+    crear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistroPeticion"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistroRespuesta"];
+                };
+            };
+        };
+    };
+    enlace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnlaceLibre"];
                 };
             };
         };

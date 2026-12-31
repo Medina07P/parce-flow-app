@@ -37,6 +37,7 @@ pub struct BarberiaDeUsuario {
     pub paga_hasta: Fecha,
     pub suspendida: bool,
     pub en_prueba: bool,
+    pub pidio_premium: bool,
     pub rol: Rol,
 }
 

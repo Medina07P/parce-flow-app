@@ -72,6 +72,7 @@ impl RepositorioIdentidad for Accesos {
             paga_hasta: Fecha::desde_dias(20_000),
             suspendida: self.suspendida,
             en_prueba: false,
+            pidio_premium: false,
             rol,
         }))
     }

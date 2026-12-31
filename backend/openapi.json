@@ -5126,9 +5126,22 @@
           "nombre",
           "rol",
           "estado",
-          "moneda"
+          "moneda",
+          "en_prueba",
+          "pidio_premium"
         ],
         "properties": {
+          "dias_prueba": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Contando hoy."
+          },
+          "en_prueba": {
+            "type": "boolean"
+          },
           "estado": {
             "$ref": "#/components/schemas/EstadoCodigo"
           },
@@ -5141,6 +5154,9 @@
           },
           "nombre": {
             "type": "string"
+          },
+          "pidio_premium": {
+            "type": "boolean"
           },
           "rol": {
             "$ref": "#/components/schemas/RolCodigo"
