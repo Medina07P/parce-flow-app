@@ -56,7 +56,7 @@ Este documento es el índice del proyecto: qué se va a especificar, en qué ord
 | 13 | [Página de la barbería](2026-12-30-13-pagina-barberia-design.md) (antes de producción) | Logo, portada, descripción, dirección, redes y paleta de la barbería | 07c, 12a |
 | 14 | [Rediseño del panel](2026-12-30-14-rediseno-panel-design.md) (diseño aprobado) | Identidad de parce-flow, «Más» y agenda nuevas | 07d, 13 |
 | 15 | [Apariencia del cliente](2026-12-30-15-apariencia-cliente-design.md) (aprobado; antes de producción) | Marca de parce-flow, sin franja y color de fondo propio | 13, 14 |
-| 16 | [Cuenta del cliente](2026-12-31-16-cuenta-cliente-design.md) (diseño aprobado; texto en revisión; versión 2.0) | 07f, 12b, 12c |
+| 16 | [Cuenta del cliente](2026-12-31-16-cuenta-cliente-design.md) (aprobado; versión 2.0) | 07f, 12b, 12c |
 | 18 | [Recordatorios para volver](2026-12-31-18-recordatorios-notas.md), notas preliminares (versión 2.0, tras 16 cuenta del cliente y 17 fidelidad) | 16 |
 | S | Skill de arquitectura | Auditar un proyecto existente y definir uno nuevo | se alimenta de 01–06 |
 

@@ -1,6 +1,6 @@
 # Spec 16: cuenta del cliente
 
-**Fecha:** 2026-12-31 · **Estado:** diseño aprobado por el usuario en conversación el 2026-12-31; falta que revise este texto. Primera parte de la versión 2.0.
+**Fecha:** 2026-12-31 · **Estado:** aprobado completo por el usuario el 2026-12-31. Primera parte de la versión 2.0.
 
 Amplía los specs [07c](2026-12-26-07c-reservas-design.md) (reserva), [07f](2026-12-26-07f-perfil-barbero-enlace-cita-design.md) (enlace de la cita), [08a](2026-12-26-08a-clientes-design.md) (clientes), [12b](2026-12-30-12b-calificaciones-design.md) (calificaciones) y [12c](2026-12-30-12c-notificaciones-design.md) (web instalable). Usa el [ADR 002](../../adr/002-firebase.md).
 
