@@ -10,7 +10,7 @@ use super::{Pedido, Reservas, leer_fecha};
 use crate::{
     BarberoPublico, CitaEnlace, Enlaces, ErrorAcceso, Local, ServicioPublico, VistaEnlace,
 };
-use crate::{CambioDeHorario, NuevoHorario};
+use crate::{CambioDeHorario, NovedadDeEquipo, NuevoHorario};
 
 /// Lo que la pantalla mostraba de la cita.
 pub struct HorarioVisto {
@@ -63,7 +63,7 @@ impl Reservas {
         codigo: &str,
         s: SolicitudCambio,
     ) -> Result<VistaEnlace, ErrorAcceso> {
-        let (_, id) = enlaces.leer(codigo)?;
+        let (barberia, id) = enlaces.leer(codigo)?;
         let vista = enlaces.ver(codigo).await?;
         let fecha = leer_fecha(&s.fecha)?;
         let inicio = leer_hora(&s.hora).ok_or(ErrorAcceso::DatoNoValido("hora"))?;
@@ -104,6 +104,15 @@ impl Reservas {
             match self.repositorio.cambiar_hora(&local, &nuevo).await? {
                 CambioDeHorario::Hecho => {
                     self.senal.avisar(local.senal).await;
+                    if (cita.fecha, cita.inicio) != (fecha, inicio) {
+                        self.avisos.reprogramar(barberia, id).await;
+                    }
+                    let antes = NovedadDeEquipo::HoraCambiada {
+                        fecha: cita.fecha,
+                        minuto: cita.inicio,
+                        barbero: cita.barbero_id,
+                    };
+                    self.avisos.equipo(barberia, id, antes, None).await;
                     return enlaces.ver(codigo).await;
                 }
                 CambioDeHorario::CitaCambio => {

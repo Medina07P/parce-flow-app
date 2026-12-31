@@ -56,6 +56,7 @@ struct Mundo {
     sin_programador: Mutex<bool>,
     equipo: Mutex<Vec<AlEquipo>>,
     excepto: Mutex<Option<Uuid>>,
+    tambien: Mutex<Option<Uuid>>,
     olvidados: Mutex<Vec<String>>,
 }
 
@@ -128,8 +129,10 @@ impl RepositorioAvisos for Falso {
         _: Uuid,
         _: Uuid,
         excepto: Option<Uuid>,
+        tambien: Option<Uuid>,
     ) -> Result<Vec<AlEquipo>, ErrorRepositorio> {
         *self.0.excepto.lock().unwrap() = excepto;
+        *self.0.tambien.lock().unwrap() = tambien;
         Ok(self.0.equipo.lock().unwrap().clone())
     }
     async fn olvidar_equipo(&self, _: Uuid, _: Uuid, token: &str) -> Result<(), ErrorRepositorio> {
@@ -453,4 +456,39 @@ async fn un_fallo_no_frena_a_los_demas_del_equipo() {
         .await;
     assert_eq!(m.destinos(), ["token-de-un-celular-3"]);
     assert_eq!(*m.olvidados.lock().unwrap(), [OTRO]);
+}
+
+#[tokio::test]
+async fn el_cambio_de_hora_se_cuenta_con_el_antes_y_el_despues() {
+    let (avisos, m) = mundo();
+    m.equipo.lock().unwrap().push(del_equipo(TOKEN));
+    let barbero = Uuid::from_u128(7);
+    let antes = NovedadDeEquipo::HoraCambiada {
+        fecha: Fecha::desde_iso("2026-12-31").unwrap(),
+        minuto: 540,
+        barbero,
+    };
+    avisos.equipo(BARBERIA, CITA, antes, None).await;
+    assert_eq!(*m.tambien.lock().unwrap(), Some(barbero));
+    let enviados = m.enviados.lock().unwrap().clone();
+    assert_eq!(enviados[0].1.titulo, "Camila cambió la hora");
+    assert_eq!(
+        enviados[0].1.cuerpo,
+        "Corte. Antes: jueves 31 de diciembre, 9:00 a. m. Ahora: viernes 1 de enero, 3:00 p. m."
+    );
+    assert_eq!(
+        enviados[0].1.ruta.as_deref(),
+        Some("/b/el-corte/panel?fecha=2027-01-01")
+    );
+}
+
+#[tokio::test]
+async fn reprogramar_mueve_el_recordatorio_sin_avisar_al_cliente() {
+    let (avisos, m) = mundo();
+    avisos.reprogramar(BARBERIA, CITA).await;
+    assert!(m.tareas.lock().unwrap().is_empty());
+    m.suscribir(TOKEN);
+    avisos.reprogramar(BARBERIA, CITA).await;
+    assert_eq!(m.tareas.lock().unwrap().len(), 1);
+    assert!(m.enviados.lock().unwrap().is_empty());
 }

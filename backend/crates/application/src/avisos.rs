@@ -243,6 +243,22 @@ impl Avisos {
         enviado
     }
 
+    async fn mover_recordatorio(&self, barberia: Uuid, cita: Uuid) -> Result<(), ErrorAviso> {
+        if self.suscritos(barberia, cita).await?.is_empty() {
+            return Ok(());
+        }
+        let Some(datos) = self
+            .repositorio
+            .cita(barberia, cita)
+            .await
+            .map_err(del_repositorio)?
+        else {
+            return Ok(());
+        };
+        self.programar(barberia, cita, &datos, self.reloj.segundos())
+            .await
+    }
+
     async fn contar_al_equipo(
         &self,
         barberia: Uuid,
@@ -250,25 +266,38 @@ impl Avisos {
         que: NovedadDeEquipo,
         autor: Option<Uuid>,
     ) -> Result<(), ErrorAviso> {
-        let titulo = match que {
-            NovedadDeEquipo::Reservada => "Reserva nueva",
-            NovedadDeEquipo::Cancelada => "Cita cancelada",
+        let tambien = match que {
+            NovedadDeEquipo::HoraCambiada { barbero, .. } => Some(barbero),
+            NovedadDeEquipo::Reservada | NovedadDeEquipo::Cancelada => None,
         };
         let destinos = self
             .repositorio
-            .equipo(barberia, cita, autor)
+            .equipo(barberia, cita, autor, tambien)
             .await
             .map_err(del_repositorio)?;
         let mut fallo = Ok(());
         for d in destinos {
+            let ahora = cuando_en_palabras(d.fecha, d.minuto);
+            let breve = format!("{}, {}: {ahora}", d.nombre, d.servicio);
+            let (titulo, cuerpo) = match que {
+                NovedadDeEquipo::Reservada => ("Reserva nueva".to_owned(), breve),
+                NovedadDeEquipo::Cancelada => ("Cita cancelada".to_owned(), breve),
+                NovedadDeEquipo::HoraCambiada { fecha, minuto, .. } => {
+                    let antes = cuando_en_palabras(fecha, minuto);
+                    (
+                        format!("{} cambió la hora", d.nombre),
+                        format!(
+                            "{}. Antes: {antes}{} Ahora: {ahora}{}",
+                            d.servicio,
+                            punto(&antes),
+                            punto(&ahora)
+                        ),
+                    )
+                }
+            };
             let aviso = Aviso {
-                titulo: titulo.into(),
-                cuerpo: format!(
-                    "{}, {}: {}",
-                    d.nombre,
-                    d.servicio,
-                    cuando_en_palabras(d.fecha, d.minuto)
-                ),
+                titulo,
+                cuerpo,
                 cita,
                 ruta: Some(format!("/b/{}/panel?fecha={}", d.slug, d.fecha)),
             };
@@ -296,6 +325,12 @@ impl AvisosDeCambios for Avisos {
     async fn cambio(&self, barberia: Uuid, cita: Uuid, cambio: CambioDeCita) {
         if let Err(e) = self.contar(barberia, cita, cambio).await {
             eprintln!("No se pudo avisar el cambio de la cita: {e}");
+        }
+    }
+
+    async fn reprogramar(&self, barberia: Uuid, cita: Uuid) {
+        if let Err(e) = self.mover_recordatorio(barberia, cita).await {
+            eprintln!("No se pudo mover el recordatorio: {e}");
         }
     }
 

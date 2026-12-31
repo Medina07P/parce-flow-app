@@ -30,6 +30,12 @@ pub struct Aviso {
 pub enum NovedadDeEquipo {
     Reservada,
     Cancelada,
+    /// Lo que tenía antes la cita.
+    HoraCambiada {
+        fecha: Fecha,
+        minuto: u16,
+        barbero: Uuid,
+    },
 }
 
 /// Un dispositivo del equipo y lo que se le cuenta.
@@ -115,12 +121,14 @@ pub trait RepositorioAvisos: Send + Sync {
         inicio: i64,
     ) -> Result<(), ErrorRepositorio>;
 
-    /// Los dispositivos del dueño y del barbero de la cita, menos los de `excepto`.
+    /// Los dispositivos del dueño, del barbero de la cita y del de `tambien`,
+    /// menos los de `excepto`.
     async fn equipo(
         &self,
         barberia: Uuid,
         cita: Uuid,
         excepto: Option<Uuid>,
+        tambien: Option<Uuid>,
     ) -> Result<Vec<AlEquipo>, ErrorRepositorio>;
 
     async fn olvidar_equipo(
@@ -150,6 +158,9 @@ pub enum CambioDeCita {
 #[async_trait]
 pub trait AvisosDeCambios: Send + Sync {
     async fn cambio(&self, barberia: Uuid, cita: Uuid, cambio: CambioDeCita);
+
+    /// Mueve el recordatorio del cliente sin avisarle: el cambio lo hizo él.
+    async fn reprogramar(&self, _barberia: Uuid, _cita: Uuid) {}
 
     /// Al equipo; `autor` es quien lo hizo y no necesita enterarse.
     async fn equipo(

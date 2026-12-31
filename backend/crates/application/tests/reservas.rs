@@ -771,3 +771,46 @@ async fn no_se_cambia_lo_que_no_se_vio_ni_a_una_hora_ocupada() {
     assert!(matches!(error, Err(ErrorAcceso::PlazoVencido)));
     assert!(m.repo.cambios.lock().unwrap().is_empty());
 }
+
+#[derive(Default)]
+struct OidoCambio {
+    equipo: Mutex<Vec<NovedadDeEquipo>>,
+    reprogramadas: Mutex<u32>,
+}
+
+#[async_trait]
+impl AvisosDeCambios for OidoCambio {
+    async fn cambio(&self, _: Uuid, _: Uuid, _: CambioDeCita) {
+        panic!("al cliente no se le avisa de su propio cambio");
+    }
+    async fn equipo(&self, _: Uuid, _: Uuid, que: NovedadDeEquipo, _: Option<Uuid>) {
+        self.equipo.lock().unwrap().push(que);
+    }
+    async fn reprogramar(&self, _: Uuid, _: Uuid) {
+        *self.reprogramadas.lock().unwrap() += 1;
+    }
+}
+
+#[tokio::test]
+async fn el_cambio_avisa_al_equipo_y_solo_reprograma_si_cambia_la_hora() {
+    let oido = Arc::new(OidoCambio::default());
+    let casos = mundo(Repo::default()).casos.con_avisos(oido.clone());
+    let enlaces = enlaces_con(mi_cita(), 0);
+    // Solo cambia el barbero: el recordatorio sirve.
+    casos
+        .cambiar_hora(&enlaces, "bueno", cambio(Some(MATEO), "09:00"))
+        .await
+        .unwrap();
+    assert_eq!(*oido.reprogramadas.lock().unwrap(), 0);
+    casos
+        .cambiar_hora(&enlaces, "bueno", cambio(Some(SANTI), "10:30"))
+        .await
+        .unwrap();
+    assert_eq!(*oido.reprogramadas.lock().unwrap(), 1);
+    let antes = NovedadDeEquipo::HoraCambiada {
+        fecha: lunes(),
+        minuto: 540,
+        barbero: SANTI,
+    };
+    assert_eq!(*oido.equipo.lock().unwrap(), [antes, antes]);
+}
