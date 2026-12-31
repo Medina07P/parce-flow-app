@@ -222,7 +222,7 @@ async fn cada_cuenta_solo_toca_lo_suyo(_grupo: PgPoolOptions, opciones: PgConnec
 #[sqlx::test(migrations = "../../migrations")]
 async fn la_barberia_no_ve_las_cuentas(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
     let mut app = como(&opciones, "parce_app").await;
-    for tabla in ["cuenta_cliente", "cuenta_cita"] {
+    for tabla in ["cuenta_cliente", "cuenta_cita", "cuenta_favorita"] {
         let error = sqlx::query(AssertSqlSafe(format!("SELECT 1 FROM {tabla}")))
             .execute(&mut app)
             .await
@@ -267,4 +267,54 @@ async fn anonimizar_y_borrar_la_cuenta_quitan_el_vinculo(
     assert_eq!(valor::<i64>(&admin, vinculos.into()).await, 0);
     let citas: i64 = valor(&admin, "SELECT count(*) FROM cita".into()).await;
     assert_eq!(citas, 2);
+}
+
+async fn marcar(
+    tx: &mut Transaction<'_, Postgres>,
+    cuenta: Uuid,
+    barberia: Uuid,
+) -> Result<u64, sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO cuenta_favorita (cuenta_id, barberia_id) VALUES ($1, $2)
+         ON CONFLICT DO NOTHING",
+    )
+    .bind(cuenta)
+    .bind(barberia)
+    .execute(&mut **tx)
+    .await
+    .map(|r| r.rows_affected())
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn las_favoritas_son_de_cada_cuenta(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let admin = PgPool::connect_with(opciones.clone()).await.unwrap();
+    let a = local(&admin, "a").await;
+    let b = local(&admin, "b").await;
+    let (_, cita) = atencion(&admin, &a, "completada", 1).await;
+    let cuenta = sembrar(&admin, "u1", a.barberia, cita).await;
+    let mut publico = como(&opciones, "parce_publico").await;
+
+    let mut tx = con(&mut publico, &uid("u1")).await;
+    assert!(
+        marcar(&mut tx, cuenta, b.barberia).await.is_err(),
+        "sin ninguna cita allí"
+    );
+    drop(tx);
+
+    let mut tx = con(&mut publico, &uid("u1")).await;
+    assert_eq!(marcar(&mut tx, cuenta, a.barberia).await.unwrap(), 1);
+    tx.commit().await.unwrap();
+
+    let mut tx = con(&mut publico, &uid("u2")).await;
+    assert_eq!(cuantas(&mut tx, "cuenta_favorita").await, 0);
+    assert!(marcar(&mut tx, cuenta, a.barberia).await.is_err(), "con la cuenta de otra");
+    drop(tx);
+
+    sqlx::query("DELETE FROM cuenta_cliente WHERE id = $1")
+        .bind(cuenta)
+        .execute(&admin)
+        .await
+        .unwrap();
+    let quedan: i64 = valor(&admin, "SELECT count(*) FROM cuenta_favorita".into()).await;
+    assert_eq!(quedan, 0);
 }
