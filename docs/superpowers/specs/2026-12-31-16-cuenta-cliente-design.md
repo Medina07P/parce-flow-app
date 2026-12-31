@@ -45,9 +45,9 @@ Amplía los specs [07c](2026-12-26-07c-reservas-design.md) (reserva), [07f](2026
 
 | Sección | Contenido |
 |---|---|
-| Próximas | Citas por venir: confirmar o cancelar, con las mismas reglas y plazo del enlace |
+| Próximas | Citas por venir; cada una abre su página para confirmar o cancelar |
 | Mis barberías | Favoritas primero y luego por última visita. Visitas (citas atendidas), promedio de las estrellas que dio, última visita y «Reservar de nuevo» |
-| Historial | Fecha, barbería, barbero, servicio, valor, estado y su calificación. Una cita atendida y en plazo se califica desde aquí |
+| Historial | Fecha, barbería, barbero, servicio, valor, estado y su calificación. Una cita atendida y en plazo muestra «Calificar», que abre su página |
 | Mi cuenta | Nombre, celular, cerrar sesión y eliminar la cuenta |
 
 - Una barbería aparece cuando hay al menos una cita guardada de ella.
@@ -81,13 +81,12 @@ Amplía los specs [07c](2026-12-26-07c-reservas-design.md) (reserva), [07f](2026
 | `POST /mi/citas` | Guardar una cita; exige también el código de su enlace |
 | `GET /mi/citas?pagina=` | Próximas e historial |
 | `DELETE /mi/citas/{cita}` | Quitar del perfil; no cancela |
-| `POST /mi/citas/{cita}/asistencia`, `/cancelacion`, `/calificacion` | Las acciones del enlace |
 | `GET /mi/barberias` | Resumen por barbería |
 | `PUT`, `DELETE /mi/barberias/{id}/favorita` | Marcar o quitar |
 
 - El código viaja en una cabecera y no se registra, como hoy.
-- Las acciones reutilizan los casos de uso del enlace: una sola regla de plazo y de calificación.
-- Los cambios llevan `Idempotency-Key`. Las rutas tienen límite de frecuencia.
+- Cada cita guardada trae su código: confirmar, cancelar y calificar se hacen en la página de la cita (`/c`), con una sola regla de plazo y de calificación.
+- Los cambios se pueden repetir sin efecto, así que no llevan `Idempotency-Key`. Las rutas tienen límite de frecuencia.
 - Una cita ajena o inexistente responde `cita_no_encontrada`. Guardar una que ya es de otra cuenta responde `cita_de_otra_cuenta` (409).
 
 ## 9. Web y app instalada
