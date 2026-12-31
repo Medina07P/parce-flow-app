@@ -1,7 +1,7 @@
 use utoipa::OpenApi;
 
 use crate::{
-    admin, agenda, calificaciones, catalogo, clientes, enlace, identidad, pagina, permisos,
+    admin, agenda, avisos, calificaciones, catalogo, clientes, enlace, identidad, pagina, permisos,
     portafolio, publico,
 };
 
@@ -71,6 +71,8 @@ use crate::{
         enlace::asistencia,
         enlace::cancelacion,
         enlace::calificacion,
+        avisos::activar,
+        avisos::quitar,
     )
 )]
 struct Contrato;

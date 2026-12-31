@@ -19,7 +19,7 @@ type Estado = State<std::sync::Arc<Publico>>;
 
 const CABECERA: &str = "x-codigo-cita";
 
-fn codigo(cabeceras: &HeaderMap) -> Result<&str, ErrorApi> {
+pub(crate) fn codigo(cabeceras: &HeaderMap) -> Result<&str, ErrorApi> {
     cabeceras
         .get(CABECERA)
         .and_then(|v| v.to_str().ok())

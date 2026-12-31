@@ -9,7 +9,10 @@ use domain::{
 use uuid::Uuid;
 
 use crate::puertos_agenda::*;
-use crate::{ErrorAcceso, FirmaDeEnlaces, Identidades, Miembro, SenalDeCambios, SinSenal};
+use crate::{
+    AvisosDeCambios, CambioDeCita, ErrorAcceso, FirmaDeEnlaces, Identidades, Miembro,
+    SenalDeCambios, SinAvisos, SinSenal,
+};
 
 #[derive(Debug, Clone)]
 pub struct ResumenDia {
@@ -70,6 +73,8 @@ pub struct Agenda {
     pub(crate) repositorio: Arc<dyn RepositorioAgenda>,
     senal: Arc<dyn SenalDeCambios>,
     enlaces: Option<Arc<dyn FirmaDeEnlaces>>,
+    /// Para que el cliente se entere de lo que el equipo cambia.
+    pub(crate) avisos: Arc<dyn AvisosDeCambios>,
 }
 
 impl Agenda {
@@ -79,11 +84,17 @@ impl Agenda {
             repositorio,
             senal: Arc::new(SinSenal),
             enlaces: None,
+            avisos: Arc::new(SinAvisos),
         }
     }
 
     pub fn con_senal(mut self, senal: Arc<dyn SenalDeCambios>) -> Self {
         self.senal = senal;
+        self
+    }
+
+    pub fn con_avisos(mut self, avisos: Arc<dyn AvisosDeCambios>) -> Self {
+        self.avisos = avisos;
         self
     }
 
@@ -279,12 +290,18 @@ impl Agenda {
             Cambio::SinPermiso => return Err(ErrorAcceso::SinPermiso),
             Cambio::NoValido => return Err(ErrorAcceso::CitaCambio),
         }
-        match self.repositorio.cambiar_estado(&m, &orden).await? {
+        let resultado = self.repositorio.cambiar_estado(&m, &orden).await?;
+        match resultado {
             Resultado::Hecho | Resultado::Repetido => {}
             Resultado::CambioAntes => return Err(ErrorAcceso::CitaCambio),
             Resultado::FranjaOcupada => return Err(ErrorAcceso::FranjaOcupada),
         }
         self.avisar(&m).await;
+        if matches!(resultado, Resultado::Hecho) && orden.hacia == EstadoCita::Cancelada {
+            self.avisos
+                .cambio(m.barberia_id, orden.cita, CambioDeCita::Cancelada)
+                .await;
+        }
         let cita = self.suya(&m, &actor, orden.cita).await?;
         Ok(self.mostrar(&m, &actor, cita))
     }

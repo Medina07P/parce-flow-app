@@ -1,0 +1,152 @@
+//! Rutas de los avisos (spec 12c): las del cliente, con su código, y la de las tareas.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use application::{Avisos, ErrorAcceso, Tarea};
+use async_trait::async_trait;
+use axum::{
+    Json, Router,
+    extract::State,
+    http::{Extensions, HeaderMap, StatusCode, header},
+    routing::{post, put},
+};
+use infrastructure::tareas::VerificadorDeTareas;
+use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
+use uuid::Uuid;
+
+use crate::admin::Cuerpo;
+use crate::enlace::codigo;
+use crate::errores::ErrorApi;
+use crate::limite::Limitador;
+use crate::publico::ip_de;
+
+/// Quién puede pedir un recordatorio: solo la cola de tareas.
+#[async_trait]
+pub trait VerificaTareas: Send + Sync {
+    async fn verificar(&self, token: &str) -> bool;
+}
+
+#[async_trait]
+impl VerificaTareas for VerificadorDeTareas {
+    async fn verificar(&self, token: &str) -> bool {
+        VerificadorDeTareas::verificar(self, token).await
+    }
+}
+
+pub struct Rutas {
+    casos: Arc<Avisos>,
+    tareas: Option<Arc<dyn VerificaTareas>>,
+    cabecera_ip: Option<String>,
+    acciones: Limitador,
+}
+
+type Estado = State<Arc<Rutas>>;
+
+impl Rutas {
+    fn contar(&self, cabeceras: &HeaderMap, extensiones: &Extensions) -> Result<(), ErrorApi> {
+        let ip = ip_de(self.cabecera_ip.as_deref(), cabeceras, extensiones);
+        if self.acciones.permitir(&ip, std::time::Instant::now()) {
+            Ok(())
+        } else {
+            Err(ErrorAcceso::DemasiadasPeticiones.into())
+        }
+    }
+}
+
+pub fn avisos(
+    casos: Arc<Avisos>,
+    tareas: Option<Arc<dyn VerificaTareas>>,
+    cabecera_ip: Option<String>,
+) -> Router {
+    Router::new()
+        .route("/v1/publico/cita/avisos", put(activar).delete(quitar))
+        .route("/v1/interno/recordatorios", post(recordar))
+        .with_state(Arc::new(Rutas {
+            casos,
+            tareas,
+            cabecera_ip,
+            acciones: Limitador::new(10, Duration::from_secs(600)),
+        }))
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct DispositivoPeticion {
+    /// El de Firebase Cloud Messaging.
+    token: String,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct AvisosRespuesta {
+    /// Para que el celular sepa qué enlace abrir al tocar el aviso.
+    cita: Uuid,
+}
+
+#[utoipa::path(put, path = "/v1/publico/cita/avisos",
+    params(("X-Codigo-Cita" = String, Header)), request_body = DispositivoPeticion,
+    responses((status = 200, body = AvisosRespuesta)))]
+pub async fn activar(
+    State(r): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Cuerpo(c): Cuerpo<DispositivoPeticion>,
+) -> Result<Json<AvisosRespuesta>, ErrorApi> {
+    r.contar(&cabeceras, &extensiones)?;
+    let cita = r.casos.activar(codigo(&cabeceras)?, &c.token).await?;
+    Ok(Json(AvisosRespuesta { cita }))
+}
+
+#[utoipa::path(delete, path = "/v1/publico/cita/avisos",
+    params(("X-Codigo-Cita" = String, Header)), request_body = DispositivoPeticion,
+    responses((status = 204)))]
+pub async fn quitar(
+    State(r): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Cuerpo(c): Cuerpo<DispositivoPeticion>,
+) -> Result<StatusCode, ErrorApi> {
+    r.contar(&cabeceras, &extensiones)?;
+    r.casos.quitar(codigo(&cabeceras)?, &c.token).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+pub struct TareaPeticion {
+    barberia: Uuid,
+    cita: Uuid,
+    inicio: i64,
+    revisar: bool,
+}
+
+/// Sin límite por IP: entra solo quien Google firma. Con 503, la tarea se reintenta.
+pub async fn recordar(
+    State(r): Estado,
+    cabeceras: HeaderMap,
+    Cuerpo(c): Cuerpo<TareaPeticion>,
+) -> StatusCode {
+    let token = cabeceras
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "));
+    let permitido = match (&r.tareas, token) {
+        (Some(tareas), Some(token)) => tareas.verificar(token).await,
+        _ => false,
+    };
+    if !permitido {
+        return StatusCode::FORBIDDEN;
+    }
+    let tarea = Tarea {
+        barberia: c.barberia,
+        cita: c.cita,
+        inicio: c.inicio,
+        revisar: c.revisar,
+    };
+    match r.casos.recordar(tarea).await {
+        Ok(()) => StatusCode::NO_CONTENT,
+        Err(e) => {
+            eprintln!("No se pudo recordar la cita: {e}");
+            StatusCode::SERVICE_UNAVAILABLE
+        }
+    }
+}

@@ -8,7 +8,7 @@ use uuid::Uuid;
 
 use crate::agenda::Actor;
 use crate::puertos_agenda::*;
-use crate::{Agenda, ErrorAcceso, Miembro};
+use crate::{Agenda, CambioDeCita, ErrorAcceso, Miembro};
 
 /// Lo que se escoge en el formulario.
 #[derive(Debug, Clone, Copy)]
@@ -179,12 +179,20 @@ impl Agenda {
             visto: p.visto,
         };
         // La comparación con lo visto la hace solo el repositorio: un reintento no falla.
-        match self.repositorio.mover(&m, &movida).await? {
+        let resultado = self.repositorio.mover(&m, &movida).await?;
+        match resultado {
             Resultado::Hecho | Resultado::Repetido => {}
             Resultado::CambioAntes => return Err(ErrorAcceso::CitaCambio),
             Resultado::FranjaOcupada => return Err(ErrorAcceso::FranjaOcupada),
         }
         self.avisar(&m).await;
+        // Solo si cambió cuándo es: otro barbero o servicio no mueve la hora.
+        let otra_hora = (p.turno.fecha, p.turno.minuto) != (cita.fecha, cita.minuto);
+        if matches!(resultado, Resultado::Hecho) && otra_hora {
+            self.avisos
+                .cambio(m.barberia_id, p.cita, CambioDeCita::Movida)
+                .await;
+        }
         Ok(self.mostrar(&m, &actor, self.suya(&m, &actor, p.cita).await?))
     }
 }

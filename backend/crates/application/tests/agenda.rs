@@ -945,3 +945,71 @@ async fn una_atendida_sin_celular_lleva_el_codigo_para_calificar() {
     assert_eq!(dia.citas[0].codigo, Some(format!("codigo-{MIA}")));
     assert_eq!(dia.citas[1].codigo, None);
 }
+
+#[derive(Default)]
+struct Cambiadas(Mutex<Vec<(Uuid, CambioDeCita)>>);
+
+#[async_trait]
+impl AvisosDeCambios for Cambiadas {
+    async fn cambio(&self, _: Uuid, cita: Uuid, cambio: CambioDeCita) {
+        self.0.lock().unwrap().push((cita, cambio));
+    }
+}
+
+fn con_resultado(resultado: Resultado) -> (Agenda, Arc<Cambiadas>) {
+    let (agenda, _) = casos(
+        Rol::Dueno,
+        Repo {
+            resultado,
+            ..Repo::default()
+        },
+    );
+    let oidas = Arc::new(Cambiadas::default());
+    (agenda.con_avisos(oidas.clone()), oidas)
+}
+
+#[tokio::test]
+async fn al_cliente_se_le_avisa_solo_la_cancelacion_recien_hecha() {
+    let cancelar = orden(MIA, EstadoCita::Reservada, EstadoCita::Cancelada);
+    let confirmar = orden(MIA, EstadoCita::Reservada, EstadoCita::Confirmada);
+    for (orden, resultado, esperados) in [
+        (
+            cancelar,
+            Resultado::Hecho,
+            vec![(MIA, CambioDeCita::Cancelada)],
+        ),
+        (cancelar, Resultado::Repetido, vec![]),
+        (cancelar, Resultado::CambioAntes, vec![]),
+        (confirmar, Resultado::Hecho, vec![]),
+    ] {
+        let (agenda, oidas) = con_resultado(resultado);
+        let _ = agenda.cambiar("t", B, orden).await;
+        assert_eq!(*oidas.0.lock().unwrap(), esperados, "{resultado:?}");
+    }
+}
+
+#[tokio::test]
+async fn al_cliente_se_le_avisa_solo_si_cambio_la_hora_o_el_dia() {
+    let igual = turno(MI_FICHA);
+    let mas_tarde = Turno {
+        minuto: 780,
+        ..igual
+    };
+    let manana = Turno {
+        fecha: Fecha::desde_dias(HOY + 1),
+        ..igual
+    };
+    let otro_barbero = turno(OTRA_FICHA);
+    let aviso = vec![(MIA, CambioDeCita::Movida)];
+    for (turno, resultado, esperados) in [
+        (mas_tarde, Resultado::Hecho, aviso.clone()),
+        (manana, Resultado::Hecho, aviso.clone()),
+        (mas_tarde, Resultado::Repetido, vec![]),
+        (igual, Resultado::Hecho, vec![]),
+        (otro_barbero, Resultado::Hecho, vec![]),
+    ] {
+        let (agenda, oidas) = con_resultado(resultado);
+        agenda.mover("t", B, mudanza(turno)).await.unwrap();
+        assert_eq!(*oidas.0.lock().unwrap(), esperados, "{turno:?}");
+    }
+}

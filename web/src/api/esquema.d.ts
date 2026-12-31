@@ -708,6 +708,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/publico/cita/avisos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["activar"];
+        post?: never;
+        delete: operations["quitar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/publico/cita/calificacion": {
         parameters: {
             query?: never;
@@ -803,6 +819,13 @@ export interface components {
         };
         AnonimizadoRespuesta: {
             anonimizado: boolean;
+        };
+        AvisosRespuesta: {
+            /**
+             * Format: uuid
+             * @description Para que el celular sepa qué enlace abrir al tocar el aviso.
+             */
+            cita: string;
         };
         BarberiaFila: {
             estado: components["schemas"]["EstadoCodigo"];
@@ -1027,6 +1050,10 @@ export interface components {
             permisos: components["schemas"]["PermisosDato"];
             resumen: components["schemas"]["ResumenDiaRespuesta"];
             rol: components["schemas"]["RolCodigo"];
+        };
+        DispositivoPeticion: {
+            /** @description El de Firebase Cloud Messaging. */
+            token: string;
         };
         DuenoPeticion: {
             correo: string;
@@ -2814,6 +2841,54 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["EnlaceRespuesta"];
                 };
+            };
+        };
+    };
+    activar: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Codigo-Cita": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DispositivoPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvisosRespuesta"];
+                };
+            };
+        };
+    };
+    quitar: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Codigo-Cita": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DispositivoPeticion"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

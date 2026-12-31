@@ -2446,6 +2446,77 @@
         }
       }
     },
+    "/v1/publico/cita/avisos": {
+      "put": {
+        "tags": [
+          "avisos"
+        ],
+        "operationId": "activar",
+        "parameters": [
+          {
+            "name": "X-Codigo-Cita",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DispositivoPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvisosRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "avisos"
+        ],
+        "operationId": "quitar",
+        "parameters": [
+          {
+            "name": "X-Codigo-Cita",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DispositivoPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/publico/cita/calificacion": {
       "post": {
         "tags": [
@@ -2703,6 +2774,19 @@
         "properties": {
           "anonimizado": {
             "type": "boolean"
+          }
+        }
+      },
+      "AvisosRespuesta": {
+        "type": "object",
+        "required": [
+          "cita"
+        ],
+        "properties": {
+          "cita": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Para que el celular sepa qué enlace abrir al tocar el aviso."
           }
         }
       },
@@ -3532,6 +3616,18 @@
           },
           "rol": {
             "$ref": "#/components/schemas/RolCodigo"
+          }
+        }
+      },
+      "DispositivoPeticion": {
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "El de Firebase Cloud Messaging."
           }
         }
       },

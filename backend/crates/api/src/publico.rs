@@ -36,22 +36,29 @@ pub struct Publico {
 
 type Estado = State<Arc<Publico>>;
 
+/// Sin proxy configurado, la de la conexión: lo que mande el cliente no cuenta.
+pub(crate) fn ip_de(
+    cabecera_ip: Option<&str>,
+    cabeceras: &HeaderMap,
+    extensiones: &Extensions,
+) -> String {
+    cabecera_ip
+        .and_then(|nombre| cabeceras.get(nombre))
+        .and_then(|valor| valor.to_str().ok())
+        // El proxy agrega la suya al final; lo anterior pudo escribirlo cualquiera.
+        .and_then(|valor| valor.rsplit(',').next())
+        .map(|ip| ip.trim().to_owned())
+        .or_else(|| {
+            extensiones
+                .get::<ConnectInfo<SocketAddr>>()
+                .map(|c| c.0.ip().to_string())
+        })
+        .unwrap_or_else(|| "desconocida".into())
+}
+
 impl Publico {
-    /// Sin proxy configurado, la de la conexión: lo que mande el cliente no cuenta.
     fn ip(&self, cabeceras: &HeaderMap, extensiones: &Extensions) -> String {
-        self.cabecera_ip
-            .as_deref()
-            .and_then(|nombre| cabeceras.get(nombre))
-            .and_then(|valor| valor.to_str().ok())
-            // El proxy agrega la suya al final; lo anterior pudo escribirlo cualquiera.
-            .and_then(|valor| valor.rsplit(',').next())
-            .map(|ip| ip.trim().to_owned())
-            .or_else(|| {
-                extensiones
-                    .get::<ConnectInfo<SocketAddr>>()
-                    .map(|c| c.0.ip().to_string())
-            })
-            .unwrap_or_else(|| "desconocida".into())
+        ip_de(self.cabecera_ip.as_deref(), cabeceras, extensiones)
     }
 
     fn contar(limite: &Limitador, ip: &str) -> Result<(), ErrorApi> {
