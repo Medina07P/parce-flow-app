@@ -53,6 +53,7 @@ pub struct CitaEnlace {
     pub movida: bool,
     pub paga_hasta: Fecha,
     pub suspendida: bool,
+    pub en_prueba: bool,
     pub calificacion: Option<CalificacionHecha>,
 }
 
@@ -234,7 +235,8 @@ impl Enlaces {
         let plazo_min = cita.plazo_h * 60;
         let hoy = self.reloj.hoy(zona);
         let recibe =
-            EstadoBarberia::calcular(hoy, cita.paga_hasta, cita.suspendida).recibe_reservas();
+            EstadoBarberia::calcular(hoy, cita.paga_hasta, cita.suspendida, cita.en_prueba)
+                .recibe_reservas();
         VistaEnlace {
             calificable: calificable(
                 cita.estado,

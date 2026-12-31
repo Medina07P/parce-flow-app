@@ -79,6 +79,7 @@ fn barberia(atraso: i32, suspendida: bool) -> BarberiaDeUsuario {
         moneda: "COP".into(),
         paga_hasta: Fecha::desde_dias(HOY - atraso),
         suspendida,
+        en_prueba: false,
         rol: Rol::Dueno,
     }
 }

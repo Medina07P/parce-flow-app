@@ -27,6 +27,7 @@ fn local() -> Local {
         moneda: "COP".into(),
         paga_hasta: lunes(),
         suspendida: false,
+        en_prueba: false,
         intervalo_min: 30,
         confirma_sola: true,
         anticipacion_min: 0,

@@ -32,7 +32,7 @@ impl RepositorioEnlace for RepositorioPublico {
                         AS "inicio_utc!",
                       c.estado, c.cancelada_por, (c.asistencia_en IS NOT NULL) AS "asiste!",
                       c.movida, to_char(n.paga_hasta, 'YYYY-MM-DD') AS "paga_hasta!",
-                      (n.suspendida_en IS NOT NULL) AS "suspendida!",
+                      (n.suspendida_en IS NOT NULL) AS "suspendida!", n.en_prueba,
                       k.estrellas AS "estrellas?", k.comentario AS "comentario?"
                FROM cita c
                JOIN barbero b ON b.id = c.barbero_id
@@ -83,6 +83,7 @@ impl RepositorioEnlace for RepositorioPublico {
                     movida: f.movida,
                     paga_hasta: fecha(&f.paga_hasta)?,
                     suspendida: f.suspendida,
+                    en_prueba: f.en_prueba,
                     calificacion: f
                         .estrellas
                         .zip(f.comentario)

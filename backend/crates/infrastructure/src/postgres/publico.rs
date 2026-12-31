@@ -96,7 +96,7 @@ impl RepositorioReservas for RepositorioPublico {
         let fila = sqlx::query!(
             r#"SELECT id, nombre, whatsapp, zona_horaria, moneda,
                       to_char(paga_hasta, 'YYYY-MM-DD') AS "paga_hasta!",
-                      (suspendida_en IS NOT NULL) AS "suspendida!",
+                      (suspendida_en IS NOT NULL) AS "suspendida!", en_prueba,
                       intervalo_min, confirma_sola, anticipacion_min, senal,
                       logo, portada, descripcion, direccion, mapa, instagram, tiktok, youtube,
                       facebook, paleta, fondo
@@ -115,6 +115,7 @@ impl RepositorioReservas for RepositorioPublico {
                 moneda: f.moneda,
                 paga_hasta: fecha(&f.paga_hasta)?,
                 suspendida: f.suspendida,
+                en_prueba: f.en_prueba,
                 intervalo_min: f.intervalo_min.into(),
                 confirma_sola: f.confirma_sola,
                 anticipacion_min: f.anticipacion_min.into(),

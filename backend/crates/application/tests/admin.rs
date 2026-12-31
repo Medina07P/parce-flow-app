@@ -83,6 +83,7 @@ fn datos(id: u128, nombre: &str, paga_hasta: &str, suspendida: bool) -> DatosBar
         moneda: "COP".into(),
         paga_hasta: fecha(paga_hasta),
         suspendida,
+        en_prueba: false,
     }
 }
 
@@ -199,8 +200,8 @@ async fn crear_limpia_los_datos_y_da_siete_dias() {
     let alta = memoria.altas.lock().unwrap()[0].clone();
     assert_eq!(alta.nombre, "El Corte");
     assert_eq!(alta.correo_dueno, "ana@correo.com");
-    assert_eq!(alta.paga_hasta, fecha("2027-01-02"));
-    assert_eq!(detalle.siguiente_paga_hasta, fecha("2027-02-02"));
+    assert_eq!(alta.paga_hasta, fecha("2027-01-01"));
+    assert_eq!(detalle.siguiente_paga_hasta, fecha("2027-02-01"));
 }
 
 #[tokio::test]

@@ -110,6 +110,8 @@ async fn un_pago_repetido_no_se_duplica_ni_quita_la_suspension(
     };
     assert!(base.repo.cambiar(base.jefe, id, &suspender).await.unwrap());
 
+    let antes = base.repo.ver(id).await.unwrap().unwrap();
+    assert!(antes.barberia.en_prueba);
     assert!(
         base.repo
             .registrar_pago(base.jefe, id, &pago(1))
@@ -130,6 +132,7 @@ async fn un_pago_repetido_no_se_duplica_ni_quita_la_suspension(
     assert_eq!(expediente.pagos[0].moneda, "COP");
     assert_eq!(expediente.barberia.paga_hasta, fecha("2027-02-02"));
     assert!(expediente.barberia.suspendida);
+    assert!(!expediente.barberia.en_prueba, "el pago termina la prueba");
     assert!(
         !base
             .repo

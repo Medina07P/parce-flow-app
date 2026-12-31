@@ -75,6 +75,7 @@ impl RepositorioIdentidad for Accesos {
             moneda: "COP".into(),
             paga_hasta: Fecha::desde_dias(HOY),
             suspendida: false,
+            en_prueba: false,
             rol: self.0,
         }))
     }

@@ -36,6 +36,7 @@ pub struct BarberiaDeUsuario {
     pub moneda: String,
     pub paga_hasta: Fecha,
     pub suspendida: bool,
+    pub en_prueba: bool,
     pub rol: Rol,
 }
 
@@ -98,6 +99,7 @@ pub struct DatosBarberia {
     pub moneda: String,
     pub paga_hasta: Fecha,
     pub suspendida: bool,
+    pub en_prueba: bool,
 }
 
 #[derive(Debug, Clone)]

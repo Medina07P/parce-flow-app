@@ -257,7 +257,8 @@ impl Reservas {
 
     fn recibe(&self, local: &Local) -> bool {
         let hoy = self.reloj.hoy(&local.zona_horaria);
-        EstadoBarberia::calcular(hoy, local.paga_hasta, local.suspendida).recibe_reservas()
+        EstadoBarberia::calcular(hoy, local.paga_hasta, local.suspendida, local.en_prueba)
+            .recibe_reservas()
     }
 
     /// La oferta. Quien no tiene horario queda sin servicios: tiene página, pero no se reserva.

@@ -95,6 +95,7 @@ fn cita(fecha: &str, inicio: u16, estado: EstadoCita) -> CitaEnlace {
         movida: false,
         paga_hasta: dia("2027-01-31"),
         suspendida: false,
+        en_prueba: false,
         calificacion: None,
     }
 }

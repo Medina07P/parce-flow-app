@@ -22,7 +22,7 @@ mod reserva;
 mod rol;
 mod slug;
 
-pub use admin::{DIAS_DE_PRUEBA, MedioPago, siguiente_paga_hasta};
+pub use admin::{DIAS_DE_PRUEBA, MedioPago, fin_de_prueba, siguiente_paga_hasta};
 pub use agendar::{
     DIAS_AGENDA, afectada, en_horario, fecha_agendable, fecha_atrasada_agendable, hora_agendable,
 };
@@ -34,7 +34,7 @@ pub use calificacion::{
     calificable, estrellas_validas, leer_comentario,
 };
 pub use catalogo::{
-    WhatsappInvalido, color_valido, descripcion_valida, duracion_valida, intervalo_valido,
+    WhatsappInvalido, celular_colombiano, color_valido, descripcion_valida, duracion_valida, intervalo_valido,
     leer_whatsapp, nombre_valido, plazo_valido, precio_valido,
 };
 pub use cita::{Cambio, EstadoCita, Momento, PermisosBarbero, QuienCancela, cambiar_cita};

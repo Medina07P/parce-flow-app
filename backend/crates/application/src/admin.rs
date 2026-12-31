@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use domain::{DIAS_DE_PRUEBA, EstadoBarberia, Fecha, MedioPago, Slug, siguiente_paga_hasta};
+use domain::{EstadoBarberia, Fecha, MedioPago, Slug, fin_de_prueba, siguiente_paga_hasta};
 use uuid::Uuid;
 
 use crate::puertos::*;
@@ -76,7 +76,8 @@ impl Administracion {
     }
 
     fn estado(&self, b: &DatosBarberia) -> EstadoBarberia {
-        EstadoBarberia::calcular(self.reloj.hoy(&b.zona_horaria), b.paga_hasta, b.suspendida)
+        let hoy = self.reloj.hoy(&b.zona_horaria);
+        EstadoBarberia::calcular(hoy, b.paga_hasta, b.suspendida, b.en_prueba)
     }
 
     /// Primero las vencidas; dentro de cada grupo, la fecha más antigua.
@@ -125,7 +126,7 @@ impl Administracion {
         }
         let paga_hasta = match &s.paga_hasta {
             Some(texto) => leer_fecha("paga_hasta", texto)?,
-            None => self.reloj.hoy(&s.zona_horaria).mas_dias(DIAS_DE_PRUEBA),
+            None => fin_de_prueba(self.reloj.hoy(&s.zona_horaria)),
         };
         let nueva = NuevaBarberia {
             slug,

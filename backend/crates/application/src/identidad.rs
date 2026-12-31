@@ -171,7 +171,7 @@ impl Identidades {
             .await?
             .ok_or(ErrorAcceso::NoEncontrada)?;
         let hoy = self.reloj.hoy(&b.zona_horaria);
-        let estado = EstadoBarberia::calcular(hoy, b.paga_hasta, b.suspendida);
+        let estado = EstadoBarberia::calcular(hoy, b.paga_hasta, b.suspendida, b.en_prueba);
         if !estado.permite_entrar() {
             return Err(ErrorAcceso::BarberiaSuspendida);
         }

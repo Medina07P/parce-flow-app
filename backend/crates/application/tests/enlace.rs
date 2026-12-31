@@ -76,6 +76,7 @@ fn cita() -> CitaEnlace {
         movida: false,
         paga_hasta: dia("2027-01-31"),
         suspendida: false,
+        en_prueba: false,
         calificacion: None,
     }
 }
@@ -237,6 +238,7 @@ async fn no_se_califica_lo_que_no_toca() {
     let no_atendida = cita();
     let suspendida = CitaEnlace {
         suspendida: true,
+        en_prueba: false,
         ..atendida(1)
     };
     for (caso, esperado) in [

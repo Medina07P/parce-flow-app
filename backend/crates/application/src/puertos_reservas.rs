@@ -16,6 +16,7 @@ pub struct Local {
     pub moneda: String,
     pub paga_hasta: Fecha,
     pub suspendida: bool,
+    pub en_prueba: bool,
     pub intervalo_min: i32,
     pub confirma_sola: bool,
     pub anticipacion_min: i32,
