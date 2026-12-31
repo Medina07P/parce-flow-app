@@ -1,6 +1,6 @@
 # Spec 19: foto de perfil y «Mi corte»
 
-Diseño aprobado en conversación el 2026-12-31. Falta que el usuario revise este texto.
+Aprobado el 2026-12-31.
 Amplía el spec 16 (cuenta del cliente) y va **después de su tanda 2**, sin frenar la
 publicación de la versión actual.
 
