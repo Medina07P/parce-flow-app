@@ -40,6 +40,17 @@ Se lanza la aplicación completa, con un solo pull request cuando todo esté int
 | Prueba de carga con k6, pruebas en Safari, Firefox y Edge, extremo a extremo más allá de la reserva y accesibilidad automática | Spec 06 §6 |
 | Prueba con un barbero y tres clientes, si aún no se hizo | Spec 05 §9 |
 
+## Versión 2, en orden (decidido el 2026-12-31)
+
+| Pendiente | Origen |
+|---|---|
+| Registro propio, prueba de 7 días y «Pedir premium» | Spec 20 |
+| Cambiar la hora desde el enlace de la cita, varios servicios en una cita e inasistencias visibles en la ficha y al agendar | [Investigación](2026-12-31-investigacion-mejoras.md) |
+| Fidelidad y cumpleaños | Spec 17, sin escribir |
+| Caja y comisiones por barbero | Spec nuevo, con el spec 11. Conviene preguntar antes a 3 a 5 barberos |
+| Recordatorios para volver | Spec 18, notas |
+| Abono para reservar, WhatsApp automático, lista de espera y botón «Reservar» de Google | Más adelante, sin fecha |
+
 ## Después del MVP
 
 | Pendiente | Cuándo o con qué condición | Origen |

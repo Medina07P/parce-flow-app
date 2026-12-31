@@ -119,3 +119,19 @@ Los pasos 1 y 2 se calculan con los datos que ya hay; no se guarda el avance. Co
 - Base: la función de registro no deja crear a nombre de otro, ni dos pruebas con el mismo correo o celular; la barbería nueva no ve otra.
 - API: enlace ocupado, casilla sin marcar, Turnstile y límite.
 - Web: registro completo, primeros pasos y mensajes de prueba.
+
+## 11. Ayudas para que la prueba termine en pago
+
+Aprobadas el 2026-12-31 tras la [investigación](../2026-12-31-investigacion-mejoras.md).
+
+| Ayuda | Cómo funciona |
+|---|---|
+| Sugeridos | Sin servicios, «Primeros pasos» ofrece Corte (30 min), Barba (20 min) y Corte y barba (45 min): el dueño escribe los precios y puede quitar alguno. El horario se ofrece lleno de lunes a sábado, de 9:00 a 19:00 con descanso de 13:00 a 14:00 |
+| Aviso de fin de prueba | El penúltimo día, el panel lo destaca y llega un aviso push a los dispositivos del dueño que tengan avisos activos |
+| Embudo | En «Administración», cada barbería en prueba dice su paso: registrada, lista, primera reserva, pidió premium o pagó. Se calcula con los datos que ya hay |
+| Compartir | En «Mi página»: textos listos para WhatsApp e Instagram y los pasos para poner el enlace en el Perfil de Empresa de Google |
+
+## 12. Tandas
+
+1. Registro, prueba y «Pedir premium» (§3 a §5, §7 a §10).
+2. Superadministrador (§6) y ayudas (§11).
