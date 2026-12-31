@@ -59,12 +59,12 @@ self.addEventListener('fetch', (evento) => {
           evento.waitUntil(ponerAlDia().catch(() => {}));
           return respuesta;
         },
-        async () => (await caches.match('/', { cacheName: APP })) ?? Response.error(),
+        async () => (await caches.match('/', { cacheName: APP, ignoreVary: true })) ?? Response.error(),
       ),
     );
     return;
   }
   evento.respondWith(
-    caches.match(request, { cacheName: APP }).then((copia) => copia ?? fetch(request)),
+    caches.match(request, { cacheName: APP, ignoreVary: true }).then((copia) => copia ?? fetch(request)),
   );
 });

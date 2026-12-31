@@ -106,7 +106,7 @@ function cargarApp(lista: string[], guardadas: string[]) {
   };
   const red = vi.fn(async () => new Response(JSON.stringify(lista)));
   new Function('self', 'caches', 'fetch', codigo)(self, caches, red);
-  return { oyentes, cache, red };
+  return { oyentes, cache, caches, red };
 }
 
 test('al instalarse guarda lo nuevo y borra lo que ya no se publica', async () => {
@@ -137,4 +137,13 @@ test('la API y lo ajeno no se tocan', () => {
     oyentes.fetch({ request: { method: 'GET', mode: 'cors', url }, respondWith });
     expect(respondWith).not.toHaveBeenCalled();
   }
+});
+
+test('un archivo guardado se encuentra aunque el servidor lo marque con Vary', async () => {
+  const { oyentes, caches } = cargarApp([], []);
+  let respuesta: Promise<Response> | undefined;
+  const request = { method: 'GET', mode: 'cors', url: 'https://parceflow.com/assets/a.js' };
+  oyentes.fetch({ request, respondWith: (p: Promise<Response>) => (respuesta = p) });
+  await respuesta;
+  expect(caches.match).toHaveBeenCalledWith(request, { cacheName: 'app', ignoreVary: true });
 });
