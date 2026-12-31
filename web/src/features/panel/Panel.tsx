@@ -34,6 +34,7 @@ import { ConBarberia } from './ConBarberia';
 import { Baldosa, Mosaico } from './Mosaico';
 import { cuantos, Pasos } from './Pasos';
 import { Prueba } from './Prueba';
+import { Sugeridos } from './Sugeridos';
 import { disponibles, estadoDelDia, proximaAusencia } from './resumen';
 import { TarjetaHoy } from './TarjetaHoy';
 
@@ -118,7 +119,7 @@ function HoyDelDueno({
 
 function DelDueno({ barberia }: { barberia: PanelBarberia }) {
   const { id, slug } = barberia;
-  const [servicios, repetirServicios] = useRecurso<Servicio[]>(`/barberias/${id}/servicios`);
+  const [servicios, repetirServicios, recargarServicios] = useRecurso<Servicio[]>(`/barberias/${id}/servicios`);
   const [barberos, repetirBarberos] = useRecurso<Barbero[]>(`/barberias/${id}/barberos`);
   const [permisos] = useRecurso<Permiso[]>(`/barberias/${id}/permisos`);
   const [dia] = useRecurso<DiaAgenda>(`/barberias/${id}/agenda`);
@@ -150,13 +151,16 @@ function DelDueno({ barberia }: { barberia: PanelBarberia }) {
       <Cabecera barberia={barberia} dia={datos && !sinConfigurar ? estadoDelDia(datos) : undefined} />
       <Prueba barberia={barberia} />
       {sinConfigurar ? (
-        <Pasos
-          slug={slug}
-          conServicio={conServicio}
-          conBarbero={activos.length}
-          faltan={faltan}
-          sinServicios={sinServicios}
-        />
+        <>
+          <Pasos
+            slug={slug}
+            conServicio={conServicio}
+            conBarbero={activos.length}
+            faltan={faltan}
+            sinServicios={sinServicios}
+          />
+          {servicios.datos.length === 0 && <Sugeridos barberia={id} creados={recargarServicios} />}
+        </>
       ) : (
         <HoyDelDueno barberia={barberia} dia={dia} />
       )}

@@ -72,15 +72,11 @@ test('sin horario, un botón llena de lunes a sábado', async () => {
   montar('/b/el-corte/barberos/b1/horario', authFalsa(ANA));
 
   await screen.findByText('Sin horario, Santiago no recibe reservas.');
-  pulsar('Lunes a sábado, 9 a. m. a 7 p. m.');
+  pulsar(/Lunes a sábado, 9 a\. m\. a 7 p\. m\..*Descanso de 1 a 2/);
 
   await screen.findByText('Horario guardado.');
   expect(enviado(falsa).jornadas).toEqual(
-    [0, 1, 2, 3, 4, 5].map((dia) => ({
-      dia,
-      entrada: '09:00',
-      salida: '19:00',
-    })),
+    [0, 1, 2, 3, 4, 5].map((dia) => ({ ...LUNES, dia })),
   );
 });
 
