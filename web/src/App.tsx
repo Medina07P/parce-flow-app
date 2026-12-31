@@ -7,6 +7,7 @@ import { Crear } from './features/registro/Crear';
 import { Detalle } from './features/admin/Detalle';
 import { Lista } from './features/admin/Lista';
 import { Ajustes } from './features/ajustes/Ajustes';
+import { Fidelidad } from './features/fidelidad/Fidelidad';
 import { MiPagina } from './features/pagina/MiPagina';
 import { FormServicio } from './features/catalogo/FormServicio';
 import { Servicios } from './features/catalogo/Servicios';
@@ -159,6 +160,14 @@ export function Rutas() {
             element={
               <Protegida>
                 <FormServicio />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/fidelidad"
+            element={
+              <Protegida>
+                <Fidelidad />
               </Protegida>
             }
           />

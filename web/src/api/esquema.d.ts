@@ -420,6 +420,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/citas/{cita}/fidelidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["de_cita"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/citas/{cita}/nota": {
         parameters: {
             query?: never;
@@ -431,6 +447,22 @@ export interface paths {
         put: operations["guardar_nota_de_cita"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/citas/{cita}/premio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["aplicar_premio"];
+        delete: operations["quitar_premio"];
         options?: never;
         head?: never;
         patch?: never;
@@ -485,6 +517,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/clientes/{cliente}/fidelidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["de_cliente"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/clientes/{cliente}/nota": {
         parameters: {
             query?: never;
@@ -494,6 +542,22 @@ export interface paths {
         };
         get?: never;
         put: operations["guardar_nota"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/fidelidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["programa"];
+        put: operations["guardar_programa"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1461,6 +1525,25 @@ export interface components {
             nota: components["schemas"]["NotaRespuesta"];
             resumen: components["schemas"]["ResumenClienteRespuesta"];
         };
+        FidelidadCitaRespuesta: {
+            activo: boolean;
+            aplicado?: null | components["schemas"]["PremioAplicado"];
+            /** Format: int32 */
+            cortes: number;
+            participa: boolean;
+            /** Format: int32 */
+            premio?: number | null;
+            /** Format: int32 */
+            sellos: number;
+        };
+        FidelidadClienteRespuesta: {
+            activo: boolean;
+            /** Format: int32 */
+            cortes: number;
+            premios: components["schemas"]["PremioClienteRespuesta"][];
+            /** Format: int32 */
+            sellos: number;
+        };
         HoraVistaDato: {
             /** Format: uuid */
             barbero: string;
@@ -1724,6 +1807,28 @@ export interface components {
             tiktok?: string | null;
             whatsapp?: string | null;
             youtube?: string | null;
+        };
+        PremioAplicado: {
+            /** Format: int32 */
+            descuento: number;
+            /** Format: int64 */
+            valor: number;
+        };
+        PremioClienteRespuesta: {
+            /** Format: int32 */
+            descuento: number;
+            ganado: string;
+            usado?: string | null;
+        };
+        ProgramaDato: {
+            activo: boolean;
+            /** Format: int32 */
+            cortes: number;
+            /** Format: int32 */
+            descuento: number;
+            /** Format: int32 */
+            reinicio_meses?: number | null;
+            servicios: string[];
         };
         PublicacionDato: {
             enlace?: string | null;
@@ -2718,6 +2823,28 @@ export interface operations {
             };
         };
     };
+    de_cita: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cita: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FidelidadCitaRespuesta"];
+                };
+            };
+        };
+    };
     nota_de_cita: {
         parameters: {
             query?: never;
@@ -2762,6 +2889,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotaRespuesta"];
+                };
+            };
+        };
+    };
+    aplicar_premio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cita: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FidelidadCitaRespuesta"];
+                };
+            };
+        };
+    };
+    quitar_premio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cita: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FidelidadCitaRespuesta"];
                 };
             };
         };
@@ -2859,6 +3030,28 @@ export interface operations {
             };
         };
     };
+    de_cliente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cliente: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FidelidadClienteRespuesta"];
+                };
+            };
+        };
+    };
     guardar_nota: {
         parameters: {
             query?: never;
@@ -2881,6 +3074,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotaRespuesta"];
+                };
+            };
+        };
+    };
+    programa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramaDato"];
+                };
+            };
+        };
+    };
+    guardar_programa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgramaDato"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramaDato"];
                 };
             };
         };

@@ -48,3 +48,6 @@ export type PublicacionPortafolio = Esquemas['PublicacionDato'];
 export type Trabajos = Esquemas['TrabajosRespuesta'];
 export type Opiniones = Esquemas['OpinionesRespuesta'];
 export type CalificacionesDelEquipo = Esquemas['CalificacionesRespuesta'];
+export type ProgramaFidelidad = Esquemas['ProgramaDato'];
+export type FidelidadCita = Esquemas['FidelidadCitaRespuesta'];
+export type FidelidadCliente = Esquemas['FidelidadClienteRespuesta'];
