@@ -1,7 +1,7 @@
 import { Ban, Link2, Phone, Star, WifiOff, BellRing } from 'lucide-react';
 import { Link } from 'react-router';
 
-const CORREO = 'privacidad@parceflow.com';
+const CORREO = 'hola@parceflow.com';
 const PRUEBA = `mailto:${CORREO}?subject=${encodeURIComponent('Quiero probar parce-flow')}`;
 
 /** Un día de ejemplo: cada barra usa un color de la marca. */
