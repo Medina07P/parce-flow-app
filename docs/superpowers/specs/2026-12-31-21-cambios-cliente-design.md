@@ -20,6 +20,7 @@ El cliente no ve nada de esto ni cambia su forma de reservar.
 |---|---|
 | Tarjeta de la agenda | En citas reservadas o confirmadas, badge con icono «No asistió 2» |
 | Hoja de la cita | «No asistió 2 veces» |
+| Solicitudes por confirmar | «No asistió 2 veces», que es donde se decide |
 | Al agendar desde el panel | Al completar el celular, debajo: «Este cliente no asistió 2 veces». No impide guardar |
 | Ficha del cliente | Ya existe, sin cambios |
 

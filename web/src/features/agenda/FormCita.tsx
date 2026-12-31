@@ -1,4 +1,4 @@
-import { CircleAlert, Clock } from 'lucide-react';
+import { CircleAlert, Clock, EyeOff } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { claveNueva } from '../../api/clave';
@@ -34,7 +34,8 @@ import { horasSugeridas, problema as revisarHora } from './agendar';
 import { Boleta } from './Boleta';
 import { colorDe, Punto } from './Columna';
 import type { Llegada } from './Agenda';
-import { celularLegible, minutos, otroDia, textoHora } from './textos';
+import { celularLegible, celularValido, minutos, otroDia, textoHora, veces } from './textos';
+import { useFaltas } from './useFaltas';
 
 const DIAS_AGENDA = 365;
 /** Las horas que se ven antes de pedir más. */
@@ -186,10 +187,6 @@ type Errores = Partial<
   Record<'servicio' | 'barbero' | 'minuto' | 'nombre' | 'celular' | 'autoriza', string>
 >;
 
-/** El mismo criterio del servidor: diez dígitos de Colombia, o `+` y el número completo. */
-const celularValido = (texto: string) =>
-  /^(3\d{9}|\+[1-9]\d{7,14})$/.test(texto.replace(/[\s()-]/g, ''));
-
 function inicial(
   busqueda: URLSearchParams,
   original?: CitaAgenda,
@@ -247,6 +244,7 @@ function Formulario({
   const { enviar, enviando, error, olvidar } = useEnvio();
   const claves = useRef(new Map<string, string>());
   const formulario = useRef<HTMLFormElement>(null);
+  const faltas = useFaltas(barberia.id, original ? '' : f.celular);
 
   const dueno = barberia.rol === 'dueno';
   const { hoy } = dia;
@@ -631,6 +629,12 @@ function Formulario({
               maxLength={20}
               cambiar={(celular) => cambiar({ celular })}
             />
+            {faltas > 0 && (
+              <p role="status" className="-mt-3 flex gap-1.5 text-sm font-bold text-peligro">
+                <EyeOff aria-hidden size={16} className="mt-0.5 shrink-0" />
+                {`Este cliente no asistió ${veces(faltas)}.`}
+              </p>
+            )}
             {f.celular.trim() && (
               <div data-mal={errores.autoriza ? '' : undefined}>
                 <label className="flex min-h-11 cursor-pointer items-start gap-3 font-medium">

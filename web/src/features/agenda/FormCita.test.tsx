@@ -72,7 +72,7 @@ type Falsa = ReturnType<typeof api>;
 
 const enviados = (falsa: Falsa) =>
   falsa.mock.calls
-    .filter(([, o]) => o?.method === 'POST')
+    .filter(([url, o]) => o?.method === 'POST' && !url.endsWith('/inasistencias'))
     .map(([url, o]) => ({
       url,
       cuerpo: JSON.parse(o!.body as string) as Record<string, unknown>,
@@ -412,4 +412,19 @@ test('sin permiso la hoja no ofrece reprogramar', async () => {
   expect(
     within(screen.getByRole('dialog')).queryByRole('link', { name: 'Reprogramar' }),
   ).toBeNull();
+});
+
+test('al completar el celular dice cuántas veces ha faltado', async () => {
+  const falsa = api('dueno', {
+    'POST /v1/barberias/1/clientes/inasistencias': [200, { inasistencias: 2 }],
+  });
+  abrir();
+  await screen.findByRole('heading', { name: 'Nueva cita' });
+
+  escribir(/Celular/, '300 111');
+  expect(falsa.mock.calls.some(([url]) => url.endsWith('/inasistencias'))).toBe(false);
+  escribir(/Celular/, '300 111 1111');
+  expect(await screen.findByText('Este cliente no asistió 2 veces.')).toBeTruthy();
+  escribir(/Celular/, '300 111 111');
+  expect(screen.queryByText(/no asistió/)).toBeNull();
 });

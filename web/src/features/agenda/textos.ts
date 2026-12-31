@@ -82,6 +82,10 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
 
 export const veces = (n: number) => `${n} ${n === 1 ? 'vez' : 'veces'}`;
 
+/** El mismo criterio del servidor: diez dígitos de Colombia, o `+` y el número completo. */
+export const celularValido = (texto: string) =>
+  /^(3\d{9}|\+[1-9]\d{7,14})$/.test(texto.replace(/[\s()-]/g, ''));
+
 /** Se cuenta en UTC para que la zona del celular no corra los días. */
 const leer = (fecha: string) => new Date(`${fecha}T00:00:00Z`);
 

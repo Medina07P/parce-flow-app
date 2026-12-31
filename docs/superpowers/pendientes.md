@@ -39,6 +39,7 @@ Se lanza la aplicación completa, con un solo pull request cuando todo esté int
 | Reportes inteligentes para el dueño y el barbero. El usuario pidió el 2026-12-30 tenerlos presentes; falta que confirme si entran antes de producción | Spec 11, en borrador |
 | Prueba de carga con k6, pruebas en Safari, Firefox y Edge, extremo a extremo más allá de la reserva y accesibilidad automática | Spec 06 §6 |
 | Prueba con un barbero y tres clientes, si aún no se hizo | Spec 05 §9 |
+| Probar a mano las inasistencias con una cuenta de barbero con permiso de agendar: la badge en la agenda, la hoja y las solicitudes, y el aviso bajo el celular | Spec 21, tanda 1 |
 
 ## Versión 2, en orden (decidido el 2026-12-31)
 
