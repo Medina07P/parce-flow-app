@@ -222,7 +222,12 @@ async fn cada_cuenta_solo_toca_lo_suyo(_grupo: PgPoolOptions, opciones: PgConnec
 #[sqlx::test(migrations = "../../migrations")]
 async fn la_barberia_no_ve_las_cuentas(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
     let mut app = como(&opciones, "parce_app").await;
-    for tabla in ["cuenta_cliente", "cuenta_cita", "cuenta_favorita"] {
+    for tabla in [
+        "cuenta_cliente",
+        "cuenta_cita",
+        "cuenta_favorita",
+        "cuenta_foto",
+    ] {
         let error = sqlx::query(AssertSqlSafe(format!("SELECT 1 FROM {tabla}")))
             .execute(&mut app)
             .await
@@ -320,4 +325,39 @@ async fn las_favoritas_son_de_cada_cuenta(_grupo: PgPoolOptions, opciones: PgCon
         .unwrap();
     let quedan: i64 = valor(&admin, "SELECT count(*) FROM cuenta_favorita".into()).await;
     assert_eq!(quedan, 0);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn las_fotos_son_de_cada_cuenta(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let admin = PgPool::connect_with(opciones.clone()).await.unwrap();
+    let a = local(&admin, "a").await;
+    let (_, cita) = atencion(&admin, &a, "confirmada", 1).await;
+    let cuenta = sembrar(&admin, "u1", a.barberia, cita).await;
+    let mut publico = como(&opciones, "parce_publico").await;
+    let poner = "INSERT INTO cuenta_foto (cuenta_id, tipo, archivo) VALUES ($1, 'perfil', 'a.jpg')";
+
+    let mut tx = con(&mut publico, &uid("u2")).await;
+    let ajena = sqlx::query(poner).bind(cuenta).execute(&mut *tx).await;
+    assert!(ajena.is_err(), "con la cuenta de otra");
+    drop(tx);
+
+    let mut tx = con(&mut publico, &uid("u1")).await;
+    sqlx::query(poner)
+        .bind(cuenta)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let doble = sqlx::query(poner).bind(cuenta).execute(&mut *tx).await;
+    assert!(doble.is_err(), "una sola foto de perfil");
+    drop(tx);
+
+    let mut tx = con(&mut publico, &uid("u1")).await;
+    sqlx::query(poner)
+        .bind(cuenta)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+    let mut tx = con(&mut publico, &uid("u2")).await;
+    assert_eq!(cuantas(&mut tx, "cuenta_foto").await, 0);
 }
