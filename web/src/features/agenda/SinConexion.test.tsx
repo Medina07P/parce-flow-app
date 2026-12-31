@@ -94,3 +94,30 @@ test('sin red, «Atendida» queda por subir y sube al volver', async () => {
   fireEvent(window, new Event('online'));
   await waitFor(() => expect(leerCola()).toEqual([]));
 });
+
+const CON_CATALOGO: Record<string, [number, unknown]> = {
+  '/v1/barberias/1/servicios': [
+    200,
+    [{ id: 's1', nombre: 'Corte', activo: true, duracion_min: 30, precio: 20000 }],
+  ],
+  '/v1/barberias/1/barberos': [
+    200,
+    [{ id: 'b1', nombre: 'Santiago', activo: true, color: 0, servicios: ['s1'], horario: [{}] }],
+  ],
+};
+
+test('sin red, una cita nueva queda por subir en la agenda', async () => {
+  const fetchFalso = api(CON_CATALOGO);
+  montar('/b/el-corte/citas/nueva?barbero=b1&hora=14:00', authFalsa(ANA));
+  fireEvent.click(await screen.findByRole('radio', { name: /Corte/ }));
+  fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Pedro' } });
+  fireEvent.change(screen.getByLabelText(/^Celular/), { target: { value: '300 111 2233' } });
+  fireEvent.click(screen.getByLabelText('El cliente autoriza guardar sus datos'));
+  fetchFalso.mockImplementation(async () => sinRed());
+  fireEvent.click(screen.getByRole('button', { name: 'Agendar cita' }));
+
+  await screen.findByText('Guardada en el celular. Falta subirla.');
+  const [p] = leerCola();
+  expect(p.cita).toMatchObject({ nombre: 'Pedro', celular: '+573001112233', hora: '14:00' });
+  expect((await screen.findByRole('button', { name: /Pedro/ })).textContent).toContain('Por subir');
+});
