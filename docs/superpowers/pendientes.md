@@ -52,7 +52,7 @@ Se lanza la aplicación completa, con un solo pull request cuando todo esté int
 | Fidelidad y cumpleaños | Spec 17, sin escribir |
 | Caja y comisiones por barbero | Spec nuevo, con el spec 11. Conviene preguntar antes a 3 a 5 barberos |
 | Recordatorios para volver | Spec 18, notas |
-| Abono para reservar, WhatsApp automático, lista de espera y botón «Reservar» de Google | Más adelante, sin fecha |
+| Abono para reservar, WhatsApp automático, lista de espera y botón «Reservar» de Google. El 2026-12-31 el usuario confirmó que el WhatsApp automático (API de Meta, con costo por mensaje) queda para después: en el spec 17 solo van los avisos gratis | Más adelante, sin fecha |
 
 ## Después del MVP
 
