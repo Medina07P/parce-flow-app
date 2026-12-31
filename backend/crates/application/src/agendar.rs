@@ -41,6 +41,8 @@ pub struct PedidoMover {
     pub clave: Uuid,
     pub cita: Uuid,
     pub turno: Turno,
+    /// Llegó un servicio suelto, como envía una pantalla anterior a la lista.
+    pub solo_uno: bool,
     pub visto: Visto,
 }
 

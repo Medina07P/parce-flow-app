@@ -561,6 +561,7 @@ fn mudanza(turno: Turno) -> PedidoMover {
         clave: Uuid::from_u128(601),
         cita: MIA,
         turno,
+        solo_uno: false,
         visto: Visto {
             estado: EstadoCita::Reservada,
             barbero: MI_FICHA,
@@ -1194,4 +1195,20 @@ async fn no_se_aceptan_repetidos_ni_mas_de_cuatro_ni_mas_de_ocho_horas() {
         .await
         .unwrap_err();
     assert_eq!(dato(fallo), "servicio", "30 + 460");
+}
+
+#[tokio::test]
+async fn una_pantalla_vieja_no_le_quita_servicios_a_la_cita() {
+    // Manda solo el primero, que es lo único que conoce.
+    let mut repo = Repo::default();
+    let mut segundo = repo.citas[0].servicios[0].clone();
+    segundo.id = OTRO_SERVICIO;
+    repo.citas[0].servicios.push(segundo);
+    let (agenda, repo) = casos(Rol::Dueno, repo);
+    let heredado = PedidoMover {
+        solo_uno: true,
+        ..mudanza(turno(MI_FICHA))
+    };
+    agenda.mover("t", B, heredado).await.unwrap();
+    assert_eq!(repo.movidas.lock().unwrap()[0].servicios, None);
 }

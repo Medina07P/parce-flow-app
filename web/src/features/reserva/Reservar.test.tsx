@@ -405,3 +405,20 @@ test('«Reservar de nuevo» llega con los servicios marcados', async () => {
   expect((corte as HTMLInputElement).checked).toBe(true);
   expect((screen.getByRole('checkbox', { name: /^Barba/ }) as HTMLInputElement).checked).toBe(true);
 });
+
+test('«Cualquiera» se suelta si nadie hace la combinación', async () => {
+  api({
+    [BASE]: [
+      200,
+      { ...PORTADA, barberos: [PORTADA.barberos[0], { ...PORTADA.barberos[1], servicios: ['s2'] }] },
+    ],
+  });
+  montar('/b/el-corte', authFalsa(null));
+
+  await screen.findByRole('checkbox', { name: /^Corte/ });
+  marcar(/^Corte/);
+  tocar(/Cualquiera/);
+  screen.getByRole('heading', { name: 'Día y hora' });
+  marcar(/^Barba/);
+  expect(screen.queryByRole('heading', { name: 'Día y hora' })).toBeNull();
+});
