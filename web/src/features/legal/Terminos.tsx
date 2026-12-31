@@ -6,7 +6,7 @@ export function Terminos() {
     <main className="mx-auto max-w-md space-y-6 p-4">
       <header className="space-y-2">
         <h1 className="text-3xl">Términos del servicio</h1>
-        <p className="text-sm text-suave">Versión 2026-12-31. Rigen desde el 31 de diciembre de 2026.</p>
+        <p className="text-sm text-suave">Versión 2026-12-31.2. Rigen desde el 31 de diciembre de 2026.</p>
         <p>
           Estas son las condiciones para que una barbería use parce-flow. Incluyen, como anexo, el
           contrato de transmisión de datos personales. Quien reserva una cita no paga nada a
@@ -34,10 +34,11 @@ export function Terminos() {
 
       <Seccion titulo="2. Cuentas y aceptación">
         <p>
-          La cuenta de una barbería la crea parce-flow y su dueño entra por invitación. Antes de
-          empezar a usarla, el dueño acepta estos términos y su anexo por escrito, desde su correo
-          o por mensaje; parce-flow conserva esa aceptación como prueba. El dueño responde por los
-          accesos que da a su equipo y cada persona por cuidar su contraseña.
+          El dueño puede crear la cuenta de su barbería o recibir una invitación. Al crearla
+          acepta con una casilla estos términos y su anexo, y parce-flow guarda la versión y la
+          fecha. Cuando la crea parce-flow, el dueño los acepta por escrito, desde su correo o por
+          mensaje. El dueño responde por los accesos que da a su equipo y cada persona por cuidar
+          su contraseña.
         </p>
       </Seccion>
 
@@ -57,7 +58,10 @@ export function Terminos() {
       <Seccion titulo="3. Precio y pago">
         <Lista>
           <li>$ 40.000 pesos colombianos al mes por barbería. Es el valor total a pagar.</li>
-          <li>Los primeros 7 días son de prueba, sin costo.</li>
+          <li>
+            Los primeros 7 días, contando el del registro, son de prueba y sin costo. Al terminar
+            no hay días de gracia.
+          </li>
           <li>
             Se paga por mes anticipado, por el medio que se acuerde. No hay cobro automático ni se
             piden datos de tarjetas en la aplicación.
@@ -68,7 +72,9 @@ export function Terminos() {
 
       <Seccion titulo="4. Si no se paga">
         <Lista>
-          <li>Hay 5 días de gracia después de la fecha pagada, con el servicio completo.</li>
+          <li>
+            Después de un mes pagado hay 5 días de gracia, con el servicio completo.
+          </li>
           <li>
             Pasados esos días, la barbería deja de recibir reservas nuevas. Su equipo puede seguir
             entrando y ver sus datos.

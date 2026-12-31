@@ -17,7 +17,7 @@ use crate::{AvisosDeCambios, NovedadDeEquipo, SinAvisos};
 use crate::{DatosPagina, MiPagina};
 
 /// Versión del texto de autorización que acepta el cliente.
-pub const AUTORIZACION_VERSION: &str = "2026-12-31";
+pub const AUTORIZACION_VERSION: &str = "2026-12-31.2";
 
 /// Lo que ve el cliente al abrir el enlace.
 pub struct Portada {

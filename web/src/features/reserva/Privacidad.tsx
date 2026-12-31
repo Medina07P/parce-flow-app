@@ -1,7 +1,7 @@
 import { Contacto, Lista, Seccion } from '../legal/partes';
 
 // La misma versión que la API guarda con cada autorización (AUTORIZACION_VERSION).
-const VERSION = '2026-12-31';
+const VERSION = '2026-12-31.2';
 
 export function Privacidad() {
   return (
@@ -52,7 +52,8 @@ export function Privacidad() {
             perfil, con sus fotos; las citas quedan en cada barbería.
           </li>
           <li>
-            <b>De dueños y barberos:</b> nombre y correo, para entrar a la cuenta.
+            <b>De dueños y barberos:</b> nombre y correo, para entrar a la cuenta. Del dueño,
+            además, su celular, para contactarlo sobre la cuenta, la prueba y los pagos.
           </li>
           <li>
             <b>Del perfil de cada barbero:</b> foto, especialidades, redes y trabajos, para que el

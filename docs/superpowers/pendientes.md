@@ -88,3 +88,5 @@ Se lanza la aplicación completa, con un solo pull request cuando todo esté int
 | Comprobar que el bucket de R2 no tiene acceso público: ahí van las fotos de clientes, en `privadas/` | Spec 19 |
 | Al restaurar una copia de seguridad, las cuentas de cliente eliminadas vuelven: falta anotar esos borrados como los de clientes | Spec 16 |
 | Pasar a planes pagos de infraestructura, si los gratuitos no bastan | Plan maestro §4 |
+| Probar a mano el registro en celular con Google y con correo, y el fin de la prueba | Spec 20, tanda 1 |
+| Que el abogado confirme la aceptación con casilla (spec 20 §9) y el aviso de 30 días por cambio de términos | Spec 20, tanda 1 |
