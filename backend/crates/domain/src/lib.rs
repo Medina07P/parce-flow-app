@@ -48,7 +48,9 @@ pub use disponibilidad::{Consulta, franjas_libres, turnos};
 pub use enlace::*;
 pub use estado::{DIAS_DE_GRACIA, EstadoBarberia};
 pub use fecha::Fecha;
-pub use fidelidad::{Programa, programa_invalido};
+pub use fidelidad::{
+    Cortesia, MAX_CORTESIA, Programa, cumple_valido, leer_cortesia, programa_invalido,
+};
 pub use horario::{Jornada, leer_hora, semana_valida, texto_hora};
 pub use imagen::{MAX_FOTO, TipoImagen};
 pub use pagina::{

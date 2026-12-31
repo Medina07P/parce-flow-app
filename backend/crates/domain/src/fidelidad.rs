@@ -34,6 +34,41 @@ pub fn programa_invalido(p: &Programa, servicios: usize) -> Option<&'static str>
     }
 }
 
+pub const MAX_CORTESIA: usize = 80;
+
+/// Lo que se da por cumpleaños.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Cortesia {
+    Descuento(u8),
+    Texto(String),
+}
+
+/// El error dice qué campo no sirve.
+pub fn leer_cortesia(
+    descuento: Option<u8>,
+    texto: Option<&str>,
+) -> Result<Cortesia, &'static str> {
+    match (descuento, texto) {
+        (Some(d), None) if (1..=100).contains(&d) => Ok(Cortesia::Descuento(d)),
+        (_, None) => Err("descuento"),
+        (None, Some(t)) => {
+            let t = t.trim();
+            if t.is_empty() || t.chars().count() > MAX_CORTESIA {
+                Err("texto")
+            } else {
+                Ok(Cortesia::Texto(t.to_owned()))
+            }
+        }
+        (Some(_), Some(_)) => Err("texto"),
+    }
+}
+
+/// Sin año: el 29 de febrero vale.
+pub fn cumple_valido(dia: u8, mes: u8) -> bool {
+    const DIAS: [u8; 12] = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    (1..=12).contains(&mes) && (1..=DIAS[usize::from(mes - 1)]).contains(&dia)
+}
+
 #[cfg(test)]
 mod pruebas {
     use super::*;
@@ -73,5 +108,30 @@ mod pruebas {
             ..base
         };
         assert_eq!(programa_invalido(&largo, 0), Some("reinicio_meses"));
+    }
+
+    #[test]
+    fn la_cortesia_es_un_descuento_o_un_texto() {
+        assert_eq!(leer_cortesia(Some(20), None), Ok(Cortesia::Descuento(20)));
+        assert_eq!(
+            leer_cortesia(None, Some("  Una bebida ")),
+            Ok(Cortesia::Texto("Una bebida".into()))
+        );
+        assert_eq!(leer_cortesia(Some(0), None), Err("descuento"));
+        assert_eq!(leer_cortesia(Some(101), None), Err("descuento"));
+        assert_eq!(leer_cortesia(None, Some("   ")), Err("texto"));
+        assert_eq!(leer_cortesia(None, Some(&"a".repeat(81))), Err("texto"));
+        assert_eq!(leer_cortesia(None, None), Err("descuento"));
+        assert_eq!(leer_cortesia(Some(5), Some("x")), Err("texto"));
+    }
+
+    #[test]
+    fn el_cumple_es_un_dia_que_existe() {
+        for (dia, mes) in [(29, 2), (31, 12), (1, 1)] {
+            assert!(cumple_valido(dia, mes));
+        }
+        for (dia, mes) in [(30, 2), (31, 4), (0, 1), (1, 0), (1, 13)] {
+            assert!(!cumple_valido(dia, mes));
+        }
     }
 }
