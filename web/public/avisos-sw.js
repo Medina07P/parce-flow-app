@@ -8,18 +8,20 @@ self.addEventListener('push', (evento) => {
       tag: datos.cita,
       renotify: true,
       icon: '/icono-192.png',
-      data: { cita: datos.cita },
+      data: { cita: datos.cita, ruta: datos.ruta },
     }),
   );
 });
 
-// El aviso no trae el enlace: se guardó en este celular al activarlo.
+// El del equipo trae la ruta. El del cliente no: el enlace quedó guardado en su celular.
 self.addEventListener('notificationclick', (evento) => {
   evento.notification.close();
+  const { cita, ruta } = evento.notification.data;
   evento.waitUntil(
     (async () => {
+      if (ruta?.startsWith('/b/')) return self.clients.openWindow(ruta);
       const cache = await caches.open('avisos');
-      const guardada = await cache.match(`/aviso/${evento.notification.data.cita}`);
+      const guardada = await cache.match(`/aviso/${cita}`);
       await self.clients.openWindow(guardada ? await guardada.text() : '/');
     })(),
   );

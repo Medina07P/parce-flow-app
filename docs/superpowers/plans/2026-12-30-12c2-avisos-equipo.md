@@ -1,6 +1,6 @@
 # Notificaciones, tanda 2 (equipo): plan de implementación
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax. Cada tarea va con pruebas primero (superpowers:test-driven-development).
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans. Steps use checkbox (`- [x]`) syntax. Cada tarea va con pruebas primero (superpowers:test-driven-development).
 
 **Goal:** El barbero recibe en su celular las reservas nuevas y cancelaciones de sus citas, y el dueño las de todas (RF-49).
 
@@ -34,13 +34,13 @@ Spec: [12c](../specs/2026-12-30-12c-notificaciones-design.md) §3 a §7. Rama: `
 
 **Interfaces (Produces):** `avisos_de_equipo(excepto uuid) → (token, nombre, servicio, fecha, hora, slug)` y `olvidar_aviso_de_equipo(p_token text)`, ambas solo para `parce_publico`.
 
-- [ ] **Pruebas** en `esquema_avisos.rs` (usa `local`, `como` y `contexto`; añade barbero, servicio y cita como en el resto del archivo):
+- [x] **Pruebas** en `esquema_avisos.rs` (usa `local`, `como` y `contexto`; añade barbero, servicio y cita como en el resto del archivo):
   - `parce_app` inserta, ve y borra las suyas; no las de otro usuario ni las de otra barbería; no puede insertar con `usuario_id` ajeno.
   - `parce_publico` no ve las filas de equipo con `SELECT`.
   - `avisos_de_equipo(NULL)` con la cita en `app.cita` devuelve dueño y barbero de la cita; no al otro barbero; no al autor pasado en `excepto`; no al barbero con `activo = false`; nada para una cita de otra barbería.
   - Borrar la membresía borra sus suscripciones.
   - No se admite una fila con `cita_id` y `usuario_id` a la vez, ni sin ninguno.
-- [ ] `cargo test -p infrastructure --test esquema_avisos`: falla. Escribir la migración:
+- [x] `cargo test -p infrastructure --test esquema_avisos`: falla. Escribir la migración:
 
 ```sql
 -- Avisos al equipo (spec 12c §3).
@@ -101,7 +101,7 @@ CREATE TRIGGER membresia_olvida_avisos AFTER DELETE ON membresia
   FOR EACH ROW EXECUTE FUNCTION avisos_olvidan_miembro();
 ```
 
-- [ ] `sqlx migrate run && cargo test -p infrastructure`. Commit `feat: tabla y reglas de los avisos al equipo`.
+- [x] `sqlx migrate run && cargo test -p infrastructure`. Commit `feat: tabla y reglas de los avisos al equipo`.
 
 ### Task 2: Casos de uso y adaptadores
 
@@ -148,14 +148,14 @@ impl AvisosEquipo {
 }
 ```
 
-- [ ] **Pruebas** en `application/tests/avisos.rs` (el `Mundo` guarda `equipo: Vec<AlEquipo>`, el `excepto` recibido y los olvidados):
+- [x] **Pruebas** en `application/tests/avisos.rs` (el `Mundo` guarda `equipo: Vec<AlEquipo>`, el `excepto` recibido y los olvidados):
   - `Reservada` → título «Reserva nueva», cuerpo «Camila, Corte: viernes 1 de enero, 3:00 p. m.», `ruta` = `/b/el-corte/panel?fecha=2027-01-01`.
   - `Cancelada` → título «Cita cancelada», mismo cuerpo.
   - El `autor` llega al repositorio como `excepto`.
   - `Desaparecida` → `olvidar_equipo`; un envío que falla no impide los demás ni se propaga.
   - El aviso no contiene el código ni el apellido.
   - `AvisosEquipo`: token corto → `DatoNoValido("token")`; quien no es miembro → `NoEncontrada`.
-- [ ] Ver que fallan. En `avisos.rs`:
+- [x] Ver que fallan. En `avisos.rs`:
 
 ```rust
 async fn contar_al_equipo(&self, barberia: Uuid, cita: Uuid, que: NovedadDeEquipo,
@@ -189,7 +189,7 @@ async fn contar_al_equipo(&self, barberia: Uuid, cita: Uuid, que: NovedadDeEquip
 
 `AvisosEquipo::activar`: `identidades.miembro`, `token_valido` o `DatoNoValido("token")`, `guardar_dispositivo`. `quitar`: `miembro` y `quitar_dispositivo`.
 
-- [ ] **Adaptadores.** `fcm.rs`: el `data` suma `"ruta"` solo si la hay (prueba: con y sin). `postgres/avisos.rs`: `equipo` abre con `abrir_cita` y hace `SELECT token AS "token!", nombre AS "nombre!", servicio AS "servicio!", fecha AS "fecha!", hora AS "hora!", slug AS "slug!" FROM avisos_de_equipo($1)`; `olvidar_equipo` llama a la función y confirma. `postgres/avisos_equipo.rs`: con `catalogo::abrir(self, m)`,
+- [x] **Adaptadores.** `fcm.rs`: el `data` suma `"ruta"` solo si la hay (prueba: con y sin). `postgres/avisos.rs`: `equipo` abre con `abrir_cita` y hace `SELECT token AS "token!", nombre AS "nombre!", servicio AS "servicio!", fecha AS "fecha!", hora AS "hora!", slug AS "slug!" FROM avisos_de_equipo($1)`; `olvidar_equipo` llama a la función y confirma. `postgres/avisos_equipo.rs`: con `catalogo::abrir(self, m)`,
 
 ```sql
 INSERT INTO suscripcion_aviso (barberia_id, usuario_id, token) VALUES ($1, $2, $3)
@@ -200,8 +200,8 @@ DELETE FROM suscripcion_aviso WHERE barberia_id = $1 AND usuario_id = $2 AND tok
   ORDER BY creada_en DESC, token LIMIT 5);
 ```
 
-- [ ] Prueba con PostgreSQL (`infrastructure/tests/avisos.rs`): dos veces el mismo token deja una fila; el sexto borra el más antiguo; `olvidar_equipo` no toca las filas de cliente.
-- [ ] `cargo test && cargo clippy --all-targets -- -D warnings && cargo fmt`. Commit `feat: caso de uso de los avisos al equipo`.
+- [x] Prueba con PostgreSQL (`infrastructure/tests/avisos.rs`): dos veces el mismo token deja una fila; el sexto borra el más antiguo; `olvidar_equipo` no toca las filas de cliente.
+- [x] `cargo test && cargo clippy --all-targets -- -D warnings && cargo fmt`. Commit `feat: caso de uso de los avisos al equipo`.
 
 ### Task 3: Rutas y quién lo dispara
 
@@ -210,7 +210,7 @@ DELETE FROM suscripcion_aviso WHERE barberia_id = $1 AND usuario_id = $2 AND tok
 
 **Interfaces:** `Reservas::con_avisos` y `Enlaces::con_avisos(Arc<dyn AvisosDeCambios>)`; `PUT` y `DELETE /v1/barberias/{id}/avisos {token}` → 204; `api::avisos_equipo(Arc<AvisosEquipo>) -> Router`.
 
-- [ ] **Pruebas** (el falso anota `(cita, novedad, autor)`):
+- [x] **Pruebas** (el falso anota `(cita, novedad, autor)`):
 
 | Caso | Llama a `equipo` |
 |---|---|
@@ -222,7 +222,7 @@ DELETE FROM suscripcion_aviso WHERE barberia_id = $1 AND usuario_id = $2 AND tok
 | El equipo cancela (`Resultado::Hecho`) | `Cancelada`, autor = usuario |
 | Reprogramar, atender, confirmar | no |
 
-- [ ] Implementar, siempre después de guardar:
+- [x] Implementar, siempre después de guardar:
 
 ```rust
 // reservas.rs, en `AltaDeCita::Creada(cita)`
@@ -239,9 +239,9 @@ self.avisos.equipo(m.barberia_id, orden.cita, NovedadDeEquipo::Cancelada, Some(m
 
 (Los nombres de campo de `Cita` son los de `puertos_reservas.rs`.)
 
-- [ ] **Pruebas de API:** un miembro activa y quita (204); sin sesión → 401; otra barbería → 404; reservar en línea envía al dueño suscrito; con el envío caído, reservar y cancelar siguen respondiendo bien.
-- [ ] Rutas en `api/src/avisos.rs`, con el extractor `Token` y `Path(id)` como en `calificaciones.rs`. En `main.rs`: `.merge(api::avisos_equipo(Arc::new(AvisosEquipo::new(identidades.clone(), Arc::new(RepositorioPostgres::new(base.clone()))))))` y `con_avisos(avisos.clone())` en `reservas` y `enlaces`.
-- [ ] Contrato y tipos. `cargo test && cargo clippy --all-targets -- -D warnings && cargo fmt`. Commit `feat: rutas de los avisos al equipo`.
+- [x] **Pruebas de API:** un miembro activa y quita (204); sin sesión → 401; otra barbería → 404; reservar en línea envía al dueño suscrito; con el envío caído, reservar y cancelar siguen respondiendo bien.
+- [x] Rutas en `api/src/avisos.rs`, con el extractor `Token` y `Path(id)` como en `calificaciones.rs`. En `main.rs`: `.merge(api::avisos_equipo(Arc::new(AvisosEquipo::new(identidades.clone(), Arc::new(RepositorioPostgres::new(base.clone()))))))` y `con_avisos(avisos.clone())` en `reservas` y `enlaces`.
+- [x] Contrato y tipos. `cargo test && cargo clippy --all-targets -- -D warnings && cargo fmt`. Commit `feat: rutas de los avisos al equipo`.
 
 ### Task 4: Botón en «Más», salir y service worker
 
@@ -270,12 +270,12 @@ export async function olvidarAvisosEquipo(sesion: () => Promise<string>): Promis
 | Activado | «Recibes avisos en este celular» y «Quitar» |
 | Falló | `role="alert"`: «No se pudo activar. Intenta de nuevo.» |
 
-- [ ] **Pruebas:**
+- [x] **Pruebas:**
   - `avisos.ts`: activar hace `PUT /v1/barberias/1/avisos` con la sesión y guarda la marca; sin permiso no llama; `olvidarAvisosEquipo` hace un `DELETE` por cada marca y las borra; si el `DELETE` falla, llama a `deleteToken` y borra la marca igual; sin marcas no pide la sesión.
   - Componente: cada fila de la tabla.
   - `Protegida`: «Salir» olvida los avisos antes de `auth.salir()`.
   - Service worker: con `ruta` en los datos, `data` la guarda y el toque la abre sin mirar la caché; una `ruta` que no empiece por `/b/` se ignora.
-- [ ] Ver que fallan. En `avisos.ts`:
+- [x] Ver que fallan. En `avisos.ts`:
 
 ```ts
 const marcaEquipo = (barberia: string) => `avisos-equipo:${barberia}`;
@@ -335,6 +335,13 @@ if (ruta?.startsWith('/b/')) return self.clients.openWindow(ruta);
 
 `Protegida`: `onClick={() => void olvidarAvisosEquipo(() => auth.token()).finally(() => auth.salir())}`.
 
-- [ ] `npm test && npm run typecheck && npm run lint && npm run build && npx playwright test`; detector de impeccable sobre lo cambiado; capturas de «Más» a 360 px en claro, oscuro y color propio.
-- [ ] `despliegue.md`: la migración 0016 entra con las demás; no hay variables nuevas. `pendientes.md`: la tanda 2 queda programada; prueba real en Android y iPhone instalado (dueño y barbero; salir deja de avisar).
-- [ ] Commit `feat: avisos al equipo en «Más»` y `git push`.
+- [x] `npm test && npm run typecheck && npm run lint && npm run build && npx playwright test`; detector de impeccable sobre lo cambiado; capturas de «Más» a 360 px en claro, oscuro y color propio.
+- [x] `despliegue.md`: la migración 0016 entra con las demás; no hay variables nuevas. `pendientes.md`: la tanda 2 queda programada; prueba real en Android y iPhone instalado (dueño y barbero; salir deja de avisar).
+- [x] Commit `feat: avisos al equipo en «Más»` y `git push`.
+
+## Cambios al ejecutar
+
+- El respaldo de «Salir» no usa `deleteToken` de Firebase, que registraría un service worker que no existe: anula la suscripción push del navegador.
+- `activarAvisosEquipo` y `quitarAvisosEquipo` reciben la sesión como función: el permiso tiene que pedirse antes de esperar nada.
+- Las pruebas de `AvisosEquipo` (token corto y no miembro) están en las de la API.
+- El panel no usa el color de la barbería: las capturas fueron en claro y oscuro.

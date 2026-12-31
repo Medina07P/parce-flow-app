@@ -72,3 +72,53 @@ export async function quitarAvisos(codigo: string): Promise<void> {
   });
   localStorage.removeItem(marca(codigo));
 }
+
+/* Los del equipo: por barbería y en este celular (spec 12c §3). */
+const EQUIPO = 'avisos-equipo:';
+const rutaEquipo = (barberia: string) => `/barberias/${barberia}/avisos`;
+
+export const avisosEquipoActivos = (barberia: string) =>
+  localStorage.getItem(EQUIPO + barberia) !== null;
+
+/** `sesion` se pide después del permiso, que tiene que ir primero tras el toque. */
+export async function activarAvisosEquipo(
+  barberia: string,
+  sesion: () => Promise<string>,
+): Promise<boolean> {
+  const token = await obtenerToken();
+  if (!token) return false;
+  await pedir<void>(rutaEquipo(barberia), await sesion(), { metodo: 'PUT', cuerpo: { token } });
+  localStorage.setItem(EQUIPO + barberia, token);
+  return true;
+}
+
+export async function quitarAvisosEquipo(
+  barberia: string,
+  sesion: () => Promise<string>,
+): Promise<void> {
+  await pedir<void>(rutaEquipo(barberia), await sesion(), {
+    metodo: 'DELETE',
+    cuerpo: { token: localStorage.getItem(EQUIPO + barberia) ?? '' },
+  });
+  localStorage.removeItem(EQUIPO + barberia);
+}
+
+/** Antes de salir: este celular deja de recibir en todas las barberías. Nunca falla. */
+export async function olvidarAvisosEquipo(sesion: () => Promise<string>): Promise<void> {
+  const barberias = Object.keys(localStorage)
+    .filter((clave) => clave.startsWith(EQUIPO))
+    .map((clave) => clave.slice(EQUIPO.length));
+  if (barberias.length === 0) return;
+  try {
+    await Promise.all(barberias.map((b) => quitarAvisosEquipo(b, sesion)));
+  } catch {
+    // Sin poder avisar a la API, se anula en el navegador: Firebase lo dará por desaparecido.
+    barberias.forEach((b) => localStorage.removeItem(EQUIPO + b));
+    try {
+      const registro = await navigator.serviceWorker.getRegistration();
+      await (await registro?.pushManager.getSubscription())?.unsubscribe();
+    } catch {
+      /* Salir no se bloquea por esto. */
+    }
+  }
+}

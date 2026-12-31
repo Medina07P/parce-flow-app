@@ -61,3 +61,26 @@ test('al tocarlo abre la cita guardada en este celular', async () => {
     expect(sw.abrir).toHaveBeenCalledWith(destino);
   }
 });
+
+test('el del equipo abre su ruta sin mirar lo guardado', async () => {
+  const sw = cargar('/c#abc');
+  const ruta = '/b/el-corte/panel?fecha=2027-01-01';
+  await sw.disparar('push', { data: { json: () => ({ data: { ...DATOS, ruta } }) } });
+  expect(sw.mostrar).toHaveBeenCalledWith(
+    'Tu cita',
+    expect.objectContaining({ data: { cita: 'u1', ruta } }),
+  );
+  await sw.disparar('notificationclick', {
+    notification: { close: vi.fn(), data: { cita: 'u1', ruta } },
+  });
+  expect(sw.abrir).toHaveBeenCalledWith(ruta);
+  expect(sw.buscar).not.toHaveBeenCalled();
+});
+
+test('una ruta de fuera de la app se ignora', async () => {
+  const sw = cargar(undefined);
+  await sw.disparar('notificationclick', {
+    notification: { close: vi.fn(), data: { cita: 'u1', ruta: 'https://otro.com/b/x' } },
+  });
+  expect(sw.abrir).toHaveBeenCalledWith('/');
+});
