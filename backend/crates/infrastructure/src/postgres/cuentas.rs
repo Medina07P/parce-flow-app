@@ -121,4 +121,44 @@ impl RepositorioCuentas for RepositorioPublico {
             .map_err(fallo)?;
         tx.commit().await.map_err(fallo)
     }
+
+    async fn favoritas(&self, uid: &str) -> Result<Vec<Uuid>, ErrorRepositorio> {
+        let mut tx = self.abrir_cuenta(uid).await?;
+        let filas = sqlx::query!("SELECT barberia_id FROM cuenta_favorita")
+            .fetch_all(&mut *tx)
+            .await
+            .map_err(fallo)?;
+        Ok(filas.into_iter().map(|f| f.barberia_id).collect())
+    }
+
+    async fn favorita(
+        &self,
+        uid: &str,
+        cuenta: Uuid,
+        barberia: Uuid,
+        si: bool,
+    ) -> Result<(), ErrorRepositorio> {
+        let mut tx = self.abrir_cuenta(uid).await?;
+        if si {
+            sqlx::query!(
+                "INSERT INTO cuenta_favorita (cuenta_id, barberia_id) VALUES ($1, $2)
+                 ON CONFLICT DO NOTHING",
+                cuenta,
+                barberia
+            )
+            .execute(&mut *tx)
+            .await
+            .map_err(fallo)?;
+        } else {
+            sqlx::query!(
+                "DELETE FROM cuenta_favorita WHERE cuenta_id = $1 AND barberia_id = $2",
+                cuenta,
+                barberia
+            )
+            .execute(&mut *tx)
+            .await
+            .map_err(fallo)?;
+        }
+        tx.commit().await.map_err(fallo)
+    }
 }

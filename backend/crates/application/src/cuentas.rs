@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use domain::{EstadoCita, leer_celular, nombre_valido};
+use domain::{EstadoCita, Fecha, leer_celular, nombre_valido};
 use uuid::Uuid;
 
 use crate::{
@@ -56,6 +56,16 @@ pub trait RepositorioCuentas: Send + Sync {
     async fn vinculos(&self, uid: &str) -> Result<Vec<(Uuid, Uuid)>, ErrorRepositorio>;
 
     async fn quitar(&self, uid: &str, cita: Uuid) -> Result<(), ErrorRepositorio>;
+
+    async fn favoritas(&self, uid: &str) -> Result<Vec<Uuid>, ErrorRepositorio>;
+
+    async fn favorita(
+        &self,
+        uid: &str,
+        cuenta: Uuid,
+        barberia: Uuid,
+        si: bool,
+    ) -> Result<(), ErrorRepositorio>;
 }
 
 pub struct CitaGuardada {
@@ -71,6 +81,19 @@ pub struct MisCitas {
     /// Las demás, de la más reciente a la más antigua, por páginas.
     pub historial: Vec<CitaGuardada>,
     pub hay_mas: bool,
+}
+
+pub struct MiBarberia {
+    pub id: Uuid,
+    pub nombre: String,
+    /// Para volver a reservar.
+    pub slug: String,
+    /// Citas atendidas.
+    pub visitas: u32,
+    /// De las estrellas que dio.
+    pub promedio: Option<f64>,
+    pub ultima_visita: Option<Fecha>,
+    pub favorita: bool,
 }
 
 pub struct Cuentas {
@@ -143,12 +166,8 @@ impl Cuentas {
     pub async fn citas(&self, token: &str, pagina: u32) -> Result<MisCitas, ErrorAcceso> {
         let uid = self.uid(token).await?;
         self.propia(&uid).await?;
-        let mut por_barberia: BTreeMap<Uuid, Vec<Uuid>> = BTreeMap::new();
-        for (barberia, cita) in self.repositorio.vinculos(&uid).await? {
-            por_barberia.entry(barberia).or_default().push(cita);
-        }
         let (mut proximas, mut historial) = (Vec::new(), Vec::new());
-        for (barberia, ids) in por_barberia {
+        for (barberia, ids) in self.por_barberia(&uid).await? {
             for (cita, vista) in self.enlaces.vistas(barberia, &ids).await? {
                 let en_pie = matches!(
                     vista.cita.estado,
@@ -182,6 +201,72 @@ impl Cuentas {
     pub async fn quitar_cita(&self, token: &str, cita: Uuid) -> Result<(), ErrorAcceso> {
         let uid = self.uid(token).await?;
         Ok(self.repositorio.quitar(&uid, cita).await?)
+    }
+
+    /// Las barberías con al menos una cita guardada: favoritas primero, luego la última visita.
+    pub async fn barberias(&self, token: &str) -> Result<Vec<MiBarberia>, ErrorAcceso> {
+        let uid = self.uid(token).await?;
+        self.propia(&uid).await?;
+        let favoritas = self.repositorio.favoritas(&uid).await?;
+        let mut lista = Vec::new();
+        for (barberia, ids) in self.por_barberia(&uid).await? {
+            let vistas = self.enlaces.vistas(barberia, &ids).await?;
+            let Some((_, primera)) = vistas.first() else {
+                continue;
+            };
+            let atendidas: Vec<_> = vistas
+                .iter()
+                .filter(|(_, v)| v.cita.estado == EstadoCita::Completada)
+                .map(|(_, v)| &v.cita)
+                .collect();
+            let estrellas: Vec<u32> = vistas
+                .iter()
+                .filter_map(|(_, v)| v.cita.calificacion.as_ref())
+                .map(|c| c.estrellas.into())
+                .collect();
+            lista.push(MiBarberia {
+                id: barberia,
+                nombre: primera.cita.barberia.clone(),
+                slug: primera.cita.slug.clone(),
+                visitas: atendidas.len() as u32,
+                promedio: (!estrellas.is_empty())
+                    .then(|| f64::from(estrellas.iter().sum::<u32>()) / estrellas.len() as f64),
+                ultima_visita: atendidas.iter().map(|c| c.fecha).max(),
+                favorita: favoritas.contains(&barberia),
+            });
+        }
+        lista.sort_by(|a, b| {
+            (b.favorita, b.ultima_visita)
+                .cmp(&(a.favorita, a.ultima_visita))
+                .then_with(|| a.nombre.cmp(&b.nombre))
+        });
+        Ok(lista)
+    }
+
+    pub async fn marcar_favorita(
+        &self,
+        token: &str,
+        barberia: Uuid,
+        favorita: bool,
+    ) -> Result<(), ErrorAcceso> {
+        let uid = self.uid(token).await?;
+        let cuenta = self.propia(&uid).await?;
+        // Solo una barbería de las suyas.
+        if !self.por_barberia(&uid).await?.contains_key(&barberia) {
+            return Err(ErrorAcceso::NoEncontrada);
+        }
+        Ok(self
+            .repositorio
+            .favorita(&uid, cuenta.id, barberia, favorita)
+            .await?)
+    }
+
+    async fn por_barberia(&self, uid: &str) -> Result<BTreeMap<Uuid, Vec<Uuid>>, ErrorAcceso> {
+        let mut mapa: BTreeMap<Uuid, Vec<Uuid>> = BTreeMap::new();
+        for (barberia, cita) in self.repositorio.vinculos(uid).await? {
+            mapa.entry(barberia).or_default().push(cita);
+        }
+        Ok(mapa)
     }
 
     /// Basta la sesión: el correo sin verificar no da acceso a nada ajeno.

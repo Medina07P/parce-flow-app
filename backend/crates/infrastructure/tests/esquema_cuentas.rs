@@ -307,7 +307,10 @@ async fn las_favoritas_son_de_cada_cuenta(_grupo: PgPoolOptions, opciones: PgCon
 
     let mut tx = con(&mut publico, &uid("u2")).await;
     assert_eq!(cuantas(&mut tx, "cuenta_favorita").await, 0);
-    assert!(marcar(&mut tx, cuenta, a.barberia).await.is_err(), "con la cuenta de otra");
+    assert!(
+        marcar(&mut tx, cuenta, a.barberia).await.is_err(),
+        "con la cuenta de otra"
+    );
     drop(tx);
 
     sqlx::query("DELETE FROM cuenta_cliente WHERE id = $1")

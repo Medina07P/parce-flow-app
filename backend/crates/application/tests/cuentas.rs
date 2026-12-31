@@ -1,12 +1,12 @@
 //! La cuenta del cliente (spec 16), con repositorios falsos.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 
 use application::{
-    AUTORIZACION_VERSION, AccionEnlace, CitaEnlace, CuentaCliente, Cuentas, DatosCuenta, Enlaces,
-    ErrorAcceso, ErrorRepositorio, FirmaDeEnlaces, IdentidadExterna, Reloj, RepositorioCuentas,
-    RepositorioEnlace, TokenInvalido, VerificadorIdentidad,
+    AUTORIZACION_VERSION, AccionEnlace, CalificacionHecha, CitaEnlace, CuentaCliente, Cuentas,
+    DatosCuenta, Enlaces, ErrorAcceso, ErrorRepositorio, FirmaDeEnlaces, IdentidadExterna, Reloj,
+    RepositorioCuentas, RepositorioEnlace, TokenInvalido, VerificadorIdentidad,
 };
 use async_trait::async_trait;
 use domain::{EstadoCita, Fecha};
@@ -142,6 +142,7 @@ struct RepoCuentas {
     /// cita → (uid, barbería).
     vinculos: Mutex<BTreeMap<Uuid, (String, Uuid)>>,
     version: Mutex<String>,
+    favoritas: Mutex<BTreeSet<(String, Uuid)>>,
 }
 
 #[async_trait]
@@ -172,6 +173,7 @@ impl RepositorioCuentas for RepoCuentas {
     async fn borrar(&self, uid: &str) -> Result<(), ErrorRepositorio> {
         self.cuentas.lock().unwrap().remove(uid);
         self.vinculos.lock().unwrap().retain(|_, (de, _)| de != uid);
+        self.favoritas.lock().unwrap().retain(|(de, _)| de != uid);
         Ok(())
     }
     async fn vincular(
@@ -202,6 +204,31 @@ impl RepositorioCuentas for RepoCuentas {
             .lock()
             .unwrap()
             .retain(|id, (de, _)| *id != cita || de != uid);
+        Ok(())
+    }
+    async fn favoritas(&self, uid: &str) -> Result<Vec<Uuid>, ErrorRepositorio> {
+        Ok(self
+            .favoritas
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(de, _)| de == uid)
+            .map(|(_, barberia)| *barberia)
+            .collect())
+    }
+    async fn favorita(
+        &self,
+        uid: &str,
+        _: Uuid,
+        barberia: Uuid,
+        si: bool,
+    ) -> Result<(), ErrorRepositorio> {
+        let mut favoritas = self.favoritas.lock().unwrap();
+        if si {
+            favoritas.insert((uid.into(), barberia));
+        } else {
+            favoritas.remove(&(uid.into(), barberia));
+        }
         Ok(())
     }
 }
@@ -361,6 +388,64 @@ async fn quitar_y_eliminar() {
     casos.eliminar("u1").await.unwrap();
     assert!(matches!(
         casos.ver("u1").await,
+        Err(ErrorAcceso::NoEncontrada)
+    ));
+}
+
+#[tokio::test]
+async fn resume_las_barberias_con_las_favoritas_primero() {
+    let (casos, _, citas) = casos();
+    con_cuenta(&casos, "u1").await;
+    for (barberia, id, fecha, estado, estrellas) in [
+        (1, 1, "2026-12-01", EstadoCita::Completada, Some(5)),
+        (1, 2, "2026-12-20", EstadoCita::Completada, Some(4)),
+        (1, 3, "2026-12-28", EstadoCita::NoAsistio, None),
+        (2, 4, "2026-12-27", EstadoCita::Completada, None),
+        (3, 5, "2027-01-02", EstadoCita::Reservada, None),
+    ] {
+        let mut c = cita(fecha, 900, estado);
+        c.calificacion = estrellas.map(|estrellas| CalificacionHecha {
+            estrellas,
+            comentario: String::new(),
+        });
+        citas.poner(barberia, id, c);
+        casos
+            .guardar_cita("u1", &format!("{barberia}-{id}"))
+            .await
+            .unwrap();
+    }
+    let ids = |lista: &[application::MiBarberia]| {
+        lista.iter().map(|b| b.id.as_u128()).collect::<Vec<_>>()
+    };
+
+    // Por última visita; sin visitas, al final.
+    let lista = casos.barberias("u1").await.unwrap();
+    assert_eq!(ids(&lista), [2, 1, 3]);
+    assert_eq!((lista[1].visitas, lista[1].promedio), (2, Some(4.5)));
+    assert_eq!(lista[1].ultima_visita, Some(dia("2026-12-20")));
+    assert_eq!((lista[2].visitas, lista[2].ultima_visita), (0, None));
+
+    casos
+        .marcar_favorita("u1", Uuid::from_u128(3), true)
+        .await
+        .unwrap();
+    let lista = casos.barberias("u1").await.unwrap();
+    assert_eq!(ids(&lista), [3, 2, 1]);
+    assert!(lista[0].favorita);
+
+    casos
+        .marcar_favorita("u1", Uuid::from_u128(3), false)
+        .await
+        .unwrap();
+    assert_eq!(ids(&casos.barberias("u1").await.unwrap()), [2, 1, 3]);
+}
+
+#[tokio::test]
+async fn no_se_marca_una_barberia_ajena() {
+    let (casos, _, _) = casos();
+    con_cuenta(&casos, "u1").await;
+    assert!(matches!(
+        casos.marcar_favorita("u1", Uuid::from_u128(9), true).await,
         Err(ErrorAcceso::NoEncontrada)
     ));
 }

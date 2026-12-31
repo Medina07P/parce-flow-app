@@ -155,3 +155,27 @@ async fn una_cita_se_vincula_a_una_sola_cuenta(_grupo: PgPoolOptions, opciones: 
     repo.quitar("u1", primera).await.unwrap();
     assert!(repo.vinculos("u1").await.unwrap().is_empty());
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn las_favoritas_se_marcan_y_quitan(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let admin = PgPool::connect_with(opciones.clone()).await.unwrap();
+    let a = local(&admin, "a").await;
+    let (_, cita) = atencion(&admin, &a, "completada", 1).await;
+    let repo = publico(&opciones).await;
+    let cuenta = repo.guardar("u1", "Leo", None, "1").await.unwrap();
+    repo.vincular("u1", cuenta.id, a.barberia, cita)
+        .await
+        .unwrap();
+
+    for _ in 0..2 {
+        repo.favorita("u1", cuenta.id, a.barberia, true)
+            .await
+            .unwrap();
+    }
+    assert_eq!(repo.favoritas("u1").await.unwrap(), [a.barberia]);
+    assert!(repo.favoritas("u2").await.unwrap().is_empty());
+    repo.favorita("u1", cuenta.id, a.barberia, false)
+        .await
+        .unwrap();
+    assert!(repo.favoritas("u1").await.unwrap().is_empty());
+}
