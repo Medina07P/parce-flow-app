@@ -2,6 +2,7 @@
 
 mod admin;
 mod agendar;
+mod calificacion;
 mod catalogo;
 mod cita;
 mod cliente;
@@ -21,6 +22,10 @@ mod slug;
 
 pub use admin::{DIAS_DE_PRUEBA, MedioPago, siguiente_paga_hasta};
 pub use agendar::{DIAS_AGENDA, afectada, en_horario, fecha_agendable, hora_agendable};
+pub use calificacion::{
+    Calificable, MAX_COMENTARIO, PLAZO_CALIFICAR_DIAS, POR_PAGINA_PANEL, POR_PAGINA_PUBLICA,
+    calificable, estrellas_validas, leer_comentario,
+};
 pub use catalogo::{
     WhatsappInvalido, color_valido, descripcion_valida, duracion_valida, intervalo_valido,
     leer_whatsapp, nombre_valido, plazo_valido, precio_valido,
