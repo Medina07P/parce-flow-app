@@ -2,7 +2,7 @@ use utoipa::OpenApi;
 
 use crate::{
     admin, agenda, avisos, calificaciones, catalogo, clientes, corte, cuentas, enlace, identidad,
-    pagina, permisos, portafolio, publico,
+    pagina, permisos, portafolio, publico, registro,
 };
 
 #[derive(OpenApi)]
@@ -11,6 +11,9 @@ use crate::{
     paths(
         identidad::yo,
         identidad::panel,
+        registro::enlace,
+        registro::crear,
+        registro::premium,
         admin::listar,
         admin::crear,
         admin::ver,

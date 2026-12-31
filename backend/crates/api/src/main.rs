@@ -5,7 +5,7 @@ use application::{
     Administracion, Agenda, AlmacenDeImagenes, Aviso, Avisos, AvisosEquipo, Calificaciones,
     Catalogo, Clientes, CorteDeCita, Cuentas, Enlaces, Entrega, EnviadorDeAvisos, ErrorAviso,
     FirmaDeEnlaces, Identidades, PaginaLocal, Permisos, Portafolio, ProgramadorDeRecordatorios,
-    RegistroDeBorrados, Reservas, SenalDeCambios, SinSenal, Tarea,
+    Registro, RegistroDeBorrados, Reservas, SenalDeCambios, SinSenal, Tarea,
 };
 use async_trait::async_trait;
 use infrastructure::disco::AlmacenEnDisco;
@@ -201,6 +201,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             .con_senal(senal)
             .con_avisos(avisos.clone()),
     );
+    let registro = Registro::new(
+        identidades.clone(),
+        sesiones.clone(),
+        Arc::new(Turnstile::new(variable("TURNSTILE_SECRET")?)),
+        Arc::new(RepositorioPostgres::new(base.clone())),
+        Arc::new(RelojSistema),
+    );
     let cuentas = Cuentas::new(sesiones, publico, enlaces.clone(), privadas.clone());
     let base_del_corte = Arc::new(RepositorioPostgres::new(base.clone()));
     let avisos_equipo = AvisosEquipo::new(
@@ -222,6 +229,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .merge(api::pagina(Arc::new(pagina)))
     .merge(api::calificaciones(Arc::new(calificaciones)))
     .merge(api::corte(Arc::new(corte)))
+    .merge(api::registro(
+        Arc::new(registro),
+        variable("CABECERA_IP").ok(),
+    ))
     .merge(api::avisos_equipo(Arc::new(avisos_equipo)))
     .merge(api::avisos(
         avisos,

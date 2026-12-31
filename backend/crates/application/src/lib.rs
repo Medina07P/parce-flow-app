@@ -24,7 +24,9 @@ mod puertos_clientes;
 mod puertos_pagina;
 mod puertos_permisos;
 mod puertos_portafolio;
+mod puertos_registro;
 mod puertos_reservas;
+mod registro;
 mod reservas;
 
 pub use admin::{Administracion, Detalle, Resumen, SolicitudBarberia, SolicitudPago};
@@ -79,8 +81,10 @@ pub use puertos_permisos::{DatosPermiso, Permiso, RepositorioPermisos};
 pub use puertos_portafolio::{
     Album, AltaPublicacion, Medio, ObtenedorDePortadas, Publicacion, RepositorioPortafolio,
 };
+pub use puertos_registro::{NuevoRegistro, RepositorioRegistro, ResultadoRegistro};
 pub use puertos_reservas::{
     AltaDeCita, BarberoPublico, Cita, Local, NuevaCita, Ocupacion, Oferta, Opinion, Opiniones,
     RepositorioReservas, ServicioPublico, VerificadorHumano,
 };
+pub use registro::{Registro, SolicitudRegistro, TERMINOS_VERSION};
 pub use reservas::{AUTORIZACION_VERSION, Portada, Reservas, SolicitudCita};

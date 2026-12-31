@@ -2091,6 +2091,30 @@
         }
       }
     },
+    "/v1/barberias/{id}/premium": {
+      "post": {
+        "tags": [
+          "registro"
+        ],
+        "operationId": "premium",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/senal": {
       "get": {
         "tags": [
@@ -3071,6 +3095,66 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EnlaceRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/registro": {
+      "post": {
+        "tags": [
+          "registro"
+        ],
+        "operationId": "crear",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistroPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistroRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/registro/enlace/{slug}": {
+      "get": {
+        "tags": [
+          "registro"
+        ],
+        "operationId": "enlace",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnlaceLibre"
                 }
               }
             }
@@ -4221,6 +4305,17 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "EnlaceLibre": {
+        "type": "object",
+        "required": [
+          "libre"
+        ],
+        "properties": {
+          "libre": {
+            "type": "boolean"
           }
         }
       },
@@ -5421,6 +5516,51 @@
           "barbero",
           "cliente"
         ]
+      },
+      "RegistroPeticion": {
+        "type": "object",
+        "required": [
+          "nombre",
+          "slug",
+          "celular",
+          "acepta",
+          "turnstile"
+        ],
+        "properties": {
+          "acepta": {
+            "type": "boolean"
+          },
+          "barbero": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "celular": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "turnstile": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RegistroRespuesta": {
+        "type": "object",
+        "required": [
+          "slug"
+        ],
+        "properties": {
+          "slug": {
+            "type": "string"
+          }
+        }
       },
       "RespuestaPeticion": {
         "type": "object",

@@ -35,6 +35,7 @@ impl IntoResponse for ErrorApi {
             BarberiaSuspendida => (StatusCode::FORBIDDEN, "barberia_suspendida"),
             SinPermiso => (StatusCode::FORBIDDEN, "sin_permiso"),
             EnlaceOcupado => (StatusCode::CONFLICT, "enlace_ocupado"),
+            PruebaUsada => (StatusCode::CONFLICT, "prueba_usada"),
             UltimoDueno => (StatusCode::CONFLICT, "ultimo_dueno"),
             PortafolioLleno => (StatusCode::CONFLICT, "portafolio_lleno"),
             EnlaceNoValido => (StatusCode::UNPROCESSABLE_ENTITY, "enlace_no_valido"),

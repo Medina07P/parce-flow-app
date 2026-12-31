@@ -18,6 +18,7 @@ mod pagina;
 mod permisos;
 mod portafolio;
 mod publico;
+mod registro;
 
 use std::sync::Arc;
 
@@ -44,6 +45,7 @@ pub use openapi::contrato;
 pub use pagina::pagina;
 pub use portafolio::portafolio;
 pub use publico::publico;
+pub use registro::registro;
 
 /// Algo más que la foto más grande; lo que pase ni se lee.
 const MAX_CUERPO_FOTO: usize = 600_000;

@@ -19,6 +19,8 @@ pub enum ErrorAcceso {
     SinPermiso,
     #[error("el enlace ya está ocupado")]
     EnlaceOcupado,
+    #[error("ese correo o ese celular ya usaron la prueba")]
+    PruebaUsada,
     #[error("la barbería debe tener al menos un dueño")]
     UltimoDueno,
     #[error("el archivo no es una imagen válida")]

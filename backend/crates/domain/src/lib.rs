@@ -34,8 +34,8 @@ pub use calificacion::{
     calificable, estrellas_validas, leer_comentario,
 };
 pub use catalogo::{
-    WhatsappInvalido, celular_colombiano, color_valido, descripcion_valida, duracion_valida, intervalo_valido,
-    leer_whatsapp, nombre_valido, plazo_valido, precio_valido,
+    WhatsappInvalido, celular_colombiano, color_valido, descripcion_valida, duracion_valida,
+    intervalo_valido, leer_whatsapp, nombre_valido, plazo_valido, precio_valido,
 };
 pub use cita::{Cambio, EstadoCita, Momento, PermisosBarbero, QuienCancela, cambiar_cita};
 pub use cliente::{MAX_NOTA, ResumenCliente, Visita, leer_nota, resumir};

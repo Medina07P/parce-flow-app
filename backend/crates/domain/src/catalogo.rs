@@ -72,8 +72,14 @@ mod tests {
 
     #[test]
     fn el_celular_del_dueno_es_colombiano() {
-        assert_eq!(celular_colombiano(" 300 111-2233 "), Some("3001112233".into()));
-        assert_eq!(celular_colombiano("+57 300 111 2233"), Some("3001112233".into()));
+        assert_eq!(
+            celular_colombiano(" 300 111-2233 "),
+            Some("3001112233".into())
+        );
+        assert_eq!(
+            celular_colombiano("+57 300 111 2233"),
+            Some("3001112233".into())
+        );
         for malo in ["6011112233", "300111223", "30011122334", "abc"] {
             assert_eq!(celular_colombiano(malo), None, "{malo}");
         }

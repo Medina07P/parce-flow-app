@@ -86,7 +86,11 @@ async fn sin_correo_no_crea_y_premium_es_solo_del_dueno(
             .fetch_one(&admin)
             .await
             .unwrap();
-    for (quien, esperado) in [(uuid::Uuid::nil(), false), (usuario, true), (usuario, false)] {
+    for (quien, esperado) in [
+        (uuid::Uuid::nil(), false),
+        (usuario, true),
+        (usuario, false),
+    ] {
         let mut tx = api.begin().await.unwrap();
         sqlx::query("SELECT set_config('app.usuario_id', $1, true)")
             .bind(quien.to_string())

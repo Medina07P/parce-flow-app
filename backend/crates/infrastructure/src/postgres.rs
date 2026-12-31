@@ -24,6 +24,7 @@ mod pagina;
 mod permisos;
 mod portafolio;
 mod publico;
+mod registro;
 
 pub use borrados::aplicar_borrado;
 pub use publico::RepositorioPublico;
