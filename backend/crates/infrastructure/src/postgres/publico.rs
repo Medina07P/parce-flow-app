@@ -29,6 +29,13 @@ impl RepositorioPublico {
         fijar(&mut tx, "app.barberia_id", &barberia.to_string()).await?;
         Ok(tx)
     }
+
+    /// Una transacción que solo ve lo de esa cuenta.
+    pub(super) async fn abrir_cuenta(&self, uid: &str) -> Result<Tx, ErrorRepositorio> {
+        let mut tx = self.0.begin().await.map_err(fallo)?;
+        fijar(&mut tx, "app.firebase_uid", uid).await?;
+        Ok(tx)
+    }
 }
 
 pub(super) fn fecha(texto: &str) -> Result<Fecha, ErrorRepositorio> {

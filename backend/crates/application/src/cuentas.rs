@@ -1,0 +1,203 @@
+//! La cuenta del cliente (spec 16): opcional, una para todas las barberías.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use async_trait::async_trait;
+use domain::{EstadoCita, leer_celular, nombre_valido};
+use uuid::Uuid;
+
+use crate::{
+    AUTORIZACION_VERSION, Enlaces, ErrorAcceso, ErrorRepositorio, VerificadorIdentidad, VistaEnlace,
+};
+
+const POR_PAGINA: usize = 20;
+
+#[derive(Debug, Clone)]
+pub struct CuentaCliente {
+    pub id: Uuid,
+    pub nombre: String,
+    pub celular: Option<String>,
+}
+
+pub struct DatosCuenta {
+    pub nombre: String,
+    /// Vacío lo quita.
+    pub celular: String,
+    /// La política de datos.
+    pub acepta: bool,
+}
+
+/// Todo va con el uid de la sesión: la base solo deja ver lo de esa cuenta.
+#[async_trait]
+pub trait RepositorioCuentas: Send + Sync {
+    async fn cuenta(&self, uid: &str) -> Result<Option<CuentaCliente>, ErrorRepositorio>;
+
+    async fn guardar(
+        &self,
+        uid: &str,
+        nombre: &str,
+        celular: Option<&str>,
+        version: &str,
+    ) -> Result<CuentaCliente, ErrorRepositorio>;
+
+    async fn borrar(&self, uid: &str) -> Result<(), ErrorRepositorio>;
+
+    /// `false`: la cita ya es de otra cuenta.
+    async fn vincular(
+        &self,
+        uid: &str,
+        cuenta: Uuid,
+        barberia: Uuid,
+        cita: Uuid,
+    ) -> Result<bool, ErrorRepositorio>;
+
+    /// (barbería, cita) de la cuenta.
+    async fn vinculos(&self, uid: &str) -> Result<Vec<(Uuid, Uuid)>, ErrorRepositorio>;
+
+    async fn quitar(&self, uid: &str, cita: Uuid) -> Result<(), ErrorRepositorio>;
+}
+
+pub struct CitaGuardada {
+    pub cita: Uuid,
+    /// Para abrir su página, donde se confirma, cancela y califica.
+    pub codigo: String,
+    pub vista: VistaEnlace,
+}
+
+pub struct MisCitas {
+    /// En pie y sin pasar, de la más cercana a la más lejana. Van todas.
+    pub proximas: Vec<CitaGuardada>,
+    /// Las demás, de la más reciente a la más antigua, por páginas.
+    pub historial: Vec<CitaGuardada>,
+    pub hay_mas: bool,
+}
+
+pub struct Cuentas {
+    verificador: Arc<dyn VerificadorIdentidad>,
+    repositorio: Arc<dyn RepositorioCuentas>,
+    enlaces: Arc<Enlaces>,
+}
+
+impl Cuentas {
+    pub fn new(
+        verificador: Arc<dyn VerificadorIdentidad>,
+        repositorio: Arc<dyn RepositorioCuentas>,
+        enlaces: Arc<Enlaces>,
+    ) -> Self {
+        Self {
+            verificador,
+            repositorio,
+            enlaces,
+        }
+    }
+
+    pub async fn ver(&self, token: &str) -> Result<CuentaCliente, ErrorAcceso> {
+        let uid = self.uid(token).await?;
+        self.propia(&uid).await
+    }
+
+    pub async fn guardar(
+        &self,
+        token: &str,
+        datos: DatosCuenta,
+    ) -> Result<CuentaCliente, ErrorAcceso> {
+        let uid = self.uid(token).await?;
+        // Aceptar la política se exige al crearla; después solo se cambian los datos.
+        if !datos.acepta && self.repositorio.cuenta(&uid).await?.is_none() {
+            return Err(ErrorAcceso::DatoNoValido("acepta"));
+        }
+        let nombre = nombre_valido(&datos.nombre).ok_or(ErrorAcceso::DatoNoValido("nombre"))?;
+        let celular = match datos.celular.trim() {
+            "" => None,
+            texto => Some(leer_celular(texto).ok_or(ErrorAcceso::DatoNoValido("celular"))?),
+        };
+        Ok(self
+            .repositorio
+            .guardar(&uid, nombre, celular.as_deref(), AUTORIZACION_VERSION)
+            .await?)
+    }
+
+    pub async fn eliminar(&self, token: &str) -> Result<(), ErrorAcceso> {
+        let uid = self.uid(token).await?;
+        Ok(self.repositorio.borrar(&uid).await?)
+    }
+
+    pub async fn guardar_cita(&self, token: &str, codigo: &str) -> Result<(), ErrorAcceso> {
+        let uid = self.uid(token).await?;
+        let cuenta = self.propia(&uid).await?;
+        let (barberia, cita) = self.enlaces.leer(codigo)?;
+        // Una cita borrada o anonimizada no se guarda.
+        self.enlaces.ver(codigo).await?;
+        if self
+            .repositorio
+            .vincular(&uid, cuenta.id, barberia, cita)
+            .await?
+        {
+            Ok(())
+        } else {
+            Err(ErrorAcceso::CitaDeOtraCuenta)
+        }
+    }
+
+    pub async fn citas(&self, token: &str, pagina: u32) -> Result<MisCitas, ErrorAcceso> {
+        let uid = self.uid(token).await?;
+        self.propia(&uid).await?;
+        let mut por_barberia: BTreeMap<Uuid, Vec<Uuid>> = BTreeMap::new();
+        for (barberia, cita) in self.repositorio.vinculos(&uid).await? {
+            por_barberia.entry(barberia).or_default().push(cita);
+        }
+        let (mut proximas, mut historial) = (Vec::new(), Vec::new());
+        for (barberia, ids) in por_barberia {
+            for (cita, vista) in self.enlaces.vistas(barberia, &ids).await? {
+                let en_pie = matches!(
+                    vista.cita.estado,
+                    EstadoCita::Reservada | EstadoCita::Confirmada
+                );
+                let por_venir = en_pie && !vista.pasada;
+                let guardada = CitaGuardada {
+                    cita,
+                    codigo: self.enlaces.codigo(barberia, cita),
+                    vista,
+                };
+                if por_venir {
+                    proximas.push(guardada);
+                } else {
+                    historial.push(guardada);
+                }
+            }
+        }
+        proximas.sort_by(|a, b| a.vista.cita.inicio_utc.cmp(&b.vista.cita.inicio_utc));
+        historial.sort_by(|a, b| b.vista.cita.inicio_utc.cmp(&a.vista.cita.inicio_utc));
+        let desde = (pagina as usize).saturating_mul(POR_PAGINA);
+        let hay_mas = historial.len() > desde.saturating_add(POR_PAGINA);
+        let historial = historial.into_iter().skip(desde).take(POR_PAGINA).collect();
+        Ok(MisCitas {
+            proximas,
+            historial,
+            hay_mas,
+        })
+    }
+
+    pub async fn quitar_cita(&self, token: &str, cita: Uuid) -> Result<(), ErrorAcceso> {
+        let uid = self.uid(token).await?;
+        Ok(self.repositorio.quitar(&uid, cita).await?)
+    }
+
+    /// Basta la sesión: el correo sin verificar no da acceso a nada ajeno.
+    async fn uid(&self, token: &str) -> Result<String, ErrorAcceso> {
+        let identidad = self
+            .verificador
+            .verificar(token)
+            .await
+            .map_err(|_| ErrorAcceso::SinSesion)?;
+        Ok(identidad.uid)
+    }
+
+    async fn propia(&self, uid: &str) -> Result<CuentaCliente, ErrorAcceso> {
+        self.repositorio
+            .cuenta(uid)
+            .await?
+            .ok_or(ErrorAcceso::NoEncontrada)
+    }
+}

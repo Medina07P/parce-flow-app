@@ -84,8 +84,16 @@ struct Repo(Mutex<CitaEnlace>, Mutex<u32>);
 
 #[async_trait]
 impl RepositorioEnlace for Repo {
-    async fn cita(&self, _: Uuid, id: Uuid) -> Result<Option<CitaEnlace>, ErrorRepositorio> {
-        Ok((id == CITA).then(|| self.0.lock().unwrap().clone()))
+    async fn citas(
+        &self,
+        _: Uuid,
+        citas: &[Uuid],
+    ) -> Result<Vec<(Uuid, CitaEnlace)>, ErrorRepositorio> {
+        Ok(citas
+            .iter()
+            .filter(|id| **id == CITA)
+            .map(|id| (*id, self.0.lock().unwrap().clone()))
+            .collect())
     }
     async fn aplicar(
         &self,

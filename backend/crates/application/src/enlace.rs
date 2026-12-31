@@ -70,11 +70,20 @@ pub enum AccionEnlace {
 
 #[async_trait]
 pub trait RepositorioEnlace: Send + Sync {
+    /// De una barbería. Las que no existen o están anonimizadas no llegan.
+    async fn citas(
+        &self,
+        barberia: Uuid,
+        citas: &[Uuid],
+    ) -> Result<Vec<(Uuid, CitaEnlace)>, ErrorRepositorio>;
+
     async fn cita(
         &self,
         barberia: Uuid,
         cita: Uuid,
-    ) -> Result<Option<CitaEnlace>, ErrorRepositorio>;
+    ) -> Result<Option<CitaEnlace>, ErrorRepositorio> {
+        Ok(self.citas(barberia, &[cita]).await?.pop().map(|(_, c)| c))
+    }
 
     /// Aplica y audita solo si sigue en pie y empieza en `inicio_utc`; `false` si ya cambió.
     async fn aplicar(
@@ -192,7 +201,20 @@ impl Enlaces {
         self.vista(barberia, id).await
     }
 
-    fn leer(&self, codigo: &str) -> Result<(Uuid, Uuid), ErrorAcceso> {
+    pub async fn vistas(
+        &self,
+        barberia: Uuid,
+        citas: &[Uuid],
+    ) -> Result<Vec<(Uuid, VistaEnlace)>, ErrorAcceso> {
+        let citas = self.repositorio.citas(barberia, citas).await?;
+        Ok(citas
+            .into_iter()
+            .map(|(id, cita)| (id, self.armar(cita)))
+            .collect())
+    }
+
+    /// Qué barbería y qué cita dice el código.
+    pub fn leer(&self, codigo: &str) -> Result<(Uuid, Uuid), ErrorAcceso> {
         self.firma.leer(codigo).ok_or(ErrorAcceso::CitaNoEncontrada)
     }
 
@@ -202,6 +224,10 @@ impl Enlaces {
             .cita(barberia, id)
             .await?
             .ok_or(ErrorAcceso::CitaNoEncontrada)?;
+        Ok(self.armar(cita))
+    }
+
+    fn armar(&self, cita: CitaEnlace) -> VistaEnlace {
         let empieza = (cita.fecha, cita.inicio);
         let zona = &cita.zona_horaria;
         // Validado al guardarse: de 0 a 48 horas.
@@ -209,7 +235,7 @@ impl Enlaces {
         let hoy = self.reloj.hoy(zona);
         let recibe =
             EstadoBarberia::calcular(hoy, cita.paga_hasta, cita.suspendida).recibe_reservas();
-        Ok(VistaEnlace {
+        VistaEnlace {
             calificable: calificable(
                 cita.estado,
                 hoy.dias() - cita.fecha.dias(),
@@ -225,7 +251,7 @@ impl Enlaces {
                 u32::try_from(plazo_min).unwrap_or(0),
             ),
             cita,
-        })
+        }
     }
 
     async fn actuar(

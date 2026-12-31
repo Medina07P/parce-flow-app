@@ -55,6 +55,8 @@ pub enum ErrorAcceso {
     CitaNoEncontrada,
     #[error("ya pasó el plazo para cancelar")]
     PlazoVencido,
+    #[error("esa cita ya está en otra cuenta")]
+    CitaDeOtraCuenta,
     #[error("esa cita no se puede calificar")]
     CitaNoCalificable,
     #[error("no pudimos programar el aviso, intenta de nuevo")]

@@ -8,6 +8,7 @@ mod avisos_equipo;
 mod calificaciones;
 mod catalogo;
 mod clientes;
+mod cuentas;
 mod enlace;
 mod identidad;
 mod pagina;
@@ -33,6 +34,9 @@ pub use avisos_equipo::AvisosEquipo;
 pub use calificaciones::Calificaciones;
 pub use catalogo::Catalogo;
 pub use clientes::{Clientes, PaginaClientes};
+pub use cuentas::{
+    CitaGuardada, CuentaCliente, Cuentas, DatosCuenta, MisCitas, RepositorioCuentas,
+};
 pub use enlace::{
     AccionEnlace, CalificacionHecha, CitaEnlace, Enlaces, FirmaDeEnlaces, RepositorioEnlace,
     VistaEnlace,
