@@ -1,5 +1,6 @@
 import { CircleAlert, Lock, WifiOff } from 'lucide-react';
 import { useSyncExternalStore, type ReactNode } from 'react';
+import { useLocation } from 'react-router';
 
 export function Cargando() {
   return (
@@ -69,13 +70,20 @@ function suscribir(alCambiar: () => void) {
   };
 }
 
+export const useConectado = () => useSyncExternalStore(suscribir, () => navigator.onLine);
+
+const PANEL = /^\/b\/[^/]+\/(panel|citas|solicitudes|mas)/;
+
 export function AvisoSinConexion() {
-  const conectado = useSyncExternalStore(suscribir, () => navigator.onLine);
+  const conectado = useConectado();
+  const { pathname } = useLocation();
   if (conectado) return null;
   return (
     <p role="status" className="flex items-center gap-2 bg-superficie p-3 text-alerta">
-      <WifiOff aria-hidden size={18} />
-      Sin conexión. Lo que escribiste se conserva.
+      <WifiOff aria-hidden size={18} className="shrink-0" />
+      {PANEL.test(pathname)
+        ? 'Sin conexión. Ves lo guardado; las citas nuevas y la asistencia suben al volver la señal.'
+        : 'Sin conexión. Lo que escribiste se conserva.'}
     </p>
   );
 }
