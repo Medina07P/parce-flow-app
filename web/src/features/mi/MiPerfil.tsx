@@ -7,11 +7,13 @@ import { useSesion } from '../../sesion/contexto';
 import { Formulario } from '../acceso/Formulario';
 import { Citas } from './Citas';
 import { CrearPerfil, ERRORES_CUENTA, NO_SE_PUDO } from './CrearPerfil';
+import { useManifiesto } from './useManifiesto';
 import { codigoDe, useMio } from './useMio';
 
 /** `/mi`: las citas del cliente en todas las barberías y sus datos. */
 export function MiPerfil() {
   const { usuario } = useSesion();
+  useManifiesto('/manifest-cliente.webmanifest');
   if (usuario === undefined) return <Cargando />;
   if (!usuario) return <Formulario intro="Entra para guardar tus citas y ver tu historial." />;
   return <Perfil key={usuario.correo} />;

@@ -309,6 +309,17 @@ function respuestas(caso: Caso): Record<string, unknown> {
       ? {}
       : {
           '/v1/mi/cuenta': { nombre: PERSONA, celular: '+573001234567' },
+          '/v1/mi/barberias': [
+            {
+              id: 'b1',
+              nombre: NOMBRE,
+              slug: 'compadres',
+              visitas: 12,
+              promedio: 4.5,
+              ultima_visita: '2026-12-20',
+              favorita: true,
+            },
+          ],
           '/v1/mi/citas': {
             proximas: [miCita('m1', 'confirmada', 'no')],
             historial: [

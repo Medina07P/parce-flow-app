@@ -45,7 +45,7 @@ export function Privacidad() {
           </li>
           <li>
             <b>De tu cuenta de cliente:</b> nombre, correo, celular si lo pones y las citas que
-            guardes, para mostrarte tu historial. Puedes eliminarla desde tu perfil; las citas
+            guardes y tus barberías favoritas, para mostrarte tu historial. Puedes eliminarla desde tu perfil; las citas
             quedan en cada barbería.
           </li>
           <li>

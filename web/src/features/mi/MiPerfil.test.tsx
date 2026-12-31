@@ -142,6 +142,16 @@ describe('mi perfil', () => {
     expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy();
   });
 
+  it('instalada desde aquí, abre en el perfil', () => {
+    apiFalsa({});
+    document.head.innerHTML = '<link rel="manifest" href="/manifest.webmanifest">';
+    const manifiesto = () => document.querySelector('link[rel="manifest"]')?.getAttribute('href');
+    const { unmount } = montar('/mi', authFalsa(null));
+    expect(manifiesto()).toBe('/manifest-cliente.webmanifest');
+    unmount();
+    expect(manifiesto()).toBe('/manifest.webmanifest');
+  });
+
   async function eliminar(yo: [number, unknown]) {
     const fetch = apiFalsa({
       'GET /v1/mi/cuenta': CUENTA,
