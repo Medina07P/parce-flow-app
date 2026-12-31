@@ -527,6 +527,7 @@ fn pedido(barbero: Uuid) -> PedidoCita {
         celular: String::new(),
         autoriza: false,
         nota: String::new(),
+        sin_conexion: false,
     }
 }
 
@@ -1069,4 +1070,23 @@ async fn al_equipo_se_le_cuenta_lo_que_agenda_o_cancela() {
             .await;
         assert_eq!(*oido.0.lock().unwrap(), esperados);
     }
+}
+
+#[tokio::test]
+async fn lo_anotado_sin_conexion_entra_aunque_el_dia_ya_paso() {
+    let ayer = Fecha::desde_dias(HOY - 1);
+    let atrasada = |sin_conexion| PedidoCita {
+        turno: Turno {
+            fecha: ayer,
+            fuera_de_horario: true,
+            ..turno(MI_FICHA)
+        },
+        sin_conexion,
+        ..pedido(MI_FICHA)
+    };
+    let (agenda, repo) = casos(Rol::Dueno, Repo::default());
+    let error = agenda.crear("t", B, atrasada(false)).await.unwrap_err();
+    assert_eq!(dato(error), "fecha");
+    assert!(agenda.crear("t", B, atrasada(true)).await.is_ok());
+    assert_eq!(repo.creadas.lock().unwrap().len(), 1);
 }

@@ -9,6 +9,13 @@ pub fn fecha_agendable(hoy: Fecha, fecha: Fecha) -> bool {
     hoy <= fecha && fecha <= hoy.mas_dias(DIAS_AGENDA)
 }
 
+/// Cuánto puede tardar en subir una cita anotada sin conexión (spec 07e).
+const DIAS_ATRASO: i32 = 7;
+
+pub fn fecha_atrasada_agendable(hoy: Fecha, fecha: Fecha) -> bool {
+    hoy.mas_dias(-DIAS_ATRASO) <= fecha && fecha <= hoy.mas_dias(DIAS_AGENDA)
+}
+
 /// Múltiplo de 5 y la cita termina el mismo día.
 pub fn hora_agendable(inicio: u16, duracion: u16) -> bool {
     inicio.is_multiple_of(5) && u32::from(inicio) + u32::from(duracion) <= 1440
@@ -51,6 +58,24 @@ mod tests {
         let hoy = Fecha::desde_iso("2026-12-26").unwrap();
         for (dias, vale) in [(-1, false), (0, true), (365, true), (366, false)] {
             assert_eq!(fecha_agendable(hoy, hoy.mas_dias(dias)), vale, "{dias}");
+        }
+    }
+
+    #[test]
+    fn lo_atrasado_se_acepta_hasta_siete_dias() {
+        let hoy = Fecha::desde_iso("2026-12-26").unwrap();
+        for (dias, vale) in [
+            (-8, false),
+            (-7, true),
+            (0, true),
+            (365, true),
+            (366, false),
+        ] {
+            assert_eq!(
+                fecha_atrasada_agendable(hoy, hoy.mas_dias(dias)),
+                vale,
+                "{dias}"
+            );
         }
     }
 

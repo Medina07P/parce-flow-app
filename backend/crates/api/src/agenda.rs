@@ -259,6 +259,9 @@ pub struct NuevaCitaPeticion {
     autoriza: bool,
     #[serde(default)]
     nota: String,
+    /// Se anotó sin conexión: se acepta hasta 7 días después.
+    #[serde(default)]
+    sin_conexion: bool,
 }
 
 /// Lo que mostraba la pantalla.
@@ -383,6 +386,7 @@ pub async fn crear(
         celular: p.celular,
         autoriza: p.autoriza,
         nota: p.nota,
+        sin_conexion: p.sin_conexion,
     };
     Ok(Json(casos.crear(&token, id, pedido).await?.into()))
 }

@@ -4148,6 +4148,10 @@
           "servicio_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "sin_conexion": {
+            "type": "boolean",
+            "description": "Se anotó sin conexión: se acepta hasta 7 días después."
           }
         }
       },

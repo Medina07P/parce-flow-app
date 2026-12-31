@@ -1195,6 +1195,8 @@ export interface components {
             nota?: string;
             /** Format: uuid */
             servicio_id: string;
+            /** @description Se anotó sin conexión: se acepta hasta 7 días después. */
+            sin_conexion?: boolean;
         };
         NuevaPeticion: {
             correo_dueno: string;

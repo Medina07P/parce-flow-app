@@ -1,8 +1,8 @@
 //! Crear y mover citas desde el panel (spec 07d, tanda 2).
 
 use domain::{
-    EstadoCita, Fecha, PermisosBarbero, en_horario, fecha_agendable, hora_agendable, leer_celular,
-    nombre_valido, nota_valida,
+    EstadoCita, Fecha, PermisosBarbero, en_horario, fecha_agendable, fecha_atrasada_agendable,
+    hora_agendable, leer_celular, nombre_valido, nota_valida,
 };
 use uuid::Uuid;
 
@@ -30,6 +30,8 @@ pub struct PedidoCita {
     pub celular: String,
     pub autoriza: bool,
     pub nota: String,
+    /// Se anotó sin conexión: el día puede haber pasado ya.
+    pub sin_conexion: bool,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -88,7 +90,12 @@ impl Agenda {
         if let Some(cita) = self.repositorio.por_clave(&m, p.clave).await? {
             return Ok(self.mostrar(&m, &actor, cita));
         }
-        if !fecha_agendable(m.hoy, p.turno.fecha) {
+        let vale = if p.sin_conexion {
+            fecha_atrasada_agendable(m.hoy, p.turno.fecha)
+        } else {
+            fecha_agendable(m.hoy, p.turno.fecha)
+        };
+        if !vale {
             return Err(ErrorAcceso::DatoNoValido("fecha"));
         }
         let nombre = nombre_valido(&p.nombre).ok_or(ErrorAcceso::DatoNoValido("nombre"))?;
