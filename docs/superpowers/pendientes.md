@@ -32,7 +32,7 @@ Se lanza la aplicación completa, con un solo pull request cuando todo esté int
 
 | Pendiente | Origen |
 |---|---|
-| Recordatorio push y web instalable. En iPhone solo llega si el cliente instala la web: dejar WhatsApp como respaldo | Spec 12c: programadas las dos tandas (cliente y equipo); falta la prueba real |
+| Recordatorio push y web instalable. En iPhone solo llega si el cliente instala la web: dejar WhatsApp como respaldo | Spec 12c: programadas las dos tandas (cliente y equipo). Producción configurada el 2026-12-30; falta configurar pruebas (con su variable `PRUEBAS_FIREBASE_VAPID_KEY`) y la prueba real |
 | Activar los avisos en cada entorno (cola, permisos y clave web): pasos en `docs/operacion/despliegue.md` | Spec 12c |
 | Probar los avisos en Android y en un iPhone instalado: que el icono abra la cita, que llegue el aviso y que al tocarlo abra el enlace. Del equipo, con el dueño y con un barbero: que llegue la reserva y la cancelación, que el toque abra la agenda en ese día y que «Salir» deje de avisar. Comprobar que el service worker propio muestra los mensajes de datos y que la ruta de los recordatorios acepta la llamada de Cloud Tasks a través del Worker | Spec 12c |
 | Probar sin conexión en un Android y en un iPhone instalado, con sesión real: abrir sin red, marcar la asistencia, anotar una cita, que suban al volver y que un choque de hora se pueda resolver. En Chrome del PC ya pasó el 2026-12-30, con la red simulada | Spec 07e: programado |
