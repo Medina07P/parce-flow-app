@@ -93,7 +93,7 @@ function Datos() {
             />
           </label>
           <p id="ayuda-enlace" className="mt-1 text-sm break-all text-suave">
-            parceflow.com/b/{slug || '…'}. Después no se puede cambiar.
+            parceflow.com/b/{slug || 'tu-barberia'}. Después no se puede cambiar.
           </p>
         </div>
         <label className="block font-bold">
