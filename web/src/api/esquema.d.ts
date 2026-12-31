@@ -452,6 +452,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/clientes/inasistencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Es `POST` para que el celular no quede en los registros de acceso. */
+        post: operations["faltas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/clientes/{cliente}": {
         parameters: {
             query?: never;
@@ -1185,6 +1202,11 @@ export interface components {
             hora: string;
             /** Format: uuid */
             id: string;
+            /**
+             * Format: int32
+             * @description Veces que el cliente no asistió en esta barbería.
+             */
+            inasistencias: number;
             nombre: string;
             nota: string;
             /** Format: int64 */
@@ -1364,6 +1386,13 @@ export interface components {
         EstadoCodigo: "al_dia" | "en_gracia" | "vencida" | "suspendida";
         /** @enum {string} */
         EstadoPermisoCodigo: "pendiente" | "aprobado" | "rechazado" | "anulado";
+        FaltasPeticion: {
+            celular: string;
+        };
+        FaltasRespuesta: {
+            /** Format: int32 */
+            inasistencias: number;
+        };
         FichaRespuesta: {
             apellido: string;
             celular: string;
@@ -2672,6 +2701,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ListaClientesRespuesta"];
+                };
+            };
+        };
+    };
+    faltas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FaltasPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaltasRespuesta"];
                 };
             };
         };

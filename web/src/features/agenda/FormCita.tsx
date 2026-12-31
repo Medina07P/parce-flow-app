@@ -428,6 +428,7 @@ function Formulario({
         estado: 'confirmada',
         en_permiso: false,
         asiste: false,
+        inasistencias: 0,
       },
     };
   }

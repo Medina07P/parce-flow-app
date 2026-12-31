@@ -5,7 +5,13 @@ import { COLORES } from '../equipo/colores';
 import { hora12 } from '../horario/horas';
 import { pesos } from '../reserva/textos';
 import type { CitaVista } from '../../sinConexion/cola';
-import { InsigniaAsiste, InsigniaCita, InsigniaPermiso, InsigniaPorSubir } from './InsigniaCita';
+import {
+  InsigniaAsiste,
+  InsigniaCita,
+  InsigniaFaltas,
+  InsigniaPermiso,
+  InsigniaPorSubir,
+} from './InsigniaCita';
 import { mensaje } from './mensajes';
 import { huecos, minutos, textoHora, type Hueco } from './textos';
 
@@ -168,6 +174,7 @@ function Renglon({
           {enCurso && <span className="sr-only">En curso</span>}
           <InsigniaCita estado={cita.estado} />
           <InsigniaAsiste cita={cita} />
+          <InsigniaFaltas cita={cita} />
           {cita.en_permiso && <InsigniaPermiso />}
           {(cita as CitaVista).por_subir && <InsigniaPorSubir />}
         </span>

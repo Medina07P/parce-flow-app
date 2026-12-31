@@ -8,6 +8,7 @@ import { Tostada } from '../../componentes/Tostada';
 import { hora12 } from '../horario/horas';
 import { ConBarberia } from '../panel/ConBarberia';
 import { ConfirmarCancelar } from './ConfirmarCancelar';
+import { InsigniaFaltas } from './InsigniaCita';
 import { SinSenal } from './SinSenal';
 import { tituloDia } from './textos';
 import { useCambiarCita } from './useCambiarCita';
@@ -72,6 +73,7 @@ function Lista({ barberia }: { barberia: PanelBarberia }) {
                     rol === 'dueno' && barbero ? ` con ${barbero}` : ''
                   }`}
                 </p>
+                <InsigniaFaltas cita={cita} larga />
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2">
                   <button
                     type="button"

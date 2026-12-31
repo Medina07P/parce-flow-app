@@ -80,6 +80,8 @@ export function acciones(cita: CitaAgenda, dia: DiaAgenda): Accion[] {
 const SEMANA = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
+export const veces = (n: number) => `${n} ${n === 1 ? 'vez' : 'veces'}`;
+
 /** Se cuenta en UTC para que la zona del celular no corra los días. */
 const leer = (fecha: string) => new Date(`${fecha}T00:00:00Z`);
 

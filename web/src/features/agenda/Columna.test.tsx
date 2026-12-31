@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import type { CitaAgenda } from '../../api/tipos';
 import { Columna } from './Columna';
+import { InsigniaFaltas } from './InsigniaCita';
 
 test('una cancelada queda en su hora, antes del hueco que empieza ahí', () => {
   const cancelada = {
@@ -101,4 +102,36 @@ test('cada cita muestra inicio, fin y precio, y ofrece WhatsApp si hay celular',
   const enlace = screen.getByRole('link', { name: 'Enviar recordatorio por WhatsApp a Laura' });
   expect(enlace.getAttribute('href')).toContain('https://wa.me/573000000001?text=');
   expect(screen.queryByRole('link', { name: /a Pedro/ })).toBeNull();
+});
+
+test('dice cuántas veces ha faltado, solo mientras la cita sigue en pie', () => {
+  const cita = (id: string, nombre: string, extra: Partial<CitaAgenda>) =>
+    ({
+      id,
+      hora: '10:00',
+      duracion_min: 30,
+      estado: 'confirmada',
+      nombre,
+      apellido: 'Díaz',
+      servicio: 'Corte',
+      ...extra,
+    }) as CitaAgenda;
+  const citas = [
+    cita('c1', 'Laura', { inasistencias: 2 }),
+    cita('c2', 'Pedro', { inasistencias: 1, estado: 'completada', hora: '11:00' }),
+    cita('c3', 'Marta', { inasistencias: 0, hora: '12:00' }),
+  ];
+  const barbero = { id: 'b1', nombre: 'Santiago', color: 0, turnos: [], permisos: [] };
+
+  render(<Columna barbero={barbero} citas={citas} abrir={() => {}} />);
+
+  const texto = (nombre: RegExp) => screen.getByRole('button', { name: nombre }).textContent;
+  expect(texto(/Laura/)).toContain('No asistió 2');
+  expect(texto(/Pedro/)).not.toContain('No asistió');
+  expect(texto(/Marta/)).not.toContain('No asistió');
+});
+
+test('en la hoja la badge dice «veces»', () => {
+  render(<InsigniaFaltas larga cita={{ estado: 'reservada', inasistencias: 1 }} />);
+  expect(screen.getByText('No asistió 1 vez')).toBeTruthy();
 });

@@ -11,7 +11,7 @@ import { esLocal, type CitaVista } from '../../sinConexion/cola';
 import { hora12 } from '../horario/horas';
 import { pesos } from '../reserva/textos';
 import { ConfirmarCancelar } from './ConfirmarCancelar';
-import { InsigniaAsiste, InsigniaCita, InsigniaPorSubir } from './InsigniaCita';
+import { InsigniaAsiste, InsigniaCita, InsigniaFaltas, InsigniaPorSubir } from './InsigniaCita';
 import { mensaje, mensajeCalificacion } from './mensajes';
 import {
   acciones,
@@ -105,6 +105,7 @@ export function HojaCita(props: Props) {
           </h2>
           <InsigniaCita estado={cita.estado} />
           <InsigniaAsiste cita={cita} />
+          <InsigniaFaltas cita={cita} larga />
           {(cita as CitaVista).por_subir && <InsigniaPorSubir />}
         </div>
         <button

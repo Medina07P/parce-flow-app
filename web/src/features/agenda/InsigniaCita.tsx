@@ -1,5 +1,6 @@
 import { Check, Clock, CloudUpload, EyeOff, UserCheck, X } from 'lucide-react';
 import type { EstadoCita } from '../../api/tipos';
+import { veces } from './textos';
 
 const ESTADOS = {
   reservada: { texto: 'Por confirmar', Icono: Clock, color: 'insignia-aviso' },
@@ -44,4 +45,20 @@ export function InsigniaPorSubir() {
 export function InsigniaAsiste({ cita }: { cita: { asiste: boolean; estado: EstadoCita } }) {
   if (!cita.asiste || (cita.estado !== 'reservada' && cita.estado !== 'confirmada')) return null;
   return <Marca texto="Confirmó que asiste" Icono={UserCheck} color="text-bien" />;
+}
+
+/** Faltas anteriores del cliente. Solo importa mientras la cita sigue en pie. */
+export function InsigniaFaltas({
+  cita,
+  larga,
+}: {
+  cita: { inasistencias: number; estado: EstadoCita };
+  larga?: boolean;
+}) {
+  // Una copia guardada antes de este dato no lo trae.
+  if (!cita.inasistencias || (cita.estado !== 'reservada' && cita.estado !== 'confirmada')) {
+    return null;
+  }
+  const cuantas = larga ? veces(cita.inasistencias) : cita.inasistencias;
+  return <Marca texto={`No asistió ${cuantas}`} Icono={EyeOff} color="text-peligro" />;
 }

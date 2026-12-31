@@ -14,6 +14,7 @@ import { Tostada } from '../../componentes/Tostada';
 import { Volver } from '../../componentes/Volver';
 import { useSesion } from '../../sesion/contexto';
 import { InsigniaCita } from '../agenda/InsigniaCita';
+import { veces } from '../agenda/textos';
 import { celularLegible } from '../agenda/textos';
 import { hora12 } from '../horario/horas';
 import { ConBarberia } from '../panel/ConBarberia';
@@ -90,7 +91,7 @@ function DeCliente({ barberia }: { barberia: PanelBarberia }) {
     ['Suele ir con', barbero],
     ['Suele pedir', servicio],
     ['Última visita', ultima_visita && diaLargo(ultima_visita)],
-    ['No asistió', inasistencias && `${inasistencias} ${inasistencias === 1 ? 'vez' : 'veces'}`],
+    ['No asistió', inasistencias && veces(inasistencias)],
   ].filter(([, valor]) => valor);
 
   const cerrar = () => {
