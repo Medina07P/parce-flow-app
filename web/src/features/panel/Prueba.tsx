@@ -12,9 +12,9 @@ function titulo({ en_prueba, estado, dias_prueba }: PanelBarberia) {
   }
   if (estado === 'en_gracia') return 'Tu plan venció. Págalo para no perder las reservas';
   if (!en_prueba || !dias_prueba) return null;
-  return dias_prueba === 1
-    ? 'Hoy es tu último día de prueba'
-    : `Te quedan ${dias_prueba} días de prueba`;
+  if (dias_prueba === 1) return 'Hoy es tu último día de prueba';
+  if (dias_prueba === 2) return 'Mañana termina tu prueba';
+  return `Te quedan ${dias_prueba} días de prueba`;
 }
 
 /** La prueba o el plan vencido, con la forma de pasar a premium (spec 20 §5). */
@@ -25,8 +25,11 @@ export function Prueba({ barberia }: { barberia: PanelBarberia }) {
   if (!texto) return null;
   const mensaje = `Hola, quiero el plan premium para ${barberia.nombre} (parceflow.com/b/${barberia.slug}).`;
 
+  // Desde el penúltimo día la tarjeta se marca.
+  const urge = barberia.en_prueba && (barberia.dias_prueba ?? 3) <= 2;
+
   return (
-    <div className="tarjeta space-y-2 p-4">
+    <div className={`tarjeta space-y-2 p-4 ${urge ? 'border-2 border-acento' : ''}`}>
       <p className="font-titulo text-lg font-extrabold">{texto}</p>
       <p className="text-sm text-suave">Premium: $ 40.000 al mes por barbería.</p>
       {pedido && <p role="status">Recibimos tu solicitud. Te escribimos para el pago.</p>}

@@ -147,3 +147,48 @@ test('quitar un dueño pide confirmación', async () => {
   await screen.findByText(/Es el único dueño/);
   expect(envios(api, 'DELETE')).toHaveLength(1);
 });
+
+test('filtra las que están en prueba y las que pidieron premium', async () => {
+  const fila = { paga_hasta: '2027-01-07', estado: 'al_dia', pidio_premium: false, paso: null };
+  apiFalsa({
+    '/v1/admin/barberias': [
+      200,
+      [
+        { ...fila, id: '1', slug: 'a', nombre: 'Antigua', en_prueba: false },
+        { ...fila, id: '2', slug: 'b', nombre: 'Reciente', en_prueba: true, paso: 'lista' },
+        {
+          ...fila,
+          id: '3',
+          slug: 'c',
+          nombre: 'Decidida',
+          en_prueba: true,
+          pidio_premium: true,
+          paso: 'pidio_premium',
+        },
+      ],
+    ],
+  });
+  montar('/admin', authFalsa(ANA));
+
+  await screen.findByRole('link', { name: /Antigua/ });
+  pulsar('En prueba');
+  expect(screen.queryByRole('link', { name: /Antigua/ })).toBeNull();
+  expect(screen.getByText('Lista para reservar')).toBeTruthy();
+  pulsar('Pidió premium');
+  expect(screen.queryByRole('link', { name: /Reciente/ })).toBeNull();
+  expect(screen.getByRole('link', { name: /Decidida/ })).toBeTruthy();
+});
+
+test('la ficha dice en qué paso va y deja escribirle al dueño', async () => {
+  apiFalsa({
+    '/v1/admin/barberias/1': [
+      200,
+      { ...DETALLE, paso: 'primera_reserva', celular: '3001112233', pidio_premium: false },
+    ],
+  });
+  montar('/admin/barberias/1', authFalsa(ANA));
+
+  await screen.findByText('Ya tiene reservas');
+  const enlace = screen.getByRole('link', { name: 'Escribir al 3001112233' });
+  expect(enlace.getAttribute('href')).toBe('https://wa.me/573001112233');
+});

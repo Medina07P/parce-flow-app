@@ -1,4 +1,4 @@
-import { CircleCheck, Lock } from 'lucide-react';
+import { CircleCheck, Lock, MessageCircle } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useLocation, useParams } from 'react-router';
 import type { DetalleBarberia } from '../../api/tipos';
@@ -13,6 +13,7 @@ import { corta, dinero, larga, masDias } from './formato';
 import { Mensaje } from '../../componentes/Mensaje';
 import { Volver } from './Nueva';
 import { Pago } from './Pago';
+import { PASOS } from './pasos';
 
 const DIAS_DE_GRACIA = 5;
 const MEDIOS: Record<string, string> = {
@@ -92,6 +93,18 @@ function Ficha({ inicial }: { inicial: DetalleBarberia }) {
       )}
       <Insignia estado={barberia.estado} />
       <p>{nota(barberia)}</p>
+      {barberia.paso && <p className="font-bold">{PASOS[barberia.paso]}</p>}
+      {barberia.celular && (
+        <a
+          className="boton w-full"
+          href={`https://wa.me/57${barberia.celular}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <MessageCircle aria-hidden size={18} />
+          Escribir al {barberia.celular}
+        </a>
+      )}
       <Mensaje error={error} />
 
       {abierto === 'pago' ? (

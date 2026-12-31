@@ -46,3 +46,8 @@ test('pagada y al día no muestra nada', () => {
   const { container } = pintar({ en_prueba: false, dias_prueba: null });
   expect(container.textContent).toBe('');
 });
+
+test('el penúltimo día lo destaca', () => {
+  pintar({ dias_prueba: 2 });
+  screen.getByText('Mañana termina tu prueba');
+});

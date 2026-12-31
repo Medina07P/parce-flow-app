@@ -70,7 +70,9 @@ export async function quitarAvisos(codigo: string): Promise<void> {
 
 /* Los del equipo: por barbería y en este celular (spec 12c §3). */
 const EQUIPO = 'avisos-equipo:';
-const rutaEquipo = (barberia: string) => `/barberias/${barberia}/avisos`;
+/** `admin` no es una barbería: son los avisos del superadministrador. */
+const rutaEquipo = (barberia: string) =>
+  barberia === 'admin' ? '/admin/avisos' : `/barberias/${barberia}/avisos`;
 
 export const avisosEquipoActivos = (barberia: string) =>
   localStorage.getItem(EQUIPO + barberia) !== null;
