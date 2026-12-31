@@ -49,7 +49,7 @@ Se lanza la aplicación completa, con un solo pull request cuando todo esté int
 |---|---|
 | Registro propio, prueba de 7 días y «Pedir premium» | Spec 20 |
 | Cambiar la hora desde el enlace de la cita, varios servicios en una cita e inasistencias visibles en la ficha y al agendar | [Investigación](2026-12-31-investigacion-mejoras.md) |
-| Fidelidad y cumpleaños. Tanda 1 (programa, sellos y premio) programada y probada en local; faltan la tanda 2 (lo que ve el cliente, push y WhatsApp) y la 3 (cumpleaños). Sin probar en navegador: aplicar el premio con una cuenta de barbero, en celular y el descuento parcial en una cita de varios servicios | [Spec 17](specs/2026-12-31-17-fidelidad-design.md) |
+| Fidelidad y cumpleaños. Tandas 1 (programa, sellos y premio) y 2 (lo que ve el cliente, push y WhatsApp) programadas y probadas en local; falta la tanda 3 (cumpleaños). Sin probar: el push en Android e iPhone instalado, `/mi` con una cuenta de cliente, aplicar el premio con una cuenta de barbero, en celular y el descuento parcial en una cita de varios servicios. Que un abogado revise la política y la lectura de la Ley 2300. Quien aceptó avisos de premios no puede quitarlos desde el enlace cuando la cita ya pasó: solo bloqueando las notificaciones | [Spec 17](specs/2026-12-31-17-fidelidad-design.md) |
 | Caja y comisiones por barbero | Spec nuevo, con el spec 11. Conviene preguntar antes a 3 a 5 barberos |
 | Recordatorios para volver | Spec 18, notas |
 | Abono para reservar, WhatsApp automático, lista de espera y botón «Reservar» de Google. El 2026-12-31 el usuario confirmó que el WhatsApp automático (API de Meta, con costo por mensaje) queda para después: en el spec 17 solo van los avisos gratis | Más adelante, sin fecha |
