@@ -55,7 +55,7 @@ async fn leer_cita(
     clave: Uuid,
 ) -> Result<Option<Cita>, ErrorRepositorio> {
     let fila = sqlx::query!(
-        r#"SELECT c.id, c.barberia_id, b.nombre AS barbero, s.nombre AS servicio,
+        r#"SELECT c.id, c.barberia_id, b.nombre AS barbero, servicios_de_cita(c.id) AS "servicio!",
                   to_char(lower(c.periodo) AT TIME ZONE n.zona_horaria, 'YYYY-MM-DD') AS "fecha!",
                   to_char(lower(c.periodo) AT TIME ZONE n.zona_horaria, 'HH24:MI') AS "hora!",
                   to_char(lower(c.periodo) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
@@ -63,7 +63,6 @@ async fn leer_cita(
                   c.duracion_min, c.precio, (c.estado = 'confirmada') AS "confirmada!"
            FROM cita c
            JOIN barbero b ON b.id = c.barbero_id
-           JOIN servicio s ON s.id = c.servicio_id
            JOIN barberia n ON n.id = c.barberia_id
            WHERE c.barberia_id = $1 AND c.clave = $2"#,
         barberia,

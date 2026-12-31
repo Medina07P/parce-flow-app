@@ -24,7 +24,7 @@ impl RepositorioEnlace for RepositorioPublico {
         let mut tx = self.abrir(barberia).await?;
         let filas = sqlx::query!(
             r#"SELECT c.id AS cita_id, n.slug, n.nombre AS barberia, n.whatsapp, n.zona_horaria, n.moneda,
-                      n.plazo_cancelacion_h, n.senal, n.logo, n.paleta, n.fondo, n.direccion, n.mapa, c.nombre, s.nombre AS servicio,
+                      n.plazo_cancelacion_h, n.senal, n.logo, n.paleta, n.fondo, n.direccion, n.mapa, c.nombre, servicios_de_cita(c.id) AS "servicio!",
                       b.nombre AS barbero, c.precio, c.duracion_min, c.servicio_id, c.barbero_id,
                       to_char(lower(c.periodo) AT TIME ZONE n.zona_horaria, 'YYYY-MM-DD') AS "fecha!",
                       to_char(lower(c.periodo) AT TIME ZONE n.zona_horaria, 'HH24:MI') AS "hora!",
@@ -36,7 +36,6 @@ impl RepositorioEnlace for RepositorioPublico {
                       k.estrellas AS "estrellas?", k.comentario AS "comentario?"
                FROM cita c
                JOIN barbero b ON b.id = c.barbero_id
-               JOIN servicio s ON s.id = c.servicio_id
                JOIN barberia n ON n.id = c.barberia_id
                LEFT JOIN calificacion k ON k.cita_id = c.id
                WHERE c.barberia_id = $1 AND c.id = ANY($2) AND c.anonimizada_en IS NULL"#,

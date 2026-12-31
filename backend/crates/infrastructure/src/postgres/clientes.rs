@@ -128,12 +128,11 @@ impl RepositorioClientes for RepositorioPostgres {
                       (extract(hour FROM lower(c.periodo) AT TIME ZONE n.zona_horaria) * 60
                        + extract(minute FROM lower(c.periodo) AT TIME ZONE n.zona_horaria))::int
                         AS "minuto!",
-                      s.nombre AS servicio, b.nombre AS barbero, c.precio, c.estado,
+                      servicios_de_cita(c.id) AS "servicio!", b.nombre AS barbero, c.precio, c.estado,
                       (c.estado IN ('reservada', 'confirmada') AND lower(c.periodo) > now())
                         AS "por_venir!"
                FROM cita c
                JOIN barberia n ON n.id = c.barberia_id
-               JOIN servicio s ON s.id = c.servicio_id
                JOIN barbero b ON b.id = c.barbero_id
                WHERE c.barberia_id = $1 AND c.cliente_id = $2
                ORDER BY lower(c.periodo) DESC, c.id"#,

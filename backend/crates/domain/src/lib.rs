@@ -20,6 +20,7 @@ mod permiso;
 mod portafolio;
 mod reserva;
 mod rol;
+mod servicios;
 mod slug;
 
 pub use admin::{DIAS_DE_PRUEBA, Hechos, MedioPago, Paso, fin_de_prueba, siguiente_paga_hasta};
@@ -62,4 +63,5 @@ pub use reserva::{
     leer_celular, union_de_horas,
 };
 pub use rol::Rol;
+pub use servicios::{MAX_SERVICIOS, servicios_elegidos_validos, total_de_servicios};
 pub use slug::{Slug, SlugInvalido};

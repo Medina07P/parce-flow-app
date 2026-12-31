@@ -46,14 +46,13 @@ async fn leer_citas(
                   (extract(hour FROM lower(c.periodo) AT TIME ZONE n.zona_horaria) * 60
                    + extract(minute FROM lower(c.periodo) AT TIME ZONE n.zona_horaria))::int
                     AS "minuto!",
-                  c.duracion_min, c.nombre, c.apellido, s.nombre AS servicio, c.precio, c.nota,
+                  c.duracion_min, c.nombre, c.apellido, servicios_de_cita(c.id) AS "servicio!", c.precio, c.nota,
                   c.estado, c.cancelada_por, cl.celular AS "celular?",
                   (c.asistencia_en IS NOT NULL) AS "asiste!",
                   k.estrellas AS "estrellas?",
                   faltas_de(c.cliente_id) AS "inasistencias!"
            FROM cita c
            JOIN barberia n ON n.id = c.barberia_id
-           JOIN servicio s ON s.id = c.servicio_id
            LEFT JOIN cliente cl ON cl.id = c.cliente_id
            LEFT JOIN calificacion k ON k.cita_id = c.id AND c.estado = 'completada'
            WHERE c.barberia_id = $1
