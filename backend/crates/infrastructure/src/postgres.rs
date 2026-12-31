@@ -25,6 +25,7 @@ mod negocio;
 mod pagina;
 mod permisos;
 mod portafolio;
+mod premios;
 mod publico;
 mod registro;
 

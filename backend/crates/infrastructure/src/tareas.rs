@@ -1,6 +1,8 @@
 //! Los recordatorios en Cloud Tasks y la comprobación de que es él quien llama (ADR 014).
 
-use application::{ErrorAviso, ProgramadorDeFinDePrueba, ProgramadorDeRecordatorios, Tarea};
+use application::{
+    ErrorAviso, ProgramadorDeFinDePrueba, ProgramadorDePremios, ProgramadorDeRecordatorios, Tarea,
+};
 use async_trait::async_trait;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -99,6 +101,21 @@ impl ProgramadorDeFinDePrueba for CloudTasks {
         cuando: i64,
     ) -> Result<(), ErrorAviso> {
         let cuerpo = json!({ "barberia": barberia, "prueba_hasta": hasta.dias() });
+        self.encolar(cuerpo, cuando)
+            .await
+            .map_err(|e| ErrorAviso(format!("programación: {e}")))
+    }
+}
+
+#[async_trait]
+impl ProgramadorDePremios for CloudTasks {
+    async fn programar_premio(
+        &self,
+        barberia: Uuid,
+        premio: Uuid,
+        cuando: i64,
+    ) -> Result<(), ErrorAviso> {
+        let cuerpo = json!({ "barberia": barberia, "premio": premio });
         self.encolar(cuerpo, cuando)
             .await
             .map_err(|e| ErrorAviso(format!("programación: {e}")))

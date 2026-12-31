@@ -17,6 +17,7 @@ mod negocio;
 mod pagina;
 mod permisos;
 mod portafolio;
+mod premios;
 mod puertos;
 mod puertos_agenda;
 mod puertos_avisos;
@@ -60,6 +61,7 @@ pub use negocio::{
 pub use pagina::PaginaLocal;
 pub use permisos::Permisos;
 pub use portafolio::{Envio, Portafolio};
+pub use premios::{DestinoDePremio, ProgramadorDePremios, RepositorioPremios};
 pub use puertos::{
     Alta, BarberiaDeUsuario, Cambios, DatosBarberia, Dueno, EnEmbudo, ErrorRepositorio, Expediente,
     IdentidadExterna, Membresia, NuevaBarberia, Pago, PagoNuevo, Reloj, RepositorioAdmin,

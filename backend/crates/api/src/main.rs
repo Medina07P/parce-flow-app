@@ -5,8 +5,8 @@ use application::{
     Administracion, Agenda, AlmacenDeImagenes, Aviso, Avisos, AvisosDeNegocio, AvisosEquipo,
     Calificaciones, Catalogo, Clientes, CorteDeCita, Cuentas, Enlaces, Entrega, EnviadorDeAvisos,
     ErrorAviso, Fidelidad, FirmaDeEnlaces, Identidades, PaginaLocal, Permisos, Portafolio,
-    ProgramadorDeFinDePrueba, ProgramadorDeRecordatorios, Registro, RegistroDeBorrados, Reservas,
-    SenalDeCambios, SinSenal, Tarea,
+    ProgramadorDeFinDePrueba, ProgramadorDePremios, ProgramadorDeRecordatorios, Registro,
+    RegistroDeBorrados, Reservas, SenalDeCambios, SinSenal, Tarea,
 };
 use async_trait::async_trait;
 use domain::Fecha;
@@ -56,11 +56,19 @@ impl ProgramadorDeFinDePrueba for SinAvisosConfigurados {
     }
 }
 
+#[async_trait]
+impl ProgramadorDePremios for SinAvisosConfigurados {
+    async fn programar_premio(&self, _: Uuid, _: Uuid, _: i64) -> Result<(), ErrorAviso> {
+        Err(ErrorAviso("los avisos no están configurados".into()))
+    }
+}
+
 type AdaptadoresDeAvisos = (
     Arc<dyn EnviadorDeAvisos>,
     Arc<dyn ProgramadorDeRecordatorios>,
     Option<Arc<dyn api::VerificaTareas>>,
     Arc<dyn ProgramadorDeFinDePrueba>,
+    Arc<dyn ProgramadorDePremios>,
 );
 
 fn adaptadores_de_avisos() -> Result<AdaptadoresDeAvisos, Box<dyn std::error::Error>> {
@@ -70,7 +78,7 @@ fn adaptadores_de_avisos() -> Result<AdaptadoresDeAvisos, Box<dyn std::error::Er
         variable("TAREAS_URL"),
     ) else {
         let sin = Arc::new(SinAvisosConfigurados);
-        return Ok((sin.clone(), sin.clone(), None, sin));
+        return Ok((sin.clone(), sin.clone(), None, sin.clone(), sin));
     };
     let cuenta = std::fs::read_to_string(ruta)?;
     let tareas = CloudTasks::new(&cuenta, cola, destino.clone())?;
@@ -84,6 +92,7 @@ fn adaptadores_de_avisos() -> Result<AdaptadoresDeAvisos, Box<dyn std::error::Er
         Arc::new(Fcm::new(&cuenta)?),
         tareas.clone(),
         Some(Arc::new(verificador)),
+        tareas.clone(),
         tareas,
     ))
 }
@@ -182,7 +191,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let publico = Arc::new(RepositorioPublico::new(conectar(&variable(
         "PUBLICO_DATABASE_URL",
     )?)?));
-    let (enviador, programador, verificador, fin_de_prueba) = adaptadores_de_avisos()?;
+    let (enviador, programador, verificador, fin_de_prueba, premios) = adaptadores_de_avisos()?;
     let negocio = Arc::new(AvisosDeNegocio::new(
         identidades.clone(),
         Arc::new(RepositorioPostgres::new(base.clone())),
@@ -199,7 +208,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             firma.clone(),
             Arc::new(RelojSistema),
         )
-        .con_prueba(negocio.clone()),
+        .con_prueba(negocio.clone())
+        .con_premios(publico.clone(), premios),
     );
     let administracion = Administracion::new(
         identidades.clone(),

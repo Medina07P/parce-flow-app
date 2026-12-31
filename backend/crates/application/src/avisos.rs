@@ -3,13 +3,16 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use domain::{Fecha, cuando_en_palabras, programar_recordatorio, token_valido};
+use domain::{
+    Fecha, cuando_en_palabras, programar_recordatorio, siguiente_hora_de_contacto, token_valido,
+};
 use uuid::Uuid;
 
 use crate::{
     Aviso, AvisosDeCambios, AvisosDeNegocio, CambioDeCita, CitaAviso, Entrega, EnviadorDeAvisos,
     ErrorAcceso, ErrorAviso, ErrorRepositorio, FirmaDeEnlaces, NovedadDeEquipo,
-    ProgramadorDeRecordatorios, Reloj, RepositorioAvisos, Suscrito, Tarea,
+    ProgramadorDePremios, ProgramadorDeRecordatorios, Reloj, RepositorioAvisos, RepositorioPremios,
+    Suscrito, Tarea,
 };
 
 pub struct Avisos {
@@ -19,6 +22,7 @@ pub struct Avisos {
     firma: Arc<dyn FirmaDeEnlaces>,
     reloj: Arc<dyn Reloj>,
     prueba: Option<Arc<AvisosDeNegocio>>,
+    premios: Option<(Arc<dyn RepositorioPremios>, Arc<dyn ProgramadorDePremios>)>,
 }
 
 fn del_repositorio(error: ErrorRepositorio) -> ErrorAviso {
@@ -40,6 +44,7 @@ impl Avisos {
             firma,
             reloj,
             prueba: None,
+            premios: None,
         }
     }
 
@@ -47,6 +52,81 @@ impl Avisos {
     pub fn con_prueba(mut self, prueba: Arc<AvisosDeNegocio>) -> Self {
         self.prueba = Some(prueba);
         self
+    }
+
+    pub fn con_premios(
+        mut self,
+        repositorio: Arc<dyn RepositorioPremios>,
+        programador: Arc<dyn ProgramadorDePremios>,
+    ) -> Self {
+        self.premios = Some((repositorio, programador));
+        self
+    }
+
+    /// Marca o desmarca los premios en una suscripción ya guardada.
+    pub async fn premios(&self, codigo: &str, token: &str, si: bool) -> Result<(), ErrorAcceso> {
+        let (barberia, cita) = self.leer(codigo)?;
+        if let Some((repositorio, _)) = &self.premios {
+            repositorio.aceptar(barberia, cita, token, si).await?;
+        }
+        Ok(())
+    }
+
+    /// Lo que hace la tarea programada. Con error, Cloud Tasks reintenta.
+    pub async fn avisar_premio(&self, barberia: Uuid, premio: Uuid) -> Result<(), ErrorAviso> {
+        let Some((repositorio, programador)) = &self.premios else {
+            return Ok(());
+        };
+        let ahora = self.reloj.segundos();
+        let cuando = siguiente_hora_de_contacto(ahora);
+        if cuando != ahora {
+            return programador.programar_premio(barberia, premio, cuando).await;
+        }
+        let destinos = repositorio
+            .destinos(barberia, premio)
+            .await
+            .map_err(del_repositorio)?;
+        if destinos.is_empty() {
+            return Ok(());
+        }
+        let mut fallo = Ok(());
+        for d in destinos {
+            let aviso = Aviso {
+                titulo: d.barberia,
+                cuerpo: "Tienes un premio.".into(),
+                cita: d.cita,
+                ruta: None,
+            };
+            match self.enviador.enviar(&d.token, &aviso).await {
+                Ok(Entrega::Entregada) => {}
+                Ok(Entrega::Desaparecida) => self
+                    .repositorio
+                    .quitar(barberia, d.cita, &d.token)
+                    .await
+                    .map_err(del_repositorio)?,
+                Err(e) => fallo = Err(e),
+            }
+        }
+        fallo?;
+        repositorio
+            .avisado(barberia, premio)
+            .await
+            .map_err(del_repositorio)
+    }
+
+    async fn programar_premio(&self, barberia: Uuid, cita: Uuid) -> Result<(), ErrorAviso> {
+        let Some((repositorio, programador)) = &self.premios else {
+            return Ok(());
+        };
+        let Some(premio) = repositorio
+            .por_avisar(barberia, cita)
+            .await
+            .map_err(del_repositorio)?
+        else {
+            return Ok(());
+        };
+        let cuando = siguiente_hora_de_contacto(self.reloj.segundos());
+        programador.programar_premio(barberia, premio, cuando).await
     }
 
     pub async fn fin_de_prueba(&self, barberia: Uuid, hasta: Fecha) -> Result<(), ErrorAviso> {
@@ -331,6 +411,12 @@ impl AvisosDeCambios for Avisos {
     async fn reprogramar(&self, barberia: Uuid, cita: Uuid) {
         if let Err(e) = self.mover_recordatorio(barberia, cita).await {
             eprintln!("No se pudo mover el recordatorio: {e}");
+        }
+    }
+
+    async fn premio(&self, barberia: Uuid, cita: Uuid) {
+        if let Err(e) = self.programar_premio(barberia, cita).await {
+            eprintln!("No se pudo programar el aviso del premio: {e}");
         }
     }
 

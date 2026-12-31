@@ -4769,6 +4769,10 @@
           "token"
         ],
         "properties": {
+          "premios": {
+            "type": "boolean",
+            "description": "También avisar de los premios."
+          },
           "token": {
             "type": "string",
             "description": "El de Firebase Cloud Messaging."

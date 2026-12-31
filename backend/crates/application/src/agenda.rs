@@ -306,6 +306,9 @@ impl Agenda {
                 .equipo(m.barberia_id, orden.cita, NovedadDeEquipo::Cancelada, autor)
                 .await;
         }
+        if matches!(resultado, Resultado::Hecho) && orden.hacia == EstadoCita::Completada {
+            self.avisos.premio(m.barberia_id, orden.cita).await;
+        }
         let cita = self.suya(&m, &actor, orden.cita).await?;
         Ok(self.mostrar(&m, &actor, cita))
     }

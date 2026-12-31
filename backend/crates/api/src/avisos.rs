@@ -78,6 +78,9 @@ pub fn avisos(
 pub struct DispositivoPeticion {
     /// El de Firebase Cloud Messaging.
     token: String,
+    /// También avisar de los premios.
+    #[serde(default)]
+    premios: bool,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -97,6 +100,9 @@ pub async fn activar(
 ) -> Result<Json<AvisosRespuesta>, ErrorApi> {
     r.contar(&cabeceras, &extensiones)?;
     let cita = r.casos.activar(codigo(&cabeceras)?, &c.token).await?;
+    r.casos
+        .premios(codigo(&cabeceras)?, &c.token, c.premios)
+        .await?;
     Ok(Json(AvisosRespuesta { cita }))
 }
 
@@ -128,6 +134,10 @@ pub enum TareaPeticion {
         barberia: Uuid,
         prueba_hasta: i32,
     },
+    Premio {
+        barberia: Uuid,
+        premio: Uuid,
+    },
 }
 
 /// Sin límite por IP: entra solo quien Google firma. Con 503, la tarea se reintenta.
@@ -148,6 +158,7 @@ pub async fn recordar(
         return StatusCode::FORBIDDEN;
     }
     let hecho = match c {
+        TareaPeticion::Premio { barberia, premio } => r.casos.avisar_premio(barberia, premio).await,
         TareaPeticion::Cita {
             barberia,
             cita,
