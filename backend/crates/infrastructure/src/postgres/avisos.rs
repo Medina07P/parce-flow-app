@@ -1,6 +1,6 @@
 //! Las suscripciones a avisos: rol `parce_publico`, fijado a una sola cita.
 
-use application::{CitaAviso, ErrorRepositorio, RepositorioAvisos, Suscrito};
+use application::{AlEquipo, CitaAviso, ErrorRepositorio, RepositorioAvisos, Suscrito};
 use async_trait::async_trait;
 use domain::leer_hora;
 use uuid::Uuid;
@@ -146,6 +146,52 @@ impl RepositorioAvisos for RepositorioPublico {
         .execute(&mut *tx)
         .await
         .map_err(fallo)?;
+        tx.commit().await.map_err(fallo)
+    }
+
+    async fn equipo(
+        &self,
+        barberia: Uuid,
+        cita: Uuid,
+        excepto: Option<Uuid>,
+    ) -> Result<Vec<AlEquipo>, ErrorRepositorio> {
+        let mut tx = self.abrir_cita(barberia, cita).await?;
+        let filas = sqlx::query!(
+            r#"SELECT token AS "token!", nombre AS "nombre!", servicio AS "servicio!",
+                      fecha AS "fecha!", hora AS "hora!", slug AS "slug!"
+               FROM avisos_de_equipo($1)"#,
+            excepto
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(fallo)?;
+        filas
+            .into_iter()
+            .map(|f| {
+                Ok(AlEquipo {
+                    token: f.token,
+                    nombre: f.nombre,
+                    servicio: f.servicio,
+                    fecha: fecha(&f.fecha)?,
+                    minuto: leer_hora(&f.hora)
+                        .ok_or_else(|| ErrorRepositorio("hora ilegible".into()))?,
+                    slug: f.slug,
+                })
+            })
+            .collect()
+    }
+
+    async fn olvidar_equipo(
+        &self,
+        barberia: Uuid,
+        cita: Uuid,
+        token: &str,
+    ) -> Result<(), ErrorRepositorio> {
+        let mut tx = self.abrir_cita(barberia, cita).await?;
+        sqlx::query!("SELECT olvidar_aviso_de_equipo($1)::text AS _hecho", token)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(fallo)?;
         tx.commit().await.map_err(fallo)
     }
 }

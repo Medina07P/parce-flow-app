@@ -3,9 +3,9 @@
 use std::sync::{Arc, Mutex};
 
 use application::{
-    Aviso, Avisos, AvisosDeCambios, CambioDeCita, CitaAviso, Entrega, EnviadorDeAvisos,
-    ErrorAcceso, ErrorAviso, ErrorRepositorio, FirmaDeEnlaces, ProgramadorDeRecordatorios, Reloj,
-    RepositorioAvisos, Suscrito, Tarea,
+    AlEquipo, Aviso, Avisos, AvisosDeCambios, CambioDeCita, CitaAviso, Entrega, EnviadorDeAvisos,
+    ErrorAcceso, ErrorAviso, ErrorRepositorio, FirmaDeEnlaces, NovedadDeEquipo,
+    ProgramadorDeRecordatorios, Reloj, RepositorioAvisos, Suscrito, Tarea,
 };
 use async_trait::async_trait;
 use domain::Fecha;
@@ -54,6 +54,9 @@ struct Mundo {
     fallan: Mutex<Vec<String>>,
     desaparecidos: Mutex<Vec<String>>,
     sin_programador: Mutex<bool>,
+    equipo: Mutex<Vec<AlEquipo>>,
+    excepto: Mutex<Option<Uuid>>,
+    olvidados: Mutex<Vec<String>>,
 }
 
 impl Mundo {
@@ -118,6 +121,19 @@ impl RepositorioAvisos for Falso {
                 s.recordado_de = Some(inicio);
             }
         }
+        Ok(())
+    }
+    async fn equipo(
+        &self,
+        _: Uuid,
+        _: Uuid,
+        excepto: Option<Uuid>,
+    ) -> Result<Vec<AlEquipo>, ErrorRepositorio> {
+        *self.0.excepto.lock().unwrap() = excepto;
+        Ok(self.0.equipo.lock().unwrap().clone())
+    }
+    async fn olvidar_equipo(&self, _: Uuid, _: Uuid, token: &str) -> Result<(), ErrorRepositorio> {
+        self.0.olvidados.lock().unwrap().push(token.into());
         Ok(())
     }
 }
@@ -259,6 +275,7 @@ async fn recordar_envia_una_sola_vez_y_sin_datos_de_mas() {
             titulo: "Tu cita en El Corte".into(),
             cuerpo: "Es el viernes 1 de enero, 3:00 p. m. Confirma que asistes o cancela.".into(),
             cita: CITA,
+            ruta: None,
         }
     );
 }
@@ -383,4 +400,57 @@ async fn sin_suscritos_un_cambio_no_programa_y_un_fallo_no_se_propaga() {
     m.fallan.lock().unwrap().push(TOKEN.into());
     *m.sin_programador.lock().unwrap() = true;
     avisos.cambio(BARBERIA, CITA, CambioDeCita::Movida).await;
+}
+
+fn del_equipo(token: &str) -> AlEquipo {
+    AlEquipo {
+        token: token.into(),
+        nombre: "Camila".into(),
+        servicio: "Corte".into(),
+        fecha: Fecha::desde_iso("2027-01-01").unwrap(),
+        minuto: 900,
+        slug: "el-corte".into(),
+    }
+}
+
+#[tokio::test]
+async fn al_equipo_se_le_cuenta_la_reserva_y_la_cancelacion() {
+    let (avisos, m) = mundo();
+    m.equipo.lock().unwrap().push(del_equipo(TOKEN));
+    let autor = Uuid::from_u128(9);
+    avisos
+        .equipo(BARBERIA, CITA, NovedadDeEquipo::Reservada, None)
+        .await;
+    assert_eq!(*m.excepto.lock().unwrap(), None);
+    avisos
+        .equipo(BARBERIA, CITA, NovedadDeEquipo::Cancelada, Some(autor))
+        .await;
+    assert_eq!(*m.excepto.lock().unwrap(), Some(autor));
+    let enviados = m.enviados.lock().unwrap().clone();
+    assert_eq!(
+        enviados[0].1,
+        Aviso {
+            titulo: "Reserva nueva".into(),
+            cuerpo: "Camila, Corte: viernes 1 de enero, 3:00 p. m.".into(),
+            cita: CITA,
+            ruta: Some("/b/el-corte/panel?fecha=2027-01-01".into()),
+        }
+    );
+    assert_eq!(enviados[1].1.titulo, "Cita cancelada");
+    assert_eq!(enviados[1].1.cuerpo, enviados[0].1.cuerpo);
+}
+
+#[tokio::test]
+async fn un_fallo_no_frena_a_los_demas_del_equipo() {
+    let (avisos, m) = mundo();
+    for token in [TOKEN, OTRO, "token-de-un-celular-3"] {
+        m.equipo.lock().unwrap().push(del_equipo(token));
+    }
+    m.fallan.lock().unwrap().push(TOKEN.into());
+    m.desaparecidos.lock().unwrap().push(OTRO.into());
+    avisos
+        .equipo(BARBERIA, CITA, NovedadDeEquipo::Reservada, None)
+        .await;
+    assert_eq!(m.destinos(), ["token-de-un-celular-3"]);
+    assert_eq!(*m.olvidados.lock().unwrap(), [OTRO]);
 }

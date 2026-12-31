@@ -1,7 +1,8 @@
 //! El repositorio de los avisos, con PostgreSQL y el rol público.
 
-use application::RepositorioAvisos;
-use infrastructure::postgres::RepositorioPublico;
+use application::{Miembro, RepositorioAvisos, RepositorioAvisosEquipo};
+use domain::{Fecha, Rol};
+use infrastructure::postgres::{RepositorioPostgres, RepositorioPublico};
 use sqlx::AssertSqlSafe;
 use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions};
 use uuid::Uuid;
@@ -93,4 +94,78 @@ async fn guarda_hasta_tres_y_anota_lo_recordado(_grupo: PgPoolOptions, opciones:
         tokens(repo.suscritos(barberia, cita).await.unwrap()),
         ["cuatro", "tres"]
     );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_equipo_guarda_hasta_cinco_y_el_publico_sabe_a_quien_avisar(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let admin = PgPool::connect_with(opciones.clone()).await.unwrap();
+    let (barberia, cita) = sembrar(&admin).await;
+    let usuario = id(
+        &admin,
+        format!(
+            "WITH u AS (INSERT INTO usuario (correo, firebase_uid, nombre)
+                 VALUES ('d@a.co', 'd', '') RETURNING id)
+             INSERT INTO membresia (barberia_id, correo, rol, usuario_id)
+             SELECT '{barberia}', 'd@a.co', 'dueno', id FROM u RETURNING usuario_id"
+        ),
+    )
+    .await;
+    let m = Miembro {
+        usuario_id: usuario,
+        barberia_id: barberia,
+        rol: Rol::Dueno,
+        hoy: Fecha::desde_iso("2030-01-01").unwrap(),
+        minuto: 0,
+    };
+    let como = |rol: &str| {
+        PgPool::connect_with(
+            opciones
+                .clone()
+                .username(rol)
+                .password(&format!("{rol}_local")),
+        )
+    };
+    let equipo = RepositorioPostgres::new(como("parce_app").await.unwrap());
+    let publico = RepositorioPublico::new(como("parce_publico").await.unwrap());
+    publico
+        .guardar(barberia, cita, "del-cliente")
+        .await
+        .unwrap();
+
+    for token in ["1", "1", "2", "3", "4", "5", "6"] {
+        equipo.guardar_dispositivo(&m, token).await.unwrap();
+    }
+    equipo.quitar_dispositivo(&m, "3").await.unwrap();
+
+    let lista = publico.equipo(barberia, cita, None).await.unwrap();
+    let tokens: Vec<&str> = lista.iter().map(|d| d.token.as_str()).collect();
+    assert_eq!(tokens, ["2", "4", "5", "6"]);
+    assert_eq!(
+        (
+            lista[0].nombre.as_str(),
+            lista[0].servicio.as_str(),
+            lista[0].minuto,
+            lista[0].slug.as_str()
+        ),
+        ("Mateo", "Corte", 900, "a")
+    );
+    assert_eq!(lista[0].fecha.to_string(), "2030-01-01");
+    assert!(
+        publico
+            .equipo(barberia, cita, Some(usuario))
+            .await
+            .unwrap()
+            .is_empty()
+    );
+
+    publico.olvidar_equipo(barberia, cita, "2").await.unwrap();
+    publico
+        .olvidar_equipo(barberia, cita, "del-cliente")
+        .await
+        .unwrap();
+    assert_eq!(publico.equipo(barberia, cita, None).await.unwrap().len(), 3);
+    assert_eq!(publico.suscritos(barberia, cita).await.unwrap().len(), 1);
 }

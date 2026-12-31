@@ -13,6 +13,7 @@ fn aviso() -> Aviso {
         titulo: "Tu cita".into(),
         cuerpo: "Mañana".into(),
         cita: Uuid::from_u128(9),
+        ruta: None,
     }
 }
 
@@ -64,4 +65,20 @@ async fn distingue_el_dispositivo_que_ya_no_existe_de_un_fallo() {
             }
         }
     }
+}
+
+#[tokio::test]
+async fn el_del_equipo_lleva_la_ruta_que_abre() {
+    let (url, pedidos) = servidor("200 OK").await;
+    let fcm = Fcm::en(url.clone(), &cuenta(&url)).unwrap();
+    let con_ruta = Aviso {
+        ruta: Some("/b/el-corte/panel".into()),
+        ..aviso()
+    };
+
+    fcm.enviar("celular", &con_ruta).await.unwrap();
+
+    let pedidos = pedidos.lock().unwrap();
+    let cuerpo: Value = serde_json::from_str(pedidos[1].split("\r\n\r\n").nth(1).unwrap()).unwrap();
+    assert_eq!(cuerpo["message"]["data"]["ruta"], "/b/el-corte/panel");
 }

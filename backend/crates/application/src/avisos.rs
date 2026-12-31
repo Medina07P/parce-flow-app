@@ -1,4 +1,4 @@
-//! Los avisos al cliente (spec 12c). Sin sesión: el código de la cita es la llave.
+//! Los avisos de una cita (spec 12c). Sin sesión: para el cliente, su código es la llave.
 
 use std::sync::Arc;
 
@@ -8,8 +8,8 @@ use uuid::Uuid;
 
 use crate::{
     Aviso, AvisosDeCambios, CambioDeCita, CitaAviso, Entrega, EnviadorDeAvisos, ErrorAcceso,
-    ErrorAviso, ErrorRepositorio, FirmaDeEnlaces, ProgramadorDeRecordatorios, Reloj,
-    RepositorioAvisos, Suscrito, Tarea,
+    ErrorAviso, ErrorRepositorio, FirmaDeEnlaces, NovedadDeEquipo, ProgramadorDeRecordatorios,
+    Reloj, RepositorioAvisos, Suscrito, Tarea,
 };
 
 pub struct Avisos {
@@ -130,6 +130,7 @@ impl Avisos {
             titulo: format!("Tu cita en {}", datos.barberia),
             cuerpo: format!("Es el {cuando}{}{pide}", punto(&cuando)),
             cita,
+            ruta: None,
         };
         let pendientes = self
             .suscritos(barberia, cita)
@@ -216,6 +217,7 @@ impl Avisos {
             titulo: titulo.into(),
             cuerpo,
             cita,
+            ruta: None,
         };
         // El recordatorio se programa aunque el envío falle.
         let enviado = self.repartir(barberia, cita, suscritos, &aviso, None).await;
@@ -224,6 +226,48 @@ impl Avisos {
                 .await?;
         }
         enviado
+    }
+
+    async fn contar_al_equipo(
+        &self,
+        barberia: Uuid,
+        cita: Uuid,
+        que: NovedadDeEquipo,
+        autor: Option<Uuid>,
+    ) -> Result<(), ErrorAviso> {
+        let titulo = match que {
+            NovedadDeEquipo::Reservada => "Reserva nueva",
+            NovedadDeEquipo::Cancelada => "Cita cancelada",
+        };
+        let destinos = self
+            .repositorio
+            .equipo(barberia, cita, autor)
+            .await
+            .map_err(del_repositorio)?;
+        let mut fallo = Ok(());
+        for d in destinos {
+            let aviso = Aviso {
+                titulo: titulo.into(),
+                cuerpo: format!(
+                    "{}, {}: {}",
+                    d.nombre,
+                    d.servicio,
+                    cuando_en_palabras(d.fecha, d.minuto)
+                ),
+                cita,
+                ruta: Some(format!("/b/{}/panel?fecha={}", d.slug, d.fecha)),
+            };
+            match self.enviador.enviar(&d.token, &aviso).await {
+                Ok(Entrega::Entregada) => {}
+                Ok(Entrega::Desaparecida) => self
+                    .repositorio
+                    .olvidar_equipo(barberia, cita, &d.token)
+                    .await
+                    .map_err(del_repositorio)?,
+                Err(e) => fallo = Err(e),
+            }
+        }
+        fallo
     }
 }
 
@@ -237,6 +281,12 @@ impl AvisosDeCambios for Avisos {
     async fn cambio(&self, barberia: Uuid, cita: Uuid, cambio: CambioDeCita) {
         if let Err(e) = self.contar(barberia, cita, cambio).await {
             eprintln!("No se pudo avisar el cambio de la cita: {e}");
+        }
+    }
+
+    async fn equipo(&self, barberia: Uuid, cita: Uuid, que: NovedadDeEquipo, autor: Option<Uuid>) {
+        if let Err(e) = self.contar_al_equipo(barberia, cita, que, autor).await {
+            eprintln!("No se pudo avisar al equipo: {e}");
         }
     }
 }

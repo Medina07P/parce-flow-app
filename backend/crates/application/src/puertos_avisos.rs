@@ -4,7 +4,7 @@ use async_trait::async_trait;
 use domain::Fecha;
 use uuid::Uuid;
 
-use crate::ErrorRepositorio;
+use crate::{ErrorRepositorio, Miembro};
 
 /// Lo que viaja en la tarea programada: ni el código ni datos de nadie.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,6 +21,27 @@ pub struct Aviso {
     pub titulo: String,
     pub cuerpo: String,
     pub cita: Uuid,
+    /// Pantalla que abre al tocarlo. El del cliente no la trae: la guarda su celular.
+    pub ruta: Option<String>,
+}
+
+/// Lo que el equipo quiere saber de una cita.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NovedadDeEquipo {
+    Reservada,
+    Cancelada,
+}
+
+/// Un dispositivo del equipo y lo que se le cuenta.
+#[derive(Debug, Clone)]
+pub struct AlEquipo {
+    pub token: String,
+    /// El primero del cliente, sin apellido.
+    pub nombre: String,
+    pub servicio: String,
+    pub fecha: Fecha,
+    pub minuto: u16,
+    pub slug: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -93,6 +114,30 @@ pub trait RepositorioAvisos: Send + Sync {
         token: &str,
         inicio: i64,
     ) -> Result<(), ErrorRepositorio>;
+
+    /// Los dispositivos del dueño y del barbero de la cita, menos los de `excepto`.
+    async fn equipo(
+        &self,
+        barberia: Uuid,
+        cita: Uuid,
+        excepto: Option<Uuid>,
+    ) -> Result<Vec<AlEquipo>, ErrorRepositorio>;
+
+    async fn olvidar_equipo(
+        &self,
+        barberia: Uuid,
+        cita: Uuid,
+        token: &str,
+    ) -> Result<(), ErrorRepositorio>;
+}
+
+/// Los dispositivos de quien tiene sesión: solo los suyos.
+#[async_trait]
+pub trait RepositorioAvisosEquipo: Send + Sync {
+    /// Deja como máximo 5 por usuario.
+    async fn guardar_dispositivo(&self, m: &Miembro, token: &str) -> Result<(), ErrorRepositorio>;
+
+    async fn quitar_dispositivo(&self, m: &Miembro, token: &str) -> Result<(), ErrorRepositorio>;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -101,10 +146,20 @@ pub enum CambioDeCita {
     Cancelada,
 }
 
-/// Lo que la agenda cuenta cuando el equipo cambia una cita. Nunca falla.
+/// Lo que la agenda y las reservas cuentan de una cita. Nunca falla.
 #[async_trait]
 pub trait AvisosDeCambios: Send + Sync {
     async fn cambio(&self, barberia: Uuid, cita: Uuid, cambio: CambioDeCita);
+
+    /// Al equipo; `autor` es quien lo hizo y no necesita enterarse.
+    async fn equipo(
+        &self,
+        _barberia: Uuid,
+        _cita: Uuid,
+        _que: NovedadDeEquipo,
+        _autor: Option<Uuid>,
+    ) {
+    }
 }
 
 pub struct SinAvisos;

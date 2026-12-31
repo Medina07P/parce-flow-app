@@ -4,6 +4,7 @@ mod admin;
 mod agenda;
 mod agendar;
 mod avisos;
+mod avisos_equipo;
 mod calificaciones;
 mod catalogo;
 mod clientes;
@@ -28,6 +29,7 @@ pub use admin::{Administracion, Detalle, Resumen, SolicitudBarberia, SolicitudPa
 pub use agenda::{Agenda, DiaAgenda, ResumenDia};
 pub use agendar::{PedidoCita, PedidoMover, Turno};
 pub use avisos::Avisos;
+pub use avisos_equipo::AvisosEquipo;
 pub use calificaciones::Calificaciones;
 pub use catalogo::Catalogo;
 pub use clientes::{Clientes, PaginaClientes};
@@ -50,8 +52,9 @@ pub use puertos_agenda::{
     Resultado, Visto,
 };
 pub use puertos_avisos::{
-    Aviso, AvisosDeCambios, CambioDeCita, CitaAviso, Entrega, EnviadorDeAvisos, ErrorAviso,
-    ProgramadorDeRecordatorios, RepositorioAvisos, SinAvisos, Suscrito, Tarea,
+    AlEquipo, Aviso, AvisosDeCambios, CambioDeCita, CitaAviso, Entrega, EnviadorDeAvisos,
+    ErrorAviso, NovedadDeEquipo, ProgramadorDeRecordatorios, RepositorioAvisos,
+    RepositorioAvisosEquipo, SinAvisos, Suscrito, Tarea,
 };
 pub use puertos_calificaciones::{
     CalificacionEquipo, PaginaCalificaciones, RepositorioCalificaciones,

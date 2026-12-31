@@ -29,9 +29,14 @@ impl Fcm {
 
     async fn mandar(&self, token: &str, aviso: &Aviso) -> Result<Entrega, String> {
         // Solo datos: el service worker arma la notificación.
+        let mut datos =
+            json!({ "titulo": aviso.titulo, "cuerpo": aviso.cuerpo, "cita": aviso.cita });
+        if let Some(ruta) = &aviso.ruta {
+            datos["ruta"] = json!(ruta);
+        }
         let mensaje = json!({ "message": {
             "token": token,
-            "data": { "titulo": aviso.titulo, "cuerpo": aviso.cuerpo, "cita": aviso.cita },
+            "data": datos,
             "webpush": { "headers": { "Urgency": "high", "TTL": "3600" } },
         }});
         let respuesta = self
