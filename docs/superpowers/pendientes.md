@@ -18,8 +18,8 @@ El entorno de pruebas ya está publicado; `/v1/salud` y la página responden. En
 
 | Pendiente | Detalle |
 |---|---|
-| Correo de contacto para datos con Cloudflare Email Routing | Una dirección de `parceflow.com` que redirija al correo del titular. Activarlo y probarlo antes de publicar la política |
-| Revisar `/privacidad` con un abogado. Solo publica correo y teléfono (decisión del 2026-12-30); al crear la SAS, añadir razón social, domicilio y dirección, que pide el Decreto 1377 de 2013, y subir la versión (`VERSION` en la web y `AUTORIZACION_VERSION` en la API) | Escrita, versión 2026-12-30. Activar antes `privacidad@parceflow.com` |
+| Probar `privacidad@parceflow.com` enviándole un correo desde otra cuenta | Configurado el 2026-12-30: Email Routing, `envios.parceflow.com` verificado en Resend y DMARC en `p=none`. El envío desde la aplicación (clave de API como secreto y Resend en la política de privacidad) va con las invitaciones por correo |
+| Revisar `/privacidad` con un abogado. Solo publica correo y teléfono (decisión del 2026-12-30); al crear la SAS, añadir razón social, domicilio y dirección, que pide el Decreto 1377 de 2013, y subir la versión (`VERSION` en la web y `AUTORIZACION_VERSION` en la API) | Escrita, versión 2026-12-30 |
 | Verificar pruebas, tanda 1 | Entrar con Google y con correo, sin avisos de CSP; superadministrador; dos barberías que no se vean entre sí |
 | Verificar pruebas, tanda 2 | Reserva desde el celular con Turnstile; la cita llega sola a la agenda; foto que sigue tras publicar otra revisión; anonimizar y ver la marca en R2; registros de Cloud Run sin IP |
 | Confirmar detalles de las cuentas | Regla `mensuales/` de R2 en 365 días (quedó en 368); presupuesto de 1 USD en Google Cloud; revisar un token de API de Cloudflare que no se reconoce |
