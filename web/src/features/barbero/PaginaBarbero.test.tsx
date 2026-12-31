@@ -125,7 +125,7 @@ test('lleva el logo y la paleta de la barbería', async () => {
 
   await screen.findByRole('heading', { name: 'Juan' });
   expect(document.querySelector('img[src="/v1/fotos/l.jpg"]')).not.toBeNull();
-  expect(document.documentElement.dataset.paleta).toBe('corozo');
+  await waitFor(() => expect(document.documentElement.dataset.paleta).toBe('corozo'));
 });
 
 const OPINIONES = `${BASE}/barberos/juan/calificaciones`;
@@ -163,4 +163,12 @@ test('sin calificaciones lo dice', async () => {
   montar('/b/el-corte/con/juan', authFalsa(null));
 
   await screen.findByText('Sin calificaciones todavía.');
+});
+
+test('lleva la portada de la barbería', async () => {
+  apiFalsa({ [BASE]: [200, { ...PORTADA, portada: 'p.jpg' }] });
+  montar('/b/el-corte/con/juan', authFalsa(null));
+
+  await screen.findByRole('heading', { name: 'Juan' });
+  expect(document.querySelector('img[src="/v1/fotos/p.jpg"]')).not.toBeNull();
 });

@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { ANA, apiFalsa, authFalsa, montar } from '../../pruebas/montar';
 
@@ -67,4 +67,19 @@ test('sin sesión manda a entrar', () => {
   montar('/b/el-corte/panel', authFalsa(null));
 
   expect(screen.getByRole('heading', { name: 'Entrar' })).toBeTruthy();
+});
+
+test('en «Más» se ven el logo y la portada que puso la barbería', async () => {
+  apiFalsa({
+    '/v1/yo': yo([CORTE]),
+    '/v1/barberias/1': [200, { ...CORTE, estado: 'al_dia' }],
+    '/v1/barberias/1/servicios': [200, []],
+    '/v1/barberias/1/barberos': [200, []],
+    '/v1/publico/barberias/el-corte': [200, { logo: 'l.jpg', portada: 'p.jpg' }],
+  });
+  montar('/b/el-corte/mas', authFalsa(ANA));
+
+  await waitFor(() => expect(document.querySelector('img[src="/v1/fotos/p.jpg"]')).not.toBeNull());
+  expect(document.querySelector('img[src="/v1/fotos/l.jpg"]')).not.toBeNull();
+  expect(screen.getByRole('heading', { level: 1, name: 'El Corte' })).toBeTruthy();
 });

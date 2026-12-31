@@ -273,7 +273,7 @@ test('muestra la página de la barbería con su paleta', async () => {
   expect(llegar.getAttribute('rel')).toBe('noopener noreferrer');
   expect(screen.getByRole('link', { name: 'Instagram' })).toBeDefined();
   expect(screen.queryByRole('link', { name: 'TikTok' })).toBeNull();
-  expect(document.documentElement.dataset.paleta).toBe('mora');
+  await waitFor(() => expect(document.documentElement.dataset.paleta).toBe('mora'));
 
   unmount();
   expect(document.documentElement.dataset.paleta).toBeUndefined();
