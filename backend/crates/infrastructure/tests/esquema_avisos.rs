@@ -231,3 +231,164 @@ async fn anonimizar_las_borra(_grupo: PgPoolOptions, opciones: PgConnectOptions)
         .unwrap();
     assert_eq!(cuantas(&admin).await, 0);
 }
+
+/// Da de alta al usuario de `l` (o a otro) como miembro con ese rol.
+async fn miembro(pool: &PgPool, barberia: Uuid, correo: &str, rol: &str) -> Uuid {
+    valor(
+        pool,
+        format!(
+            "WITH u AS (INSERT INTO usuario (correo, firebase_uid, nombre)
+                 VALUES ('{correo}', '{correo}', '') RETURNING id)
+             INSERT INTO membresia (barberia_id, correo, rol, usuario_id)
+             SELECT '{barberia}', '{correo}', '{rol}', id FROM u RETURNING usuario_id"
+        ),
+    )
+    .await
+}
+
+async fn del_equipo(pool: &PgPool, barberia: Uuid, usuario: Uuid, token: &str) {
+    sqlx::query(
+        "INSERT INTO suscripcion_aviso (barberia_id, usuario_id, token) VALUES ($1, $2, $3)",
+    )
+    .bind(barberia)
+    .bind(usuario)
+    .bind(token)
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+async fn destinos(
+    conexion: &mut PgConnection,
+    l: &Local,
+    cita: Uuid,
+    excepto: Option<Uuid>,
+) -> Vec<String> {
+    let mut tx = contexto(conexion, l, false).await;
+    como_cita(&mut tx, cita).await;
+    sqlx::query_scalar("SELECT token FROM avisos_de_equipo($1) ORDER BY token")
+        .bind(excepto)
+        .fetch_all(&mut *tx)
+        .await
+        .unwrap()
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn cada_miembro_solo_toca_las_suyas(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let admin = PgPool::connect_with(opciones.clone()).await.unwrap();
+    let a = local(&admin, "a").await;
+    let b = local(&admin, "b").await;
+    let dueno = miembro(&admin, a.barberia, "dueno@a.co", "dueno").await;
+    del_equipo(&admin, a.barberia, dueno, "del-dueno").await;
+    del_equipo(&admin, b.barberia, b.usuario, "de-b").await;
+    let mut app = como(&opciones, "parce_app").await;
+
+    let poner =
+        "INSERT INTO suscripcion_aviso (barberia_id, usuario_id, token) VALUES ($1, $2, 'mio')";
+    for (barberia, usuario) in [(a.barberia, dueno), (b.barberia, a.usuario)] {
+        let mut tx = contexto(&mut app, &a, false).await;
+        let puesta = sqlx::query(poner)
+            .bind(barberia)
+            .bind(usuario)
+            .execute(&mut *tx)
+            .await;
+        assert!(puesta.is_err());
+    }
+    let mut tx = contexto(&mut app, &a, false).await;
+    sqlx::query(poner)
+        .bind(a.barberia)
+        .bind(a.usuario)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let borradas = sqlx::query("DELETE FROM suscripcion_aviso")
+        .execute(&mut *tx)
+        .await
+        .unwrap()
+        .rows_affected();
+    assert_eq!(borradas, 1);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_publico_sabe_a_quien_avisar_sin_leer_la_tabla(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let admin = PgPool::connect_with(opciones.clone()).await.unwrap();
+    let a = local(&admin, "a").await;
+    let b = local(&admin, "b").await;
+    // La primera atención es del usuario de `a`; la segunda, de un barbero sin acceso.
+    let (barbero, suya) = atencion(&admin, &a, "confirmada", 1).await;
+    let (_, de_otro) = atencion(&admin, &a, "confirmada", 2).await;
+    let (_, ajena) = atencion(&admin, &b, "confirmada", 3).await;
+    let dueno = miembro(&admin, a.barberia, "dueno@a.co", "dueno").await;
+    let colega = miembro(&admin, a.barberia, "colega@a.co", "barbero").await;
+    del_equipo(&admin, a.barberia, dueno, "del-dueno").await;
+    del_equipo(&admin, a.barberia, a.usuario, "del-barbero").await;
+    del_equipo(&admin, a.barberia, colega, "del-colega").await;
+    let mut publico = como(&opciones, "parce_publico").await;
+
+    let todos = vec!["del-barbero".to_owned(), "del-dueno".to_owned()];
+    assert_eq!(destinos(&mut publico, &a, suya, None).await, todos);
+    assert_eq!(
+        destinos(&mut publico, &a, de_otro, None).await,
+        ["del-dueno"]
+    );
+    assert_eq!(
+        destinos(&mut publico, &a, suya, Some(dueno)).await,
+        ["del-barbero"]
+    );
+    assert!(destinos(&mut publico, &a, ajena, None).await.is_empty());
+
+    let mut tx = contexto(&mut publico, &a, false).await;
+    como_cita(&mut tx, suya).await;
+    let visibles = sqlx::query("SELECT token FROM suscripcion_aviso")
+        .execute(&mut *tx)
+        .await
+        .unwrap()
+        .rows_affected();
+    assert_eq!(visibles, 0);
+    drop(tx);
+
+    sqlx::query("UPDATE barbero SET activo = false WHERE id = $1")
+        .bind(barbero)
+        .execute(&admin)
+        .await
+        .unwrap();
+    assert_eq!(destinos(&mut publico, &a, suya, None).await, ["del-dueno"]);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn retirar_al_miembro_borra_sus_dispositivos(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let admin = PgPool::connect_with(opciones).await.unwrap();
+    let a = local(&admin, "a").await;
+    del_equipo(&admin, a.barberia, a.usuario, "del-barbero").await;
+    sqlx::query("DELETE FROM membresia WHERE usuario_id = $1")
+        .bind(a.usuario)
+        .execute(&admin)
+        .await
+        .unwrap();
+    assert_eq!(cuantas(&admin).await, 0);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn es_de_una_cita_o_de_un_usuario(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let admin = PgPool::connect_with(opciones).await.unwrap();
+    let a = local(&admin, "a").await;
+    let (_, cita) = atencion(&admin, &a, "confirmada", 1).await;
+    for (cita, usuario) in [(Some(cita), Some(a.usuario)), (None, None)] {
+        let puesta = sqlx::query(
+            "INSERT INTO suscripcion_aviso (barberia_id, cita_id, usuario_id, token)
+             VALUES ($1, $2, $3, 't')",
+        )
+        .bind(a.barberia)
+        .bind(cita)
+        .bind(usuario)
+        .execute(&admin)
+        .await;
+        assert!(puesta.is_err());
+    }
+}
