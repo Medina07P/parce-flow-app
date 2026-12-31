@@ -33,10 +33,11 @@ import { Panel } from './features/panel/Panel';
 import { PaginaBarbero } from './features/barbero/PaginaBarbero';
 import { Protegida } from './features/panel/Protegida';
 import { Terminos } from './features/legal/Terminos';
+import { Presentacion } from './features/presentacion/Presentacion';
 import { Privacidad } from './features/reserva/Privacidad';
 import { Reservar } from './features/reserva/Reservar';
 import type { Auth } from './sesion/auth';
-import { ProveedorSesion } from './sesion/contexto';
+import { ProveedorSesion, useSesion } from './sesion/contexto';
 import { ControlTema } from './tema/ControlTema';
 
 /** El encabezado con la marca, para todo lo que no es la página de reservas. */
@@ -66,6 +67,16 @@ function DeCliente() {
   );
 }
 
+/** Sin sesión, la presentación; con ella, el panel. */
+function Raiz() {
+  if (useSesion().usuario === null) return <Presentacion />;
+  return (
+    <Protegida>
+      <Inicio />
+    </Protegida>
+  );
+}
+
 export function Rutas() {
   return (
     <>
@@ -80,14 +91,7 @@ export function Rutas() {
         </Route>
         <Route element={<ConMarca />}>
           <Route path="/entrar" element={<Entrar />} />
-          <Route
-            path="/"
-            element={
-              <Protegida>
-                <Inicio />
-              </Protegida>
-            }
-          />
+          <Route path="/" element={<Raiz />} />
           <Route
             path="/b/:slug/panel"
             element={
