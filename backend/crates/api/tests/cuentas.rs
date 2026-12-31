@@ -140,7 +140,15 @@ async fn preparar(opciones: PgConnectOptions) -> Prueba {
         Arc::new(FirmaHmac::new("secreto-de-prueba-de-32-caracteres!!").unwrap()),
         Arc::new(RelojSistema),
     ));
-    let cuentas = Arc::new(Cuentas::new(Arc::new(Sesiones), publico, enlaces.clone()));
+    let privadas = Arc::new(AlmacenEnDisco::privado(
+        std::env::temp_dir().join("parce-cuentas"),
+    ));
+    let cuentas = Arc::new(Cuentas::new(
+        Arc::new(Sesiones),
+        publico,
+        enlaces.clone(),
+        privadas,
+    ));
     let identidades = Arc::new(Identidades::new(
         Arc::new(Sesiones),
         Arc::new(RepositorioPostgres::new(de_la_api.clone())),

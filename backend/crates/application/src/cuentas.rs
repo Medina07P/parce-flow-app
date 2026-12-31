@@ -4,11 +4,15 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use domain::{EstadoCita, Fecha, leer_celular, nombre_valido};
+use domain::{
+    EstadoCita, Fecha, MAX_FOTO, MAX_FOTOS_CORTE, TipoImagen, leer_celular, leer_nota_corte,
+    nombre_valido,
+};
 use uuid::Uuid;
 
 use crate::{
-    AUTORIZACION_VERSION, Enlaces, ErrorAcceso, ErrorRepositorio, VerificadorIdentidad, VistaEnlace,
+    AUTORIZACION_VERSION, AlmacenDeImagenes, Enlaces, ErrorAcceso, ErrorRepositorio,
+    VerificadorIdentidad, VistaEnlace,
 };
 
 const POR_PAGINA: usize = 20;
@@ -26,6 +30,27 @@ pub struct DatosCuenta {
     pub celular: String,
     /// La política de datos.
     pub acepta: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TipoFoto {
+    Perfil,
+    Corte,
+}
+
+#[derive(Debug, Clone)]
+pub struct FotoCliente {
+    pub id: Uuid,
+    pub tipo: TipoFoto,
+    pub archivo: String,
+}
+
+/// Lo que el cliente deja ver de cómo le gusta el corte (spec 19).
+#[derive(Debug, Clone)]
+pub struct Corte {
+    pub nota: String,
+    pub mostrar: bool,
+    pub fotos: Vec<FotoCliente>,
 }
 
 /// Todo va con el uid de la sesión: la base solo deja ver lo de esa cuenta.
@@ -66,6 +91,26 @@ pub trait RepositorioCuentas: Send + Sync {
         barberia: Uuid,
         si: bool,
     ) -> Result<(), ErrorRepositorio>;
+
+    async fn corte(&self, uid: &str) -> Result<Corte, ErrorRepositorio>;
+
+    async fn cambiar_corte(
+        &self,
+        uid: &str,
+        nota: &str,
+        mostrar: bool,
+    ) -> Result<(), ErrorRepositorio>;
+
+    /// `false`: ya hay tres de corte.
+    async fn agregar_foto(
+        &self,
+        uid: &str,
+        cuenta: Uuid,
+        tipo: TipoFoto,
+        archivo: &str,
+    ) -> Result<bool, ErrorRepositorio>;
+
+    async fn quitar_foto(&self, uid: &str, id: Uuid) -> Result<(), ErrorRepositorio>;
 }
 
 pub struct CitaGuardada {
@@ -100,6 +145,8 @@ pub struct Cuentas {
     verificador: Arc<dyn VerificadorIdentidad>,
     repositorio: Arc<dyn RepositorioCuentas>,
     enlaces: Arc<Enlaces>,
+    /// El almacén privado.
+    fotos: Arc<dyn AlmacenDeImagenes>,
 }
 
 impl Cuentas {
@@ -107,11 +154,13 @@ impl Cuentas {
         verificador: Arc<dyn VerificadorIdentidad>,
         repositorio: Arc<dyn RepositorioCuentas>,
         enlaces: Arc<Enlaces>,
+        fotos: Arc<dyn AlmacenDeImagenes>,
     ) -> Self {
         Self {
             verificador,
             repositorio,
             enlaces,
+            fotos,
         }
     }
 
@@ -143,6 +192,10 @@ impl Cuentas {
 
     pub async fn eliminar(&self, token: &str) -> Result<(), ErrorAcceso> {
         let uid = self.uid(token).await?;
+        // Primero los archivos: si uno falla, la cuenta queda y se puede reintentar.
+        for foto in self.repositorio.corte(&uid).await?.fotos {
+            self.fotos.borrar(&foto.archivo).await?;
+        }
         Ok(self.repositorio.borrar(&uid).await?)
     }
 
@@ -259,6 +312,85 @@ impl Cuentas {
             .repositorio
             .favorita(&uid, cuenta.id, barberia, favorita)
             .await?)
+    }
+
+    pub async fn corte(&self, token: &str) -> Result<Corte, ErrorAcceso> {
+        let uid = self.uid(token).await?;
+        self.propia(&uid).await?;
+        Ok(self.repositorio.corte(&uid).await?)
+    }
+
+    pub async fn cambiar_corte(
+        &self,
+        token: &str,
+        nota: &str,
+        mostrar: bool,
+    ) -> Result<Corte, ErrorAcceso> {
+        let uid = self.uid(token).await?;
+        self.propia(&uid).await?;
+        let nota = leer_nota_corte(nota).ok_or(ErrorAcceso::DatoNoValido("nota"))?;
+        self.repositorio.cambiar_corte(&uid, &nota, mostrar).await?;
+        Ok(self.repositorio.corte(&uid).await?)
+    }
+
+    pub async fn subir_foto(
+        &self,
+        token: &str,
+        tipo: TipoFoto,
+        bytes: &[u8],
+    ) -> Result<Corte, ErrorAcceso> {
+        let uid = self.uid(token).await?;
+        let cuenta = self.propia(&uid).await?;
+        let formato = TipoImagen::detectar(bytes)
+            .filter(|_| bytes.len() <= MAX_FOTO)
+            .ok_or(ErrorAcceso::ImagenNoValida)?;
+        let antes = self.repositorio.corte(&uid).await?;
+        let iguales: Vec<&FotoCliente> = antes.fotos.iter().filter(|f| f.tipo == tipo).collect();
+        if tipo == TipoFoto::Corte && iguales.len() >= MAX_FOTOS_CORTE {
+            return Err(ErrorAcceso::FotosLlenas);
+        }
+        // La de perfil se reemplaza: primero se va la anterior, archivo incluido.
+        if tipo == TipoFoto::Perfil {
+            for foto in iguales {
+                self.fotos.borrar(&foto.archivo).await?;
+                self.repositorio.quitar_foto(&uid, foto.id).await?;
+            }
+        }
+        let archivo = self.fotos.guardar(formato, bytes).await?;
+        match self
+            .repositorio
+            .agregar_foto(&uid, cuenta.id, tipo, &archivo)
+            .await
+        {
+            Ok(true) => Ok(self.repositorio.corte(&uid).await?),
+            otro => {
+                // Si tampoco se puede borrar, queda un archivo que nadie puede pedir.
+                let _ = self.fotos.borrar(&archivo).await;
+                otro?;
+                Err(ErrorAcceso::FotosLlenas)
+            }
+        }
+    }
+
+    pub async fn quitar_foto(&self, token: &str, id: Uuid) -> Result<Corte, ErrorAcceso> {
+        let uid = self.uid(token).await?;
+        let archivo = self.archivo(&uid, id).await?;
+        self.fotos.borrar(&archivo).await?;
+        self.repositorio.quitar_foto(&uid, id).await?;
+        Ok(self.repositorio.corte(&uid).await?)
+    }
+
+    pub async fn foto(&self, token: &str, id: Uuid) -> Result<(TipoImagen, Vec<u8>), ErrorAcceso> {
+        let uid = self.uid(token).await?;
+        let archivo = self.archivo(&uid, id).await?;
+        let foto = self.fotos.leer(&archivo).await?;
+        foto.ok_or(ErrorAcceso::NoEncontrada)
+    }
+
+    async fn archivo(&self, uid: &str, id: Uuid) -> Result<String, ErrorAcceso> {
+        let corte = self.repositorio.corte(uid).await?;
+        let foto = corte.fotos.into_iter().find(|f| f.id == id);
+        foto.map(|f| f.archivo).ok_or(ErrorAcceso::NoEncontrada)
     }
 
     async fn por_barberia(&self, uid: &str) -> Result<BTreeMap<Uuid, Vec<Uuid>>, ErrorAcceso> {

@@ -1,6 +1,6 @@
 //! El repositorio de cuentas, con el rol público de la API.
 
-use application::{RepositorioCuentas, RepositorioEnlace};
+use application::{RepositorioCuentas, RepositorioEnlace, TipoFoto};
 use infrastructure::postgres::RepositorioPublico;
 use sqlx::AssertSqlSafe;
 use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions};
@@ -178,4 +178,28 @@ async fn las_favoritas_se_marcan_y_quitan(_grupo: PgPoolOptions, opciones: PgCon
         .await
         .unwrap();
     assert!(repo.favoritas("u1").await.unwrap().is_empty());
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_corte_se_guarda_con_tope_de_tres(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let repo = publico(&opciones).await;
+    let cuenta = repo.guardar("u1", "Leo", None, "1").await.unwrap();
+    assert!(repo.corte("u1").await.unwrap().mostrar);
+    repo.cambiar_corte("u1", "Bajo", false).await.unwrap();
+    for n in 0..4 {
+        let puesta = repo
+            .agregar_foto("u1", cuenta.id, TipoFoto::Corte, &format!("{n}.jpg"))
+            .await
+            .unwrap();
+        assert_eq!(puesta, n < 3);
+    }
+    let corte = repo.corte("u1").await.unwrap();
+    assert_eq!(
+        (corte.nota.as_str(), corte.mostrar, corte.fotos.len()),
+        ("Bajo", false, 3)
+    );
+    repo.quitar_foto("u2", corte.fotos[0].id).await.unwrap();
+    assert_eq!(repo.corte("u1").await.unwrap().fotos.len(), 3);
+    repo.quitar_foto("u1", corte.fotos[0].id).await.unwrap();
+    assert_eq!(repo.corte("u1").await.unwrap().fotos.len(), 2);
 }

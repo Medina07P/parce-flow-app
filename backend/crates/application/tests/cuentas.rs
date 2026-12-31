@@ -4,12 +4,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 
 use application::{
-    AUTORIZACION_VERSION, AccionEnlace, CalificacionHecha, CitaEnlace, CuentaCliente, Cuentas,
-    DatosCuenta, Enlaces, ErrorAcceso, ErrorRepositorio, FirmaDeEnlaces, IdentidadExterna, Reloj,
-    RepositorioCuentas, RepositorioEnlace, TokenInvalido, VerificadorIdentidad,
+    AUTORIZACION_VERSION, AccionEnlace, AlmacenDeImagenes, CalificacionHecha, CitaEnlace, Corte,
+    CuentaCliente, Cuentas, DatosCuenta, Enlaces, ErrorAcceso, ErrorRepositorio, FirmaDeEnlaces,
+    FotoCliente, IdentidadExterna, Reloj, RepositorioCuentas, RepositorioEnlace, TipoFoto,
+    TokenInvalido, VerificadorIdentidad,
 };
 use async_trait::async_trait;
-use domain::{EstadoCita, Fecha};
+use domain::{EstadoCita, Fecha, TipoImagen};
 use uuid::Uuid;
 
 fn dia(fecha: &str) -> Fecha {
@@ -137,12 +138,37 @@ impl RepositorioEnlace for RepoEnlace {
 }
 
 #[derive(Default)]
+struct Almacen(Mutex<BTreeMap<String, Vec<u8>>>);
+
+#[async_trait]
+impl AlmacenDeImagenes for Almacen {
+    async fn guardar(&self, tipo: TipoImagen, bytes: &[u8]) -> Result<String, ErrorRepositorio> {
+        let nombre = format!("{}.{}", Uuid::new_v4(), tipo.extension());
+        self.0
+            .lock()
+            .unwrap()
+            .insert(nombre.clone(), bytes.to_vec());
+        Ok(nombre)
+    }
+    async fn leer(&self, nombre: &str) -> Result<Option<(TipoImagen, Vec<u8>)>, ErrorRepositorio> {
+        let todas = self.0.lock().unwrap();
+        Ok(todas.get(nombre).map(|b| (TipoImagen::Jpeg, b.clone())))
+    }
+    async fn borrar(&self, nombre: &str) -> Result<(), ErrorRepositorio> {
+        self.0.lock().unwrap().remove(nombre);
+        Ok(())
+    }
+}
+
+#[derive(Default)]
 struct RepoCuentas {
     cuentas: Mutex<BTreeMap<String, CuentaCliente>>,
     /// cita → (uid, barbería).
     vinculos: Mutex<BTreeMap<Uuid, (String, Uuid)>>,
     version: Mutex<String>,
     favoritas: Mutex<BTreeSet<(String, Uuid)>>,
+    corte: Mutex<BTreeMap<String, (String, bool)>>,
+    fotos: Mutex<Vec<(String, FotoCliente)>>,
 }
 
 #[async_trait]
@@ -174,6 +200,7 @@ impl RepositorioCuentas for RepoCuentas {
         self.cuentas.lock().unwrap().remove(uid);
         self.vinculos.lock().unwrap().retain(|_, (de, _)| de != uid);
         self.favoritas.lock().unwrap().retain(|(de, _)| de != uid);
+        self.fotos.lock().unwrap().retain(|(de, _)| de != uid);
         Ok(())
     }
     async fn vincular(
@@ -231,14 +258,80 @@ impl RepositorioCuentas for RepoCuentas {
         }
         Ok(())
     }
+    async fn corte(&self, uid: &str) -> Result<Corte, ErrorRepositorio> {
+        let (nota, mostrar) = self
+            .corte
+            .lock()
+            .unwrap()
+            .get(uid)
+            .cloned()
+            .unwrap_or((String::new(), true));
+        let fotos = self
+            .fotos
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(de, _)| de == uid)
+            .map(|(_, foto)| foto.clone())
+            .collect();
+        Ok(Corte {
+            nota,
+            mostrar,
+            fotos,
+        })
+    }
+    async fn cambiar_corte(
+        &self,
+        uid: &str,
+        nota: &str,
+        mostrar: bool,
+    ) -> Result<(), ErrorRepositorio> {
+        let mut corte = self.corte.lock().unwrap();
+        corte.insert(uid.into(), (nota.into(), mostrar));
+        Ok(())
+    }
+    async fn agregar_foto(
+        &self,
+        uid: &str,
+        _: Uuid,
+        tipo: TipoFoto,
+        archivo: &str,
+    ) -> Result<bool, ErrorRepositorio> {
+        let mut fotos = self.fotos.lock().unwrap();
+        let de_corte = fotos
+            .iter()
+            .filter(|(de, f)| de == uid && f.tipo == TipoFoto::Corte)
+            .count();
+        if tipo == TipoFoto::Corte && de_corte >= 3 {
+            return Ok(false);
+        }
+        let foto = FotoCliente {
+            id: Uuid::new_v4(),
+            tipo,
+            archivo: archivo.into(),
+        };
+        fotos.push((uid.into(), foto));
+        Ok(true)
+    }
+    async fn quitar_foto(&self, uid: &str, id: Uuid) -> Result<(), ErrorRepositorio> {
+        let mut fotos = self.fotos.lock().unwrap();
+        fotos.retain(|(de, f)| de != uid || f.id != id);
+        Ok(())
+    }
 }
 
-fn casos() -> (Cuentas, Arc<RepoCuentas>, Arc<RepoEnlace>) {
+fn casos() -> (Cuentas, Arc<RepoCuentas>, Arc<RepoEnlace>, Arc<Almacen>) {
     let cuentas = Arc::new(RepoCuentas::default());
     let citas = Arc::new(RepoEnlace::default());
     let enlaces = Enlaces::new(citas.clone(), Arc::new(Firma), Arc::new(RelojFijo));
-    let casos = Cuentas::new(Arc::new(Verificador), cuentas.clone(), Arc::new(enlaces));
-    (casos, cuentas, citas)
+    let almacen = Arc::new(Almacen::default());
+    let casos = Cuentas::new(
+        Arc::new(Verificador),
+        cuentas.clone(),
+        Arc::new(enlaces),
+        almacen.clone(),
+    );
+    (casos, cuentas, citas, almacen)
 }
 
 fn datos(nombre: &str, celular: &str, acepta: bool) -> DatosCuenta {
@@ -255,7 +348,7 @@ async fn con_cuenta(casos: &Cuentas, uid: &str) {
 
 #[tokio::test]
 async fn crear_la_cuenta_exige_aceptar_y_datos_validos() {
-    let (casos, repo, _) = casos();
+    let (casos, repo, _, _) = casos();
     for (nombre, celular, acepta, campo) in [
         ("Leo", "", false, "acepta"),
         ("  ", "", true, "nombre"),
@@ -284,7 +377,7 @@ async fn crear_la_cuenta_exige_aceptar_y_datos_validos() {
 
 #[tokio::test]
 async fn sin_sesion_o_sin_cuenta_no_hay_nada() {
-    let (casos, _, citas) = casos();
+    let (casos, _, citas, _) = casos();
     citas.poner(1, 7, cita("2026-12-30", 900, EstadoCita::Confirmada));
     assert!(matches!(
         casos.ver("malo").await,
@@ -306,7 +399,7 @@ async fn sin_sesion_o_sin_cuenta_no_hay_nada() {
 
 #[tokio::test]
 async fn una_cita_es_de_una_sola_cuenta() {
-    let (casos, _, citas) = casos();
+    let (casos, _, citas, _) = casos();
     citas.poner(1, 7, cita("2026-12-30", 900, EstadoCita::Confirmada));
     con_cuenta(&casos, "u1").await;
     con_cuenta(&casos, "u2").await;
@@ -327,7 +420,7 @@ async fn una_cita_es_de_una_sola_cuenta() {
 
 #[tokio::test]
 async fn separa_las_proximas_del_historial_y_las_ordena() {
-    let (casos, _, citas) = casos();
+    let (casos, _, citas, _) = casos();
     con_cuenta(&casos, "u1").await;
     for (barberia, id, fecha, estado) in [
         (1, 1, "2027-01-02", EstadoCita::Reservada),
@@ -355,7 +448,7 @@ async fn separa_las_proximas_del_historial_y_las_ordena() {
 
 #[tokio::test]
 async fn el_historial_llega_de_veinte_en_veinte() {
-    let (casos, _, citas) = casos();
+    let (casos, _, citas, _) = casos();
     con_cuenta(&casos, "u1").await;
     for id in 1..=21_u128 {
         let fecha = format!("2026-11-{id:02}");
@@ -379,7 +472,7 @@ async fn el_historial_llega_de_veinte_en_veinte() {
 
 #[tokio::test]
 async fn quitar_y_eliminar() {
-    let (casos, _, citas) = casos();
+    let (casos, _, citas, _) = casos();
     citas.poner(1, 7, cita("2026-12-30", 900, EstadoCita::Confirmada));
     con_cuenta(&casos, "u1").await;
     casos.guardar_cita("u1", "1-7").await.unwrap();
@@ -394,7 +487,7 @@ async fn quitar_y_eliminar() {
 
 #[tokio::test]
 async fn resume_las_barberias_con_las_favoritas_primero() {
-    let (casos, _, citas) = casos();
+    let (casos, _, citas, _) = casos();
     con_cuenta(&casos, "u1").await;
     for (barberia, id, fecha, estado, estrellas) in [
         (1, 1, "2026-12-01", EstadoCita::Completada, Some(5)),
@@ -442,10 +535,72 @@ async fn resume_las_barberias_con_las_favoritas_primero() {
 
 #[tokio::test]
 async fn no_se_marca_una_barberia_ajena() {
-    let (casos, _, _) = casos();
+    let (casos, _, _, _) = casos();
     con_cuenta(&casos, "u1").await;
     assert!(matches!(
         casos.marcar_favorita("u1", Uuid::from_u128(9), true).await,
         Err(ErrorAcceso::NoEncontrada)
+    ));
+}
+
+const JPEG: &[u8] = &[0xFF, 0xD8, 0xFF, 0xE0];
+
+#[tokio::test]
+async fn hasta_tres_fotos_de_corte_y_una_de_perfil() {
+    let (casos, _, _, almacen) = casos();
+    con_cuenta(&casos, "u1").await;
+    for _ in 0..3 {
+        casos.subir_foto("u1", TipoFoto::Corte, JPEG).await.unwrap();
+    }
+    assert!(matches!(
+        casos.subir_foto("u1", TipoFoto::Corte, JPEG).await,
+        Err(ErrorAcceso::FotosLlenas)
+    ));
+    casos
+        .subir_foto("u1", TipoFoto::Perfil, JPEG)
+        .await
+        .unwrap();
+    let corte = casos
+        .subir_foto("u1", TipoFoto::Perfil, JPEG)
+        .await
+        .unwrap();
+    assert_eq!(corte.fotos.len(), 4);
+    assert_eq!(almacen.0.lock().unwrap().len(), 4, "no quedan sueltos");
+    assert!(matches!(
+        casos.subir_foto("u1", TipoFoto::Corte, b"<svg/>").await,
+        Err(ErrorAcceso::ImagenNoValida)
+    ));
+}
+
+#[tokio::test]
+async fn cada_quien_ve_lo_suyo_y_al_eliminar_se_borran_los_archivos() {
+    let (casos, _, _, almacen) = casos();
+    con_cuenta(&casos, "u1").await;
+    con_cuenta(&casos, "u2").await;
+    let corte = casos.subir_foto("u1", TipoFoto::Corte, JPEG).await.unwrap();
+    let id = corte.fotos[0].id;
+    assert!(casos.foto("u1", id).await.is_ok());
+    assert!(matches!(
+        casos.foto("u2", id).await,
+        Err(ErrorAcceso::NoEncontrada)
+    ));
+    assert!(matches!(
+        casos.quitar_foto("u2", id).await,
+        Err(ErrorAcceso::NoEncontrada)
+    ));
+    casos.eliminar("u1").await.unwrap();
+    assert!(almacen.0.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn la_nota_y_el_interruptor() {
+    let (casos, _, _, _) = casos();
+    con_cuenta(&casos, "u1").await;
+    assert!(casos.corte("u1").await.unwrap().mostrar);
+    let corte = casos.cambiar_corte("u1", " Bajo ", false).await.unwrap();
+    assert_eq!((corte.nota.as_str(), corte.mostrar), ("Bajo", false));
+    assert!(matches!(
+        casos.cambiar_corte("u1", &"a".repeat(201), true).await,
+        Err(ErrorAcceso::DatoNoValido("nota"))
     ));
 }

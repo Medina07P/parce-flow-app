@@ -201,7 +201,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             .con_senal(senal)
             .con_avisos(avisos.clone()),
     );
-    let cuentas = Cuentas::new(sesiones, publico, enlaces.clone());
+    let cuentas = Cuentas::new(sesiones, publico, enlaces.clone(), privadas.clone());
     let avisos_equipo = AvisosEquipo::new(
         identidades.clone(),
         Arc::new(RepositorioPostgres::new(base)),

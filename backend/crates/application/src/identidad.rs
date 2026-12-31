@@ -57,6 +57,9 @@ pub enum ErrorAcceso {
     PlazoVencido,
     #[error("esa cita ya está en otra cuenta")]
     CitaDeOtraCuenta,
+    /// Ya hay tres fotos de «Mi corte».
+    #[error("ya hay tres fotos")]
+    FotosLlenas,
     #[error("esa cita no se puede calificar")]
     CitaNoCalificable,
     #[error("no pudimos programar el aviso, intenta de nuevo")]

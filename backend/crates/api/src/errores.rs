@@ -49,6 +49,7 @@ impl IntoResponse for ErrorApi {
             PlazoVencido => (StatusCode::CONFLICT, "plazo_vencido"),
             CitaCambio => (StatusCode::CONFLICT, "cita_cambio"),
             CitaDeOtraCuenta => (StatusCode::CONFLICT, "cita_de_otra_cuenta"),
+            FotosLlenas => (StatusCode::CONFLICT, "fotos_llenas"),
             CitaNoCalificable => (StatusCode::CONFLICT, "cita_no_calificable"),
             NotaCambio => (StatusCode::CONFLICT, "nota_cambio"),
             ClienteConCitas => (StatusCode::CONFLICT, "cliente_con_citas"),

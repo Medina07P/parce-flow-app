@@ -1,6 +1,8 @@
 //! La cuenta del cliente: rol `parce_publico`, con el uid de la sesión.
 
-use application::{CuentaCliente, ErrorRepositorio, RepositorioCuentas};
+use application::{
+    Corte, CuentaCliente, ErrorRepositorio, FotoCliente, RepositorioCuentas, TipoFoto,
+};
 use async_trait::async_trait;
 use uuid::Uuid;
 
@@ -160,5 +162,104 @@ impl RepositorioCuentas for RepositorioPublico {
             .map_err(fallo)?;
         }
         tx.commit().await.map_err(fallo)
+    }
+
+    async fn corte(&self, uid: &str) -> Result<Corte, ErrorRepositorio> {
+        let mut tx = self.abrir_cuenta(uid).await?;
+        let cuenta = sqlx::query!("SELECT corte_nota, mostrar FROM cuenta_cliente")
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(fallo)?;
+        let fotos =
+            sqlx::query!("SELECT id, tipo, archivo FROM cuenta_foto ORDER BY creada_en, id")
+                .fetch_all(&mut *tx)
+                .await
+                .map_err(fallo)?;
+        let (nota, mostrar) = cuenta.map_or((String::new(), true), |c| (c.corte_nota, c.mostrar));
+        Ok(Corte {
+            nota,
+            mostrar,
+            fotos: fotos
+                .into_iter()
+                .map(|f| FotoCliente {
+                    id: f.id,
+                    tipo: tipo_foto(&f.tipo),
+                    archivo: f.archivo,
+                })
+                .collect(),
+        })
+    }
+
+    async fn cambiar_corte(
+        &self,
+        uid: &str,
+        nota: &str,
+        mostrar: bool,
+    ) -> Result<(), ErrorRepositorio> {
+        let mut tx = self.abrir_cuenta(uid).await?;
+        sqlx::query!(
+            "UPDATE cuenta_cliente SET corte_nota = $1, mostrar = $2",
+            nota,
+            mostrar
+        )
+        .execute(&mut *tx)
+        .await
+        .map_err(fallo)?;
+        tx.commit().await.map_err(fallo)
+    }
+
+    async fn agregar_foto(
+        &self,
+        uid: &str,
+        cuenta: Uuid,
+        tipo: TipoFoto,
+        archivo: &str,
+    ) -> Result<bool, ErrorRepositorio> {
+        let mut tx = self.abrir_cuenta(uid).await?;
+        // Dos subidas a la vez no pasan del tope.
+        sqlx::query!(
+            "SELECT id FROM cuenta_cliente WHERE id = $1 FOR UPDATE",
+            cuenta
+        )
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(fallo)?;
+        let puestas = sqlx::query!(
+            "INSERT INTO cuenta_foto (cuenta_id, tipo, archivo)
+             SELECT $1, $2::text, $3 WHERE $2::text = 'perfil'
+               OR (SELECT count(*) FROM cuenta_foto WHERE cuenta_id = $1 AND tipo = 'corte') < 3",
+            cuenta,
+            texto_foto(tipo),
+            archivo
+        )
+        .execute(&mut *tx)
+        .await
+        .map_err(fallo)?;
+        tx.commit().await.map_err(fallo)?;
+        Ok(puestas.rows_affected() > 0)
+    }
+
+    async fn quitar_foto(&self, uid: &str, id: Uuid) -> Result<(), ErrorRepositorio> {
+        let mut tx = self.abrir_cuenta(uid).await?;
+        sqlx::query!("DELETE FROM cuenta_foto WHERE id = $1", id)
+            .execute(&mut *tx)
+            .await
+            .map_err(fallo)?;
+        tx.commit().await.map_err(fallo)
+    }
+}
+
+pub(super) fn tipo_foto(texto: &str) -> TipoFoto {
+    if texto == "perfil" {
+        TipoFoto::Perfil
+    } else {
+        TipoFoto::Corte
+    }
+}
+
+fn texto_foto(tipo: TipoFoto) -> &'static str {
+    match tipo {
+        TipoFoto::Perfil => "perfil",
+        TipoFoto::Corte => "corte",
     }
 }

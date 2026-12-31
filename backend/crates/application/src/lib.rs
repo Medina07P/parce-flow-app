@@ -35,7 +35,8 @@ pub use calificaciones::Calificaciones;
 pub use catalogo::Catalogo;
 pub use clientes::{Clientes, PaginaClientes};
 pub use cuentas::{
-    CitaGuardada, CuentaCliente, Cuentas, DatosCuenta, MiBarberia, MisCitas, RepositorioCuentas,
+    CitaGuardada, Corte, CuentaCliente, Cuentas, DatosCuenta, FotoCliente, MiBarberia, MisCitas,
+    RepositorioCuentas, TipoFoto,
 };
 pub use enlace::{
     AccionEnlace, CalificacionHecha, CitaEnlace, Enlaces, FirmaDeEnlaces, RepositorioEnlace,

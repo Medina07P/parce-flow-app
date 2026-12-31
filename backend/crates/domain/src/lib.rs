@@ -7,6 +7,7 @@ mod calificacion;
 mod catalogo;
 mod cita;
 mod cliente;
+mod corte;
 mod disponibilidad;
 mod enlace;
 mod estado;
@@ -38,6 +39,7 @@ pub use catalogo::{
 };
 pub use cita::{Cambio, EstadoCita, Momento, PermisosBarbero, QuienCancela, cambiar_cita};
 pub use cliente::{MAX_NOTA, ResumenCliente, Visita, leer_nota, resumir};
+pub use corte::{MAX_FOTOS_CORTE, leer_nota_corte};
 pub use disponibilidad::{Consulta, franjas_libres, turnos};
 pub use enlace::*;
 pub use estado::{DIAS_DE_GRACIA, EstadoBarberia};
