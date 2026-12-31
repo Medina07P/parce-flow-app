@@ -1,6 +1,6 @@
 # Spec 20: registro de la barbería, prueba de 7 días y premium
 
-**Fecha:** 2026-12-31 · **Estado:** diseño aprobado en conversación; falta revisar este texto. Versión 2.0.
+**Fecha:** 2026-12-31 · **Estado:** aprobado el 2026-12-31. Versión 2.0.
 
 Cambia partes de los specs [07a](2026-12-25-07a-identidad-barberias-design.md) (alta de barberías) y [10](2026-12-25-10-cobros-design.md) (prueba y suspensión).
 
