@@ -83,3 +83,19 @@ test('en «Más» se ven el logo y la portada que puso la barbería', async () =
   expect(document.querySelector('img[src="/v1/fotos/l.jpg"]')).not.toBeNull();
   expect(screen.getByRole('heading', { level: 1, name: 'El Corte' })).toBeTruthy();
 });
+
+test('avisa a qué barbero le falta marcar los servicios', async () => {
+  apiFalsa({
+    '/v1/yo': yo([CORTE]),
+    '/v1/barberias/1': [200, { ...CORTE, estado: 'al_dia' }],
+    '/v1/barberias/1/servicios': [200, [{ id: 's1', nombre: 'Corte', activo: true }]],
+    '/v1/barberias/1/barberos': [
+      200,
+      [{ id: 'b1', nombre: 'Ana', activo: true, horario: [{ dia: 1 }], servicios: [] }],
+    ],
+  });
+  montar('/b/el-corte/mas', authFalsa(ANA));
+
+  await screen.findByText('Falta marcar los servicios de Ana');
+});
+

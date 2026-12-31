@@ -27,7 +27,7 @@ function api(rol: 'dueno' | 'barbero', extra: Record<string, [number, unknown]> 
     '/v1/barberias/1/servicios': [200, [{ id: 's1', activo: true }]],
     '/v1/barberias/1/barberos': [
       200,
-      [{ id: 'b1', nombre: 'Santiago', activo: true, horario: [{}] }],
+      [{ id: 'b1', nombre: 'Santiago', activo: true, servicios: ['s1'], horario: [{}] }],
     ],
     '/v1/barberias/1/solicitudes': dueno ? [200, [{}, {}]] : [403, { codigo: 'sin_permiso' }],
     '/v1/barberias/1/agenda': [

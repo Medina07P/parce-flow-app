@@ -132,7 +132,9 @@ function DelDueno({ barberia }: { barberia: PanelBarberia }) {
   const conServicio = servicios.datos.filter((s) => s.activo).length;
   const activos = barberos.datos.filter((b) => b.activo);
   const faltan = activos.filter((b) => b.horario.length === 0).map((b) => b.nombre);
-  const sinConfigurar = conServicio === 0 || activos.length === 0 || faltan.length > 0;
+  const sinServicios = activos.filter((b) => b.servicios.length === 0).map((b) => b.nombre);
+  const sinConfigurar =
+    conServicio === 0 || activos.length === 0 || faltan.length > 0 || sinServicios.length > 0;
   const datos = dia.estado === 'listo' ? dia.datos : undefined;
   const hoyHay = datos && disponibles(datos);
   const porResponder =
@@ -146,7 +148,13 @@ function DelDueno({ barberia }: { barberia: PanelBarberia }) {
     <section data-mas className="space-y-3">
       <Cabecera barberia={barberia} dia={datos && !sinConfigurar ? estadoDelDia(datos) : undefined} />
       {sinConfigurar ? (
-        <Pasos slug={slug} conServicio={conServicio} conBarbero={activos.length} faltan={faltan} />
+        <Pasos
+          slug={slug}
+          conServicio={conServicio}
+          conBarbero={activos.length}
+          faltan={faltan}
+          sinServicios={sinServicios}
+        />
       ) : (
         <HoyDelDueno barberia={barberia} dia={dia} />
       )}

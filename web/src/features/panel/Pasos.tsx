@@ -10,20 +10,24 @@ export function Pasos({
   conServicio,
   conBarbero,
   faltan,
+  sinServicios,
 }: {
   slug: string;
   conServicio: number;
   conBarbero: number;
   faltan: string[];
+  sinServicios: string[];
 }) {
-  const soloHorarios = conServicio > 0 && conBarbero > 0;
+  const soloHorarios = conServicio > 0 && conBarbero > 0 && faltan.length > 0;
   return (
     <>
       <div>
         <h2 className="text-xl">
           {soloHorarios
             ? 'Falta un paso'
-            : conServicio
+            : conServicio && conBarbero
+              ? 'Falta un paso'
+              : conServicio
               ? 'Vas bien. Sigue el equipo.'
               : 'Deja tu barbería lista'}
         </h2>
@@ -61,6 +65,14 @@ export function Pasos({
           titulo="Pon los horarios"
           detalle={detalleHorarios(conBarbero, faltan)}
         />
+        {conServicio > 0 && sinServicios.length > 0 && (
+          <Paso
+            numero={4}
+            a={`/b/${slug}/barberos`}
+            titulo="Marca los servicios de cada barbero"
+            detalle={`Falta marcar los servicios de ${new Intl.ListFormat('es').format(sinServicios)}`}
+          />
+        )}
       </ol>
     </>
   );

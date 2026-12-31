@@ -145,6 +145,18 @@ impl RepositorioCatalogo for RepositorioPostgres {
         .fetch_one(&mut *tx)
         .await
         .map_err(fallo)?;
+        // Con un solo barbero no hay nada que elegir: queda reservable de una vez.
+        sqlx::query!(
+            "INSERT INTO barbero_servicio (barberia_id, barbero_id, servicio_id)
+             SELECT $1, id, $2 FROM barbero
+             WHERE barberia_id = $1 AND activo
+               AND (SELECT count(*) FROM barbero WHERE barberia_id = $1 AND activo) = 1",
+            m.barberia_id,
+            fila.id
+        )
+        .execute(&mut *tx)
+        .await
+        .map_err(fallo)?;
         cerrar(tx, m, "servicio_creado", fila.id).await?;
         Ok(fila.id)
     }
