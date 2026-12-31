@@ -1,6 +1,6 @@
 # Spec 12c: notificaciones push
 
-Fecha: 2026-12-30. Diseño aprobado por el usuario en conversación; falta su revisión de este texto. Entra antes de producción.
+Fecha: 2026-12-30. Aprobado completo por el usuario el 2026-12-30. Entra antes de producción.
 
 Amplía los specs [07f](2026-12-26-07f-perfil-barbero-enlace-cita-design.md) (enlace de la cita), [07c](2026-12-26-07c-reservas-design.md) (reserva) y [07d](2026-12-26-07d-agenda-design.md) (agenda). Usa los [ADR 002](../../adr/002-firebase.md) y [014](../../adr/014-cloud-tasks.md).
 
@@ -38,7 +38,7 @@ Amplía los specs [07f](2026-12-26-07f-perfil-barbero-enlace-cita-design.md) (en
 ## 4. Texto y privacidad
 
 - El aviso se ve con la pantalla bloqueada: nunca lleva celular, apellido ni nota. Al cliente: barbería, día y hora. Al equipo: primer nombre, servicio, día y hora.
-- El código de la cita no viaja en la tarea programada ni se escribe en registros.
+- El código de la cita no viaja en la tarea programada ni en el aviso, ni se escribe en registros. El celular lo guarda al activar.
 - Anonimizar un cliente borra las suscripciones de sus citas. Las suscripciones de citas ya pasadas se borran al registrar una nueva en la misma barbería.
 - La política de `/privacidad` debe informar del identificador del dispositivo y de que los avisos pasan por Google.
 
@@ -91,7 +91,7 @@ Cloud Tasks programa como máximo 30 días adelante. Si falta más, la tarea se 
 
 ## 8. Web
 
-- Manifiesto con nombre e iconos de parce-flow, y service worker de Firebase Messaging. El service worker no guarda páginas para usar sin conexión (spec 07e).
+- Manifiesto con nombre e iconos de parce-flow, y un service worker propio para recibir los mensajes de Firebase Messaging. El service worker no guarda páginas para usar sin conexión (spec 07e).
 - La CSP suma los dominios de registro de Firebase Messaging.
 - Estados del botón: activar, activados (con «Quitar»), permiso bloqueado (cómo desbloquearlo), navegador sin soporte (no se muestra) y, en iPhone sin instalar, los pasos para agregar a la pantalla de inicio.
 - El enlace instalado en iPhone debe conservar la cita: al abrir desde el icono no puede quedar en una página vacía.
