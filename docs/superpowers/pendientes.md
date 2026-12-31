@@ -32,7 +32,7 @@ Se lanza la aplicación completa, con un solo pull request cuando todo esté int
 
 | Pendiente | Origen |
 |---|---|
-| Recordatorio push y web instalable. En iPhone solo llega si el cliente instala la web: dejar WhatsApp como respaldo | Spec 12c, sin escribir |
+| Recordatorio push y web instalable. En iPhone solo llega si el cliente instala la web: dejar WhatsApp como respaldo | Spec 12c, escrito; falta revisión y plan |
 | Trabajar sin conexión | Spec 07e, sin plan |
 | Reportes inteligentes para el dueño y el barbero. El usuario pidió el 2026-12-30 tenerlos presentes; falta que confirme si entran antes de producción | Spec 11, en borrador |
 | Página de presentación en la raíz, favicon y términos del servicio. La vista previa al compartir va en el 12a | Spec 05 y revisión del 2026-12-30 |
