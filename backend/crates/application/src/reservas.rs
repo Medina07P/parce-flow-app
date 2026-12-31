@@ -1,0 +1,347 @@
+//! Reserva en línea, sin sesión.
+
+use std::sync::Arc;
+
+use domain::{
+    Consulta, EstadoBarberia, Fecha, Libre, candidatos, fecha_reservable, franjas_libres,
+    leer_celular, leer_hora, nombre_valido, nota_valida, union_de_horas,
+};
+use uuid::Uuid;
+
+use crate::Publicacion;
+use crate::{
+    AltaDeCita, BarberoPublico, Cita, ErrorAcceso, Local, NuevaCita, Ocupacion, Oferta, Opiniones,
+    Reloj, RepositorioReservas, SenalDeCambios, ServicioPublico, SinSenal, VerificadorHumano,
+};
+use crate::{AvisosDeCambios, NovedadDeEquipo, SinAvisos};
+use crate::{DatosPagina, MiPagina};
+
+/// Versión del texto de autorización que acepta el cliente.
+pub const AUTORIZACION_VERSION: &str = "2026-12-30";
+
+/// Lo que ve el cliente al abrir el enlace.
+pub struct Portada {
+    pub local: Local,
+    pub recibe_reservas: bool,
+    pub hoy: Fecha,
+    /// Vacía si la barbería no recibe reservas.
+    pub oferta: Oferta,
+}
+
+pub struct SolicitudCita {
+    pub clave: Uuid,
+    pub servicio: Uuid,
+    /// `None` es «Cualquiera».
+    pub barbero: Option<Uuid>,
+    pub fecha: String,
+    pub hora: String,
+    pub nombre: String,
+    pub apellido: String,
+    pub celular: String,
+    pub nota: String,
+    pub autoriza: bool,
+    pub comprobante: String,
+}
+
+pub struct Reservas {
+    repositorio: Arc<dyn RepositorioReservas>,
+    humano: Arc<dyn VerificadorHumano>,
+    reloj: Arc<dyn Reloj>,
+    senal: Arc<dyn SenalDeCambios>,
+    avisos: Arc<dyn AvisosDeCambios>,
+}
+
+/// El servicio pedido y quienes pueden hacerlo.
+struct Pedido {
+    servicio: ServicioPublico,
+    barberos: Vec<BarberoPublico>,
+}
+
+impl Reservas {
+    pub fn new(
+        repositorio: Arc<dyn RepositorioReservas>,
+        humano: Arc<dyn VerificadorHumano>,
+        reloj: Arc<dyn Reloj>,
+    ) -> Self {
+        Self {
+            repositorio,
+            humano,
+            reloj,
+            senal: Arc::new(SinSenal),
+            avisos: Arc::new(SinAvisos),
+        }
+    }
+
+    /// Para que el equipo se entere.
+    pub fn con_avisos(mut self, avisos: Arc<dyn AvisosDeCambios>) -> Self {
+        self.avisos = avisos;
+        self
+    }
+
+    pub fn con_senal(mut self, senal: Arc<dyn SenalDeCambios>) -> Self {
+        self.senal = senal;
+        self
+    }
+
+    pub async fn portada(&self, slug: &str) -> Result<Portada, ErrorAcceso> {
+        let mut local = self.local(slug).await?;
+        let recibe_reservas = self.recibe(&local);
+        let oferta = if recibe_reservas {
+            self.oferta(&local).await?
+        } else {
+            // Quedan el logo y los colores, para que se reconozca de quién es la página.
+            local.pagina = MiPagina {
+                datos: DatosPagina {
+                    paleta: local.pagina.datos.paleta,
+                    fondo: local.pagina.datos.fondo,
+                    ..DatosPagina::default()
+                },
+                logo: local.pagina.logo,
+                portada: None,
+            };
+            Oferta::default()
+        };
+        Ok(Portada {
+            hoy: self.reloj.hoy(&local.zona_horaria),
+            recibe_reservas,
+            oferta,
+            local,
+        })
+    }
+
+    /// Minutos de inicio libres. Con «Cualquiera», los de cualquiera de ellos.
+    /// Lo que un barbero muestra en su página. Sin acceso, como si no existiera.
+    pub async fn trabajos(
+        &self,
+        slug: &str,
+        identificador: &str,
+    ) -> Result<Vec<Publicacion>, ErrorAcceso> {
+        let (local, barbero) = self.barbero_visible(slug, identificador).await?;
+        Ok(self.repositorio.publicaciones(local, barbero).await?)
+    }
+
+    pub async fn opiniones(
+        &self,
+        slug: &str,
+        identificador: &str,
+        pagina: u32,
+    ) -> Result<Opiniones, ErrorAcceso> {
+        let (local, barbero) = self.barbero_visible(slug, identificador).await?;
+        Ok(self.repositorio.opiniones(local, barbero, pagina).await?)
+    }
+
+    /// La barbería y el barbero de una página pública que se puede ver.
+    async fn barbero_visible(
+        &self,
+        slug: &str,
+        identificador: &str,
+    ) -> Result<(Uuid, Uuid), ErrorAcceso> {
+        let local = self.local(slug).await?;
+        if !self.recibe(&local) {
+            return Err(ErrorAcceso::NoEncontrada);
+        }
+        let barbero = self
+            .oferta(&local)
+            .await?
+            .barberos
+            .into_iter()
+            .find(|b| b.identificador == identificador)
+            .ok_or(ErrorAcceso::NoEncontrada)?;
+        Ok((local.id, barbero.id))
+    }
+
+    pub async fn horas(
+        &self,
+        slug: &str,
+        servicio: Uuid,
+        barbero: Option<Uuid>,
+        fecha: &str,
+    ) -> Result<Vec<u16>, ErrorAcceso> {
+        let local = self.local(slug).await?;
+        if !self.recibe(&local) {
+            return Err(ErrorAcceso::NoRecibeReservas);
+        }
+        let fecha = leer_fecha(fecha)?;
+        let pedido = self.pedido(&local, servicio, barbero).await?;
+        if !fecha_reservable(self.reloj.hoy(&local.zona_horaria), fecha) {
+            return Ok(Vec::new());
+        }
+        let ocupaciones = self.ocupaciones(&local, &pedido, fecha).await?;
+        Ok(union_de_horas(&self.libres(
+            &local,
+            &pedido,
+            fecha,
+            &ocupaciones,
+        )))
+    }
+
+    pub async fn reservar(
+        &self,
+        slug: &str,
+        ip: &str,
+        s: SolicitudCita,
+    ) -> Result<Cita, ErrorAcceso> {
+        let local = self.local(slug).await?;
+        // Antes de todo: un reintento no puede gastar otra verificación.
+        if let Some(cita) = self.repositorio.por_clave(local.id, s.clave).await? {
+            return Ok(cita);
+        }
+        if !self.recibe(&local) {
+            return Err(ErrorAcceso::NoRecibeReservas);
+        }
+        if !s.autoriza {
+            return Err(ErrorAcceso::DatoNoValido("autorizacion"));
+        }
+        let nombre = nombre_valido(&s.nombre).ok_or(ErrorAcceso::DatoNoValido("nombre"))?;
+        let apellido = nombre_valido(&s.apellido).ok_or(ErrorAcceso::DatoNoValido("apellido"))?;
+        let celular = leer_celular(&s.celular).ok_or(ErrorAcceso::DatoNoValido("celular"))?;
+        let nota = nota_valida(&s.nota).ok_or(ErrorAcceso::DatoNoValido("nota"))?;
+        let fecha = leer_fecha(&s.fecha)?;
+        let inicio = leer_hora(&s.hora).ok_or(ErrorAcceso::DatoNoValido("hora"))?;
+        let pedido = self.pedido(&local, s.servicio, s.barbero).await?;
+        if !self.humano.verificar(&s.comprobante, ip).await {
+            return Err(ErrorAcceso::VerificacionFallida);
+        }
+        if !fecha_reservable(self.reloj.hoy(&local.zona_horaria), fecha) {
+            return Err(ErrorAcceso::FueraDeHorario);
+        }
+
+        let mut ocupaciones = self.ocupaciones(&local, &pedido, fecha).await?;
+        let libres = self.libres(&local, &pedido, fecha, &ocupaciones);
+        for i in candidatos(inicio, &libres) {
+            let nueva = NuevaCita {
+                clave: s.clave,
+                barbero: pedido.barberos[i].id,
+                servicio: pedido.servicio.id,
+                fecha,
+                inicio,
+                duracion_min: pedido.servicio.duracion_min,
+                precio: pedido.servicio.precio,
+                confirmada: local.confirma_sola,
+                nombre: nombre.to_owned(),
+                apellido: apellido.to_owned(),
+                celular: celular.clone(),
+                nota: nota.to_owned(),
+                autorizacion: AUTORIZACION_VERSION,
+            };
+            match self.repositorio.crear(&local, &nueva).await? {
+                AltaDeCita::Creada(cita) => {
+                    self.senal.avisar(local.senal).await;
+                    self.avisos
+                        .equipo(cita.barberia_id, cita.id, NovedadDeEquipo::Reservada, None)
+                        .await;
+                    return Ok(cita);
+                }
+                AltaDeCita::Limite => return Err(ErrorAcceso::LimiteDeCitas),
+                AltaDeCita::FranjaOcupada => {}
+            }
+        }
+        // ¿La hora estuvo libre alguna vez, o no es del horario?
+        for ocupacion in &mut ocupaciones {
+            ocupacion.ocupados.clear();
+        }
+        let sin_citas = self.libres(&local, &pedido, fecha, &ocupaciones);
+        Err(if candidatos(inicio, &sin_citas).is_empty() {
+            ErrorAcceso::FueraDeHorario
+        } else {
+            ErrorAcceso::FranjaOcupada
+        })
+    }
+
+    async fn local(&self, slug: &str) -> Result<Local, ErrorAcceso> {
+        self.repositorio
+            .local(slug)
+            .await?
+            .ok_or(ErrorAcceso::NoEncontrada)
+    }
+
+    fn recibe(&self, local: &Local) -> bool {
+        let hoy = self.reloj.hoy(&local.zona_horaria);
+        EstadoBarberia::calcular(hoy, local.paga_hasta, local.suspendida).recibe_reservas()
+    }
+
+    /// La oferta. Quien no tiene horario queda sin servicios: tiene página, pero no se reserva.
+    async fn oferta(&self, local: &Local) -> Result<Oferta, ErrorAcceso> {
+        let mut oferta = self.repositorio.oferta(local.id).await?;
+        for barbero in oferta.barberos.iter_mut().filter(|b| b.jornadas.is_empty()) {
+            barbero.servicios.clear();
+        }
+        Ok(oferta)
+    }
+
+    async fn pedido(
+        &self,
+        local: &Local,
+        servicio: Uuid,
+        barbero: Option<Uuid>,
+    ) -> Result<Pedido, ErrorAcceso> {
+        let oferta = self.oferta(local).await?;
+        let servicio = oferta
+            .servicios
+            .into_iter()
+            .find(|s| s.id == servicio)
+            .ok_or(ErrorAcceso::DatoNoValido("servicio"))?;
+        let barberos: Vec<BarberoPublico> = oferta
+            .barberos
+            .into_iter()
+            .filter(|b| barbero.is_none_or(|id| b.id == id))
+            .filter(|b| b.servicios.contains(&servicio.id))
+            .collect();
+        if barberos.is_empty() && barbero.is_some() {
+            return Err(ErrorAcceso::DatoNoValido("barbero"));
+        }
+        Ok(Pedido { servicio, barberos })
+    }
+
+    async fn ocupaciones(
+        &self,
+        local: &Local,
+        pedido: &Pedido,
+        fecha: Fecha,
+    ) -> Result<Vec<Ocupacion>, ErrorAcceso> {
+        let mut ocupaciones = Vec::with_capacity(pedido.barberos.len());
+        for barbero in &pedido.barberos {
+            ocupaciones.push(
+                self.repositorio
+                    .ocupacion(local.id, barbero.id, fecha, &local.zona_horaria)
+                    .await?,
+            );
+        }
+        Ok(ocupaciones)
+    }
+
+    /// En el mismo orden que `pedido.barberos`.
+    fn libres(
+        &self,
+        local: &Local,
+        pedido: &Pedido,
+        fecha: Fecha,
+        ocupaciones: &[Ocupacion],
+    ) -> Vec<Libre> {
+        let ahora = self
+            .reloj
+            .ahora(&local.zona_horaria, local.anticipacion_min);
+        pedido
+            .barberos
+            .iter()
+            .zip(ocupaciones)
+            .map(|(barbero, ocupacion)| Libre {
+                horas: franjas_libres(&Consulta {
+                    fecha,
+                    jornadas: &barbero.jornadas,
+                    permisos: &ocupacion.permisos,
+                    ocupados: &ocupacion.ocupados,
+                    // Ambos ya validados al guardarse.
+                    duracion: u16::try_from(pedido.servicio.duracion_min).unwrap_or(0),
+                    intervalo: u16::try_from(local.intervalo_min).unwrap_or(0),
+                    ahora,
+                }),
+                citas: ocupacion.citas,
+            })
+            .collect()
+    }
+}
+
+fn leer_fecha(texto: &str) -> Result<Fecha, ErrorAcceso> {
+    Fecha::desde_iso(texto).ok_or(ErrorAcceso::DatoNoValido("fecha"))
+}

@@ -1,0 +1,43 @@
+/** Los tipos salen de `esquema.d.ts`, generado con `npm run api:tipos`. */
+import type { components } from './esquema';
+
+type Esquemas = components['schemas'];
+
+export type Rol = Esquemas['RolCodigo'];
+export type Estado = Esquemas['EstadoCodigo'];
+export type BarberiaResumen = Esquemas['BarberiaResumen'];
+export type Yo = Esquemas['YoRespuesta'];
+export type PanelBarberia = Esquemas['PanelRespuesta'];
+export type BarberiaFila = Esquemas['BarberiaFila'];
+export type DetalleBarberia = Esquemas['DetalleRespuesta'];
+export type Servicio = Esquemas['ServicioRespuesta'];
+export type Barbero = Esquemas['BarberoRespuesta'];
+export type AjustesBarberia = Esquemas['AjustesRespuesta'];
+export type MiPaginaDatos = Esquemas['PaginaRespuesta'];
+export type Jornada = Esquemas['JornadaDato'];
+export type Permiso = Esquemas['PermisoRespuesta'];
+export type PortadaPublica = Esquemas['PortadaRespuesta'];
+export type ServicioOfrecido = Esquemas['ServicioOfrecido'];
+export type BarberoOfrecido = Esquemas['BarberoOfrecido'];
+export type HorasLibres = Esquemas['HorasRespuesta'];
+export type CitaCreada = Esquemas['CitaRespuesta'];
+export type DiaAgenda = Esquemas['DiaRespuesta'];
+export type CitaAgenda = Esquemas['CitaAgendaRespuesta'];
+export type EstadoCita = Esquemas['EstadoCitaCodigo'];
+export type ColumnaAgenda = Esquemas['ColumnaRespuesta'];
+export type PermisosBarbero = Esquemas['PermisosDato'];
+export type PeticionCita = Esquemas['NuevaCitaPeticion'];
+export type PeticionMover = Esquemas['MoverPeticion'];
+
+export type EnlaceDeCita = Esquemas['EnlaceRespuesta'];
+export type ListaClientes = Esquemas['ListaClientesRespuesta'];
+export type ClienteFila = Esquemas['ClienteFilaRespuesta'];
+export type FichaCliente = Esquemas['FichaRespuesta'];
+export type CitaCliente = Esquemas['CitaClienteRespuesta'];
+export type NotaCliente = Esquemas['NotaRespuesta'];
+
+export type Album = Esquemas['AlbumRespuesta'];
+export type PublicacionPortafolio = Esquemas['PublicacionDato'];
+export type Trabajos = Esquemas['TrabajosRespuesta'];
+export type Opiniones = Esquemas['OpinionesRespuesta'];
+export type CalificacionesDelEquipo = Esquemas['CalificacionesRespuesta'];

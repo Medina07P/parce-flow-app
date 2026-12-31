@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="es" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>parce-flow · prototipo 07b, horarios y permisos</title>
+<meta name="claude:search" content="Prototipo navegable de parce-flow para celular: horario semanal de cada barbero, días libres y permisos, con vista de dueño y de barbero, tema claro y oscuro.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --fondo:#f5f7fc;--superficie:#ffffff;--texto:#16213a;--suave:#4d5875;--borde:#c9d1e4;
+  --acento:#1f3fb8;--sobre-acento:#ffffff;--bien:#146c43;--alerta:#8a4b00;--peligro:#b3232f;
+  --chiva-amarillo:#ffc21a;--chiva-rojo:#e0393e;--chiva-verde:#168a5f;--chiva-azul:#1f3fb8;
+  --titulo:'Bricolage Grotesque',system-ui,sans-serif;--cuerpo:'Figtree',system-ui,sans-serif;
+}
+:root[data-tema='oscuro']{
+  color-scheme:dark;
+  --fondo:#0f1426;--superficie:#19203a;--texto:#eef1fb;--suave:#a9b3d1;--borde:#38436c;
+  --acento:#ffc21a;--sobre-acento:#16213a;--bien:#6fdca6;--alerta:#ffc763;--peligro:#ff9a9f;
+  --chiva-azul:#6d8bff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--fondo);color:var(--texto);font:400 16px/1.5 var(--cuerpo)}
+h1,h2{font-family:var(--titulo);font-weight:800;line-height:1.1;letter-spacing:-.015em;text-wrap:balance}
+h1{font-size:1.85rem}
+h2{font-size:1.25rem}
+svg{flex:none}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
+.franja{display:block;width:100%;height:22px}
+.app{max-width:28rem;margin:0 auto;min-height:100vh;padding-bottom:88px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
+.marca{font:800 1.25rem/1 var(--titulo);letter-spacing:-.02em}
+.marca i{font-style:normal;color:var(--chiva-rojo)}
+.temas{display:flex;gap:4px}
+main{padding:4px 16px 24px}
+.pila>*+*{margin-top:16px}
+.junto>*+*{margin-top:6px}
+.suave{color:var(--suave)}
+.chico{font-size:.875rem}
+
+.boton{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;
+  border:2px solid var(--borde);border-radius:16px;background:var(--superficie);font-weight:700;cursor:pointer;text-decoration:none;color:var(--texto)}
+.boton:hover{border-color:var(--texto)}
+.boton:active{transform:translateY(1px)}
+.boton:disabled{opacity:.6;cursor:default;transform:none}
+.principal{background:var(--acento);border-color:var(--acento);color:var(--sobre-acento)}
+.quitar{color:var(--peligro);border-color:currentColor}
+.quitar:hover{border-color:var(--texto)}
+.ancho{width:100%}
+.tema{min-height:44px;width:44px;padding:0}
+.tema[aria-pressed='true']{border-color:var(--acento);color:var(--acento)}
+.volver{display:inline-flex;align-items:center;gap:4px;min-height:44px;color:var(--acento);font-weight:700;text-decoration:none}
+.volver svg{transform:rotate(180deg)}
+.fila{display:flex;flex-wrap:wrap;gap:8px}
+
+label,legend{display:block;font-weight:700}
+.campo{display:block;width:100%;min-height:48px;margin-top:4px;padding:0 12px;border:2px solid var(--borde);border-radius:16px;background:var(--superficie);font-weight:400}
+textarea.campo{padding:10px 12px;resize:vertical}
+.campo[aria-invalid='true']{border-color:var(--peligro)}
+fieldset{border:0}
+.ayuda{display:block;margin-top:4px;font-weight:400;font-size:.875rem;color:var(--suave)}
+.mensaje{display:flex;gap:8px;align-items:flex-start;color:var(--peligro);font-weight:500}
+.mensaje svg{margin-top:2px}
+
+.placa{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;background:var(--superficie);border:2px solid var(--texto)}
+.iniciales{display:grid;place-items:center;width:60px;height:60px;flex:none;border-radius:16px;background:var(--chiva-amarillo);color:#16213a;font:800 1.4rem/1 var(--titulo);overflow:hidden}
+.iniciales.grande{width:112px;height:112px;font-size:2.4rem;border-radius:24px}
+.iniciales svg{width:100%;height:100%}
+.apagado .iniciales{filter:grayscale(1);opacity:.65}
+
+.insignia{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;border:2px solid currentColor;font-weight:700;font-size:.8rem;white-space:nowrap;line-height:1.4}
+.peligro{color:var(--peligro)}.bien{color:var(--bien)}.alerta{color:var(--alerta)}.neutra{color:var(--suave)}
+
+/* Filas: cada ítem es un renglón de la tabla, sin tarjetas sueltas. */
+.lista{list-style:none;border-top:2px solid var(--borde)}
+.lista li{border-bottom:2px solid var(--borde)}
+.renglon{display:flex;align-items:center;gap:12px;min-height:72px;padding:10px 0;color:inherit;text-decoration:none}
+a.renglon:hover b{text-decoration:underline;text-underline-offset:3px}
+.renglon .medio{flex:1;min-width:0}
+.renglon b{display:block;font:800 1.1rem/1.25 var(--titulo);overflow-wrap:anywhere}
+.renglon small{display:block;color:var(--suave);font-size:.875rem}
+.precio{font:800 1.1rem var(--titulo);font-variant-numeric:tabular-nums;white-space:nowrap}
+.apagado b,.apagado .precio{color:var(--suave)}
+
+/* Primer uso: es una secuencia, por eso se numera. */
+.pasos{list-style:none;counter-reset:paso;border-top:2px solid var(--borde)}
+.pasos li{counter-increment:paso;border-bottom:2px solid var(--borde)}
+.pasos .num{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;border:2px solid var(--texto);font:800 1.1rem var(--titulo)}
+.pasos .num::before{content:counter(paso)}
+.pasos .hecho .num{background:var(--chiva-verde);border-color:var(--chiva-verde);color:#fff}
+.pasos .hecho .num::before{content:none}
+.pasos .luego .num{border:2px dashed var(--borde);color:var(--suave)}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chips label{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:2px solid var(--borde);border-radius:14px;background:var(--superficie);font-weight:500;cursor:pointer}
+.chips input{position:absolute;opacity:0}
+.chips label:has(:checked){border-color:var(--texto);background:var(--texto);color:var(--fondo);font-weight:700}
+.chips label:has(:focus-visible){outline:3px solid var(--acento);outline-offset:2px}
+.chips label svg{display:none}
+.chips label:has(:checked) svg{display:block}
+
+.colores{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-top:6px}
+.colores label{position:relative;display:grid;place-items:center;height:44px;border-radius:12px;cursor:pointer;color:#16213a}
+.colores input{position:absolute;opacity:0}
+.colores svg{display:none}
+.colores label:has(:checked){outline:3px solid var(--texto);outline-offset:-3px}
+.colores label:has(:checked) svg{display:block}
+.colores label:has(:focus-visible){outline:3px solid var(--acento);outline-offset:2px}
+
+.interruptor{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;cursor:pointer}
+.interruptor input{appearance:none;flex:none;width:56px;height:32px;border-radius:999px;border:2px solid var(--suave);background:var(--superficie);position:relative;cursor:pointer}
+.interruptor input::after{content:'';position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:var(--suave);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.interruptor input:checked{background:var(--acento);border-color:var(--acento)}
+.interruptor input:checked::after{transform:translateX(24px);background:var(--sobre-acento)}
+
+.paso-a-paso{display:flex;align-items:center;gap:8px;margin-top:6px}
+.paso-a-paso .boton{width:48px;padding:0}
+.paso-a-paso output{flex:1;text-align:center;font:800 1.2rem var(--titulo);font-variant-numeric:tabular-nums}
+
+.seccion{padding-top:20px;border-top:2px solid var(--borde);margin-top:24px}
+.pila>.lista+.seccion,.pila>.pasos+.lista{border-top:0;margin-top:0}
+.aviso{padding:16px;border-radius:18px;background:var(--superficie);border:2px solid var(--borde)}
+.aviso h2{display:flex;align-items:center;gap:8px}
+.centro{display:grid;justify-items:center;text-align:center;gap:10px}
+
+.recorte{position:relative;aspect-ratio:1;border-radius:24px;overflow:hidden;background:var(--borde);touch-action:none}
+.recorte svg{width:100%;height:100%;transition:transform .15s ease-out}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--acento)}
+
+.toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:var(--texto);color:var(--fondo);font-weight:700;white-space:nowrap}
+.toast[hidden]{display:none}
+.hueso{border-radius:14px;background:var(--borde);animation:pulso 1.4s ease-in-out infinite}
+@keyframes pulso{50%{opacity:.45}}
+
+.proto{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--texto);color:var(--fondo)}
+.proto label{display:flex;align-items:center;gap:10px;max-width:28rem;margin:0 auto;font-size:.85rem}
+.proto select{flex:1;min-height:44px;border-radius:10px;border:0;padding:0 10px;background:var(--fondo);color:var(--texto)}
+.sin-controles .proto{display:none}
+@media (min-width:700px){
+  body{padding:24px 0 96px}
+  .app{max-width:24rem;min-height:760px;padding-bottom:0;border:2px solid var(--borde);border-radius:32px;overflow:hidden}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Horario: la tira muestra el turno sobre la misma escala cada día; el hueco es el descanso. */
+.semana .renglon{min-height:88px}
+.tira{display:block;position:relative;height:12px;margin-top:6px;border-radius:999px;background:var(--borde);overflow:hidden}
+.tira i{position:absolute;top:0;bottom:0}
+.tira.libre{background:none;border:2px dashed var(--borde)}
+.par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pila>.par+*{margin-top:16px}
+[hidden]{display:none!important}
+.iniciales.local{background:var(--texto);color:var(--fondo)}
+.iniciales.local svg{width:28px;height:28px}
+.placa h1{font-size:1.4rem}
+.historia{list-style:none}
+.historia li{display:grid;padding:8px 0 8px 14px;border-left:3px solid var(--borde)}
+.renglon .insignia{margin-top:4px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></symbol>
+  <symbol id="i-luna" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-flecha" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-ojono" viewBox="0 0 24 24"><path d="M10.7 5.1A11 11 0 0 1 22 12a11 11 0 0 1-1.4 2.5M6.6 6.6A11 11 0 0 0 2 12a11 11 0 0 0 15.4 5.4M14.1 14.1a3 3 0 0 1-4.2-4.2M2 2l20 20"/></symbol>
+  <symbol id="i-pausa" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M10 9v6M14 9v6"/></symbol>
+  <symbol id="i-llave" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m11.4 11.6 9.1-9.1M16 7l3 3"/></symbol>
+  <symbol id="i-copiar" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-camara" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-tijeras" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></symbol>
+  <symbol id="i-gente" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M16 3.1a4 4 0 0 1 0 7.8M22 21v-2a4 4 0 0 0-3-3.9"/></symbol>
+  <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-persona" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2"/></symbol>
+  <symbol id="i-circulo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-calendario" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-local" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10M19 21V10M3 10l2-7h14l2 7ZM9 21v-6h6v6"/></symbol>
+</svg>
+
+<div class="app">
+  <svg class="franja" aria-hidden="true">
+    <rect width="100%" height="6" fill="var(--chiva-amarillo)"/>
+    <rect y="6" width="100%" height="4" fill="var(--chiva-azul)"/>
+    <rect y="10" width="100%" height="4" fill="var(--chiva-rojo)"/>
+    <pattern id="greca" width="16" height="8" patternUnits="userSpaceOnUse" y="14"><path d="M0 0h16L8 8Z" fill="var(--chiva-verde)"/></pattern>
+    <rect y="14" width="100%" height="8" fill="url(#greca)"/>
+  </svg>
+  <header>
+    <span class="marca">parce<i>-</i>flow</span>
+    <div class="temas" role="group" aria-label="Tema">
+      <button class="boton tema" data-t="claro" aria-label="Claro"></button>
+      <button class="boton tema" data-t="oscuro" aria-label="Oscuro"></button>
+      <button class="boton tema" data-t="sistema" aria-label="Sistema"></button>
+    </div>
+  </header>
+  <main id="vista"></main>
+</div>
+<p class="toast" id="toast" role="status" hidden></p>
+<div class="proto"><label>Pantalla <select id="selector"></select></label></div>
+
+<script>
+const ico = (n, t = 20) => `<svg width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const volver = (a, t) => `<a class="volver" href="#${a}">${ico('flecha', 18)}${t}</a>`;
+const insignia = (clase, icono, texto) => `<span class="insignia ${clase}">${ico(icono, 13)}${texto}</span>`;
+
+const PERSONAS = {
+  SA: ['Santiago', '#ffc21a'], MA: ['Mateo', '#5fd3c4'], AN: ['Andrés', '#b9a2ff'],
+};
+const tile = (k) => k === 'todos'
+  ? `<span class="iniciales local" aria-hidden="true">${ico('local', 28)}</span>`
+  : `<span class="iniciales" style="background:${PERSONAS[k][1]}" aria-hidden="true">${k}</span>`;
+const nombreDe = (k) => k === 'todos' ? 'Toda la barbería' : PERSONAS[k][0];
+
+const renglon = (a, inicio, titulo, detalle, extra = '') => `<li><${a ? `a href="#${a}"` : 'div'} class="renglon">${inicio}<span class="medio"><b>${titulo}</b><small>${detalle}</small>${extra}</span>${a ? ico('flecha', 22) : ''}</${a ? 'a' : 'div'}></li>`;
+const menu = (a, icono, titulo, detalle, extra) => renglon(a, ico(icono, 26), titulo, detalle, extra);
+const placa = (ini, nombre, rol) => `<div class="placa"><span class="iniciales" aria-hidden="true">${ini}</span><div><h1>${nombre}</h1><p class="suave">${rol}</p></div></div>`;
+
+/* ---------- Horario: cada día es un renglón con su tira de horas. ---------- */
+const INICIO = 6, FIN = 22; // la misma escala en todos los días, para compararlos de un vistazo
+const hora = (h) => { const m = Math.round((h % 1) * 60); const d = Math.floor(h) % 12 || 12; return `${d}:${String(m).padStart(2, '0')} ${h < 12 ? 'a. m.' : 'p. m.'}`; };
+const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+const SEMANA = [[9, 19, 13, 14], [9, 19, 13, 14], [9, 19, 13, 14], [9, 19, 13, 14], [9, 20, 13, 14], [8, 18], null];
+const trozo = (a, b, color) => `<i style="left:${(a - INICIO) / (FIN - INICIO) * 100}%;width:${(b - a) / (FIN - INICIO) * 100}%;background:${color}"></i>`;
+const tira = (j, color) => !j ? '<span class="tira libre" aria-hidden="true"></span>'
+  : `<span class="tira" aria-hidden="true">${j[2] ? trozo(j[0], j[2], color) + trozo(j[3], j[1], color) : trozo(j[0], j[1], color)}</span>`;
+const texto = (j) => !j ? 'Libre' : `${hora(j[0])} a ${hora(j[1])}${j[2] ? `<br>Descanso de ${hora(j[2])} a ${hora(j[3])}` : ''}`;
+const semana = (dias, color, edita) => `<ul class="lista semana">${DIAS.map((d, i) => renglon(edita ? 'dia' : '', '', d, texto(dias[i]), tira(dias[i], color))).join('')}</ul>`;
+
+const horario = () => `<div class="pila">${volver('ficha', 'Santiago')}
+  <h1>Horario de Santiago</h1>
+  <p class="suave">Toca un día para cambiarlo.</p>
+  ${semana(SEMANA, '#ffc21a', true)}
+</div>`;
+
+const horarioVacio = () => `<div class="pila">${volver('ficha-sin-horario', 'Mateo')}
+  <h1>Horario de Mateo</h1>
+  <p>Sin horario, Mateo no recibe reservas.</p>
+  <button class="boton principal ancho" data-aviso="Horario guardado" data-destino="horario">Lunes a sábado, 9 a. m. a 7 p. m.</button>
+  <p class="chico suave">Después ajustas cada día.</p>
+  ${semana([null, null, null, null, null, null, null], '#5fd3c4', true)}
+</div>`;
+
+const campoHora = (t, v, mal) => `<label>${t}<input class="campo" type="time" value="${v}" ${mal ? 'aria-invalid="true" aria-describedby="err"' : ''}></label>`;
+const chipsDias = `<fieldset><legend>Usar este mismo horario también</legend><div class="chips">${DIAS.filter(d => d !== 'Lunes').map((d) => `<label><input type="checkbox">${ico('check', 16)}${d}</label>`).join('')}</div></fieldset>`;
+const dia = (error) => `<form class="pila" data-guardar="Horario guardado" data-destino="horario">
+  ${volver('horario', 'Horario')}
+  <h1>Lunes</h1>
+  <label class="interruptor"><span>Trabaja este día<span class="ayuda">Si lo apagas, ese día no recibe reservas.</span></span><input type="checkbox" role="switch" checked data-muestra="jornada"></label>
+  <div id="jornada" class="pila">
+    <div class="par">${campoHora('Entrada', '09:00', error)}${campoHora('Salida', error ? '08:00' : '19:00', error)}</div>
+    ${error ? `<p class="mensaje" id="err" role="alert">${ico('circulo', 18)}La salida debe ser después de la entrada.</p>` : ''}
+    <label class="interruptor"><span>Tiene descanso<span class="ayuda">Para el almuerzo, por ejemplo.</span></span><input type="checkbox" role="switch" checked data-muestra="descanso"></label>
+    <div id="descanso" class="par">${campoHora('Desde', '13:00')}${campoHora('Hasta', '14:00')}</div>
+  </div>
+  ${chipsDias}
+  <button class="boton principal ancho">Guardar día</button>
+</form>`;
+
+/* ---------- Permisos ---------- */
+const ESTADOS = {
+  pendiente: ['alerta', 'reloj', 'Pendiente'], aprobado: ['bien', 'check', 'Aprobado'],
+  rechazado: ['peligro', 'x', 'Rechazado'], anulado: ['neutra', 'pausa', 'Anulado'],
+};
+const estado = (e) => insignia(...ESTADOS[e]);
+const fila = (a, quien, cuando, e) => renglon(a, tile(quien), nombreDe(quien), cuando, estado(e));
+const grupo = (titulo, filas) => `<section class="junto"><h2>${titulo}</h2><ul class="lista">${filas}</ul></section>`;
+
+const permisos = () => `<div class="pila">${volver('inicio', 'El Corte')}
+  <h1>Permisos</h1>
+  <a class="boton principal ancho" href="#registrar">${ico('mas')}Registrar permiso</a>
+  ${grupo('Por responder', fila('responder', 'SA', 'Viernes 8 de enero', 'pendiente') + fila('responder', 'MA', 'Miércoles 13 de enero, 2:00 a 4:00 p. m.', 'pendiente'))}
+  ${grupo('Próximos', fila('aprobado', 'todos', '1 de enero', 'aprobado') + fila('aprobado', 'AN', 'Del 18 al 22 de enero', 'aprobado'))}
+  ${grupo('Anteriores', fila('rechazado', 'MA', '24 de diciembre', 'rechazado') + fila('anulado', 'SA', '12 de diciembre', 'anulado'))}
+</div>`;
+
+const permisosVacio = () => `<div class="pila">${volver('inicio', 'El Corte')}
+  <h1>Permisos</h1>
+  <p>No hay permisos. Anota aquí los festivos, las vacaciones o una salida de unas horas.</p>
+  <a class="boton principal ancho" href="#registrar">${ico('mas')}Registrar permiso</a>
+</div>`;
+
+const cabeza = (quien, cuando, e) => `<div class="placa">${tile(quien)}<div><h1>${cuando}</h1><p class="suave">${nombreDe(quien)}</p></div></div><p>${estado(e)}</p>`;
+const historia = (...h) => `<section class="junto"><h2>Historial</h2><ul class="historia">${h.map(([q, c]) => `<li><b>${q}</b><span class="suave">${c}</span></li>`).join('')}</ul></section>`;
+
+const responder = (ya) => `<form class="pila" data-guardar="Permiso aprobado" data-destino="permisos">
+  ${volver('permisos', 'Permisos')}
+  ${cabeza('SA', 'Viernes 8 de enero', 'pendiente')}
+  <p>«Vuelta personal fuera de la ciudad».</p>
+  ${historia(['Santiago lo pidió', '26 de diciembre, 10:12 a. m.'])}
+  <label>Respuesta (opcional)<textarea class="campo" rows="2" maxlength="200"></textarea><span class="ayuda">Santiago la ve junto con tu decisión.</span></label>
+  ${ya ? `<p class="mensaje" role="alert">${ico('circulo', 18)}Este permiso ya fue respondido. Vuelve a Permisos para ver cómo quedó.</p>` : ''}
+  <button class="boton principal ancho">${ico('check')}Aprobar</button>
+  <button type="button" class="boton quitar ancho" data-aviso="Permiso rechazado" data-destino="permisos">${ico('x')}Rechazar</button>
+  <p class="chico suave">Aprobar cierra ese tiempo en la agenda. No cancela citas por sí solo.</p>
+</form>`;
+
+const aprobado = () => `<div class="pila">${volver('permisos', 'Permisos')}
+  ${cabeza('AN', 'Del 18 al 22 de enero', 'aprobado')}
+  <p>«Vacaciones».</p>
+  ${historia(['Andrés lo pidió', '20 de diciembre, 6:40 p. m.'], ['Ana lo aprobó', '21 de diciembre, 8:05 a. m.'])}
+  <div class="seccion junto"><button type="button" class="boton quitar ancho" data-aviso="Permiso anulado" data-destino="permisos">${ico('pausa')}Anular permiso</button><p class="chico suave">La agenda vuelve a abrirse. Queda en el historial.</p></div>
+</div>`;
+
+const cerrado = (e) => `<div class="pila">${volver('permisos', 'Permisos')}
+  ${cabeza(e === 'rechazado' ? 'MA' : 'SA', e === 'rechazado' ? '24 de diciembre' : '12 de diciembre', e)}
+  ${e === 'rechazado' ? '<p>Respuesta: «Es el día de más trabajo del año».</p>' : ''}
+  ${historia(...(e === 'rechazado' ? [['Mateo lo pidió', '10 de diciembre'], ['Ana lo rechazó', '11 de diciembre']] : [['Santiago lo pidió', '1 de diciembre'], ['Santiago lo retiró', '3 de diciembre']]))}
+</div>`;
+
+const cuanto = (min) => `<fieldset><legend>¿Cuánto tiempo?</legend><div class="chips">
+    <label><input type="radio" name="tipo" value="dias" checked data-tipo>${ico('check', 16)}Días completos</label>
+    <label><input type="radio" name="tipo" value="horas" data-tipo>${ico('check', 16)}Unas horas</label></div></fieldset>
+  <div data-ver="dias" class="par"><label>Desde<input class="campo" type="date" ${min} value="2027-01-08"></label><label>Hasta<input class="campo" type="date" ${min} value="2027-01-08"></label></div>
+  <div data-ver="horas" class="pila" hidden><label>Día<input class="campo" type="date" ${min} value="2027-01-08"></label><div class="par">${campoHora('De', '14:00')}${campoHora('A', '16:00')}</div></div>
+  <label>Motivo (opcional)<textarea class="campo" rows="2" maxlength="200"></textarea><span class="ayuda">No escribas datos de salud. Con «asunto personal» basta.</span></label>`;
+
+const registrar = () => `<form class="pila" data-guardar="Permiso registrado" data-destino="permisos">
+  ${volver('permisos', 'Permisos')}
+  <h1>Registrar permiso</h1>
+  <fieldset><legend>¿Para quién?</legend><div class="chips">${['Toda la barbería', 'Santiago', 'Mateo', 'Andrés'].map((n, i) => `<label><input type="radio" name="quien" ${i === 0 ? 'checked' : ''}>${ico('check', 16)}${n}</label>`).join('')}</div></fieldset>
+  ${cuanto('')}
+  <button class="boton principal ancho">Registrar permiso</button>
+  <p class="chico suave">Lo que registras tú queda aprobado de una vez.</p>
+</form>`;
+
+/* ---------- Barbero ---------- */
+const barberoInicio = () => `<div class="pila">
+  ${placa('EC', 'El Corte', 'Barbero')}
+  <ul class="lista">
+    ${menu('mi-horario', 'calendario', 'Mi horario', 'Hoy: 8:00 a. m. a 6:00 p. m.')}
+    ${menu('mis-permisos', 'reloj', 'Mis permisos', 'Pedir y ver respuestas', estado('pendiente'))}
+    ${menu('', 'persona', 'Mi perfil', 'Foto y descripción')}
+    ${menu('', 'tijeras', 'Servicios', 'Precios y duración')}
+  </ul>
+</div>`;
+
+const miHorario = () => `<div class="pila">${volver('barbero-inicio', 'El Corte')}
+  <h1>Mi horario</h1>
+  ${semana(SEMANA, '#ffc21a', false)}
+  <p class="chico suave">Lo cambia el dueño. Para faltar un día, pide un permiso.</p>
+</div>`;
+
+const propia = (a, cuando, e, detalle = '') => renglon(a, ico('calendario', 26), cuando, detalle, estado(e));
+const misPermisos = () => `<div class="pila">${volver('barbero-inicio', 'El Corte')}
+  <h1>Mis permisos</h1>
+  <a class="boton principal ancho" href="#pedir">${ico('mas')}Pedir permiso</a>
+  <ul class="lista">
+    ${propia('mi-pendiente', 'Viernes 8 de enero', 'pendiente', 'Sin responder todavía')}
+    ${propia('', '1 de enero', 'aprobado', 'Toda la barbería')}
+    ${propia('', '24 de diciembre', 'rechazado', 'Respuesta: «Es el día de más trabajo del año».')}
+    ${propia('', '12 de diciembre', 'anulado', 'Lo retiraste')}
+  </ul>
+</div>`;
+
+const misPermisosVacio = () => `<div class="pila">${volver('barbero-inicio', 'El Corte')}
+  <h1>Mis permisos</h1>
+  <p>Aún no has pedido permisos. El dueño te responde aquí.</p>
+  <a class="boton principal ancho" href="#pedir">${ico('mas')}Pedir permiso</a>
+</div>`;
+
+const pedir = () => `<form class="pila" data-guardar="Solicitud enviada" data-destino="mis-permisos">
+  ${volver('mis-permisos', 'Mis permisos')}
+  <h1>Pedir permiso</h1>
+  ${cuanto('min="2026-12-26"')}
+  <button class="boton principal ancho">Enviar solicitud</button>
+  <p class="chico suave">Mientras no la aprueben, sigues recibiendo reservas.</p>
+</form>`;
+
+const miPendiente = () => `<div class="pila">${volver('mis-permisos', 'Mis permisos')}
+  ${cabeza('SA', 'Viernes 8 de enero', 'pendiente')}
+  <p>«Vuelta personal fuera de la ciudad».</p>
+  <div class="seccion junto"><button type="button" class="boton quitar ancho" data-aviso="Solicitud retirada" data-destino="mis-permisos">${ico('x')}Retirar solicitud</button></div>
+</div>`;
+
+/* ---------- Dueño: por dónde se llega ---------- */
+const paso = (a, hecho, titulo, detalle) => `<li class="${hecho ? 'hecho' : ''}"><a class="renglon" href="#${a}"><span class="num" aria-hidden="true">${hecho ? ico('check', 22) : ''}</span><span class="medio"><b>${titulo}</b><small>${detalle}</small></span>${ico('flecha', 22)}</a></li>`;
+const primerUso = () => `<div class="pila">
+  ${placa('EC', 'El Corte', 'Dueño')}
+  <div class="junto"><h2>Falta un paso</h2><p class="suave">Con los horarios, tus clientes ya podrán reservar.</p></div>
+  <ol class="pasos">
+    ${paso('inicio', true, 'Servicios', 'Hecho: 4 servicios')}
+    ${paso('barberos', true, 'Barberos', 'Hecho: 3 barberos')}
+    ${paso('barberos', false, 'Pon los horarios', 'Faltan Mateo y Andrés')}
+  </ol>
+</div>`;
+
+const inicio = () => `<div class="pila">
+  ${placa('EC', 'El Corte', 'Dueño')}
+  ${insignia('bien', 'check', 'Al día')}
+  <ul class="lista">
+    ${menu('permisos', 'calendario', 'Permisos', 'Festivos, vacaciones y salidas', insignia('alerta', 'reloj', '2 por responder'))}
+    ${menu('', 'tijeras', 'Servicios', '4 activos')}
+    ${menu('barberos', 'gente', 'Barberos', '3 activos')}
+    ${menu('', 'ajustes', 'Ajustes', 'WhatsApp, intervalo y cancelación')}
+  </ul>
+</div>`;
+
+const barberos = () => `<div class="pila">${volver('inicio', 'El Corte')}
+  <h1>Barberos</h1>
+  <ul class="lista">
+    ${renglon('ficha', tile('SA'), 'Santiago', '3 servicios', insignia('bien', 'llave', 'Con acceso'))}
+    ${renglon('ficha-sin-horario', tile('MA'), 'Mateo', '2 servicios', insignia('alerta', 'calendario', 'Sin horario'))}
+    ${renglon('ficha-sin-horario', tile('AN'), 'Andrés', '3 servicios', insignia('alerta', 'calendario', 'Sin horario'))}
+  </ul>
+</div>`;
+
+const ficha = (con) => `<div class="pila">${volver('barberos', 'Barberos')}
+  <div class="placa">${tile(con ? 'SA' : 'MA')}<div><h1>${con ? 'Santiago' : 'Mateo'}</h1><p class="suave">Barbero</p></div></div>
+  <ul class="lista">
+    ${menu(con ? 'horario' : 'horario-vacio', 'calendario', 'Horario', con ? 'Lunes a sábado' : 'Sin horario no recibe reservas')}
+    ${menu('', 'camara', 'Foto y descripción', 'Lo que ve el cliente al reservar')}
+  </ul>
+  <p class="chico suave">Aquí siguen el nombre, el color, los servicios y el acceso, como hoy.</p>
+</div>`;
+
+const PANTALLAS = {
+  'primer-uso': ['Dueño · primer uso, faltan horarios', primerUso],
+  inicio: ['Dueño · inicio', inicio],
+  barberos: ['Dueño · barberos', barberos],
+  ficha: ['Dueño · ficha', () => ficha(true)],
+  'ficha-sin-horario': ['Dueño · ficha sin horario', () => ficha(false)],
+  horario: ['Horario · semana', horario],
+  'horario-vacio': ['Horario · vacío', horarioVacio],
+  dia: ['Horario · un día', () => dia(false)],
+  'dia-error': ['Horario · error', () => dia(true)],
+  'permisos-vacio': ['Permisos · vacío', permisosVacio],
+  permisos: ['Permisos · lista', permisos],
+  responder: ['Permisos · responder', () => responder(false)],
+  'responder-error': ['Permisos · ya respondido', () => responder(true)],
+  aprobado: ['Permisos · aprobado', aprobado],
+  rechazado: ['Permisos · rechazado', () => cerrado('rechazado')],
+  anulado: ['Permisos · anulado', () => cerrado('anulado')],
+  registrar: ['Permisos · registrar', registrar],
+  'barbero-inicio': ['Barbero · inicio', barberoInicio],
+  'mi-horario': ['Barbero · mi horario', miHorario],
+  'mis-permisos-vacio': ['Barbero · sin permisos', misPermisosVacio],
+  'mis-permisos': ['Barbero · mis permisos', misPermisos],
+  pedir: ['Barbero · pedir permiso', pedir],
+  'mi-pendiente': ['Barbero · solicitud pendiente', miPendiente],
+};
+
+const params = new URLSearchParams(location.search);
+const oscuro = matchMedia('(prefers-color-scheme: dark)');
+let elegido = params.get('tema') || 'sistema';
+let reloj;
+
+function aplicarTema() {
+  document.documentElement.dataset.tema = elegido === 'oscuro' || (elegido === 'sistema' && oscuro.matches) ? 'oscuro' : 'claro';
+  document.querySelectorAll('.tema').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === elegido));
+}
+let actual = 'primer-uso';
+function ir(id) {
+  actual = id;
+  if (location.hash.slice(1) === id) pintar(); else location.hash = id;
+}
+function pintar() {
+  const h = location.hash.slice(1);
+  if (h in PANTALLAS) actual = h;
+  document.getElementById('vista').innerHTML = PANTALLAS[actual][1]();
+  document.getElementById('selector').value = actual;
+  scrollTo(0, 0);
+}
+function avisar(texto) {
+  const t = document.getElementById('toast');
+  t.innerHTML = ico('check', 18) + texto;
+  t.hidden = false;
+  clearTimeout(reloj);
+  reloj = setTimeout(() => { t.hidden = true; }, 2200);
+}
+
+document.querySelectorAll('.tema').forEach(b => {
+  b.innerHTML = ico({ claro: 'sol', oscuro: 'luna', sistema: 'monitor' }[b.dataset.t], 18);
+  b.onclick = () => { elegido = b.dataset.t; aplicarTema(); };
+});
+const selector = document.getElementById('selector');
+selector.innerHTML = Object.entries(PANTALLAS).map(([id, [n]]) => `<option value="${id}">${n}</option>`).join('');
+selector.onchange = e => ir(e.target.value);
+
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target;
+  avisar(f.dataset.guardar);
+  if (f.dataset.destino) ir(f.dataset.destino);
+});
+document.addEventListener('click', e => {
+  const enlace = e.target.closest('a[href^="#"]');
+  if (enlace) { e.preventDefault(); ir(enlace.getAttribute('href').slice(1)); return; }
+  const b = e.target.closest('[data-aviso]');
+  if (b) { avisar(b.dataset.aviso); if (b.dataset.destino) ir(b.dataset.destino); }
+});
+document.addEventListener('change', e => {
+  if (e.target.dataset.muestra) document.getElementById(e.target.dataset.muestra).hidden = !e.target.checked;
+  if ('tipo' in e.target.dataset) document.querySelectorAll('[data-ver]').forEach(d => { d.hidden = d.dataset.ver !== e.target.value; });
+});
+if (params.has('captura')) document.body.classList.add('sin-controles');
+oscuro.addEventListener('change', aplicarTema);
+addEventListener('hashchange', pintar);
+aplicarTema();
+pintar();
+</script>
+</body>
+</html>

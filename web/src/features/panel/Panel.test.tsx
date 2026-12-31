@@ -1,0 +1,85 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { expect, test } from 'vitest';
+import { ANA, apiFalsa, authFalsa, montar } from '../../pruebas/montar';
+
+const CORTE = { id: '1', slug: 'el-corte', nombre: 'El Corte', rol: 'dueno' };
+const OTRA = { id: '2', slug: 'la-45', nombre: 'La 45', rol: 'barbero' };
+
+function yo(barberias: unknown[], es_superadmin = false): [number, unknown] {
+  return [200, { correo: ANA.correo, es_superadmin, barberias }];
+}
+
+test('con una barbería entra directo a su panel y muestra el estado', async () => {
+  apiFalsa({
+    '/v1/yo': yo([CORTE]),
+    '/v1/barberias/1': [200, { ...CORTE, estado: 'en_gracia' }],
+    // Sin configurar, el panel del dueño muestra los pasos y no la agenda.
+    '/v1/barberias/1/servicios': [200, []],
+    '/v1/barberias/1/barberos': [200, []],
+  });
+  montar('/', authFalsa(ANA));
+
+  await screen.findByRole('heading', { name: 'El Corte' });
+  expect(screen.getByText('En gracia')).toBeTruthy();
+});
+
+test('con varias barberías deja elegir', async () => {
+  apiFalsa({ '/v1/yo': yo([CORTE, OTRA]) });
+  montar('/', authFalsa(ANA));
+
+  await screen.findByRole('link', { name: 'La 45' });
+});
+
+test('sin barberías muestra sin permiso y el superadmin va a administración', async () => {
+  apiFalsa({ '/v1/yo': yo([]) });
+  const vista = montar('/', authFalsa(ANA));
+  await screen.findByRole('heading', { name: 'Sin permiso' });
+  vista.unmount();
+
+  apiFalsa({ '/v1/yo': yo([], true), '/v1/admin/barberias': [200, []] });
+  montar('/', authFalsa(ANA));
+  await screen.findByRole('heading', { name: 'Barberías' });
+});
+
+test('una barbería suspendida no ofrece reintentar', async () => {
+  apiFalsa({
+    '/v1/yo': yo([CORTE]),
+    '/v1/barberias/1': [403, { codigo: 'barberia_suspendida' }],
+  });
+  montar('/b/el-corte/panel', authFalsa(ANA));
+
+  await screen.findByRole('heading', { name: 'Barbería suspendida' });
+  expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+});
+
+test('si el servicio falla permite reintentar', async () => {
+  apiFalsa({ '/v1/yo': [503, { codigo: 'no_disponible' }] });
+  montar('/', authFalsa(ANA));
+  await screen.findByRole('heading', { name: 'Algo falló' });
+
+  apiFalsa({ '/v1/yo': yo([CORTE, OTRA]) });
+  fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+
+  await screen.findByRole('link', { name: 'El Corte' });
+});
+
+test('sin sesión manda a entrar', () => {
+  montar('/b/el-corte/panel', authFalsa(null));
+
+  expect(screen.getByRole('heading', { name: 'Entrar' })).toBeTruthy();
+});
+
+test('en «Más» se ven el logo y la portada que puso la barbería', async () => {
+  apiFalsa({
+    '/v1/yo': yo([CORTE]),
+    '/v1/barberias/1': [200, { ...CORTE, estado: 'al_dia' }],
+    '/v1/barberias/1/servicios': [200, []],
+    '/v1/barberias/1/barberos': [200, []],
+    '/v1/publico/barberias/el-corte': [200, { logo: 'l.jpg', portada: 'p.jpg' }],
+  });
+  montar('/b/el-corte/mas', authFalsa(ANA));
+
+  await waitFor(() => expect(document.querySelector('img[src="/v1/fotos/p.jpg"]')).not.toBeNull());
+  expect(document.querySelector('img[src="/v1/fotos/l.jpg"]')).not.toBeNull();
+  expect(screen.getByRole('heading', { level: 1, name: 'El Corte' })).toBeTruthy();
+});

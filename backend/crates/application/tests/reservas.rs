@@ -1,0 +1,570 @@
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+
+use application::*;
+use async_trait::async_trait;
+use domain::{Fecha, Jornada, Periodo};
+use uuid::Uuid;
+
+const SERVICIO: Uuid = Uuid::from_u128(1);
+const OCULTO: Uuid = Uuid::from_u128(2);
+const SANTI: Uuid = Uuid::from_u128(10);
+const MATEO: Uuid = Uuid::from_u128(11);
+const SIN_HORARIO: Uuid = Uuid::from_u128(12);
+const SENAL: Uuid = Uuid::from_u128(77);
+const LUNES: &str = "2026-12-28";
+
+fn lunes() -> Fecha {
+    Fecha::desde_iso(LUNES).unwrap()
+}
+
+fn local() -> Local {
+    Local {
+        id: Uuid::from_u128(100),
+        nombre: "El Corte".into(),
+        whatsapp: None,
+        zona_horaria: "America/Bogota".into(),
+        moneda: "COP".into(),
+        paga_hasta: lunes(),
+        suspendida: false,
+        intervalo_min: 30,
+        confirma_sola: true,
+        anticipacion_min: 0,
+        senal: SENAL,
+        pagina: MiPagina::default(),
+    }
+}
+
+/// Lunes de 9 a 12.
+fn barbero(id: Uuid, jornadas: Vec<Jornada>) -> BarberoPublico {
+    BarberoPublico {
+        id,
+        nombre: "Barbero".into(),
+        color: 0,
+        identificador: "barbero".into(),
+        descripcion: String::new(),
+        especialidades: vec![],
+        redes: Redes::default(),
+        foto: None,
+        servicios: vec![SERVICIO],
+        jornadas,
+        promedio: None,
+        calificaciones: 0,
+    }
+}
+
+fn manana() -> Vec<Jornada> {
+    vec![Jornada {
+        dia: 0,
+        entrada: 540,
+        salida: 720,
+        descanso: Some((600, 630)),
+    }]
+}
+
+struct Repo {
+    local: Option<Local>,
+    ocupaciones: HashMap<Uuid, Ocupacion>,
+    previa: Option<Cita>,
+    /// Barberos a los que les acaban de tomar la hora.
+    tomados: Vec<Uuid>,
+    lleno: bool,
+    creadas: Mutex<Vec<NuevaCita>>,
+}
+
+impl Default for Repo {
+    fn default() -> Self {
+        Self {
+            local: Some(local()),
+            ocupaciones: HashMap::new(),
+            previa: None,
+            tomados: vec![],
+            lleno: false,
+            creadas: Mutex::default(),
+        }
+    }
+}
+
+fn cita(nueva: &NuevaCita) -> Cita {
+    Cita {
+        id: Uuid::from_u128(90),
+        barberia_id: Uuid::from_u128(91),
+        barbero: nueva.barbero.to_string(),
+        servicio: "Corte".into(),
+        fecha: nueva.fecha,
+        inicio: nueva.inicio,
+        inicio_utc: String::new(),
+        duracion_min: nueva.duracion_min,
+        precio: nueva.precio,
+        confirmada: nueva.confirmada,
+    }
+}
+
+#[async_trait]
+impl RepositorioReservas for Repo {
+    async fn publicaciones(&self, _: Uuid, _: Uuid) -> Result<Vec<Publicacion>, ErrorRepositorio> {
+        Ok(vec![])
+    }
+    async fn opiniones(&self, _: Uuid, _: Uuid, _: u32) -> Result<Opiniones, ErrorRepositorio> {
+        Ok(Opiniones::default())
+    }
+    async fn local(&self, slug: &str) -> Result<Option<Local>, ErrorRepositorio> {
+        Ok(self.local.clone().filter(|_| slug == "el-corte"))
+    }
+    async fn oferta(&self, _: Uuid) -> Result<Oferta, ErrorRepositorio> {
+        Ok(Oferta {
+            servicios: vec![ServicioPublico {
+                id: SERVICIO,
+                nombre: "Corte".into(),
+                duracion_min: 30,
+                precio: 20000,
+            }],
+            barberos: vec![
+                barbero(SANTI, manana()),
+                barbero(MATEO, manana()),
+                barbero(SIN_HORARIO, vec![]),
+            ],
+        })
+    }
+    async fn ocupacion(
+        &self,
+        _: Uuid,
+        barbero: Uuid,
+        _: Fecha,
+        _: &str,
+    ) -> Result<Ocupacion, ErrorRepositorio> {
+        Ok(self.ocupaciones.get(&barbero).cloned().unwrap_or_default())
+    }
+    async fn por_clave(&self, _: Uuid, _: Uuid) -> Result<Option<Cita>, ErrorRepositorio> {
+        Ok(self.previa.clone())
+    }
+    async fn crear(&self, _: &Local, nueva: &NuevaCita) -> Result<AltaDeCita, ErrorRepositorio> {
+        if self.lleno {
+            return Ok(AltaDeCita::Limite);
+        }
+        if self.tomados.contains(&nueva.barbero) {
+            return Ok(AltaDeCita::FranjaOcupada);
+        }
+        self.creadas.lock().unwrap().push(nueva.clone());
+        Ok(AltaDeCita::Creada(cita(nueva)))
+    }
+}
+
+struct Humano {
+    acepta: bool,
+    consultas: Mutex<u32>,
+}
+
+#[async_trait]
+impl VerificadorHumano for Humano {
+    async fn verificar(&self, _: &str, _: &str) -> bool {
+        *self.consultas.lock().unwrap() += 1;
+        self.acepta
+    }
+}
+
+/// Lunes 28 de diciembre a la hora que se indique.
+struct RelojFijo(u16);
+
+impl Reloj for RelojFijo {
+    fn hoy(&self, _: &str) -> Fecha {
+        lunes()
+    }
+    fn ahora(&self, _: &str, adelanto_min: i32) -> (Fecha, u16) {
+        let minutos = i32::from(self.0) + adelanto_min;
+        (lunes().mas_dias(minutos / 1440), (minutos % 1440) as u16)
+    }
+}
+
+struct Mundo {
+    casos: Reservas,
+    repo: Arc<Repo>,
+    humano: Arc<Humano>,
+}
+
+impl Mundo {
+    fn creadas(&self) -> Vec<NuevaCita> {
+        self.repo.creadas.lock().unwrap().clone()
+    }
+    async fn horas(&self, barbero: Option<Uuid>, fecha: &str) -> Vec<u16> {
+        self.casos
+            .horas("el-corte", SERVICIO, barbero, fecha)
+            .await
+            .unwrap()
+    }
+    async fn reservar(&self, s: SolicitudCita) -> Result<Cita, ErrorAcceso> {
+        self.casos.reservar("el-corte", "1.2.3.4", s).await
+    }
+}
+
+fn mundo_con(repo: Repo, minuto: u16, acepta: bool) -> Mundo {
+    let repo = Arc::new(repo);
+    let humano = Arc::new(Humano {
+        acepta,
+        consultas: Mutex::new(0),
+    });
+    let casos = Reservas::new(repo.clone(), humano.clone(), Arc::new(RelojFijo(minuto)));
+    Mundo {
+        casos,
+        repo,
+        humano,
+    }
+}
+
+fn mundo(repo: Repo) -> Mundo {
+    mundo_con(repo, 0, true)
+}
+
+fn solicitud() -> SolicitudCita {
+    SolicitudCita {
+        clave: Uuid::from_u128(500),
+        servicio: SERVICIO,
+        barbero: Some(SANTI),
+        fecha: LUNES.into(),
+        hora: "09:00".into(),
+        nombre: "  Camila ".into(),
+        apellido: "Rojas".into(),
+        celular: "300 000 0000".into(),
+        nota: String::new(),
+        autoriza: true,
+        comprobante: "ok".into(),
+    }
+}
+
+fn ocupado(rangos: &[(u16, u16)], citas: u32) -> Ocupacion {
+    Ocupacion {
+        permisos: vec![],
+        ocupados: rangos.to_vec(),
+        citas,
+    }
+}
+
+fn campo<T>(resultado: Result<T, ErrorAcceso>) -> &'static str {
+    match resultado {
+        Err(ErrorAcceso::DatoNoValido(campo)) => campo,
+        _ => "sin error de dato",
+    }
+}
+
+#[tokio::test]
+async fn un_enlace_que_no_existe_no_se_encuentra() {
+    let m = mundo(Repo::default());
+    let portada = m.casos.portada("otra").await;
+    assert!(matches!(portada, Err(ErrorAcceso::NoEncontrada)));
+}
+
+#[tokio::test]
+async fn suspendida_o_vencida_hace_mas_de_cinco_dias_no_recibe() {
+    for (atraso, suspendida, recibe) in [(5, false, true), (6, false, false), (0, true, false)] {
+        let mut l = local();
+        l.paga_hasta = lunes().mas_dias(-atraso);
+        l.suspendida = suspendida;
+        let m = mundo(Repo {
+            local: Some(l),
+            ..Repo::default()
+        });
+        let portada = m.casos.portada("el-corte").await.unwrap();
+        assert_eq!(portada.recibe_reservas, recibe, "{atraso} {suspendida}");
+        assert_eq!(portada.oferta.servicios.is_empty(), !recibe);
+        let horas = m.casos.horas("el-corte", SERVICIO, None, LUNES).await;
+        let reserva = m.reservar(solicitud()).await;
+        if recibe {
+            assert!(horas.is_ok() && reserva.is_ok());
+        } else {
+            assert!(matches!(horas, Err(ErrorAcceso::NoRecibeReservas)));
+            assert!(matches!(reserva, Err(ErrorAcceso::NoRecibeReservas)));
+        }
+    }
+}
+
+#[tokio::test]
+async fn solo_ofrece_barberos_con_horario_que_hacen_el_servicio() {
+    let m = mundo(Repo::default());
+    let portada = m.casos.portada("el-corte").await.unwrap();
+    let barberos = portada.oferta.barberos.iter();
+    let ofrecen = barberos.filter(|b| b.servicios.contains(&SERVICIO));
+    let ids: Vec<Uuid> = ofrecen.map(|b| b.id).collect();
+    assert_eq!(ids, [SANTI, MATEO]);
+    let pedir = |servicio, barbero| m.casos.horas("el-corte", servicio, barbero, LUNES);
+    assert_eq!(campo(pedir(SERVICIO, Some(SIN_HORARIO)).await), "barbero");
+    assert_eq!(campo(pedir(OCULTO, None).await), "servicio");
+}
+
+#[tokio::test]
+async fn las_horas_respetan_la_anticipacion_y_el_limite_de_45_dias() {
+    let mut l = local();
+    l.anticipacion_min = 60;
+    let m = mundo_con(
+        Repo {
+            local: Some(l),
+            ..Repo::default()
+        },
+        540,
+        true,
+    );
+    // 10:00 cae en el descanso y no es posterior a las 9:00 más una hora.
+    assert_eq!(m.horas(Some(SANTI), LUNES).await, [630, 660, 690]);
+    assert!(m.horas(Some(SANTI), "2026-12-21").await.is_empty());
+    assert!(!m.horas(Some(SANTI), "2027-02-08").await.is_empty());
+    assert!(m.horas(Some(SANTI), "2027-02-15").await.is_empty());
+    let mut lejos = solicitud();
+    lejos.fecha = "2027-02-15".into();
+    assert!(matches!(
+        m.reservar(lejos).await,
+        Err(ErrorAcceso::FueraDeHorario)
+    ));
+}
+
+#[tokio::test]
+async fn con_cualquiera_se_unen_las_horas() {
+    let m = mundo(Repo {
+        ocupaciones: HashMap::from([
+            (SANTI, ocupado(&[(540, 570)], 1)),
+            (MATEO, ocupado(&[(570, 600)], 0)),
+        ]),
+        ..Repo::default()
+    });
+    assert_eq!(m.horas(None, LUNES).await, [540, 570, 630, 660, 690]);
+    assert_eq!(m.horas(Some(SANTI), LUNES).await, [570, 630, 660, 690]);
+}
+
+#[tokio::test]
+async fn distingue_la_hora_tomada_de_la_que_nunca_estuvo() {
+    let permiso = Ocupacion {
+        permisos: vec![Periodo {
+            desde: lunes(),
+            hasta: lunes(),
+            horas: Some((660, 720)),
+        }],
+        ocupados: vec![(540, 570)],
+        citas: 1,
+    };
+    let m = mundo(Repo {
+        ocupaciones: HashMap::from([(SANTI, permiso)]),
+        ..Repo::default()
+    });
+    let a_las = |hora: &str| {
+        let mut s = solicitud();
+        s.hora = hora.into();
+        s
+    };
+    assert!(matches!(
+        m.reservar(a_las("09:00")).await,
+        Err(ErrorAcceso::FranjaOcupada)
+    ));
+    for hora in ["09:15", "10:00", "11:00", "08:00"] {
+        assert!(
+            matches!(
+                m.reservar(a_las(hora)).await,
+                Err(ErrorAcceso::FueraDeHorario)
+            ),
+            "{hora}"
+        );
+    }
+    assert!(m.creadas().is_empty());
+}
+
+#[tokio::test]
+async fn valida_los_datos_antes_de_verificar_a_la_persona() {
+    let m = mundo(Repo::default());
+    let con = |cambiar: fn(&mut SolicitudCita)| {
+        let mut s = solicitud();
+        cambiar(&mut s);
+        s
+    };
+    for (s, esperado) in [
+        (con(|s| s.autoriza = false), "autorizacion"),
+        (con(|s| s.celular = "123".into()), "celular"),
+        (con(|s| s.nombre = " ".into()), "nombre"),
+        (con(|s| s.apellido = String::new()), "apellido"),
+        (con(|s| s.nota = "a".repeat(201)), "nota"),
+        (con(|s| s.fecha = "mañana".into()), "fecha"),
+        (con(|s| s.hora = "9".into()), "hora"),
+        (con(|s| s.servicio = OCULTO), "servicio"),
+        (con(|s| s.barbero = Some(SIN_HORARIO)), "barbero"),
+    ] {
+        assert_eq!(campo(m.reservar(s).await), esperado);
+    }
+    assert_eq!(*m.humano.consultas.lock().unwrap(), 0);
+    assert!(m.creadas().is_empty());
+}
+
+#[tokio::test]
+async fn sin_verificacion_no_hay_cita() {
+    let m = mundo_con(Repo::default(), 0, false);
+    assert!(matches!(
+        m.reservar(solicitud()).await,
+        Err(ErrorAcceso::VerificacionFallida)
+    ));
+    assert!(m.creadas().is_empty());
+}
+
+#[tokio::test]
+async fn crea_con_los_datos_limpios_y_el_precio_del_catalogo() {
+    let m = mundo(Repo::default());
+    let cita = m.reservar(solicitud()).await.unwrap();
+    assert!(cita.confirmada);
+    let nueva = &m.creadas()[0];
+    assert_eq!(nueva.nombre, "Camila");
+    assert_eq!(nueva.celular, "+573000000000");
+    assert_eq!((nueva.duracion_min, nueva.precio), (30, 20000));
+    assert_eq!(nueva.autorizacion, AUTORIZACION_VERSION);
+}
+
+#[tokio::test]
+async fn si_la_barberia_no_confirma_sola_queda_pendiente() {
+    let mut l = local();
+    l.confirma_sola = false;
+    let m = mundo(Repo {
+        local: Some(l),
+        ..Repo::default()
+    });
+    assert!(!m.reservar(solicitud()).await.unwrap().confirmada);
+}
+
+#[tokio::test]
+async fn repetir_la_clave_devuelve_la_misma_sin_verificar() {
+    let previa = Cita {
+        id: Uuid::from_u128(90),
+        barberia_id: Uuid::from_u128(91),
+        barbero: "Santi".into(),
+        servicio: "Corte".into(),
+        fecha: lunes(),
+        inicio: 540,
+        inicio_utc: String::new(),
+        duracion_min: 30,
+        precio: 20000,
+        confirmada: true,
+    };
+    let m = mundo_con(
+        Repo {
+            previa: Some(previa),
+            ..Repo::default()
+        },
+        0,
+        false,
+    );
+    assert_eq!(m.reservar(solicitud()).await.unwrap().barbero, "Santi");
+    assert_eq!(*m.humano.consultas.lock().unwrap(), 0);
+}
+
+#[tokio::test]
+async fn con_cualquiera_elige_al_de_menos_citas_y_pasa_al_siguiente() {
+    let ocupaciones = || HashMap::from([(SANTI, ocupado(&[], 0)), (MATEO, ocupado(&[], 3))]);
+    let cualquiera = || {
+        let mut s = solicitud();
+        s.barbero = None;
+        s
+    };
+    let m = mundo(Repo {
+        ocupaciones: ocupaciones(),
+        ..Repo::default()
+    });
+    m.reservar(cualquiera()).await.unwrap();
+    assert_eq!(m.creadas()[0].barbero, SANTI);
+
+    let m = mundo(Repo {
+        ocupaciones: ocupaciones(),
+        tomados: vec![SANTI],
+        ..Repo::default()
+    });
+    m.reservar(cualquiera()).await.unwrap();
+    assert_eq!(m.creadas()[0].barbero, MATEO);
+
+    let m = mundo(Repo {
+        tomados: vec![SANTI, MATEO],
+        ..Repo::default()
+    });
+    assert!(matches!(
+        m.reservar(cualquiera()).await,
+        Err(ErrorAcceso::FranjaOcupada)
+    ));
+}
+
+#[tokio::test]
+async fn con_tres_citas_no_agenda_otra() {
+    let m = mundo(Repo {
+        lleno: true,
+        ..Repo::default()
+    });
+    assert!(matches!(
+        m.reservar(solicitud()).await,
+        Err(ErrorAcceso::LimiteDeCitas)
+    ));
+}
+
+#[derive(Default)]
+struct Avisos(Mutex<Vec<Uuid>>);
+
+#[async_trait]
+impl SenalDeCambios for Avisos {
+    async fn avisar(&self, senal: Uuid) {
+        self.0.lock().unwrap().push(senal);
+    }
+}
+
+#[tokio::test]
+async fn avisa_al_reservar_y_no_si_no_se_guardo() {
+    let oidos = Arc::new(Avisos::default());
+    let m = mundo(Repo::default());
+    let casos = m.casos.con_senal(oidos.clone());
+
+    casos
+        .reservar("el-corte", "1.2.3.4", solicitud())
+        .await
+        .unwrap();
+    assert_eq!(*oidos.0.lock().unwrap(), [SENAL]);
+
+    let mut sin_permiso = solicitud();
+    sin_permiso.clave = Uuid::from_u128(501);
+    sin_permiso.autoriza = false;
+    assert!(
+        casos
+            .reservar("el-corte", "1.2.3.4", sin_permiso)
+            .await
+            .is_err()
+    );
+    assert_eq!(oidos.0.lock().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn sin_horario_su_pagina_existe_pero_no_se_reserva_con_el() {
+    let m = mundo(Repo::default());
+
+    let portada = m.casos.portada("el-corte").await.unwrap();
+    let suyo = portada.oferta.barberos.iter().find(|b| b.id == SIN_HORARIO);
+    assert!(suyo.expect("su página lo necesita").servicios.is_empty());
+    assert!(m.casos.trabajos("el-corte", "barbero").await.is_ok());
+
+    let horas = m
+        .casos
+        .horas("el-corte", SERVICIO, Some(SIN_HORARIO), LUNES)
+        .await;
+    assert!(horas.is_err());
+}
+
+#[derive(Default)]
+struct AlEquipoOido(Mutex<Vec<(Uuid, NovedadDeEquipo, Option<Uuid>)>>);
+
+#[async_trait]
+impl AvisosDeCambios for AlEquipoOido {
+    async fn cambio(&self, _: Uuid, _: Uuid, _: CambioDeCita) {}
+    async fn equipo(&self, _: Uuid, cita: Uuid, que: NovedadDeEquipo, autor: Option<Uuid>) {
+        self.0.lock().unwrap().push((cita, que, autor));
+    }
+}
+
+#[tokio::test]
+async fn al_equipo_se_le_cuenta_la_reserva_una_sola_vez() {
+    let oido = Arc::new(AlEquipoOido::default());
+    let m = mundo(Repo::default());
+    let casos = m.casos.con_avisos(oido.clone());
+    casos
+        .reservar("el-corte", "1.2.3.4", solicitud())
+        .await
+        .unwrap();
+    assert_eq!(
+        *oido.0.lock().unwrap(),
+        [(Uuid::from_u128(90), NovedadDeEquipo::Reservada, None)]
+    );
+}

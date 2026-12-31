@@ -1,0 +1,79 @@
+//! Casos de uso y puertos.
+
+mod admin;
+mod agenda;
+mod agendar;
+mod avisos;
+mod avisos_equipo;
+mod calificaciones;
+mod catalogo;
+mod clientes;
+mod enlace;
+mod identidad;
+mod pagina;
+mod permisos;
+mod portafolio;
+mod puertos;
+mod puertos_agenda;
+mod puertos_avisos;
+mod puertos_calificaciones;
+mod puertos_catalogo;
+mod puertos_clientes;
+mod puertos_pagina;
+mod puertos_permisos;
+mod puertos_portafolio;
+mod puertos_reservas;
+mod reservas;
+
+pub use admin::{Administracion, Detalle, Resumen, SolicitudBarberia, SolicitudPago};
+pub use agenda::{Agenda, DiaAgenda, ResumenDia};
+pub use agendar::{PedidoCita, PedidoMover, Turno};
+pub use avisos::Avisos;
+pub use avisos_equipo::AvisosEquipo;
+pub use calificaciones::Calificaciones;
+pub use catalogo::Catalogo;
+pub use clientes::{Clientes, PaginaClientes};
+pub use enlace::{
+    AccionEnlace, CalificacionHecha, CitaEnlace, Enlaces, FirmaDeEnlaces, RepositorioEnlace,
+    VistaEnlace,
+};
+pub use identidad::{ErrorAcceso, Identidades, Miembro, Panel, Yo};
+pub use pagina::PaginaLocal;
+pub use permisos::Permisos;
+pub use portafolio::{Envio, Portafolio};
+pub use puertos::{
+    Alta, BarberiaDeUsuario, Cambios, DatosBarberia, Dueno, ErrorRepositorio, Expediente,
+    IdentidadExterna, Membresia, NuevaBarberia, Pago, PagoNuevo, Reloj, RepositorioAdmin,
+    RepositorioIdentidad, Retiro, SenalDeCambios, SinSenal, TokenInvalido, Usuario,
+    VerificadorIdentidad,
+};
+pub use puertos_agenda::{
+    AltaPanel, CitaAgenda, Columna, Movida, NuevaCitaPanel, OrdenCambio, RepositorioAgenda,
+    Resultado, Visto,
+};
+pub use puertos_avisos::{
+    AlEquipo, Aviso, AvisosDeCambios, CambioDeCita, CitaAviso, Entrega, EnviadorDeAvisos,
+    ErrorAviso, NovedadDeEquipo, ProgramadorDeRecordatorios, RepositorioAvisos,
+    RepositorioAvisosEquipo, SinAvisos, Suscrito, Tarea,
+};
+pub use puertos_calificaciones::{
+    CalificacionEquipo, PaginaCalificaciones, RepositorioCalificaciones,
+};
+pub use puertos_catalogo::{
+    Acceso, Ajustes, AlmacenDeImagenes, Barbero, DatosBarbero, DatosPerfil, DatosServicio,
+    Guardado, Ligado, Redes, RepositorioCatalogo, Servicio,
+};
+pub use puertos_clientes::{
+    Borrado, CitaCliente, CitaConFicha, ClienteFila, FichaCliente, Nota, OrdenNota,
+    RegistroDeBorrados, RepositorioClientes, ResultadoNota,
+};
+pub use puertos_pagina::{DatosPagina, ImagenLocal, MiPagina, RepositorioPagina};
+pub use puertos_permisos::{DatosPermiso, Permiso, RepositorioPermisos};
+pub use puertos_portafolio::{
+    Album, AltaPublicacion, Medio, ObtenedorDePortadas, Publicacion, RepositorioPortafolio,
+};
+pub use puertos_reservas::{
+    AltaDeCita, BarberoPublico, Cita, Local, NuevaCita, Ocupacion, Oferta, Opinion, Opiniones,
+    RepositorioReservas, ServicioPublico, VerificadorHumano,
+};
+pub use reservas::{AUTORIZACION_VERSION, Portada, Reservas, SolicitudCita};

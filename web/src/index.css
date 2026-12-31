@@ -1,0 +1,161 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/figtree';
+
+/* Spec 14: negro y dorado. Las paletas de las barberías van más abajo y solo tocan sus páginas. */
+:root {
+  color-scheme: light;
+  --fondo: #f4f4f2;
+  --superficie: #ffffff;
+  --superficie-2: #ebebe8;
+  --texto: #141414;
+  --suave: #55555a;
+  --borde: #dadad5;
+  --acento: #141414;
+  --sobre-acento: #ffffff;
+  --relleno: #ffc21a;
+  --sobre-relleno: #16130a;
+  --icono-fondo: #ffefc2;
+  --bien: #146c43;
+  --alerta: #141414;
+  --peligro: #b3232f;
+  --chiva-amarillo: #ffc21a;
+  --chiva-rojo: #e0393e;
+  --chiva-verde: #168a5f;
+  --chiva-azul: #1f3fb8;
+}
+
+:root[data-tema='oscuro'] {
+  color-scheme: dark;
+  --fondo: #0b0b0c;
+  --superficie: #18181a;
+  --superficie-2: #242427;
+  --texto: #f6f6f4;
+  --suave: #adadb2;
+  --borde: #333337;
+  --acento: #ffc21a;
+  --sobre-acento: #16130a;
+  --icono-fondo: #242427;
+  --bien: #6fdca6;
+  --alerta: #ffc763;
+  --peligro: #ff9a9f;
+  --chiva-azul: #6d8bff;
+}
+
+@theme inline {
+  --color-fondo: var(--fondo);
+  --color-superficie: var(--superficie);
+  --color-texto: var(--texto);
+  --color-suave: var(--suave);
+  --color-borde: var(--borde);
+  --color-acento: var(--acento);
+  --color-sobre-acento: var(--sobre-acento);
+  --color-superficie-2: var(--superficie-2);
+  --color-relleno: var(--relleno);
+  --color-sobre-relleno: var(--sobre-relleno);
+  --color-icono-fondo: var(--icono-fondo);
+  --color-bien: var(--bien);
+  --color-alerta: var(--alerta);
+  --color-peligro: var(--peligro);
+  --color-chiva-amarillo: var(--chiva-amarillo);
+  --color-chiva-rojo: var(--chiva-rojo);
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --font-titulo: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+}
+
+body {
+  background: var(--fondo);
+  color: var(--texto);
+}
+
+h1,
+h2 {
+  font-family: var(--font-titulo);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  /* Un nombre largo parte la palabra antes de empujar la pantalla. */
+  overflow-wrap: anywhere;
+}
+
+:focus-visible {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
+}
+
+@utility boton {
+  @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-borde bg-superficie px-4 font-bold whitespace-nowrap hover:border-texto disabled:cursor-default disabled:opacity-60;
+}
+
+@utility boton-principal {
+  @apply boton border-relleno bg-relleno text-sobre-relleno;
+}
+
+/* En claro un aviso oscurecido se ve café: la insignia va en amarillo con texto negro. */
+@utility insignia-aviso {
+  @apply text-alerta;
+  :root:not([data-tema='oscuro']) & {
+    border-color: #ffc21a;
+    background-color: #ffc21a;
+  }
+}
+
+@utility tarjeta {
+  @apply rounded-[1.375rem] bg-superficie shadow-[0_1px_3px_rgb(20_20_20/0.1)];
+}
+
+@utility boton-peligro {
+  @apply border-current text-peligro;
+}
+
+@utility campo {
+  @apply min-h-12 w-full rounded-2xl border-2 border-borde bg-superficie px-3 font-normal;
+}
+
+@utility interruptor {
+  @apply relative h-8 w-14 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-suave bg-superficie checked:border-acento checked:bg-relleno disabled:cursor-default disabled:opacity-60 after:absolute after:top-1 after:left-1 after:size-5 after:rounded-full after:bg-suave after:transition-transform after:content-[''] checked:after:translate-x-6 checked:after:bg-sobre-relleno;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+
+/* Spec 13: la paleta de cada barbería. Solo la ponen las páginas del cliente, y solo cambia el
+   acento. */
+:root { --marca-fondo: var(--chiva-amarillo); --marca-texto: #16130a; }
+:root[data-paleta]:not([data-paleta='chiva']) {
+  --marca-fondo: var(--acento);
+  --marca-texto: var(--sobre-acento);
+}
+/* En sus páginas, los botones van con el color de la barbería, no con el amarillo del panel. */
+:root[data-paleta] { --relleno: var(--acento); --sobre-relleno: var(--sobre-acento); }
+:root[data-paleta='chiva'] { --acento:#1f3fb8; --sobre-acento:#ffffff; }
+:root[data-paleta='chiva'][data-tema='oscuro'] { --acento:#ffc21a; --sobre-acento:#16130a; }
+:root[data-paleta='cafetal'] { --acento:#146c43; --sobre-acento:#ffffff; --chiva-amarillo:#2f9e5b; }
+:root[data-paleta='cafetal'][data-tema='oscuro'] { --acento:#6fdca6; --sobre-acento:#0c2417; }
+:root[data-paleta='guayacan'] { --acento:#855600; --sobre-acento:#ffffff; --chiva-amarillo:#ffd02e; }
+:root[data-paleta='guayacan'][data-tema='oscuro'] { --acento:#ffd34d; --sobre-acento:#231a00; }
+:root[data-paleta='caribe'] { --acento:#00647a; --sobre-acento:#ffffff; --chiva-amarillo:#19b5c4; }
+:root[data-paleta='caribe'][data-tema='oscuro'] { --acento:#6bdcec; --sobre-acento:#05242b; }
+:root[data-paleta='mora'] { --acento:#6b2f9c; --sobre-acento:#ffffff; --chiva-amarillo:#8e4bc4; }
+:root[data-paleta='mora'][data-tema='oscuro'] { --acento:#cfaaf7; --sobre-acento:#221036; }
+:root[data-paleta='corozo'] { --acento:#a81f2d; --sobre-acento:#ffffff; --chiva-amarillo:#e0393e; }
+:root[data-paleta='corozo'][data-tema='oscuro'] { --acento:#ffa0a6; --sobre-acento:#2b080c; }
+:root[data-paleta='orquidea'] { --acento:#a02269; --sobre-acento:#ffffff; --chiva-amarillo:#e0559a; }
+:root[data-paleta='orquidea'][data-tema='oscuro'] { --acento:#ffa3ce; --sobre-acento:#2e081c; }
+:root[data-paleta='carbon'] { --acento:#2b2f38; --sobre-acento:#ffffff; --chiva-amarillo:#c9a227; }
+:root[data-paleta='carbon'][data-tema='oscuro'] { --acento:#e6e9f0; --sobre-acento:#16181d; }
+
+/* Los textos legales se imprimen en negro sobre blanco, con cualquier tema. */
+@media print {
+  body,
+  main * {
+    color: #000 !important;
+    background: #fff !important;
+  }
+}

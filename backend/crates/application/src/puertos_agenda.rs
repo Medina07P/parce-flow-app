@@ -1,0 +1,175 @@
+//! Lo que necesitan los casos de uso de la agenda.
+
+use async_trait::async_trait;
+use domain::{EstadoCita, EstadoPermiso, Fecha, Periodo, PermisosBarbero, QuienCancela};
+use uuid::Uuid;
+
+use crate::Miembro;
+use crate::puertos::ErrorRepositorio;
+
+#[derive(Debug, Clone)]
+pub struct CitaAgenda {
+    pub id: Uuid,
+    pub barbero_id: Uuid,
+    pub servicio_id: Uuid,
+    /// Fecha y minuto de inicio en la zona de la barbería.
+    pub fecha: Fecha,
+    pub minuto: u16,
+    pub duracion_min: u16,
+    pub nombre: String,
+    pub apellido: String,
+    pub servicio: String,
+    pub precio: i64,
+    pub nota: String,
+    pub estado: EstadoCita,
+    pub celular: Option<String>,
+    pub cancelada_por: Option<QuienCancela>,
+    /// Sigue en pie dentro de un permiso aprobado. Lo calcula el caso de uso.
+    pub en_permiso: bool,
+    /// El cliente dijo desde su enlace que asiste.
+    pub asiste: bool,
+    /// Las que dio el cliente, si la calificó.
+    pub estrellas: Option<u8>,
+    /// Del enlace de la cita, para escribirle. Lo pone el caso de uso.
+    pub codigo: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Columna {
+    pub id: Uuid,
+    pub nombre: String,
+    pub color: u8,
+    /// Tramos en que trabaja ese día, en minutos.
+    pub turnos: Vec<(u16, u16)>,
+    /// El descanso de la jornada de ese día.
+    pub descanso: Option<(u16, u16)>,
+    /// Permisos aprobados de ese día; todo el día es `(0, 1440)`.
+    pub permisos: Vec<(u16, u16)>,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct OrdenCambio {
+    pub cita: Uuid,
+    /// El estado que la pantalla tenía.
+    pub visto: EstadoCita,
+    pub hacia: EstadoCita,
+    /// Identificador del dispositivo: se aplica una sola vez.
+    pub clave: Uuid,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Resultado {
+    Hecho,
+    Repetido,
+    CambioAntes,
+    FranjaOcupada,
+}
+
+/// Lo que la pantalla mostraba de la cita.
+#[derive(Debug, Clone, Copy)]
+pub struct Visto {
+    pub estado: EstadoCita,
+    pub barbero: Uuid,
+    pub fecha: Fecha,
+    pub minuto: u16,
+}
+
+/// Una cita anotada desde el panel, ya validada.
+#[derive(Debug, Clone)]
+pub struct NuevaCitaPanel {
+    pub clave: Uuid,
+    pub barbero: Uuid,
+    pub servicio: Uuid,
+    pub fecha: Fecha,
+    pub minuto: u16,
+    pub duracion_min: u16,
+    pub precio: i64,
+    pub nombre: String,
+    pub apellido: String,
+    /// Sin celular no hay ficha de cliente.
+    pub celular: Option<String>,
+    pub nota: String,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Movida {
+    pub clave: Uuid,
+    pub cita: Uuid,
+    pub barbero: Uuid,
+    pub servicio: Uuid,
+    pub fecha: Fecha,
+    pub minuto: u16,
+    pub duracion_min: u16,
+    pub precio: i64,
+    pub visto: Visto,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AltaPanel {
+    Creada(Uuid),
+    FranjaOcupada,
+}
+
+/// El permiso ya lo comprobó el caso de uso. Cada escritura queda auditada.
+#[async_trait]
+pub trait RepositorioAgenda: Send + Sync {
+    /// Ficha y permisos de quien pide, si es barbero y tiene ficha.
+    async fn yo(&self, m: &Miembro) -> Result<Option<(Uuid, PermisosBarbero)>, ErrorRepositorio>;
+    async fn columnas(&self, m: &Miembro, fecha: Fecha) -> Result<Vec<Columna>, ErrorRepositorio>;
+    /// Las del día, por hora.
+    async fn citas(&self, m: &Miembro, fecha: Fecha) -> Result<Vec<CitaAgenda>, ErrorRepositorio>;
+    /// (barbero, período, estado); sin barbero es de toda la barbería.
+    async fn permiso(
+        &self,
+        m: &Miembro,
+        id: Uuid,
+    ) -> Result<Option<(Option<Uuid>, Periodo, EstadoPermiso)>, ErrorRepositorio>;
+    /// Las de esos días, por hora.
+    async fn citas_entre(
+        &self,
+        m: &Miembro,
+        desde: Fecha,
+        hasta: Fecha,
+    ) -> Result<Vec<CitaAgenda>, ErrorRepositorio>;
+    /// Las reservadas de hoy en adelante, por fecha.
+    async fn solicitudes(&self, m: &Miembro) -> Result<Vec<CitaAgenda>, ErrorRepositorio>;
+    async fn cita(&self, m: &Miembro, id: Uuid) -> Result<Option<CitaAgenda>, ErrorRepositorio>;
+    async fn cambiar_estado(
+        &self,
+        m: &Miembro,
+        orden: &OrdenCambio,
+    ) -> Result<Resultado, ErrorRepositorio>;
+    /// `None` si el barbero no tiene acceso de barbero.
+    async fn permisos_de(
+        &self,
+        m: &Miembro,
+        barbero: Uuid,
+    ) -> Result<Option<PermisosBarbero>, ErrorRepositorio>;
+    async fn guardar_permisos(
+        &self,
+        m: &Miembro,
+        barbero: Uuid,
+        permisos: PermisosBarbero,
+    ) -> Result<bool, ErrorRepositorio>;
+    async fn senal(&self, m: &Miembro) -> Result<Uuid, ErrorRepositorio>;
+    /// (duración, precio) si el barbero está activo y hace ese servicio activo.
+    async fn oferta(
+        &self,
+        m: &Miembro,
+        barbero: Uuid,
+        servicio: Uuid,
+    ) -> Result<Option<(u16, i64)>, ErrorRepositorio>;
+    /// La cita que se creó con esa clave.
+    async fn por_clave(
+        &self,
+        m: &Miembro,
+        clave: Uuid,
+    ) -> Result<Option<CitaAgenda>, ErrorRepositorio>;
+    async fn agendar(
+        &self,
+        m: &Miembro,
+        nueva: &NuevaCitaPanel,
+    ) -> Result<AltaPanel, ErrorRepositorio>;
+    /// Solo mueve si la cita sigue como se veía.
+    async fn mover(&self, m: &Miembro, movida: &Movida) -> Result<Resultado, ErrorRepositorio>;
+}
