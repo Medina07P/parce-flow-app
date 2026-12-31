@@ -223,6 +223,14 @@ async fn cada_quien_ve_lo_suyo_y_solo_el_dueno_oculta(
         .map(|c| c["oculta"].as_bool().unwrap())
         .collect();
     assert_eq!(ocultas.iter().filter(|o| **o).count(), 1);
+    let quien: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM calificacion k JOIN usuario u ON u.id = k.oculta_por
+         WHERE u.correo = 'ana@b.co'",
+    )
+    .fetch_one(&p.dueno)
+    .await
+    .unwrap();
+    assert_eq!(quien, 1);
     assert_eq!(cambiar(p.ajena, ANA, false).await, StatusCode::NO_CONTENT);
     let acciones: Vec<String> = sqlx::query_scalar(
         "SELECT accion FROM auditoria WHERE accion LIKE 'calificacion%' ORDER BY accion",

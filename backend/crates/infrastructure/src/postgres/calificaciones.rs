@@ -81,11 +81,14 @@ impl RepositorioCalificaciones for RepositorioPostgres {
     ) -> Result<bool, ErrorRepositorio> {
         let mut tx = abrir(self, m).await?;
         let cambiadas = sqlx::query!(
-            "UPDATE calificacion SET oculta_en = CASE WHEN $3 THEN now() END
+            "UPDATE calificacion
+             SET oculta_en = CASE WHEN $3 THEN now() END,
+                 oculta_por = CASE WHEN $3 THEN $4::uuid END
              WHERE barberia_id = $1 AND cita_id = $2",
             m.barberia_id,
             cita,
-            oculta
+            oculta,
+            m.usuario_id
         )
         .execute(&mut *tx)
         .await
