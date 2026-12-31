@@ -44,7 +44,7 @@ export function PorSubir({ barberia, slug }: { barberia: string; slug: string })
           </p>
           <p className="break-words">
             <b>
-              {p.cita.nombre} {p.cita.apellido}
+              {`${p.cita.nombre} ${p.cita.apellido}`.trim()}
             </b>
             {`, ${tituloDia(p.cita.fecha, hoyLocal())}, ${hora12(p.cita.hora)}`}
             {p.tipo === 'estado' && ` · ${QUE[p.hacia]}`}

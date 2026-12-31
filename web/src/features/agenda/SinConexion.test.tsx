@@ -128,13 +128,15 @@ test('lo que el servidor rechazó se muestra y se puede reintentar o descartar',
     clave: 'k1',
     barberia: '1',
     cuerpo: {} as never,
-    cita: cita('local:k1', '14:00', 'Pedro', 'confirmada') as never,
+    cita: { ...cita('local:k1', '14:00', 'Pedro', 'confirmada'), apellido: '' } as never,
     rechazo: { codigo: 'franja_ocupada' },
   });
   api();
   montar('/b/el-corte/panel', authFalsa(ANA));
 
   await screen.findByText('Esa hora ya la tomaron.');
+  // Sin apellido no queda un espacio antes de la coma.
+  expect(screen.getByRole('alert').textContent).not.toContain(' ,');
   expect(screen.getByRole('link', { name: 'Elegir otra hora' }).getAttribute('href')).toBe(
     '/b/el-corte/citas/nueva?pendiente=k1&fecha=2026-12-26',
   );
