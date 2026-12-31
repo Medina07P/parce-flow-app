@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use application::{
-    Clientes, Cuentas, Enlaces, IdentidadExterna, Identidades, Reservas, TokenInvalido,
-    VerificadorHumano, VerificadorIdentidad,
+    Clientes, CorteDeCita, Cuentas, Enlaces, IdentidadExterna, Identidades, Reservas,
+    TokenInvalido, VerificadorHumano, VerificadorIdentidad,
 };
 use async_trait::async_trait;
 use axum::{
@@ -147,12 +147,17 @@ async fn preparar(opciones: PgConnectOptions) -> Prueba {
         Arc::new(Sesiones),
         publico,
         enlaces.clone(),
-        privadas,
+        privadas.clone(),
     ));
     let identidades = Arc::new(Identidades::new(
         Arc::new(Sesiones),
         Arc::new(RepositorioPostgres::new(de_la_api.clone())),
         Arc::new(RelojSistema),
+    ));
+    let corte = Arc::new(CorteDeCita::new(
+        identidades.clone(),
+        Arc::new(RepositorioPostgres::new(de_la_api.clone())),
+        privadas,
     ));
     let clientes = Arc::new(Clientes::new(
         identidades,
@@ -163,7 +168,8 @@ async fn preparar(opciones: PgConnectOptions) -> Prueba {
     ));
     let app = api::publico(casos, enlaces, None)
         .merge(api::cuentas(cuentas, None))
-        .merge(api::clientes(clientes));
+        .merge(api::clientes(clientes))
+        .merge(api::corte(corte));
     Prueba {
         app,
         dueno,
@@ -254,6 +260,7 @@ async fn sin_sesion_no_hay_cuenta(_grupo: PgPoolOptions, opciones: PgConnectOpti
         (Method::GET, "/mi/citas", None),
         (Method::DELETE, cita.as_str(), None),
         (Method::GET, "/mi/barberias", None),
+        (Method::GET, "/mi/corte", None),
         (Method::PUT, favorita.as_str(), None),
     ] {
         for token in [None, Some("nulo")] {
@@ -380,4 +387,39 @@ async fn mis_barberias_y_favoritas(_grupo: PgPoolOptions, opciones: PgConnectOpt
     pedir(&p, Method::DELETE, &ruta, Some("u1"), None, None).await;
     let (_, lista) = pedir(&p, Method::GET, "/mi/barberias", Some("u1"), None, None).await;
     assert_eq!(lista[0]["favorita"], false);
+}
+
+async fn subir(p: &Prueba, token: &str, tipo: &str, bytes: &'static [u8]) -> (StatusCode, Value) {
+    let peticion = Request::post(format!("/v1/mi/fotos/{tipo}"))
+        .header(header::AUTHORIZATION, format!("Bearer {token}"))
+        .header(header::CONTENT_TYPE, "image/jpeg")
+        .body(Body::from(bytes))
+        .unwrap();
+    enviar(&p.app, peticion).await
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn las_fotos_del_cliente_no_son_publicas(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let p = preparar(opciones).await;
+    crear_cuenta(&p, "u1").await;
+    crear_cuenta(&p, "u2").await;
+    let (estado, corte) = subir(&p, "u1", "corte", &[0xFF, 0xD8, 0xFF, 0xE0]).await;
+    assert_eq!(estado, StatusCode::CREATED, "{corte}");
+    let ruta = format!("/mi/fotos/{}", corte["fotos"][0].as_str().unwrap());
+    for (token, esperado) in [
+        (Some("u1"), StatusCode::OK),
+        (Some("u2"), StatusCode::NOT_FOUND),
+        (None, StatusCode::UNAUTHORIZED),
+    ] {
+        let (estado, _) = pedir(&p, Method::GET, &ruta, token, None, None).await;
+        assert_eq!(estado, esperado);
+    }
+    let (estado, cuerpo) = subir(&p, "u1", "corte", b"<svg/>").await;
+    assert_eq!(estado, StatusCode::UNPROCESSABLE_ENTITY, "{cuerpo}");
+    assert_eq!(cuerpo["codigo"], "imagen_no_valida");
+    let (estado, cuerpo) = subir(&p, "u1", "otra", &[0xFF, 0xD8, 0xFF]).await;
+    assert_eq!(cuerpo["codigo"], "dato_no_valido", "{estado}");
+    let (estado, cuerpo) = pedir(&p, Method::DELETE, &ruta, Some("u1"), None, None).await;
+    assert_eq!(estado, StatusCode::OK);
+    assert_eq!(cuerpo["fotos"], json!([]));
 }

@@ -1299,6 +1299,88 @@
         }
       }
     },
+    "/v1/barberias/{id}/citas/{cita}/corte": {
+      "get": {
+        "tags": [
+          "corte"
+        ],
+        "operationId": "ver",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cita",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorteRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/citas/{cita}/corte/fotos/{foto}": {
+      "get": {
+        "tags": [
+          "corte"
+        ],
+        "operationId": "foto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cita",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "foto",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La imagen"
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/citas/{cita}/estado": {
       "post": {
         "tags": [
@@ -2366,6 +2448,54 @@
         }
       }
     },
+    "/v1/mi/corte": {
+      "get": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "corte",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorteRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "cambiar_corte",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CortePeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorteRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/mi/cuenta": {
       "get": {
         "tags": [
@@ -2421,6 +2551,86 @@
         "responses": {
           "204": {
             "description": ""
+          }
+        }
+      }
+    },
+    "/v1/mi/fotos/{ref}": {
+      "get": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "foto",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La imagen"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "subir_foto",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "description": "`perfil` o `corte`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorteRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "quitar_foto",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorteRespuesta"
+                }
+              }
+            }
           }
         }
       }
@@ -3787,6 +3997,51 @@
             "items": {
               "$ref": "#/components/schemas/TurnoDato"
             }
+          }
+        }
+      },
+      "CortePeticion": {
+        "type": "object",
+        "required": [
+          "nota",
+          "mostrar"
+        ],
+        "properties": {
+          "mostrar": {
+            "type": "boolean"
+          },
+          "nota": {
+            "type": "string"
+          }
+        }
+      },
+      "CorteRespuesta": {
+        "type": "object",
+        "required": [
+          "nota",
+          "mostrar",
+          "fotos"
+        ],
+        "properties": {
+          "fotos": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "mostrar": {
+            "type": "boolean"
+          },
+          "nota": {
+            "type": "string"
+          },
+          "perfil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           }
         }
       },

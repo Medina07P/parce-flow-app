@@ -356,6 +356,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/citas/{cita}/corte": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ver"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/citas/{cita}/corte/fotos/{foto}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["foto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/citas/{cita}/estado": {
         parameters: {
             query?: never;
@@ -676,6 +708,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/mi/corte": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["corte"];
+        put: operations["cambiar_corte"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/mi/cuenta": {
         parameters: {
             query?: never;
@@ -687,6 +735,22 @@ export interface paths {
         put: operations["guardar"];
         post?: never;
         delete: operations["eliminar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mi/fotos/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["foto"];
+        put?: never;
+        post: operations["subir_foto"];
+        delete: operations["quitar_foto"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1122,6 +1186,17 @@ export interface components {
             /** @description Aprobados de ese día; todo el día es de `00:00` a `24:00`. */
             permisos: components["schemas"]["TurnoDato"][];
             turnos: components["schemas"]["TurnoDato"][];
+        };
+        CortePeticion: {
+            mostrar: boolean;
+            nota: string;
+        };
+        CorteRespuesta: {
+            fotos: string[];
+            mostrar: boolean;
+            nota: string;
+            /** Format: uuid */
+            perfil?: string | null;
         };
         CuentaPeticion: {
             /** @description La política de datos; se exige al crearla. */
@@ -2323,6 +2398,50 @@ export interface operations {
             };
         };
     };
+    ver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cita: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorteRespuesta"];
+                };
+            };
+        };
+    };
+    foto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cita: string;
+                foto: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La imagen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     cambiar_estado: {
         parameters: {
             query?: never;
@@ -2975,6 +3094,48 @@ export interface operations {
             };
         };
     };
+    corte: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorteRespuesta"];
+                };
+            };
+        };
+    };
+    cambiar_corte: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CortePeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorteRespuesta"];
+                };
+            };
+        };
+    };
     ver: {
         parameters: {
             query?: never;
@@ -3031,6 +3192,69 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    foto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La imagen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    subir_foto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `perfil` o `corte` */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorteRespuesta"];
+                };
+            };
+        };
+    };
+    quitar_foto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorteRespuesta"];
+                };
             };
         };
     };

@@ -3,9 +3,9 @@ use std::sync::Arc;
 
 use application::{
     Administracion, Agenda, AlmacenDeImagenes, Aviso, Avisos, AvisosEquipo, Calificaciones,
-    Catalogo, Clientes, Cuentas, Enlaces, Entrega, EnviadorDeAvisos, ErrorAviso, FirmaDeEnlaces,
-    Identidades, PaginaLocal, Permisos, Portafolio, ProgramadorDeRecordatorios, RegistroDeBorrados,
-    Reservas, SenalDeCambios, SinSenal, Tarea,
+    Catalogo, Clientes, CorteDeCita, Cuentas, Enlaces, Entrega, EnviadorDeAvisos, ErrorAviso,
+    FirmaDeEnlaces, Identidades, PaginaLocal, Permisos, Portafolio, ProgramadorDeRecordatorios,
+    RegistroDeBorrados, Reservas, SenalDeCambios, SinSenal, Tarea,
 };
 use async_trait::async_trait;
 use infrastructure::disco::AlmacenEnDisco;
@@ -202,10 +202,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             .con_avisos(avisos.clone()),
     );
     let cuentas = Cuentas::new(sesiones, publico, enlaces.clone(), privadas.clone());
+    let base_del_corte = Arc::new(RepositorioPostgres::new(base.clone()));
     let avisos_equipo = AvisosEquipo::new(
         identidades.clone(),
         Arc::new(RepositorioPostgres::new(base)),
     );
+    let corte = CorteDeCita::new(identidades.clone(), base_del_corte, privadas);
     let direccion = SocketAddr::from((Ipv4Addr::UNSPECIFIED, puerto));
     let escucha = tokio::net::TcpListener::bind(direccion).await?;
     let app = api::app(
@@ -219,6 +221,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .merge(api::portafolio(Arc::new(portafolio)))
     .merge(api::pagina(Arc::new(pagina)))
     .merge(api::calificaciones(Arc::new(calificaciones)))
+    .merge(api::corte(Arc::new(corte)))
     .merge(api::avisos_equipo(Arc::new(avisos_equipo)))
     .merge(api::avisos(
         avisos,

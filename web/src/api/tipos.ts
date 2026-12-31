@@ -33,6 +33,7 @@ export type EnlaceDeCita = Esquemas['EnlaceRespuesta'];
 export type CuentaCliente = Esquemas['CuentaRespuesta'];
 export type MiCita = Esquemas['MiCita'];
 export type MiBarberia = Esquemas['MiBarberiaRespuesta'];
+export type Corte = Esquemas['CorteRespuesta'];
 export type MisCitas = Esquemas['MisCitasRespuesta'];
 export type ListaClientes = Esquemas['ListaClientesRespuesta'];
 export type ClienteFila = Esquemas['ClienteFilaRespuesta'];

@@ -4,11 +4,18 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use application::{CitaGuardada, CuentaCliente, Cuentas, DatosCuenta, ErrorAcceso, MiBarberia};
+use application::{
+    CitaGuardada, CuentaCliente, Cuentas, DatosCuenta, ErrorAcceso, MiBarberia, TipoFoto,
+};
 use axum::{
     Json, Router,
-    extract::{Path, Query, State, rejection::QueryRejection},
+    body::Bytes,
+    extract::{
+        DefaultBodyLimit, Path, Query, State,
+        rejection::{BytesRejection, QueryRejection},
+    },
     http::{Extensions, HeaderMap, StatusCode},
+    response::IntoResponse,
     routing::{delete, get, put},
 };
 use serde::{Deserialize, Serialize};
@@ -16,6 +23,7 @@ use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::admin::Cuerpo;
+use crate::corte::{CorteRespuesta, privada};
 use crate::enlace::{self, EnlaceRespuesta};
 use crate::errores::ErrorApi;
 use crate::identidad::Token;
@@ -29,6 +37,9 @@ pub struct Rutas {
     cabecera_ip: Option<String>,
     consultas: Limitador,
     cambios: Limitador,
+    /// «Mi corte»: subir y guardar, y pedir sus imágenes.
+    subidas: Limitador,
+    imagenes: Limitador,
 }
 
 type Estado = State<Arc<Rutas>>;
@@ -54,6 +65,15 @@ pub fn cuentas(casos: Arc<Cuentas>, cabecera_ip: Option<String>) -> Router {
         .route("/v1/mi/cuenta", get(ver).put(guardar).delete(eliminar))
         .route("/v1/mi/citas", get(citas).post(guardar_cita))
         .route("/v1/mi/citas/{cita}", delete(quitar_cita))
+        .route("/v1/mi/corte", get(corte).put(cambiar_corte))
+        // Al subir es el tipo y en lo demás el id: axum no admite dos nombres en ese sitio.
+        .route(
+            "/v1/mi/fotos/{ref}",
+            get(foto)
+                .post(subir_foto)
+                .delete(quitar_foto)
+                .layer(DefaultBodyLimit::max(crate::MAX_CUERPO_FOTO)),
+        )
         .route("/v1/mi/barberias", get(barberias))
         .route(
             "/v1/mi/barberias/{id}/favorita",
@@ -64,6 +84,8 @@ pub fn cuentas(casos: Arc<Cuentas>, cabecera_ip: Option<String>) -> Router {
             cabecera_ip,
             consultas: Limitador::new(60, MINUTO),
             cambios: Limitador::new(10, 10 * MINUTO),
+            subidas: Limitador::new(20, 10 * MINUTO),
+            imagenes: Limitador::new(120, MINUTO),
         }))
 }
 
@@ -282,4 +304,89 @@ pub async fn desmarcar(
     r.contar(&r.cambios, &cabeceras, &extensiones)?;
     r.casos.marcar_favorita(&token, id, false).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct CortePeticion {
+    nota: String,
+    mostrar: bool,
+}
+
+#[utoipa::path(get, path = "/v1/mi/corte", responses((status = 200, body = CorteRespuesta)))]
+pub async fn corte(
+    State(r): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Token(token): Token,
+) -> Result<Json<CorteRespuesta>, ErrorApi> {
+    r.contar(&r.consultas, &cabeceras, &extensiones)?;
+    Ok(Json(r.casos.corte(&token).await?.into()))
+}
+
+#[utoipa::path(put, path = "/v1/mi/corte", request_body = CortePeticion,
+    responses((status = 200, body = CorteRespuesta)))]
+pub async fn cambiar_corte(
+    State(r): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Token(token): Token,
+    Cuerpo(c): Cuerpo<CortePeticion>,
+) -> Result<Json<CorteRespuesta>, ErrorApi> {
+    r.contar(&r.subidas, &cabeceras, &extensiones)?;
+    let corte = r.casos.cambiar_corte(&token, &c.nota, c.mostrar).await?;
+    Ok(Json(corte.into()))
+}
+
+fn id_de(texto: &str) -> Result<Uuid, ErrorApi> {
+    texto.parse().map_err(|_| ErrorAcceso::NoEncontrada.into())
+}
+
+#[utoipa::path(post, path = "/v1/mi/fotos/{ref}",
+    params(("ref" = String, Path, description = "`perfil` o `corte`")),
+    responses((status = 201, body = CorteRespuesta)))]
+pub async fn subir_foto(
+    State(r): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Token(token): Token,
+    Path(tipo): Path<String>,
+    archivo: Result<Bytes, BytesRejection>,
+) -> Result<(StatusCode, Json<CorteRespuesta>), ErrorApi> {
+    r.contar(&r.subidas, &cabeceras, &extensiones)?;
+    let tipo = match tipo.as_str() {
+        "perfil" => TipoFoto::Perfil,
+        "corte" => TipoFoto::Corte,
+        _ => return Err(ErrorAcceso::DatoNoValido("tipo").into()),
+    };
+    // Pasada del límite llega vacía y se rechaza como las demás.
+    let bytes = archivo.unwrap_or_default();
+    let corte = r.casos.subir_foto(&token, tipo, &bytes).await?;
+    Ok((StatusCode::CREATED, Json(corte.into())))
+}
+
+#[utoipa::path(get, path = "/v1/mi/fotos/{ref}", params(("ref" = String, Path)),
+    responses((status = 200, description = "La imagen")))]
+pub async fn foto(
+    State(r): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Token(token): Token,
+    Path(id): Path<String>,
+) -> Result<impl IntoResponse, ErrorApi> {
+    r.contar(&r.imagenes, &cabeceras, &extensiones)?;
+    Ok(privada(r.casos.foto(&token, id_de(&id)?).await?))
+}
+
+#[utoipa::path(delete, path = "/v1/mi/fotos/{ref}", params(("ref" = String, Path)),
+    responses((status = 200, body = CorteRespuesta)))]
+pub async fn quitar_foto(
+    State(r): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Token(token): Token,
+    Path(id): Path<String>,
+) -> Result<Json<CorteRespuesta>, ErrorApi> {
+    r.contar(&r.subidas, &cabeceras, &extensiones)?;
+    let corte = r.casos.quitar_foto(&token, id_de(&id)?).await?;
+    Ok(Json(corte.into()))
 }
