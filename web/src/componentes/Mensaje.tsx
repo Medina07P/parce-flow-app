@@ -9,6 +9,8 @@ const CAMPOS: Record<string, string> = {
   mapa: 'Pega el enlace de Google Maps o Waze, empezando por https://',
   paleta: 'Elige uno de los colores de la lista.',
   fondo: 'Ese color no sirve. Elige otro.',
+  estrellas: 'Elige de 1 a 5 estrellas.',
+  comentario: 'El comentario admite hasta 280 caracteres.',
   nombre: 'Escribe un nombre de hasta 80 caracteres.',
   apellido: 'Escribe tu apellido.',
   celular: 'Revisa el celular: 10 dígitos, o con + si es de otro país.',

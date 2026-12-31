@@ -13,6 +13,7 @@ import { Bloqueo } from '../reserva/Bloqueo';
 import { Encabezado } from '../reserva/Encabezado';
 import { usePublico } from '../reserva/usePublico';
 import { IconoRed } from './IconoRed';
+import { Opiniones } from './Opiniones';
 import { Trabajos, Visor } from './Trabajos';
 
 const REDES = [
@@ -43,7 +44,7 @@ export function PaginaBarbero() {
         ) : portada.estado === 'error' && portada.codigo !== 'no_encontrada' ? (
           <AvisoError codigo={portada.codigo} reintentar={recargar} />
         ) : datos && elegido ? (
-          <Perfil slug={slug} barberia={datos.nombre} barbero={elegido} />
+          <Perfil slug={slug} barberia={datos.nombre} hoy={datos.hoy} barbero={elegido} />
         ) : (
           <>
             <Bloqueo
@@ -64,10 +65,12 @@ export function PaginaBarbero() {
 function Perfil({
   slug,
   barberia,
+  hoy,
   barbero,
 }: {
   slug: string;
   barberia: string;
+  hoy: string;
   barbero: BarberoOfrecido;
 }) {
   const redes = REDES.filter(([clave]) => barbero[clave]);
@@ -135,6 +138,10 @@ function Perfil({
           ))}
         </nav>
       )}
+      <Opiniones
+        ruta={`/publico/barberias/${encodeURIComponent(slug)}/barberos/${encodeURIComponent(barbero.identificador)}/calificaciones`}
+        hoy={hoy}
+      />
       <Trabajos publicaciones={publicaciones} />
       {reservar ? (
         <div className="sticky bottom-0 -mx-4 border-t-2 border-texto bg-superficie px-4 py-3">

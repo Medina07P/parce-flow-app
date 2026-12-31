@@ -39,3 +39,5 @@ export type NotaCliente = Esquemas['NotaRespuesta'];
 export type Album = Esquemas['AlbumRespuesta'];
 export type PublicacionPortafolio = Esquemas['PublicacionDato'];
 export type Trabajos = Esquemas['TrabajosRespuesta'];
+export type Opiniones = Esquemas['OpinionesRespuesta'];
+export type CalificacionesDelEquipo = Esquemas['CalificacionesRespuesta'];

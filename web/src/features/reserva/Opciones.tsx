@@ -1,5 +1,6 @@
-import { ChevronRight, Users } from 'lucide-react';
+import { ChevronRight, Star, Users } from 'lucide-react';
 import type { BarberoOfrecido, ServicioOfrecido } from '../../api/tipos';
+import { nota } from '../../componentes/nota';
 import { Paso, Tarjeta } from './Paso';
 import { Retrato } from './Retrato';
 import { pesos } from './textos';
@@ -77,7 +78,19 @@ export function PasoBarbero({
                 {...opcion(b.id)}
                 inicio={<Retrato barbero={b} />}
                 titulo={b.nombre}
-                detalle={b.descripcion}
+                detalle={
+                  (b.descripcion || b.calificaciones > 0) && (
+                    <>
+                      {b.descripcion}
+                      {b.promedio != null && (
+                        <span className="flex items-center gap-1 font-bold text-texto">
+                          <Star aria-hidden size={14} className="fill-acento text-acento" />
+                          {nota(b.promedio)} ({b.calificaciones})
+                        </span>
+                      )}
+                    </>
+                  )
+                }
               />
               {/* En otra pestaña, para no perder lo ya elegido. */}
               <a
