@@ -50,6 +50,10 @@ Destruir la anterior: las activas cuentan en la cuota gratuita. Después, volver
 
 Si se pierde la clave privada, los respaldos no sirven.
 
+Una clave nueva se genera con `age-keygen -pq=false -o RUTA`: sin `-pq=false`, `age` 1.4 crea una
+poscuántica que el `age` de Ubuntu 24.04 no entiende. La pública va en la variable
+`RESPALDO_CLAVE_PUBLICA`.
+
 ## Avisos push (una vez por entorno)
 
 En Cloud Shell, con `PROYECTO` puesto:
