@@ -14,5 +14,7 @@ export interface Auth {
   /** Vuelve a leer la cuenta para saber si ya se verificó el correo. */
   actualizar(): Promise<void>;
   token(): Promise<string>;
+  /** Borra el acceso (correo o Google) de quien está dentro. */
+  borrarUsuario(): Promise<void>;
   salir(): Promise<void>;
 }

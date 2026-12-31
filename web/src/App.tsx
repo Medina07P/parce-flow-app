@@ -30,6 +30,7 @@ import { Solicitudes } from './features/agenda/Solicitudes';
 import { Inicio } from './features/panel/Inicio';
 import { Portafolio } from './features/portafolio/Portafolio';
 import { Panel } from './features/panel/Panel';
+import { MiPerfil } from './features/mi/MiPerfil';
 import { PaginaBarbero } from './features/barbero/PaginaBarbero';
 import { Protegida } from './features/panel/Protegida';
 import { Terminos } from './features/legal/Terminos';
@@ -91,6 +92,7 @@ export function Rutas() {
         </Route>
         <Route element={<ConMarca />}>
           <Route path="/entrar" element={<Entrar />} />
+          <Route path="/mi" element={<MiPerfil />} />
           <Route path="/" element={<Raiz />} />
           <Route
             path="/b/:slug/panel"

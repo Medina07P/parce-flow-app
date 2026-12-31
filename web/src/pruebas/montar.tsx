@@ -21,6 +21,7 @@ export function authFalsa(usuario: UsuarioSesion | null): Auth {
     actualizar: vi.fn(async () => {}),
     token: vi.fn(async () => 'token'),
     salir: vi.fn(async () => {}),
+    borrarUsuario: vi.fn(async () => {}),
   };
 }
 
@@ -39,7 +40,8 @@ export function apiFalsa(respuestas: Record<string, [number, unknown]>) {
   const fetchFalso = vi.fn(async (url: string, opciones?: RequestInit) => {
     const [estado, cuerpo] = respuestas[`${opciones?.method ?? 'GET'} ${url}`] ??
       respuestas[url] ?? [404, { codigo: 'no_encontrada' }];
-    return new Response(JSON.stringify(cuerpo), { status: estado });
+    // Un 204 no admite cuerpo.
+    return new Response(estado === 204 ? null : JSON.stringify(cuerpo), { status: estado });
   });
   vi.stubGlobal('fetch', fetchFalso);
   return fetchFalso;

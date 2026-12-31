@@ -24,6 +24,7 @@ const auth: Auth = {
   actualizar: nada,
   token: async () => 'vitrina',
   salir: nada,
+  borrarUsuario: async () => {},
 };
 
 createRoot(document.getElementById('raiz')!).render(
