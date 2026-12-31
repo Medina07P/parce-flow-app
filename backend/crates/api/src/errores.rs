@@ -48,6 +48,7 @@ impl IntoResponse for ErrorApi {
             CitaNoEncontrada => (StatusCode::NOT_FOUND, "cita_no_encontrada"),
             PlazoVencido => (StatusCode::CONFLICT, "plazo_vencido"),
             CitaCambio => (StatusCode::CONFLICT, "cita_cambio"),
+            CitaDeOtraCuenta => (StatusCode::CONFLICT, "cita_de_otra_cuenta"),
             CitaNoCalificable => (StatusCode::CONFLICT, "cita_no_calificable"),
             NotaCambio => (StatusCode::CONFLICT, "nota_cambio"),
             ClienteConCitas => (StatusCode::CONFLICT, "cliente_con_citas"),

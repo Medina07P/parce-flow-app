@@ -612,6 +612,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/mi/citas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["citas"];
+        put?: never;
+        post: operations["guardar_cita"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mi/citas/{cita}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["quitar_cita"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mi/cuenta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ver"];
+        put: operations["guardar"];
+        post?: never;
+        delete: operations["eliminar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/publico/barberias/{slug}": {
         parameters: {
             query?: never;
@@ -1043,6 +1091,17 @@ export interface components {
             permisos: components["schemas"]["TurnoDato"][];
             turnos: components["schemas"]["TurnoDato"][];
         };
+        CuentaPeticion: {
+            /** @description La política de datos; se exige al crearla. */
+            acepta?: boolean;
+            /** @description Vacío lo quita. */
+            celular?: string;
+            nombre: string;
+        };
+        CuentaRespuesta: {
+            celular?: string | null;
+            nombre: string;
+        };
         DetalleRespuesta: {
             duenos: components["schemas"]["DuenoRespuesta"][];
             estado: components["schemas"]["EstadoCodigo"];
@@ -1155,6 +1214,19 @@ export interface components {
             hay_mas: boolean;
             /** Format: int64 */
             total: number;
+        };
+        MiCita: components["schemas"]["EnlaceRespuesta"] & {
+            /** Format: uuid */
+            cita: string;
+            /** @description El de su enlace. */
+            codigo: string;
+        };
+        MisCitasRespuesta: {
+            hay_mas: boolean;
+            /** @description De la más reciente a la más antigua. */
+            historial: components["schemas"]["MiCita"][];
+            /** @description Todas, de la más cercana a la más lejana. */
+            proximas: components["schemas"]["MiCita"][];
         };
         MoverPeticion: {
             /** Format: uuid */
@@ -2735,6 +2807,124 @@ export interface operations {
         responses: {
             /** @description La imagen */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    citas: {
+        parameters: {
+            query?: {
+                pagina?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MisCitasRespuesta"];
+                };
+            };
+        };
+    };
+    guardar_cita: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Codigo-Cita": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quitar_cita: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cita: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuentaRespuesta"];
+                };
+            };
+        };
+    };
+    guardar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CuentaPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuentaRespuesta"];
+                };
+            };
+        };
+    };
+    eliminar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use application::{
     Administracion, Agenda, AlmacenDeImagenes, Aviso, Avisos, AvisosEquipo, Calificaciones,
-    Catalogo, Clientes, Enlaces, Entrega, EnviadorDeAvisos, ErrorAviso, FirmaDeEnlaces,
+    Catalogo, Clientes, Cuentas, Enlaces, Entrega, EnviadorDeAvisos, ErrorAviso, FirmaDeEnlaces,
     Identidades, PaginaLocal, Permisos, Portafolio, ProgramadorDeRecordatorios, RegistroDeBorrados,
     Reservas, SenalDeCambios, SinSenal, Tarea,
 };
@@ -93,13 +93,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Ok(valor) => valor.parse()?,
         Err(_) => 8080,
     };
-    let verificador = VerificadorFirebase::new(
+    // El mismo para el equipo y para las cuentas de cliente.
+    let sesiones = Arc::new(VerificadorFirebase::new(
         variable("FIREBASE_PROJECT_ID")?,
         Box::new(ClavesDeGoogle::new()),
-    );
+    ));
     let base = conectar(&variable("APP_DATABASE_URL")?)?;
     let identidades = Arc::new(Identidades::new(
-        Arc::new(verificador),
+        sesiones.clone(),
         Arc::new(RepositorioPostgres::new(base.clone())),
         Arc::new(RelojSistema),
     ));
@@ -186,9 +187,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     )
     .con_senal(senal.clone())
     .con_avisos(avisos.clone());
-    let enlaces = Enlaces::new(publico, firma, Arc::new(RelojSistema))
-        .con_senal(senal)
-        .con_avisos(avisos.clone());
+    let enlaces = Arc::new(
+        Enlaces::new(publico.clone(), firma, Arc::new(RelojSistema))
+            .con_senal(senal)
+            .con_avisos(avisos.clone()),
+    );
+    let cuentas = Cuentas::new(sesiones, publico, enlaces.clone());
     let avisos_equipo = AvisosEquipo::new(
         identidades.clone(),
         Arc::new(RepositorioPostgres::new(base)),
@@ -214,7 +218,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     ))
     .merge(api::publico(
         Arc::new(reservas),
-        Arc::new(enlaces),
+        enlaces,
+        variable("CABECERA_IP").ok(),
+    ))
+    .merge(api::cuentas(
+        Arc::new(cuentas),
         variable("CABECERA_IP").ok(),
     ));
     let app = api::borde(app, variable("PROXY_SECRETO").ok());

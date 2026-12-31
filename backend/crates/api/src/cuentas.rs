@@ -1,0 +1,213 @@
+//! Rutas de la cuenta del cliente (spec 16). Con sesión; confirmar, cancelar y calificar se
+//! hacen con el código de cada cita, en las rutas del enlace.
+
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use application::{CitaGuardada, CuentaCliente, Cuentas, DatosCuenta, ErrorAcceso};
+use axum::{
+    Json, Router,
+    extract::{Path, Query, State, rejection::QueryRejection},
+    http::{Extensions, HeaderMap, StatusCode},
+    routing::{delete, get},
+};
+use serde::{Deserialize, Serialize};
+use utoipa::{IntoParams, ToSchema};
+use uuid::Uuid;
+
+use crate::admin::Cuerpo;
+use crate::enlace::{self, EnlaceRespuesta};
+use crate::errores::ErrorApi;
+use crate::identidad::Token;
+use crate::limite::Limitador;
+use crate::publico::ip_de;
+
+const MINUTO: Duration = Duration::from_secs(60);
+
+pub struct Rutas {
+    casos: Arc<Cuentas>,
+    cabecera_ip: Option<String>,
+    consultas: Limitador,
+    cambios: Limitador,
+}
+
+type Estado = State<Arc<Rutas>>;
+
+impl Rutas {
+    fn contar(
+        &self,
+        limite: &Limitador,
+        cabeceras: &HeaderMap,
+        extensiones: &Extensions,
+    ) -> Result<(), ErrorApi> {
+        let ip = ip_de(self.cabecera_ip.as_deref(), cabeceras, extensiones);
+        if limite.permitir(&ip, Instant::now()) {
+            Ok(())
+        } else {
+            Err(ErrorAcceso::DemasiadasPeticiones.into())
+        }
+    }
+}
+
+pub fn cuentas(casos: Arc<Cuentas>, cabecera_ip: Option<String>) -> Router {
+    Router::new()
+        .route("/v1/mi/cuenta", get(ver).put(guardar).delete(eliminar))
+        .route("/v1/mi/citas", get(citas).post(guardar_cita))
+        .route("/v1/mi/citas/{cita}", delete(quitar_cita))
+        .with_state(Arc::new(Rutas {
+            casos,
+            cabecera_ip,
+            consultas: Limitador::new(60, MINUTO),
+            cambios: Limitador::new(10, 10 * MINUTO),
+        }))
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct CuentaRespuesta {
+    nombre: String,
+    celular: Option<String>,
+}
+
+impl From<CuentaCliente> for CuentaRespuesta {
+    fn from(c: CuentaCliente) -> Self {
+        Self {
+            nombre: c.nombre,
+            celular: c.celular,
+        }
+    }
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct CuentaPeticion {
+    nombre: String,
+    /// Vacío lo quita.
+    #[serde(default)]
+    celular: String,
+    /// La política de datos; se exige al crearla.
+    #[serde(default)]
+    acepta: bool,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct MiCita {
+    cita: Uuid,
+    /// El de su enlace.
+    codigo: String,
+    #[serde(flatten)]
+    datos: EnlaceRespuesta,
+}
+
+impl From<CitaGuardada> for MiCita {
+    fn from(c: CitaGuardada) -> Self {
+        Self {
+            cita: c.cita,
+            codigo: c.codigo,
+            datos: c.vista.into(),
+        }
+    }
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct MisCitasRespuesta {
+    /// Todas, de la más cercana a la más lejana.
+    proximas: Vec<MiCita>,
+    /// De la más reciente a la más antigua.
+    historial: Vec<MiCita>,
+    hay_mas: bool,
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct Pagina {
+    #[serde(default)]
+    pagina: u32,
+}
+
+#[utoipa::path(get, path = "/v1/mi/cuenta", responses((status = 200, body = CuentaRespuesta)))]
+pub async fn ver(
+    State(r): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Token(token): Token,
+) -> Result<Json<CuentaRespuesta>, ErrorApi> {
+    r.contar(&r.consultas, &cabeceras, &extensiones)?;
+    Ok(Json(r.casos.ver(&token).await?.into()))
+}
+
+#[utoipa::path(put, path = "/v1/mi/cuenta", request_body = CuentaPeticion,
+    responses((status = 200, body = CuentaRespuesta)))]
+pub async fn guardar(
+    State(r): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Token(token): Token,
+    Cuerpo(c): Cuerpo<CuentaPeticion>,
+) -> Result<Json<CuentaRespuesta>, ErrorApi> {
+    r.contar(&r.cambios, &cabeceras, &extensiones)?;
+    let datos = DatosCuenta {
+        nombre: c.nombre,
+        celular: c.celular,
+        acepta: c.acepta,
+    };
+    Ok(Json(r.casos.guardar(&token, datos).await?.into()))
+}
+
+#[utoipa::path(delete, path = "/v1/mi/cuenta", responses((status = 204)))]
+pub async fn eliminar(
+    State(r): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Token(token): Token,
+) -> Result<StatusCode, ErrorApi> {
+    r.contar(&r.cambios, &cabeceras, &extensiones)?;
+    r.casos.eliminar(&token).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(post, path = "/v1/mi/citas", params(("X-Codigo-Cita" = String, Header)),
+    responses((status = 204)))]
+pub async fn guardar_cita(
+    State(r): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Token(token): Token,
+) -> Result<StatusCode, ErrorApi> {
+    r.contar(&r.cambios, &cabeceras, &extensiones)?;
+    r.casos
+        .guardar_cita(&token, enlace::codigo(&cabeceras)?)
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(get, path = "/v1/mi/citas", params(Pagina),
+    responses((status = 200, body = MisCitasRespuesta)))]
+pub async fn citas(
+    State(r): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Token(token): Token,
+    consulta: Result<Query<Pagina>, QueryRejection>,
+) -> Result<Json<MisCitasRespuesta>, ErrorApi> {
+    r.contar(&r.consultas, &cabeceras, &extensiones)?;
+    let Query(c) = consulta.map_err(|_| ErrorAcceso::DatoNoValido("pagina"))?;
+    let mias = r.casos.citas(&token, c.pagina).await?;
+    Ok(Json(MisCitasRespuesta {
+        proximas: mias.proximas.into_iter().map(Into::into).collect(),
+        historial: mias.historial.into_iter().map(Into::into).collect(),
+        hay_mas: mias.hay_mas,
+    }))
+}
+
+#[utoipa::path(delete, path = "/v1/mi/citas/{cita}", params(("cita" = Uuid, Path)),
+    responses((status = 204)))]
+pub async fn quitar_cita(
+    State(r): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Token(token): Token,
+    Path(cita): Path<Uuid>,
+) -> Result<StatusCode, ErrorApi> {
+    r.contar(&r.cambios, &cabeceras, &extensiones)?;
+    r.casos.quitar_cita(&token, cita).await?;
+    Ok(StatusCode::NO_CONTENT)
+}

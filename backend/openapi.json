@@ -2220,6 +2220,142 @@
         }
       }
     },
+    "/v1/mi/citas": {
+      "get": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "citas",
+        "parameters": [
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MisCitasRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "guardar_cita",
+        "parameters": [
+          {
+            "name": "X-Codigo-Cita",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/mi/citas/{cita}": {
+      "delete": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "quitar_cita",
+        "parameters": [
+          {
+            "name": "cita",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/mi/cuenta": {
+      "get": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "ver",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CuentaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "guardar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CuentaPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CuentaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "eliminar",
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/publico/barberias/{slug}": {
       "get": {
         "tags": [
@@ -3585,6 +3721,42 @@
           }
         }
       },
+      "CuentaPeticion": {
+        "type": "object",
+        "required": [
+          "nombre"
+        ],
+        "properties": {
+          "acepta": {
+            "type": "boolean",
+            "description": "La política de datos; se exige al crearla."
+          },
+          "celular": {
+            "type": "string",
+            "description": "Vacío lo quita."
+          },
+          "nombre": {
+            "type": "string"
+          }
+        }
+      },
+      "CuentaRespuesta": {
+        "type": "object",
+        "required": [
+          "nombre"
+        ],
+        "properties": {
+          "celular": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nombre": {
+            "type": "string"
+          }
+        }
+      },
       "DetalleRespuesta": {
         "type": "object",
         "required": [
@@ -4024,6 +4196,57 @@
           "total": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "MiCita": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/EnlaceRespuesta"
+          },
+          {
+            "type": "object",
+            "required": [
+              "cita",
+              "codigo"
+            ],
+            "properties": {
+              "cita": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "codigo": {
+                "type": "string",
+                "description": "El de su enlace."
+              }
+            }
+          }
+        ]
+      },
+      "MisCitasRespuesta": {
+        "type": "object",
+        "required": [
+          "proximas",
+          "historial",
+          "hay_mas"
+        ],
+        "properties": {
+          "hay_mas": {
+            "type": "boolean"
+          },
+          "historial": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MiCita"
+            },
+            "description": "De la más reciente a la más antigua."
+          },
+          "proximas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MiCita"
+            },
+            "description": "Todas, de la más cercana a la más lejana."
           }
         }
       },
