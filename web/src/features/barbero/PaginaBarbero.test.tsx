@@ -164,3 +164,11 @@ test('sin calificaciones lo dice', async () => {
 
   await screen.findByText('Sin calificaciones todavía.');
 });
+
+test('lleva la portada de la barbería', async () => {
+  apiFalsa({ [BASE]: [200, { ...PORTADA, portada: 'p.jpg' }] });
+  montar('/b/el-corte/con/juan', authFalsa(null));
+
+  await screen.findByRole('heading', { name: 'Juan' });
+  expect(document.querySelector('img[src="/v1/fotos/p.jpg"]')).not.toBeNull();
+});

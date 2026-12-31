@@ -44,7 +44,16 @@ export function PaginaBarbero() {
         ) : portada.estado === 'error' && portada.codigo !== 'no_encontrada' ? (
           <AvisoError codigo={portada.codigo} reintentar={recargar} />
         ) : datos && elegido ? (
-          <Perfil slug={slug} barberia={datos.nombre} hoy={datos.hoy} barbero={elegido} />
+          <>
+            {datos.portada && (
+              <img
+                src={`/v1/fotos/${datos.portada}`}
+                alt=""
+                className="mb-4 aspect-video w-full rounded-3xl border-2 border-texto object-cover"
+              />
+            )}
+            <Perfil slug={slug} barberia={datos.nombre} hoy={datos.hoy} barbero={elegido} />
+          </>
         ) : (
           <>
             <Bloqueo

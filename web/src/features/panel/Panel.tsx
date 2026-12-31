@@ -16,6 +16,7 @@ import type {
   ListaClientes,
   PanelBarberia,
   Permiso,
+  PortadaPublica,
   Servicio,
 } from '../../api/tipos';
 import { type Recurso, useRecurso } from '../../api/useRecurso';
@@ -23,8 +24,11 @@ import { AvisoError, Cargando } from '../../componentes/Estados';
 import { Iniciales } from '../../componentes/Iniciales';
 import { Insignia } from '../../componentes/Insignia';
 import { hoy, turno } from '../horario/horas';
+import { Marca } from '../pagina/Marca';
+import { PortadaConLogo } from '../pagina/PortadaConLogo';
 import { EstadoPermiso } from '../permisos/EstadoPermiso';
 import { diaCorto } from '../reserva/textos';
+import { usePublico } from '../reserva/usePublico';
 import { AvisosDelEquipo } from './AvisosDelEquipo';
 import { ConBarberia } from './ConBarberia';
 import { Baldosa, Mosaico } from './Mosaico';
@@ -44,16 +48,32 @@ export function InicioPanel({ barberia }: { barberia: PanelBarberia }) {
   );
 }
 
-function Cabecera({ barberia: { nombre, estado }, dia }: { barberia: PanelBarberia; dia?: string }) {
+function Cabecera({
+  barberia: { slug, nombre, estado },
+  dia,
+}: {
+  barberia: PanelBarberia;
+  dia?: string;
+}) {
+  // El logo y la portada son públicos; si no llegan, quedan las iniciales.
+  const [pagina] = usePublico<PortadaPublica>(`/publico/barberias/${encodeURIComponent(slug)}`);
+  const { logo, portada } = pagina.estado === 'listo' ? pagina.datos : {};
   return (
     <>
-      <div className="flex items-center gap-3">
-        <Iniciales nombre={nombre} />
-        <div className="min-w-0">
-          <h1 className="text-2xl">{nombre}</h1>
+      {portada ? (
+        <div className="space-y-2">
+          <PortadaConLogo nombre={nombre} logo={logo} portada={portada} />
           {dia && <p className="text-sm text-suave">{dia}</p>}
         </div>
-      </div>
+      ) : (
+        <div className="flex items-center gap-3">
+          {logo ? <Marca nombre={nombre} logo={logo} /> : <Iniciales nombre={nombre} />}
+          <div className="min-w-0">
+            <h1 className="text-2xl">{nombre}</h1>
+            {dia && <p className="text-sm text-suave">{dia}</p>}
+          </div>
+        </div>
+      )}
       {estado !== 'al_dia' && <Insignia estado={estado} />}
     </>
   );

@@ -1,7 +1,7 @@
 import { MapPin } from 'lucide-react';
 import type { PortadaPublica } from '../../api/tipos';
 import { IconoRed } from '../barbero/IconoRed';
-import { Marca } from './Marca';
+import { PortadaConLogo } from './PortadaConLogo';
 
 const REDES = [
   ['instagram', 'Instagram'],
@@ -17,19 +17,7 @@ export function DatosLocal({ barberia }: { barberia: PortadaPublica }) {
   if (!portada && !descripcion && !direccion && !mapa && redes.length === 0) return null;
   return (
     <div className="space-y-3">
-      {portada && (
-        <>
-          <img
-            src={`/v1/fotos/${portada}`}
-            alt=""
-            className="aspect-video w-full rounded-3xl border-2 border-texto object-cover"
-          />
-          <div className="relative -mt-11 flex items-start gap-3 px-3">
-            <Marca nombre={nombre} logo={logo} grande />
-            <h1 className="mt-10 min-w-0 text-3xl break-words">{nombre}</h1>
-          </div>
-        </>
-      )}
+      {portada && <PortadaConLogo nombre={nombre} logo={logo} portada={portada} />}
       {descripcion && <p className="break-words">{descripcion}</p>}
       {(direccion || mapa) && (
         <div className="flex flex-wrap items-center justify-end gap-2.5">
