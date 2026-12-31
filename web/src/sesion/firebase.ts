@@ -63,6 +63,8 @@ export function crearAuthFirebase(): Auth {
       avisar();
     },
     token: () => conUsuario().getIdToken(),
+    fotoDeGoogle: () =>
+      auth.currentUser?.providerData.find((p) => p.providerId === 'google.com')?.photoURL ?? null,
     async borrarUsuario() {
       try {
         await deleteUser(conUsuario());

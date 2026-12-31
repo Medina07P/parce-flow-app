@@ -16,5 +16,7 @@ export interface Auth {
   token(): Promise<string>;
   /** Borra el acceso (correo o Google) de quien está dentro. */
   borrarUsuario(): Promise<void>;
+  /** La foto de la cuenta de Google, si entró con ella. */
+  fotoDeGoogle(): string | null;
   salir(): Promise<void>;
 }

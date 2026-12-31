@@ -25,6 +25,7 @@ const auth: Auth = {
   token: async () => 'vitrina',
   salir: nada,
   borrarUsuario: async () => {},
+  fotoDeGoogle: () => null,
 };
 
 createRoot(document.getElementById('raiz')!).render(

@@ -52,3 +52,10 @@ export async function pedir<T>(
   if (respuesta.status === 204) return undefined as T;
   return (await respuesta.json()) as T;
 }
+
+/** Una imagen que solo se entrega con sesión. */
+export async function pedirImagen(ruta: string, token: string): Promise<Blob> {
+  const respuesta = await fetch(`/v1${ruta}`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!respuesta.ok) throw new ErrorApi('no_encontrada');
+  return respuesta.blob();
+}

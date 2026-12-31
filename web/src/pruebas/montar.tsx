@@ -22,6 +22,7 @@ export function authFalsa(usuario: UsuarioSesion | null): Auth {
     token: vi.fn(async () => 'token'),
     salir: vi.fn(async () => {}),
     borrarUsuario: vi.fn(async () => {}),
+    fotoDeGoogle: vi.fn(() => null),
   };
 }
 

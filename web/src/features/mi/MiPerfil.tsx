@@ -7,6 +7,7 @@ import { useSesion } from '../../sesion/contexto';
 import { Formulario } from '../acceso/Formulario';
 import { Citas } from './Citas';
 import { CrearPerfil, ERRORES_CUENTA, NO_SE_PUDO } from './CrearPerfil';
+import { MiCorte } from './MiCorte';
 import { useManifiesto } from './useManifiesto';
 import { codigoDe, useMio } from './useMio';
 
@@ -33,6 +34,7 @@ function Perfil() {
     <div className="space-y-8">
       <h1 className="text-3xl">Mi perfil</h1>
       <Citas />
+      <MiCorte />
       <MiCuenta cuenta={cuenta.datos} />
     </div>
   );
