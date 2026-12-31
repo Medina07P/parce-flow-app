@@ -19,7 +19,7 @@ El entorno de pruebas ya está publicado; `/v1/salud` y la página responden. En
 | Pendiente | Detalle |
 |---|---|
 | Correo de contacto para datos con Cloudflare Email Routing | Una dirección de `parceflow.com` que redirija al correo del titular. Activarlo y probarlo antes de publicar la política |
-| Escribir la política en `/privacidad` | Completa, sin textos de «falta» ni campos vacíos: la razón social y los datos que no existan se omiten. Confirmar con el titular qué datos suyos se publican (el Decreto 1377 de 2013 pide nombre, domicilio, dirección, correo y teléfono). Cada barbería es responsable y parce-flow encargado. Con fecha y versión, que se registra en cada autorización. Que la revise un abogado |
+| Revisar `/privacidad` con un abogado. Solo publica correo y teléfono (decisión del 2026-12-30); al crear la SAS, añadir razón social, domicilio y dirección, que pide el Decreto 1377 de 2013, y subir la versión (`VERSION` en la web y `AUTORIZACION_VERSION` en la API) | Escrita, versión 2026-12-30. Activar antes `privacidad@parceflow.com` |
 | Verificar pruebas, tanda 1 | Entrar con Google y con correo, sin avisos de CSP; superadministrador; dos barberías que no se vean entre sí |
 | Verificar pruebas, tanda 2 | Reserva desde el celular con Turnstile; la cita llega sola a la agenda; foto que sigue tras publicar otra revisión; anonimizar y ver la marca en R2; registros de Cloud Run sin IP |
 | Confirmar detalles de las cuentas | Regla `mensuales/` de R2 en 365 días (quedó en 368); presupuesto de 1 USD en Google Cloud; revisar un token de API de Cloudflare que no se reconoce |
@@ -60,7 +60,6 @@ Se lanza la aplicación completa, con un solo pull request cuando todo esté int
 | Pendiente | Origen |
 |---|---|
 | Publicar la política de tratamiento de datos y el aviso de privacidad | Specs 03 y 07c |
-| La política de `/privacidad` debe informar de las fotos publicadas en los portafolios, de que el primer nombre y el comentario de una calificación son públicos, cómo pedir que se quiten y que los enlaces a videos llevan a sitios de terceros, y que los avisos guardan un identificador del dispositivo y pasan por Google | Spec 12a §4 |
 | Contrato de transmisión de datos con cada barbería, y términos del servicio | Spec 03 |
 | Que un abogado confirme que la casilla marcada por el equipo vale como autorización (Ley 1581) | Spec 07d |
 | Historia de despliegue: producción y fotos en R2 | Specs 06 y 07b |

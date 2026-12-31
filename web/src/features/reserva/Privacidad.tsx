@@ -1,8 +1,172 @@
+import type { ReactNode } from 'react';
+
+const CORREO = 'privacidad@parceflow.com';
+
+// La misma versión que la API guarda con cada autorización (AUTORIZACION_VERSION).
+const VERSION = '2026-12-30';
+
+function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <h2 className="text-xl">{titulo}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Lista({ children }: { children: ReactNode }) {
+  return <ul className="list-disc space-y-1 pl-5">{children}</ul>;
+}
+
 export function Privacidad() {
   return (
-    <main className="mx-auto max-w-md space-y-3 p-4">
-      <h1 className="text-3xl">Política de tratamiento de datos</h1>
-      <p>La política de tratamiento todavía no está publicada.</p>
+    <main className="mx-auto max-w-md space-y-6 p-4">
+      <header className="space-y-2">
+        <h1 className="text-3xl">Política de tratamiento de datos</h1>
+        <p className="text-sm text-suave">
+          Versión {VERSION}. Rige desde el 30 de diciembre de 2026.
+        </p>
+        <p>
+          parce-flow es un servicio para reservar citas en barberías. Aquí se explica qué datos
+          personales se guardan, para qué y cómo pedir cambios, según la Ley 1581 de 2012 y el
+          Decreto 1377 de 2013.
+        </p>
+      </header>
+
+      <Seccion titulo="Quién responde por tus datos">
+        <p>
+          <b>Si reservas una cita,</b> responde la barbería donde reservas. parce-flow guarda los
+          datos por encargo suyo y no los usa para nada propio.
+        </p>
+        <p>
+          <b>Si tienes una cuenta como dueño o barbero,</b> responde parce-flow.
+        </p>
+      </Seccion>
+
+      <Seccion titulo="Contacto">
+        <p>Para consultas, reclamos o solicitudes sobre tus datos:</p>
+        <Lista>
+          <li>
+            Correo:{' '}
+            <a className="font-bold text-acento underline" href={`mailto:${CORREO}`}>
+              {CORREO}
+            </a>
+          </li>
+          <li>
+            Teléfono:{' '}
+            <a className="font-bold text-acento underline" href="tel:+573014518350">
+              301 451 8350
+            </a>
+          </li>
+        </Lista>
+      </Seccion>
+
+      <Seccion titulo="Qué datos se guardan y para qué">
+        <Lista>
+          <li>
+            <b>De quien reserva:</b> nombre, apellido, celular, la nota que escriba y sus citas,
+            para agendar, atenderle y contactarle sobre ellas.
+          </li>
+          <li>
+            <b>De dueños y barberos:</b> nombre y correo, para entrar a la cuenta.
+          </li>
+          <li>
+            <b>Del perfil de cada barbero:</b> foto, especialidades, redes y trabajos, para que el
+            cliente le elija.
+          </li>
+          <li>
+            <b>Si activas los avisos:</b> un identificador de tu dispositivo, para avisarte. Los
+            avisos pasan por los servidores de Google.
+          </li>
+          <li>
+            <b>Datos técnicos,</b> como la dirección IP, para proteger el servicio de abusos. Se
+            conservan máximo 90 días.
+          </li>
+        </Lista>
+        <p>
+          No pedimos documentos de identidad, datos de salud ni datos de tarjetas, así que no los
+          escribas en las notas. No vendemos tus datos ni los usamos para publicidad. Las reservas
+          de menores de edad las debe hacer su madre, padre o acudiente.
+        </p>
+      </Seccion>
+
+      <Seccion titulo="Qué se ve en público">
+        <Lista>
+          <li>El perfil del barbero y las fotos y enlaces de sus trabajos.</li>
+          <li>
+            Si calificas una cita, tus estrellas, tu primer nombre, el mes y tu comentario.
+          </li>
+        </Lista>
+        <p>
+          Puedes pedir que se quite una foto o un comentario. Los enlaces a videos llevan a sitios
+          de terceros, que tienen sus propias políticas.
+        </p>
+      </Seccion>
+
+      <Seccion titulo="Quién más los trata">
+        <p>
+          Para funcionar usamos Neon (base de datos), Google (servidores, inicio de sesión y
+          avisos), Cloudflare (la web, la verificación contra abusos, el correo y las copias de
+          seguridad) y GitHub (que ejecuta la copia de seguridad, cifrada). Varios guardan datos
+          fuera de Colombia, principalmente en Estados Unidos.
+        </p>
+        <p>
+          En tu celular se guarda lo necesario para que la aplicación funcione. Al equipo de la
+          barbería le queda una copia de su agenda para verla sin señal, que se borra al salir de
+          la cuenta.
+        </p>
+      </Seccion>
+
+      <Seccion titulo="Cuánto tiempo">
+        <Lista>
+          <li>
+            Los datos de clientes se anonimizan después de 24 meses sin citas, o antes si lo
+            pides.
+          </li>
+          <li>Los de dueños y barberos se guardan mientras exista la cuenta.</li>
+          <li>
+            Lo que se borre puede seguir en copias de seguridad cifradas hasta por 12 meses.
+          </li>
+        </Lista>
+      </Seccion>
+
+      <Seccion titulo="Tus derechos">
+        <p>Puedes, sin costo:</p>
+        <Lista>
+          <li>Conocer, actualizar y corregir tus datos.</li>
+          <li>Pedir que se borren o revocar la autorización.</li>
+          <li>Pedir la prueba de que autorizaste y saber cómo se han usado.</li>
+          <li>
+            Presentar una queja ante la Superintendencia de Industria y Comercio, después de
+            haber reclamado aquí.
+          </li>
+        </Lista>
+      </Seccion>
+
+      <Seccion titulo="Cómo pedirlo">
+        <p>
+          Escribe o llama a los contactos de arriba y di quién eres, qué pides y cómo responderte.
+          Si eres cliente, también puedes pedirlo directamente en la barbería. Podemos pedirte
+          algo que confirme que los datos son tuyos.
+        </p>
+        <Lista>
+          <li>
+            <b>Consultas:</b> se responden en máximo 10 días hábiles, que se pueden ampliar 5 más.
+          </li>
+          <li>
+            <b>Reclamos</b> (corregir, borrar o revocar): se responden en máximo 15 días hábiles,
+            que se pueden ampliar 8 más. En los dos casos te avisamos si hace falta ampliar.
+          </li>
+        </Lista>
+      </Seccion>
+
+      <Seccion titulo="Cambios">
+        <p>
+          Si la política cambia en algo importante, se publica aquí con una versión nueva antes de
+          aplicarla. Las bases de datos se conservan mientras se preste el servicio y por los
+          plazos de esta política.
+        </p>
+      </Seccion>
     </main>
   );
 }
