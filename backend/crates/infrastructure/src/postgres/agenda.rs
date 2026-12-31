@@ -49,7 +49,8 @@ async fn leer_citas(
                   c.duracion_min, c.nombre, c.apellido, s.nombre AS servicio, c.precio, c.nota,
                   c.estado, c.cancelada_por, cl.celular AS "celular?",
                   (c.asistencia_en IS NOT NULL) AS "asiste!",
-                  k.estrellas AS "estrellas?"
+                  k.estrellas AS "estrellas?",
+                  faltas_de(c.cliente_id) AS "inasistencias!"
            FROM cita c
            JOIN barberia n ON n.id = c.barberia_id
            JOIN servicio s ON s.id = c.servicio_id
@@ -101,6 +102,8 @@ async fn leer_citas(
                 en_permiso: false,
                 asiste: f.asiste,
                 estrellas: f.estrellas.and_then(|n| u8::try_from(n).ok()),
+                inasistencias: u32::try_from(f.inasistencias)
+                    .map_err(|_| ilegible("inasistencias"))?,
                 codigo: None,
             })
         })
@@ -527,6 +530,15 @@ impl RepositorioAgenda for RepositorioPostgres {
                 }
             }
         }
+    }
+
+    async fn faltas_de_celular(&self, m: &Miembro, celular: &str) -> Result<u32, ErrorRepositorio> {
+        let mut tx = abrir(self, m).await?;
+        let faltas = sqlx::query_scalar!(r#"SELECT faltas_de_celular($1) AS "faltas!""#, celular)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(fallo)?;
+        u32::try_from(faltas).map_err(|_| ilegible("inasistencias"))
     }
 
     async fn mover(&self, m: &Miembro, c: &Movida) -> Result<Resultado, ErrorRepositorio> {

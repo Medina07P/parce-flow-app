@@ -1621,6 +1621,48 @@
         }
       }
     },
+    "/v1/barberias/{id}/clientes/inasistencias": {
+      "post": {
+        "tags": [
+          "agenda"
+        ],
+        "summary": "Es `POST` para que el celular no quede en los registros de acceso.",
+        "operationId": "faltas",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FaltasPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaltasRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/clientes/{cliente}": {
       "get": {
         "tags": [
@@ -3834,7 +3876,8 @@
           "nota",
           "estado",
           "en_permiso",
-          "asiste"
+          "asiste",
+          "inasistencias"
         ],
         "properties": {
           "apellido": {
@@ -3902,6 +3945,12 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "inasistencias": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Veces que el cliente no asistió en esta barbería.",
+            "minimum": 0
           },
           "nombre": {
             "type": "string"
@@ -4567,6 +4616,30 @@
           "rechazado",
           "anulado"
         ]
+      },
+      "FaltasPeticion": {
+        "type": "object",
+        "required": [
+          "celular"
+        ],
+        "properties": {
+          "celular": {
+            "type": "string"
+          }
+        }
+      },
+      "FaltasRespuesta": {
+        "type": "object",
+        "required": [
+          "inasistencias"
+        ],
+        "properties": {
+          "inasistencias": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
       },
       "FichaRespuesta": {
         "type": "object",

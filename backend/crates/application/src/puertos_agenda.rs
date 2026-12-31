@@ -30,6 +30,8 @@ pub struct CitaAgenda {
     pub asiste: bool,
     /// Las que dio el cliente, si la calificó.
     pub estrellas: Option<u8>,
+    /// Veces que el cliente no asistió en esta barbería.
+    pub inasistencias: u32,
     /// Del enlace de la cita, para escribirle. Lo pone el caso de uso.
     pub codigo: Option<String>,
 }
@@ -170,6 +172,8 @@ pub trait RepositorioAgenda: Send + Sync {
         m: &Miembro,
         nueva: &NuevaCitaPanel,
     ) -> Result<AltaPanel, ErrorRepositorio>;
+    /// Cero si el celular no es de un cliente o nunca ha faltado.
+    async fn faltas_de_celular(&self, m: &Miembro, celular: &str) -> Result<u32, ErrorRepositorio>;
     /// Solo mueve si la cita sigue como se veía.
     async fn mover(&self, m: &Miembro, movida: &Movida) -> Result<Resultado, ErrorRepositorio>;
 }

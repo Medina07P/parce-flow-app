@@ -45,6 +45,7 @@ use crate::{
         agenda::cambiar_estado,
         agenda::crear,
         agenda::mover,
+        agenda::faltas,
         agenda::permisos,
         agenda::guardar_permisos,
         agenda::senal,

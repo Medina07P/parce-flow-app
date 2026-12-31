@@ -102,6 +102,7 @@ fn cita(id: Uuid, barbero: Uuid, minuto: u16, estado: EstadoCita) -> CitaAgenda 
         asiste: false,
         estrellas: None,
         codigo: None,
+        inasistencias: 0,
     }
 }
 
@@ -120,6 +121,8 @@ struct Repo {
     bloqueos: Vec<(u16, u16)>,
     /// El permiso que se consulta.
     permiso: Option<(Option<Uuid>, Periodo, EstadoPermiso)>,
+    /// Los celulares por los que se preguntó.
+    consultados: Mutex<Vec<String>>,
 }
 
 impl Default for Repo {
@@ -141,6 +144,7 @@ impl Default for Repo {
             movidas: Mutex::default(),
             bloqueos: Vec::new(),
             permiso: None,
+            consultados: Mutex::default(),
         }
     }
 }
@@ -247,6 +251,10 @@ impl RepositorioAgenda for Repo {
     ) -> Result<AltaPanel, ErrorRepositorio> {
         self.creadas.lock().unwrap().push(nueva.clone());
         Ok(self.alta)
+    }
+    async fn faltas_de_celular(&self, _: &Miembro, celular: &str) -> Result<u32, ErrorRepositorio> {
+        self.consultados.lock().unwrap().push(celular.to_owned());
+        Ok(2)
     }
     async fn mover(&self, _: &Miembro, movida: &Movida) -> Result<Resultado, ErrorRepositorio> {
         self.movidas.lock().unwrap().push(*movida);
@@ -1091,4 +1099,25 @@ async fn lo_anotado_sin_conexion_entra_aunque_el_dia_ya_paso() {
     assert_eq!(dato(error), "fecha");
     assert!(agenda.crear("t", B, atrasada(true)).await.is_ok());
     assert_eq!(repo.creadas.lock().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn las_faltas_por_celular_piden_poder_agendar() {
+    let (agenda, _) = casos(Rol::Barbero, con(CONFIRMAR));
+    let sin = agenda.faltas("t", B, "300 000 0000").await;
+    assert!(matches!(sin, Err(ErrorAcceso::SinPermiso)));
+
+    let permisos = PermisosBarbero {
+        confirmar: false,
+        ver_celular: false,
+        agendar: true,
+    };
+    let (agenda, repo) = casos(Rol::Barbero, con(permisos));
+    assert_eq!(agenda.faltas("t", B, "300 000 0000").await.unwrap(), 2);
+    assert_eq!(
+        repo.consultados.lock().unwrap().as_slice(),
+        ["+573000000000"]
+    );
+    let malo = agenda.faltas("t", B, "12").await;
+    assert!(matches!(malo, Err(ErrorAcceso::DatoNoValido("celular"))));
 }

@@ -525,3 +525,55 @@ async fn la_agenda_lee_lo_que_hizo_el_cliente(_grupo: PgPoolOptions, opciones: P
     assert_eq!(dia["citas"][0]["cancelada_por"], "cliente");
     assert_eq!(dia["citas"][0]["asiste"], false);
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn las_faltas_se_cuentan_en_la_barberia_y_solo_llega_el_numero(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let p = preparar(opciones.clone()).await;
+    let (_, fecha) = con_reserva(&p.app, &p.mia).await;
+    let dueno = PgPool::connect_with(opciones).await.unwrap();
+
+    // La falta es con otro barbero: Santiago no ve esa cita.
+    let (_, servicios) = ver(&p.app, &format!("{}/servicios", p.mia), ANA).await;
+    let servicio = servicios[0]["id"].clone();
+    let nico = json!({"nombre": "Nico", "color": 1, "servicios": [servicio], "activo": true,
+                      "soy_yo": false});
+    let nico = crear(&p.app, &format!("{}/barberos", p.mia), nico).await;
+    let alta = json!({"barbero_id": nico["id"], "servicio_id": servicio, "fecha": fecha,
+        "hora": "10:00", "fuera_de_horario": true, "nombre": "Camila",
+        "celular": "300 000 0000", "autoriza": true});
+    let citas = format!("{}/citas", p.mia);
+    let (estado, falta) = con_clave(&p.app, &citas, ANA, Uuid::new_v4(), alta).await;
+    assert_eq!(estado, StatusCode::OK, "{falta}");
+    sqlx::query("UPDATE cita SET estado = 'no_asistio' WHERE id = $1")
+        .bind(Uuid::parse_str(falta["id"].as_str().unwrap()).unwrap())
+        .execute(&dueno)
+        .await
+        .unwrap();
+
+    let agenda = format!("{}/agenda?fecha={fecha}", p.mia);
+    let (_, suyo) = ver(&p.app, &agenda, SANTI).await;
+    assert_eq!(suyo["citas"].as_array().unwrap().len(), 1, "{suyo}");
+    assert_eq!(suyo["citas"][0]["inasistencias"], 1);
+
+    let ruta = format!("{}/clientes/inasistencias", p.mia);
+    let de = |celular: &str| json!({"celular": celular});
+    let (estado, r) = pedir(&p.app, Method::POST, &ruta, ANA, de("300 000 0000")).await;
+    assert_eq!((estado, r), (StatusCode::OK, json!({"inasistencias": 1})));
+    let (_, r) = pedir(&p.app, Method::POST, &ruta, ANA, de("300 999 9999")).await;
+    assert_eq!(r, json!({"inasistencias": 0}));
+    let (estado, _) = pedir(&p.app, Method::POST, &ruta, SANTI, de("300 000 0000")).await;
+    assert_eq!(estado, StatusCode::FORBIDDEN);
+    let (estado, r) = pedir(&p.app, Method::POST, &ruta, ANA, de("12")).await;
+    assert_eq!(estado, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(r["campo"], "celular");
+
+    // Otra barbería no ve las faltas de esta.
+    let de_otra = format!("{}/clientes/inasistencias", p.ajena);
+    let (_, r) = pedir(&p.app, Method::POST, &de_otra, LUIS, de("300 000 0000")).await;
+    assert_eq!(r, json!({"inasistencias": 0}));
+    let (estado, _) = pedir(&p.app, Method::POST, &de_otra, ANA, de("300 000 0000")).await;
+    assert_eq!(estado, StatusCode::NOT_FOUND);
+}

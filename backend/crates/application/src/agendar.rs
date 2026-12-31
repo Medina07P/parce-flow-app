@@ -51,6 +51,19 @@ impl Agenda {
         }
     }
 
+    /// Para avisar a quien está anotando la cita.
+    pub async fn faltas(
+        &self,
+        token: &str,
+        barberia: Uuid,
+        celular: &str,
+    ) -> Result<u32, ErrorAcceso> {
+        let m = self.identidades.miembro(token, barberia).await?;
+        self.quien_agenda(&m).await?;
+        let celular = leer_celular(celular.trim()).ok_or(ErrorAcceso::DatoNoValido("celular"))?;
+        Ok(self.repositorio.faltas_de_celular(&m, &celular).await?)
+    }
+
     /// Fuera del horario solo pasa con la advertencia aceptada.
     async fn revisar_hora(
         &self,

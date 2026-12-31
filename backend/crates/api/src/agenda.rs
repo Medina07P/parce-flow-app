@@ -99,6 +99,8 @@ pub struct CitaAgendaRespuesta {
     /// Solo en las citas atendidas que se calificaron.
     #[serde(skip_serializing_if = "Option::is_none")]
     estrellas: Option<u8>,
+    /// Veces que el cliente no asistió en esta barbería.
+    inasistencias: u32,
     /// Del enlace de la cita; va solo con el celular.
     #[serde(skip_serializing_if = "Option::is_none")]
     codigo: Option<String>,
@@ -124,6 +126,7 @@ impl From<CitaAgenda> for CitaAgendaRespuesta {
             en_permiso: c.en_permiso,
             asiste: c.asiste,
             estrellas: c.estrellas,
+            inasistencias: c.inasistencias,
             codigo: c.codigo,
         }
     }
@@ -421,6 +424,30 @@ pub async fn mover(
         },
     };
     Ok(Json(casos.mover(&token, id, pedido).await?.into()))
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct FaltasPeticion {
+    celular: String,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct FaltasRespuesta {
+    inasistencias: u32,
+}
+
+/// Es `POST` para que el celular no quede en los registros de acceso.
+#[utoipa::path(post, path = "/v1/barberias/{id}/clientes/inasistencias",
+    params(("id" = Uuid, Path)),
+    request_body = FaltasPeticion, responses((status = 200, body = FaltasRespuesta)))]
+pub async fn faltas(
+    State(casos): Casos,
+    Token(token): Token,
+    Path(id): Path<Uuid>,
+    Cuerpo(p): Cuerpo<FaltasPeticion>,
+) -> Result<Json<FaltasRespuesta>, ErrorApi> {
+    let inasistencias = casos.faltas(&token, id, &p.celular).await?;
+    Ok(Json(FaltasRespuesta { inasistencias }))
 }
 
 #[utoipa::path(get, path = "/v1/barberias/{id}/barberos/{bid}/permisos",
