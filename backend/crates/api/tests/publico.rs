@@ -543,3 +543,90 @@ async fn desde_el_enlace_se_califica_la_cita_atendida(
     let (estado, _) = enlace(&p.app, ruta, &format!("{codigo}x"), Some(&pedido)).await;
     assert_eq!(estado, StatusCode::NOT_FOUND);
 }
+
+/// Una cita atendida de ese barbero, ya calificada. `orden` separa los horarios.
+async fn calificada(p: &Prueba, orden: i32, estrellas: i16, comentario: &str) {
+    sqlx::query(
+        "WITH c AS (
+             INSERT INTO cita (barberia_id, barbero_id, servicio_id, periodo, estado, precio,
+                               duracion_min, nombre, apellido, clave)
+             SELECT b.barberia_id, b.id, s.id,
+                    tstzrange(now() - make_interval(hours => $1), now() - make_interval(hours => $1, mins => -30)),
+                    'completada', 1000, 30, 'Ana', 'Secreta', gen_random_uuid()
+             FROM barbero b JOIN servicio s ON s.barberia_id = b.barberia_id LIMIT 1
+             RETURNING id, barberia_id, barbero_id)
+         INSERT INTO calificacion (cita_id, barberia_id, barbero_id, estrellas, nombre, comentario,
+                                   creada_en)
+         SELECT id, barberia_id, barbero_id, $2, 'Ana', $3, now() - make_interval(hours => $1)
+         FROM c",
+    )
+    .bind(orden)
+    .bind(estrellas)
+    .bind(comentario)
+    .execute(&p.dueno)
+    .await
+    .unwrap();
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_publico_ve_promedio_y_comentarios(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let p = preparar(opciones).await;
+    let (_, portada) = ver(&p.app, "el-corte").await;
+    let barbero = &portada["barberos"][0];
+    assert_eq!(barbero["promedio"], Value::Null);
+    assert_eq!(barbero["calificaciones"], 0);
+    let ruta = format!(
+        "el-corte/barberos/{}/calificaciones",
+        barbero["identificador"].as_str().unwrap()
+    );
+
+    calificada(&p, 1, 5, "Excelente").await;
+    calificada(&p, 2, 4, "Oculto").await;
+    calificada(&p, 3, 4, "").await;
+    sqlx::query("UPDATE calificacion SET oculta_en = now() WHERE comentario = 'Oculto'")
+        .execute(&p.dueno)
+        .await
+        .unwrap();
+    let (_, portada) = ver(&p.app, "el-corte").await;
+    assert_eq!(portada["barberos"][0]["promedio"], 4.3);
+    assert_eq!(portada["barberos"][0]["calificaciones"], 3);
+
+    let (estado, lista) = ver(&p.app, &ruta).await;
+    assert_eq!(estado, StatusCode::OK, "{lista}");
+    assert_eq!(lista["total"], 3);
+    assert_eq!(lista["promedio"], 4.3);
+    assert_eq!(lista["hay_mas"], false);
+    assert_eq!(lista["lista"][0]["comentario"], "Excelente");
+    assert_eq!(lista["lista"][1]["comentario"], "");
+    assert_eq!(lista["lista"][0]["mes"].as_str().unwrap().len(), 7);
+    let texto = lista.to_string();
+    assert!(
+        !texto.contains("Oculto") && !texto.contains("Secreta"),
+        "{texto}"
+    );
+
+    // Una cita que deja de estar atendida no cuenta ni se ve.
+    sqlx::query(
+        "UPDATE cita SET estado = 'confirmada'
+         WHERE id IN (SELECT cita_id FROM calificacion WHERE comentario = 'Excelente')",
+    )
+    .execute(&p.dueno)
+    .await
+    .unwrap();
+    let (_, lista) = ver(&p.app, &ruta).await;
+    assert_eq!(lista["total"], 2);
+    assert_eq!(lista["promedio"], 4.0);
+
+    for orden in 4..13 {
+        calificada(&p, orden, 5, "").await;
+    }
+    let (_, primera) = ver(&p.app, &ruta).await;
+    assert_eq!(primera["lista"].as_array().unwrap().len(), 10);
+    assert_eq!(primera["hay_mas"], true);
+    let (_, segunda) = ver(&p.app, &format!("{ruta}?pagina=1")).await;
+    assert_eq!(segunda["lista"].as_array().unwrap().len(), 1);
+    assert_eq!(segunda["hay_mas"], false);
+
+    let (estado, _) = ver(&p.app, "el-corte/barberos/nadie/calificaciones").await;
+    assert_eq!(estado, StatusCode::NOT_FOUND);
+}

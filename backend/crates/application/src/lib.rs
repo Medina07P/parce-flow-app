@@ -57,7 +57,7 @@ pub use puertos_portafolio::{
     Album, AltaPublicacion, Medio, ObtenedorDePortadas, Publicacion, RepositorioPortafolio,
 };
 pub use puertos_reservas::{
-    AltaDeCita, BarberoPublico, Cita, Local, NuevaCita, Ocupacion, Oferta, RepositorioReservas,
-    ServicioPublico, VerificadorHumano,
+    AltaDeCita, BarberoPublico, Cita, Local, NuevaCita, Ocupacion, Oferta, Opinion, Opiniones,
+    RepositorioReservas, ServicioPublico, VerificadorHumano,
 };
 pub use reservas::{AUTORIZACION_VERSION, Portada, Reservas, SolicitudCita};

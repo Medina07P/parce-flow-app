@@ -2,11 +2,11 @@
 
 use application::{
     AltaDeCita, BarberoPublico, Cita, ErrorRepositorio, Local, NuevaCita, Ocupacion, Oferta,
-    Publicacion, Redes, RepositorioReservas, ServicioPublico,
+    Opinion, Opiniones, Publicacion, Redes, RepositorioReservas, ServicioPublico,
 };
 use application::{DatosPagina, MiPagina};
 use async_trait::async_trait;
-use domain::{Fecha, Jornada, MAX_CITAS_FUTURAS, Periodo, leer_hora};
+use domain::{Fecha, Jornada, MAX_CITAS_FUTURAS, POR_PAGINA_PUBLICA, Periodo, leer_hora};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -162,6 +162,59 @@ impl RepositorioReservas for RepositorioPublico {
         .collect()
     }
 
+    async fn opiniones(
+        &self,
+        local: Uuid,
+        barbero: Uuid,
+        pagina: u32,
+    ) -> Result<Opiniones, ErrorRepositorio> {
+        let mut tx = self.abrir(local).await?;
+        let resumen = sqlx::query!(
+            r#"SELECT round(avg(k.estrellas), 1)::float8 AS promedio, count(*) AS "total!"
+               FROM calificacion k
+               JOIN cita c ON c.id = k.cita_id AND c.estado = 'completada'
+               WHERE k.barberia_id = $1 AND k.barbero_id = $2"#,
+            local,
+            barbero
+        )
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(fallo)?;
+        let desde = i64::from(pagina) * POR_PAGINA_PUBLICA;
+        let filas = sqlx::query!(
+            r#"SELECT k.estrellas, k.nombre,
+                      CASE WHEN k.oculta_en IS NULL THEN k.comentario ELSE '' END AS "comentario!",
+                      to_char(k.creada_en AT TIME ZONE n.zona_horaria, 'YYYY-MM') AS "mes!"
+               FROM calificacion k
+               JOIN cita c ON c.id = k.cita_id AND c.estado = 'completada'
+               JOIN barberia n ON n.id = k.barberia_id
+               WHERE k.barberia_id = $1 AND k.barbero_id = $2
+               ORDER BY k.creada_en DESC, k.cita_id LIMIT $3 OFFSET $4"#,
+            local,
+            barbero,
+            POR_PAGINA_PUBLICA,
+            desde
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(fallo)?;
+        let total = u32::try_from(resumen.total).unwrap_or(u32::MAX);
+        Ok(Opiniones {
+            promedio: resumen.promedio,
+            total,
+            hay_mas: desde + POR_PAGINA_PUBLICA < resumen.total,
+            lista: filas
+                .into_iter()
+                .map(|f| Opinion {
+                    estrellas: f.estrellas.try_into().unwrap_or_default(),
+                    nombre: f.nombre,
+                    comentario: f.comentario,
+                    mes: f.mes,
+                })
+                .collect(),
+        })
+    }
+
     async fn oferta(&self, local: Uuid) -> Result<Oferta, ErrorRepositorio> {
         let mut tx = self.abrir(local).await?;
         let servicios = sqlx::query!(
@@ -197,6 +250,17 @@ impl RepositorioReservas for RepositorioPublico {
         .fetch_all(&mut *tx)
         .await
         .map_err(fallo)?;
+        let notas = sqlx::query!(
+            r#"SELECT k.barbero_id, round(avg(k.estrellas), 1)::float8 AS "promedio!",
+                      count(*) AS "total!"
+               FROM calificacion k
+               JOIN cita c ON c.id = k.cita_id AND c.estado = 'completada'
+               WHERE k.barberia_id = $1 GROUP BY k.barbero_id"#,
+            local
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(fallo)?;
         let mut oferta = Oferta {
             servicios: servicios
                 .into_iter()
@@ -223,7 +287,10 @@ impl RepositorioReservas for RepositorioPublico {
                     descanso,
                 });
             }
+            let nota = notas.iter().find(|n| n.barbero_id == b.id);
             oferta.barberos.push(BarberoPublico {
+                promedio: nota.map(|n| n.promedio),
+                calificaciones: nota.map_or(0, |n| n.total.try_into().unwrap_or(u32::MAX)),
                 id: b.id,
                 nombre: b.nombre,
                 color: b.color.into(),

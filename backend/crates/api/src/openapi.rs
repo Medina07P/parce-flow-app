@@ -61,6 +61,7 @@ use crate::{
         pagina::quitar_portada,
         publico::portada,
         publico::trabajos,
+        publico::opiniones,
         publico::disponibilidad,
         publico::crear_cita,
         enlace::ver,

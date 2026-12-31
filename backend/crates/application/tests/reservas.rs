@@ -48,6 +48,8 @@ fn barbero(id: Uuid, jornadas: Vec<Jornada>) -> BarberoPublico {
         foto: None,
         servicios: vec![SERVICIO],
         jornadas,
+        promedio: None,
+        calificaciones: 0,
     }
 }
 
@@ -102,6 +104,9 @@ fn cita(nueva: &NuevaCita) -> Cita {
 impl RepositorioReservas for Repo {
     async fn publicaciones(&self, _: Uuid, _: Uuid) -> Result<Vec<Publicacion>, ErrorRepositorio> {
         Ok(vec![])
+    }
+    async fn opiniones(&self, _: Uuid, _: Uuid, _: u32) -> Result<Opiniones, ErrorRepositorio> {
+        Ok(Opiniones::default())
     }
     async fn local(&self, slug: &str) -> Result<Option<Local>, ErrorRepositorio> {
         Ok(self.local.clone().filter(|_| slug == "el-corte"))

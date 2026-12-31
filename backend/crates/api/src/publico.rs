@@ -79,12 +79,70 @@ impl Publico {
     }
 }
 
+#[derive(Serialize, ToSchema)]
+pub struct OpinionDato {
+    estrellas: u8,
+    nombre: String,
+    comentario: String,
+    /// `AAAA-MM`.
+    mes: String,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct OpinionesRespuesta {
+    promedio: Option<f64>,
+    total: u32,
+    hay_mas: bool,
+    lista: Vec<OpinionDato>,
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct Pagina {
+    #[serde(default)]
+    pagina: u32,
+}
+
+#[utoipa::path(get, path = "/v1/publico/barberias/{slug}/barberos/{identificador}/calificaciones",
+    params(("slug" = String, Path), ("identificador" = String, Path), Pagina),
+    responses((status = 200, body = OpinionesRespuesta)))]
+pub async fn opiniones(
+    State(p): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Path((slug, identificador)): Path<(String, String)>,
+    consulta: Result<Query<Pagina>, QueryRejection>,
+) -> Result<Json<OpinionesRespuesta>, ErrorApi> {
+    Publico::contar(&p.consultas, &p.ip(&cabeceras, &extensiones))?;
+    let Query(c) = consulta.map_err(|_| ErrorAcceso::DatoNoValido("pagina"))?;
+    let o = p.casos.opiniones(&slug, &identificador, c.pagina).await?;
+    Ok(Json(OpinionesRespuesta {
+        promedio: o.promedio,
+        total: o.total,
+        hay_mas: o.hay_mas,
+        lista: o
+            .lista
+            .into_iter()
+            .map(|o| OpinionDato {
+                estrellas: o.estrellas,
+                nombre: o.nombre,
+                comentario: o.comentario,
+                mes: o.mes,
+            })
+            .collect(),
+    }))
+}
+
 pub fn publico(casos: Arc<Reservas>, enlaces: Arc<Enlaces>, cabecera_ip: Option<String>) -> Router {
     Router::new()
         .route("/v1/publico/barberias/{slug}", get(portada))
         .route(
             "/v1/publico/barberias/{slug}/barberos/{identificador}",
             get(trabajos),
+        )
+        .route(
+            "/v1/publico/barberias/{slug}/barberos/{identificador}/calificaciones",
+            get(opiniones),
         )
         .route(
             "/v1/publico/barberias/{slug}/disponibilidad",
@@ -127,6 +185,8 @@ pub struct BarberoOfrecido {
     facebook: Option<String>,
     foto: Option<String>,
     servicios: Vec<Uuid>,
+    promedio: Option<f64>,
+    calificaciones: u32,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -202,6 +262,8 @@ impl From<Portada> for PortadaRespuesta {
                     facebook: b.redes.facebook,
                     foto: b.foto,
                     servicios: b.servicios,
+                    promedio: b.promedio,
+                    calificaciones: b.calificaciones,
                 })
                 .collect(),
         }

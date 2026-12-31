@@ -10,8 +10,8 @@ use uuid::Uuid;
 
 use crate::Publicacion;
 use crate::{
-    AltaDeCita, BarberoPublico, Cita, ErrorAcceso, Local, NuevaCita, Ocupacion, Oferta, Reloj,
-    RepositorioReservas, SenalDeCambios, ServicioPublico, SinSenal, VerificadorHumano,
+    AltaDeCita, BarberoPublico, Cita, ErrorAcceso, Local, NuevaCita, Ocupacion, Oferta, Opiniones,
+    Reloj, RepositorioReservas, SenalDeCambios, ServicioPublico, SinSenal, VerificadorHumano,
 };
 use crate::{DatosPagina, MiPagina};
 
@@ -107,6 +107,26 @@ impl Reservas {
         slug: &str,
         identificador: &str,
     ) -> Result<Vec<Publicacion>, ErrorAcceso> {
+        let (local, barbero) = self.barbero_visible(slug, identificador).await?;
+        Ok(self.repositorio.publicaciones(local, barbero).await?)
+    }
+
+    pub async fn opiniones(
+        &self,
+        slug: &str,
+        identificador: &str,
+        pagina: u32,
+    ) -> Result<Opiniones, ErrorAcceso> {
+        let (local, barbero) = self.barbero_visible(slug, identificador).await?;
+        Ok(self.repositorio.opiniones(local, barbero, pagina).await?)
+    }
+
+    /// La barbería y el barbero de una página pública que se puede ver.
+    async fn barbero_visible(
+        &self,
+        slug: &str,
+        identificador: &str,
+    ) -> Result<(Uuid, Uuid), ErrorAcceso> {
         let local = self.local(slug).await?;
         if !self.recibe(&local) {
             return Err(ErrorAcceso::NoEncontrada);
@@ -118,7 +138,7 @@ impl Reservas {
             .into_iter()
             .find(|b| b.identificador == identificador)
             .ok_or(ErrorAcceso::NoEncontrada)?;
-        Ok(self.repositorio.publicaciones(local.id, barbero.id).await?)
+        Ok((local.id, barbero.id))
     }
 
     pub async fn horas(

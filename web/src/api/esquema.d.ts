@@ -596,6 +596,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/publico/barberias/{slug}/barberos/{identificador}/calificaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["opiniones"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/publico/barberias/{slug}/citas": {
         parameters: {
             query?: never;
@@ -773,6 +789,8 @@ export interface components {
         };
         BarberoOfrecido: {
             /** Format: int32 */
+            calificaciones: number;
+            /** Format: int32 */
             color: number;
             descripcion: string;
             especialidades: string[];
@@ -783,6 +801,8 @@ export interface components {
             identificador: string;
             instagram?: string | null;
             nombre: string;
+            /** Format: double */
+            promedio?: number | null;
             servicios: string[];
             tiktok?: string | null;
             youtube?: string | null;
@@ -1081,6 +1101,22 @@ export interface components {
             paga_hasta?: string | null;
             slug: string;
             zona_horaria: string;
+        };
+        OpinionDato: {
+            comentario: string;
+            /** Format: int32 */
+            estrellas: number;
+            /** @description `AAAA-MM`. */
+            mes: string;
+            nombre: string;
+        };
+        OpinionesRespuesta: {
+            hay_mas: boolean;
+            lista: components["schemas"]["OpinionDato"][];
+            /** Format: double */
+            promedio?: number | null;
+            /** Format: int32 */
+            total: number;
         };
         PaginaPeticion: {
             descripcion: string;
@@ -2544,6 +2580,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrabajosRespuesta"];
+                };
+            };
+        };
+    };
+    opiniones: {
+        parameters: {
+            query?: {
+                pagina?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                identificador: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpinionesRespuesta"];
                 };
             };
         };

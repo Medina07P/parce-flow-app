@@ -2129,6 +2129,54 @@
         }
       }
     },
+    "/v1/publico/barberias/{slug}/barberos/{identificador}/calificaciones": {
+      "get": {
+        "tags": [
+          "publico"
+        ],
+        "operationId": "opiniones",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "identificador",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpinionesRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/publico/barberias/{slug}/citas": {
       "post": {
         "tags": [
@@ -2626,9 +2674,15 @@
           "identificador",
           "descripcion",
           "especialidades",
-          "servicios"
+          "servicios",
+          "calificaciones"
         ],
         "properties": {
+          "calificaciones": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
           "color": {
             "type": "integer",
             "format": "int32"
@@ -2669,6 +2723,13 @@
           },
           "nombre": {
             "type": "string"
+          },
+          "promedio": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
           },
           "servicios": {
             "type": "array",
@@ -3781,6 +3842,63 @@
           },
           "zona_horaria": {
             "type": "string"
+          }
+        }
+      },
+      "OpinionDato": {
+        "type": "object",
+        "required": [
+          "estrellas",
+          "nombre",
+          "comentario",
+          "mes"
+        ],
+        "properties": {
+          "comentario": {
+            "type": "string"
+          },
+          "estrellas": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "mes": {
+            "type": "string",
+            "description": "`AAAA-MM`."
+          },
+          "nombre": {
+            "type": "string"
+          }
+        }
+      },
+      "OpinionesRespuesta": {
+        "type": "object",
+        "required": [
+          "total",
+          "hay_mas",
+          "lista"
+        ],
+        "properties": {
+          "hay_mas": {
+            "type": "boolean"
+          },
+          "lista": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpinionDato"
+            }
+          },
+          "promedio": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           }
         }
       },
