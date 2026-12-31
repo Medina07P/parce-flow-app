@@ -12,7 +12,7 @@ function yo(barberias: unknown[], es_superadmin = false): [number, unknown] {
 test('con una barbería entra directo a su panel y muestra el estado', async () => {
   apiFalsa({
     '/v1/yo': yo([CORTE]),
-    '/v1/barberias/1': [200, { ...CORTE, estado: 'en_gracia' }],
+    '/v1/barberias/1': [200, { ...CORTE, estado: 'en_gracia', en_prueba: false, dias_prueba: null, pidio_premium: false }],
     // Sin configurar, el panel del dueño muestra los pasos y no la agenda.
     '/v1/barberias/1/servicios': [200, []],
     '/v1/barberias/1/barberos': [200, []],
@@ -74,7 +74,7 @@ test('sin sesión manda a entrar', () => {
 test('en «Más» se ven el logo y la portada que puso la barbería', async () => {
   apiFalsa({
     '/v1/yo': yo([CORTE]),
-    '/v1/barberias/1': [200, { ...CORTE, estado: 'al_dia' }],
+    '/v1/barberias/1': [200, { ...CORTE, estado: 'al_dia', en_prueba: false, dias_prueba: null, pidio_premium: false }],
     '/v1/barberias/1/servicios': [200, []],
     '/v1/barberias/1/barberos': [200, []],
     '/v1/publico/barberias/el-corte': [200, { logo: 'l.jpg', portada: 'p.jpg' }],
@@ -89,7 +89,7 @@ test('en «Más» se ven el logo y la portada que puso la barbería', async () =
 test('avisa a qué barbero le falta marcar los servicios', async () => {
   apiFalsa({
     '/v1/yo': yo([CORTE]),
-    '/v1/barberias/1': [200, { ...CORTE, estado: 'al_dia' }],
+    '/v1/barberias/1': [200, { ...CORTE, estado: 'al_dia', en_prueba: false, dias_prueba: null, pidio_premium: false }],
     '/v1/barberias/1/servicios': [200, [{ id: 's1', nombre: 'Corte', activo: true }]],
     '/v1/barberias/1/barberos': [
       200,

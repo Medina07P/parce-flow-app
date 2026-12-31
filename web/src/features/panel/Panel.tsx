@@ -33,6 +33,7 @@ import { AvisosDelEquipo } from './AvisosDelEquipo';
 import { ConBarberia } from './ConBarberia';
 import { Baldosa, Mosaico } from './Mosaico';
 import { cuantos, Pasos } from './Pasos';
+import { Prueba } from './Prueba';
 import { disponibles, estadoDelDia, proximaAusencia } from './resumen';
 import { TarjetaHoy } from './TarjetaHoy';
 
@@ -147,6 +148,7 @@ function DelDueno({ barberia }: { barberia: PanelBarberia }) {
   return (
     <section data-mas className="space-y-3">
       <Cabecera barberia={barberia} dia={datos && !sinConfigurar ? estadoDelDia(datos) : undefined} />
+      <Prueba barberia={barberia} />
       {sinConfigurar ? (
         <Pasos
           slug={slug}
