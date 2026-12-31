@@ -360,3 +360,146 @@ async fn el_premio_se_avisa_una_vez_a_quien_lo_pidio(
     hacer(&l.pool, format!("SELECT premio_avisado('{premio}')")).await;
     assert_eq!(valor::<i64>(&l.pool, destinos).await, 0);
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn la_ventana_del_cumple(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let l = local(opciones, 2, "NULL").await;
+    for (dia, mes, anotado, fecha, esperado) in [
+        (29, 2, "2026-01-01", "2027-02-28", Some(2027)),
+        (29, 2, "2026-01-01", "2027-03-03", Some(2027)),
+        (29, 2, "2026-01-01", "2027-03-04", None),
+        (29, 2, "2026-01-01", "2028-02-29", Some(2028)),
+        (31, 12, "2026-01-01", "2027-01-02", Some(2026)),
+        (2, 1, "2026-01-01", "2026-12-30", Some(2027)),
+        (10, 6, "2027-06-03", "2027-06-10", Some(2027)),
+        (10, 6, "2027-06-04", "2027-06-10", None),
+    ] {
+        let ano: Option<i32> = valor(
+            &l.pool,
+            format!(
+                "SELECT cumple_ano({dia}::smallint, {mes}::smallint, '{anotado}', '{fecha}')"
+            ),
+        )
+        .await;
+        assert_eq!(ano, esperado, "{dia}/{mes} en {fecha}");
+    }
+}
+
+impl Local {
+    /// Cortesía encendida y cumpleaños el 10 de marzo, anotado con tiempo.
+    async fn con_cortesia(&self, columna: &str, dato: &str) {
+        let (b, c) = (self.barberia, self.cliente);
+        hacer(
+            &self.pool,
+            format!(
+                "UPDATE programa_fidelidad SET cumple_activo = true, {columna} = {dato}
+                 WHERE barberia_id = '{b}';
+                 UPDATE cliente SET cumple_dia = 10, cumple_mes = 3, cumple_en = '2026-01-01'
+                 WHERE id = '{c}';"
+            ),
+        )
+        .await;
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_descuento_de_cumple_es_uno_al_ano_y_se_devuelve(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let l = local(opciones, 6, "NULL").await;
+    l.con_cortesia("cumple_descuento", "20").await;
+    let primera = l.cita("2026-03-09", 9, &[l.corte]).await;
+    let segunda = l.cita("2026-03-12", 9, &[l.corte]).await;
+    let tarde = l.cita("2026-03-14", 9, &[l.corte]).await;
+    assert_eq!(l.premio("aplicar_cortesia", tarde).await, "sin_premio");
+    assert_eq!(l.premio("aplicar_cortesia", primera).await, "hecho");
+    assert_eq!(l.premio("aplicar_cortesia", primera).await, "hecho");
+    assert_eq!(l.precio(primera).await, 16000);
+    assert_eq!(l.premio("aplicar_cortesia", segunda).await, "sin_premio");
+    assert_eq!(l.premio("quitar_cortesia", primera).await, "hecho");
+    assert_eq!(l.precio(primera).await, 20000);
+    assert_eq!(l.premio("aplicar_cortesia", segunda).await, "hecho");
+    l.estado(segunda, "cancelada").await;
+    assert_eq!(l.precio(segunda).await, 20000);
+    assert_eq!(l.premio("aplicar_cortesia", primera).await, "hecho");
+    // No quita el sello.
+    l.estado(primera, "completada").await;
+    assert_eq!(l.cuenta().await, (1, 0));
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn dos_descuentos_no_pero_el_texto_si_acompana(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let l = local(opciones, 2, "NULL").await;
+    l.con_cortesia("cumple_descuento", "20").await;
+    l.atendida("2026-02-01", 9).await;
+    l.atendida("2026-02-02", 9).await;
+    let cita = l.cita("2026-03-10", 9, &[l.corte]).await;
+    assert_eq!(l.premio("aplicar_cortesia", cita).await, "hecho");
+    assert_eq!(l.premio("aplicar_premio", cita).await, "sin_premio");
+    assert_eq!(l.premio("quitar_cortesia", cita).await, "hecho");
+    assert_eq!(l.premio("aplicar_premio", cita).await, "hecho");
+    assert_eq!(l.premio("aplicar_cortesia", cita).await, "sin_premio");
+
+    hacer(
+        &l.pool,
+        "UPDATE programa_fidelidad SET cumple_descuento = NULL, cumple_texto = 'Bebida'".into(),
+    )
+    .await;
+    assert_eq!(l.premio("aplicar_cortesia", cita).await, "hecho");
+    assert_eq!(l.precio(cita).await, 10000, "queda solo el 50 % de fidelidad");
+    assert_eq!(l.premio("quitar_premio", cita).await, "hecho");
+    let quedan: i64 = valor(
+        &l.pool,
+        format!("SELECT count(*) FROM premio WHERE cita_id = '{cita}' AND tipo = 'cumpleanos'"),
+    )
+    .await;
+    assert_eq!(quedan, 1, "quitar el premio no quita la cortesía");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_cliente_no_reemplaza_la_fecha_y_la_lista_es_de_su_barberia(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let l = local(opciones, 2, "NULL").await;
+    let (b, c) = (l.barberia, l.cliente);
+    let cita = l.cita("2026-03-01", 9, &[l.corte]).await;
+    let dia = || format!("SELECT cumple_dia FROM cliente WHERE id = '{c}'");
+    let anotar = |d: u8| format!("SELECT anotar_cumple('{cita}', {d}::smallint, 3::smallint)");
+
+    hacer(&l.pool, anotar(5)).await;
+    assert_eq!(valor::<Option<i16>>(&l.pool, dia()).await, None, "apagada");
+    hacer(
+        &l.pool,
+        "UPDATE programa_fidelidad SET cumple_activo = true, cumple_texto = 'Bebida'".into(),
+    )
+    .await;
+    hacer(&l.pool, anotar(5)).await;
+    hacer(&l.pool, anotar(9)).await;
+    assert_eq!(valor::<Option<i16>>(&l.pool, dia()).await, Some(5));
+
+    // El dueño corrige; la misma fecha no reinicia los 7 días.
+    hacer(&l.pool, "SELECT set_config('app.dueno', 'si', false)".into()).await;
+    let guardar = |d: &str, m: &str| format!("SELECT guardar_cumple('{c}', {d}, {m})");
+    let hoy_dia = "extract(day FROM now() AT TIME ZONE 'America/Bogota')::smallint";
+    let hoy_mes = "extract(month FROM now() AT TIME ZONE 'America/Bogota')::smallint";
+    assert_eq!(valor::<String>(&l.pool, guardar(hoy_dia, hoy_mes)).await, "hecho");
+    hacer(&l.pool, "UPDATE cliente SET cumple_en = '2026-01-01'".into()).await;
+    hacer(&l.pool, guardar(hoy_dia, hoy_mes)).await;
+    let cuantos = || "SELECT count(*) FROM cumpleanos_de_semana()".to_string();
+    assert_eq!(valor::<i64>(&l.pool, cuantos()).await, 1);
+
+    hacer(
+        &l.pool,
+        "SELECT set_config('app.barberia_id', gen_random_uuid()::text, false)".into(),
+    )
+    .await;
+    assert_eq!(valor::<i64>(&l.pool, cuantos()).await, 0);
+    hacer(&l.pool, format!("SELECT set_config('app.barberia_id', '{b}', false)")).await;
+    hacer(&l.pool, guardar("NULL", "NULL")).await;
+    assert_eq!(valor::<i64>(&l.pool, cuantos()).await, 0);
+}
