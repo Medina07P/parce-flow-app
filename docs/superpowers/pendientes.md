@@ -18,7 +18,7 @@ El entorno de pruebas ya está publicado; `/v1/salud` y la página responden. En
 
 | Pendiente | Detalle |
 |---|---|
-| Probar `privacidad@parceflow.com` enviándole un correo desde otra cuenta | Configurado el 2026-12-30: Email Routing, `envios.parceflow.com` verificado en Resend y DMARC en `p=none`. El envío desde la aplicación (clave de API como secreto y Resend en la política de privacidad) va con las invitaciones por correo |
+| Enviar correos desde la aplicación: clave de API de Resend como secreto y Resend en la política de `/privacidad` | Va con las invitaciones por correo. La recepción en `privacidad@parceflow.com` y `envios.parceflow.com` quedaron probados y verificados el 2026-12-30 |
 | Revisar `/privacidad` con un abogado. Solo publica correo y teléfono (decisión del 2026-12-30); al crear la SAS, añadir razón social, domicilio y dirección, que pide el Decreto 1377 de 2013, y subir la versión (`VERSION` en la web y `AUTORIZACION_VERSION` en la API) | Escrita, versión 2026-12-30 |
 | Verificar pruebas, tanda 1 | Entrar con Google y con correo, sin avisos de CSP; superadministrador; dos barberías que no se vean entre sí |
 | Verificar pruebas, tanda 2 | Reserva desde el celular con Turnstile; la cita llega sola a la agenda; foto que sigue tras publicar otra revisión; anonimizar y ver la marca en R2; registros de Cloud Run sin IP |
