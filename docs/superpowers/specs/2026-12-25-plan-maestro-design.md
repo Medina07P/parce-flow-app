@@ -57,7 +57,7 @@ Este documento es el índice del proyecto: qué se va a especificar, en qué ord
 | 14 | [Rediseño del panel](2026-12-30-14-rediseno-panel-design.md) (diseño aprobado) | Identidad de parce-flow, «Más» y agenda nuevas | 07d, 13 |
 | 15 | [Apariencia del cliente](2026-12-30-15-apariencia-cliente-design.md) (aprobado; antes de producción) | Marca de parce-flow, sin franja y color de fondo propio | 13, 14 |
 | 16 | [Cuenta del cliente](2026-12-31-16-cuenta-cliente-design.md) (aprobado; versión 2.0) | 07f, 12b, 12c |
-| 17 | [Fidelidad y cumpleaños](2026-12-31-17-fidelidad-design.md) (diseño aprobado; versión 2.0) | 08a, 12c, 16, 21 |
+| 17 | [Fidelidad y cumpleaños](2026-12-31-17-fidelidad-design.md) (aprobado; versión 2.0) | 08a, 12c, 16, 21 |
 | 18 | [Recordatorios para volver](2026-12-31-18-recordatorios-notas.md), notas preliminares (versión 2.0, tras 16 cuenta del cliente y 17 fidelidad) | 16 |
 | 19 | [Foto de perfil y «Mi corte»](2026-12-31-19-foto-y-mi-corte-design.md) (aprobado; versión 2.0, tras la tanda 2 del 16) | 16 |
 | 20 | [Registro, prueba y premium](2026-12-31-20-registro-prueba-design.md) (aprobado; versión 2.0, antes del 17 y el 18) | El dueño se registra solo, prueba 7 días y pide el plan pago | 07a, 12c |

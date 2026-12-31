@@ -1,6 +1,6 @@
 # Spec 17: fidelidad y cumpleaños
 
-**Fecha:** 2026-12-31 · **Estado:** diseño aprobado en conversación; falta que el usuario revise este texto. Parte de la versión 2.0.
+**Fecha:** 2026-12-31 · **Estado:** aprobado completo por el usuario el 2026-12-31. Parte de la versión 2.0.
 
 Amplía los specs [07c](2026-12-26-07c-reservas-design.md) (reserva), [07f](2026-12-26-07f-perfil-barbero-enlace-cita-design.md) (enlace de la cita), [08a](2026-12-26-08a-clientes-design.md) (clientes), [12c](2026-12-30-12c-notificaciones-design.md) (avisos), [16](2026-12-31-16-cuenta-cliente-design.md) (cuenta del cliente) y [21](2026-12-31-21-cambios-cliente-design.md) (varios servicios).
 
