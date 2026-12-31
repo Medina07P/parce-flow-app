@@ -76,5 +76,8 @@ test('salir deja de avisar antes de cerrar la sesión', async () => {
   vi.mocked(auth.salir).mockImplementation(async () => void orden.push('salir'));
   montar('/b/el-corte/mas', auth);
   fireEvent.click(await screen.findByRole('button', { name: 'Salir' }));
+  // Mientras tanto se ve que está saliendo y no se puede tocar dos veces.
+  const boton = await screen.findByRole('button', { name: 'Saliendo…' });
+  expect(boton.hasAttribute('disabled')).toBe(true);
   await waitFor(() => expect(orden).toEqual(['avisos', 'salir']));
 });

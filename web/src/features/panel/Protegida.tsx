@@ -14,6 +14,7 @@ export function Protegida({ children }: { children: ReactNode }) {
   useSincronizar();
   const pendientes = useCola().length;
   const [preguntando, setPreguntando] = useState(false);
+  const [saliendo, setSaliendo] = useState(false);
   useEffect(() => {
     // Solo compilada: en desarrollo no existe la lista y estorbaría la recarga.
     if (import.meta.env.PROD) void navigator.serviceWorker?.register('/avisos-sw.js');
@@ -21,11 +22,17 @@ export function Protegida({ children }: { children: ReactNode }) {
   if (usuario === undefined) return <Cargando />;
   if (!usuario?.verificado) return <Navigate to="/entrar" replace />;
   // Este celular deja de recibir los avisos y olvida la agenda antes de cerrar la sesión.
-  const salir = () =>
-    void olvidarAvisosEquipo(() => auth.token()).finally(() => {
-      borrarDatos();
-      return auth.salir();
-    });
+  const salir = () => {
+    setPreguntando(false);
+    setSaliendo(true);
+    void olvidarAvisosEquipo(() => auth.token())
+      .finally(() => {
+        borrarDatos();
+        return auth.salir();
+      })
+      // Si no se pudo cerrar la sesión, el botón vuelve a servir.
+      .finally(() => setSaliendo(false));
+  };
   return (
     <>
       {children}
@@ -33,10 +40,11 @@ export function Protegida({ children }: { children: ReactNode }) {
         type="button"
         data-salir
         className="boton mt-6"
+        disabled={saliendo}
         onClick={() => (pendientes ? setPreguntando(true) : salir())}
       >
         <LogOut aria-hidden size={18} />
-        Salir
+        {saliendo ? 'Saliendo…' : 'Salir'}
       </button>
       {preguntando && (
         <Confirmar

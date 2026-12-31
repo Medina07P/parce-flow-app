@@ -148,3 +148,19 @@ test('sin avisos activados, salir no pide la sesión', async () => {
   await olvidarAvisosEquipo(sesion);
   expect(sesion).not.toHaveBeenCalled();
 });
+
+test('si la API tarda, no espera más de tres segundos', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('navigator', { serviceWorker: { getRegistration: async () => undefined } });
+  localStorage.setItem('avisos-equipo:1', 't');
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => new Promise<Response>(() => {})),
+  );
+  let listo = false;
+  void olvidarAvisosEquipo(sesion).then(() => (listo = true));
+  await vi.advanceTimersByTimeAsync(3000);
+  expect(listo).toBe(true);
+  expect(avisosEquipoActivos('1')).toBe(false);
+  vi.useRealTimers();
+});
