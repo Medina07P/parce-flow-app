@@ -55,7 +55,7 @@ export function Presentacion() {
           <p className="text-sm text-suave">
             ¿Vas a pedir un corte? Usa el enlace que te dio tu barbería.
           </p>
-          <Link className="flex min-h-11 items-center text-sm font-bold text-acento underline" to="/mi">
+          <Link className="-mt-4 flex min-h-11 items-center text-sm font-bold text-acento underline" to="/mi">
             Mi cuenta de cliente
           </Link>
         </section>
