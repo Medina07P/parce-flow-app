@@ -38,7 +38,7 @@ test('desde la página de un barbero se reserva con él', async ({ page }) => {
   await page.goto('/b/e2e/con/santiago');
   await expect(page.getByRole('heading', { name: 'Santiago' })).toBeVisible();
   await page.getByRole('link', { name: 'Reservar con Santiago' }).click();
-  await expect(page.getByText(/Reservas con/)).toBeVisible();
+  await expect(page.getByText('Reservas con Santiago')).toBeVisible();
   await page.locator('label:has(input[name=servicio])').first().click();
   await expect(page.getByRole('radio', { name: /Santiago/ })).toBeChecked();
   await expect(page.getByRole('heading', { name: 'Día y hora' })).toBeVisible();
