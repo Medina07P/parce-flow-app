@@ -32,7 +32,9 @@ Se lanza la aplicación completa, con un solo pull request cuando todo esté int
 
 | Pendiente | Origen |
 |---|---|
-| Recordatorio push y web instalable. En iPhone solo llega si el cliente instala la web: dejar WhatsApp como respaldo | Spec 12c, escrito; falta revisión y plan |
+| Recordatorio push y web instalable. En iPhone solo llega si el cliente instala la web: dejar WhatsApp como respaldo | Spec 12c: tanda 1 (cliente) programada; falta la tanda 2 (equipo) |
+| Activar los avisos en cada entorno (cola, permisos y clave web): pasos en `docs/operacion/despliegue.md` | Spec 12c |
+| Probar los avisos en Android y en un iPhone instalado: que el icono abra la cita, que llegue el aviso y que al tocarlo abra el enlace. Comprobar que el service worker propio muestra los mensajes de datos y que la ruta de los recordatorios acepta la llamada de Cloud Tasks a través del Worker | Spec 12c |
 | Trabajar sin conexión | Spec 07e, sin plan |
 | Reportes inteligentes para el dueño y el barbero. El usuario pidió el 2026-12-30 tenerlos presentes; falta que confirme si entran antes de producción | Spec 11, en borrador |
 | Página de presentación en la raíz, favicon y términos del servicio. La vista previa al compartir va en el 12a | Spec 05 y revisión del 2026-12-30 |
@@ -57,7 +59,7 @@ Se lanza la aplicación completa, con un solo pull request cuando todo esté int
 | Pendiente | Origen |
 |---|---|
 | Publicar la política de tratamiento de datos y el aviso de privacidad | Specs 03 y 07c |
-| La política de `/privacidad` debe informar de las fotos publicadas en los portafolios, de que el primer nombre y el comentario de una calificación son públicos, cómo pedir que se quiten y que los enlaces a videos llevan a sitios de terceros | Spec 12a §4 |
+| La política de `/privacidad` debe informar de las fotos publicadas en los portafolios, de que el primer nombre y el comentario de una calificación son públicos, cómo pedir que se quiten y que los enlaces a videos llevan a sitios de terceros, y que los avisos guardan un identificador del dispositivo y pasan por Google | Spec 12a §4 |
 | Contrato de transmisión de datos con cada barbería, y términos del servicio | Spec 03 |
 | Que un abogado confirme que la casilla marcada por el equipo vale como autorización (Ley 1581) | Spec 07d |
 | Historia de despliegue: producción y fotos en R2 | Specs 06 y 07b |

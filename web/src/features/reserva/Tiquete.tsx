@@ -5,6 +5,7 @@ import type { CitaCreada } from '../../api/tipos';
 import { hora12 } from '../horario/horas';
 import { enlaceWhatsapp } from '../../api/whatsapp';
 import { CopiarEnlace } from '../../componentes/CopiarEnlace';
+import { AvisarCita } from '../cita/AvisarCita';
 import { Boleto, BotonCalendario } from './Boleto';
 import { fechaLarga, pesos } from './textos';
 
@@ -60,6 +61,7 @@ export function Tiquete({
           Ver mi cita
         </Link>
       </div>
+      <AvisarCita codigo={cita.codigo} />
       <BotonCalendario cita={cita} barberia={barberia} enlace={enlaceCita(cita.codigo)} />
       <p className="text-center text-sm text-suave">
         El evento del calendario también lleva el enlace.

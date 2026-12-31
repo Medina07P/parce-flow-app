@@ -41,7 +41,7 @@ pub fn cuando_en_palabras(fecha: Fecha, minuto: u16) -> String;
 pub fn token_valido(token: &str) -> bool; // 20..=4096, ASCII alfanumérico o `-_:`
 ```
 
-- [ ] **Pruebas** en `aviso.rs`:
+- [x] **Pruebas** en `aviso.rs`:
 
 ```rust
 #[test]
@@ -72,7 +72,7 @@ fn la_fecha_en_palabras() {
 }
 ```
 
-- [ ] `cargo test -p domain aviso`: falla. Implementar:
+- [x] `cargo test -p domain aviso`: falla. Implementar:
 
 ```rust
 pub fn programar_recordatorio(inicio: i64, plazo_h: i32, ahora: i64) -> Option<Programado> {
@@ -98,7 +98,7 @@ pub fn cuando_en_palabras(fecha: Fecha, minuto: u16) -> String {
 }
 ```
 
-- [ ] **Migración** `0015_avisos.sql`:
+- [x] **Migración** `0015_avisos.sql`:
 
 ```sql
 -- Avisos push (spec 12c). La tanda 2 añade los del equipo.
@@ -141,8 +141,8 @@ CREATE TRIGGER cita_olvida_avisos AFTER UPDATE OF anonimizada_en ON cita
   EXECUTE FUNCTION avisos_olvidan_cliente();
 ```
 
-- [ ] **Pruebas de esquema** (ayudantes de `esquema_calificaciones.rs`): el público no inserta ni ve las de una cita distinta de `app.cita`, ni una cita de otra barbería; `limpiar_avisos_pasados` borra solo las pasadas de su barbería; anonimizar borra las de la cita.
-- [ ] `sqlx migrate run && cargo test -p domain -p infrastructure`. Commit `feat: reglas y tabla de los avisos`.
+- [x] **Pruebas de esquema** (ayudantes de `esquema_calificaciones.rs`): el público no inserta ni ve las de una cita distinta de `app.cita`, ni una cita de otra barbería; `limpiar_avisos_pasados` borra solo las pasadas de su barbería; anonimizar borra las de la cita.
+- [x] `sqlx migrate run && cargo test -p domain -p infrastructure`. Commit `feat: reglas y tabla de los avisos`.
 
 ### Task 2: Caso de uso `Avisos`
 
@@ -208,12 +208,12 @@ impl Avisos {
 impl AvisosDeCambios for Avisos;
 ```
 
-- [ ] **Pruebas** con repositorio, enviador y programador en memoria y un reloj con `segundos` fijo:
+- [x] **Pruebas** con repositorio, enviador y programador en memoria y un reloj con `segundos` fijo:
   - `activar`: programa y guarda; código malo → `CitaNoEncontrada`; token corto → `DatoNoValido("token")`; cita no en pie o ya empezada → `CitaCambio`; hora del recordatorio pasada → guarda sin programar; programador que falla → `AvisoNoProgramado` y nada guardado.
   - `recordar`: envía y marca; repetido no envía; `inicio` distinto, cita cancelada, inexistente o ya empezada → `Ok` sin envío; `revisar` → no envía y programa otra; `Desaparecido` → quita; un envío que falla → `Err`, y al reintentar solo recibe el que faltaba.
   - `cambio`: `Movida` envía «Tu cita cambió» y programa otra tarea; `Cancelada` envía «Tu cita fue cancelada» sin programar; sin suscritos no programa; un fallo no se propaga.
   - Ningún `Aviso` contiene apellido, celular ni el código.
-- [ ] Ver que fallan. Implementar:
+- [x] Ver que fallan. Implementar:
 
 ```rust
 pub async fn activar(&self, codigo: &str, token: &str) -> Result<Uuid, ErrorAcceso> {
@@ -277,7 +277,7 @@ pub async fn recordar(&self, t: Tarea) -> Result<(), ErrorAviso> {
 
 `cambio`: lee la cita y los suscritos; sin suscritos, sale. `Movida`: título «Tu cita cambió», cuerpo «{barbería}: ahora es el {cuando}.», y vuelve a programar. `Cancelada`: «Tu cita fue cancelada», «{barbería} canceló tu cita del {cuando}.». Cada error se escribe con `eprintln!` sin el token.
 
-- [ ] `cargo test -p application && cargo clippy --all-targets -- -D warnings && cargo fmt`. Commit `feat: caso de uso de los avisos`.
+- [x] `cargo test -p application && cargo clippy --all-targets -- -D warnings && cargo fmt`. Commit `feat: caso de uso de los avisos`.
 
 ### Task 3: Adaptadores de Google y PostgreSQL
 
@@ -312,8 +312,8 @@ Contratos HTTP:
 El cuerpo de la tarea es `{"barberia":uuid,"cita":uuid,"inicio":n,"revisar":bool}`.
 `VerificadorDeTareas`: claves de `https://www.googleapis.com/oauth2/v3/certs` (añadir `ClavesDeGoogle::en(url)`), RS256, `aud` = url, `iss` = `https://accounts.google.com`, `email` = correo y `email_verified`. Reutiliza la caché de claves de `VerificadorFirebase` (sacarla a un tipo `CacheDeClaves`).
 
-- [ ] **Pruebas** contra el servidor local de `tests/senal.rs` (moverlo a `tests/comun/mod.rs`): cuerpo y ruta de cada petición, los tres resultados de `Fcm`, error de Cloud Tasks sin URL ni clave en el mensaje; verificador: válido, otra audiencia, otro correo, vencido y firma ajena (claves de prueba como en `tests/firebase.rs`). `tests/senal.rs` sigue en verde.
-- [ ] `postgres/avisos.rs`: `impl RepositorioAvisos for RepositorioPublico`. Cada método: `abrir(barberia)` y `fijar(&mut tx, "app.cita", ..)`. `cita`:
+- [x] **Pruebas** contra el servidor local de `tests/senal.rs` (moverlo a `tests/comun/mod.rs`): cuerpo y ruta de cada petición, los tres resultados de `Fcm`, error de Cloud Tasks sin URL ni clave en el mensaje; verificador: válido, otra audiencia, otro correo, vencido y firma ajena (claves de prueba como en `tests/firebase.rs`). `tests/senal.rs` sigue en verde.
+- [x] `postgres/avisos.rs`: `impl RepositorioAvisos for RepositorioPublico`. Cada método: `abrir(barberia)` y `fijar(&mut tx, "app.cita", ..)`. `cita`:
 
 ```sql
 SELECT n.nombre AS barberia, n.plazo_cancelacion_h,
@@ -334,8 +334,8 @@ DELETE FROM suscripcion_aviso WHERE cita_id = $1 AND token NOT IN (
   ORDER BY creada_en DESC, token LIMIT 3)
 ```
 
-- [ ] Prueba con PostgreSQL (`tests/avisos.rs`): guardar dos veces el mismo token deja una fila; el cuarto borra el más antiguo; `recordado` se lee en `suscritos`.
-- [ ] `cargo test && cargo clippy --all-targets -- -D warnings && cargo fmt`. Commit `feat: envío y programación de avisos`.
+- [x] Prueba con PostgreSQL (`tests/avisos.rs`): guardar dos veces el mismo token deja una fila; el cuarto borra el más antiguo; `recordado` se lee en `suscritos`.
+- [x] `cargo test && cargo clippy --all-targets -- -D warnings && cargo fmt`. Commit `feat: envío y programación de avisos`.
 
 ### Task 4: API y cambios de la agenda
 
@@ -347,8 +347,8 @@ DELETE FROM suscripcion_aviso WHERE cita_id = $1 AND token NOT IN (
 - Consumes: `Avisos`, `VerificadorDeTareas`, `Agenda::con_avisos(Arc<dyn AvisosDeCambios>)`.
 - Produces: `PUT /v1/publico/cita/avisos {token}` → `200 {cita}`; `DELETE` igual → 204; `POST /v1/interno/recordatorios` (cuerpo de la tarea, `Authorization: Bearer`) → 204, 403 sin token válido, 503 para que Cloud Tasks reintente. Error `aviso_no_programado` → 503.
 
-- [ ] **Pruebas de la agenda:** `cambiar` a cancelada con `Resultado::Hecho` avisa `Cancelada`; `Repetido` y otros estados no avisan; `mover` con otra hora o fecha avisa `Movida`; solo otro barbero o servicio, o un reintento, no.
-- [ ] Implementar en `Agenda` un campo `avisos: Arc<dyn AvisosDeCambios>` (por defecto `SinAvisos`), llamado después de guardar:
+- [x] **Pruebas de la agenda:** `cambiar` a cancelada con `Resultado::Hecho` avisa `Cancelada`; `Repetido` y otros estados no avisan; `mover` con otra hora o fecha avisa `Movida`; solo otro barbero o servicio, o un reintento, no.
+- [x] Implementar en `Agenda` un campo `avisos: Arc<dyn AvisosDeCambios>` (por defecto `SinAvisos`), llamado después de guardar:
 
 ```rust
 // agenda.rs, en `cambiar`: guardar el resultado antes del `match`.
@@ -363,9 +363,9 @@ if resultado == Resultado::Hecho
 }
 ```
 
-- [ ] **Pruebas de API** (como `tests/publico.rs`, con enviador y programador en memoria): activar y quitar; código alterado → 404; programador caído → 503 `aviso_no_programado`; ruta interna sin token → 403; reservar y cancelar funcionan con el envío caído; las rutas cuentan en el límite `acciones`.
-- [ ] `api::avisos(Arc<Avisos>, Arc<VerificadorDeTareas> | None, cabecera_ip)` como router propio con su `Limitador`; la ruta interna sin límite. En `main.rs`, con `FIREBASE_CUENTA_SERVICIO`, `TAREAS_COLA` y `TAREAS_URL` presentes se montan `Fcm` y `CloudTasks` (correo = `client_email` de la cuenta) y `agenda.con_avisos`; si falta una, `Avisos` usa adaptadores que devuelven `Err` y la ruta interna responde 403. Documentar ambas variables en `.env.example`.
-- [ ] Contrato y tipos. `cargo test && cargo clippy --all-targets -- -D warnings && cargo fmt`. Commit `feat: rutas de los avisos y cambios desde la agenda`.
+- [x] **Pruebas de API** (como `tests/publico.rs`, con enviador y programador en memoria): activar y quitar; código alterado → 404; programador caído → 503 `aviso_no_programado`; ruta interna sin token → 403; reservar y cancelar funcionan con el envío caído; las rutas cuentan en el límite `acciones`.
+- [x] `api::avisos(Arc<Avisos>, Arc<VerificadorDeTareas> | None, cabecera_ip)` como router propio con su `Limitador`; la ruta interna sin límite. En `main.rs`, con `FIREBASE_CUENTA_SERVICIO`, `TAREAS_COLA` y `TAREAS_URL` presentes se montan `Fcm` y `CloudTasks` (correo = `client_email` de la cuenta) y `agenda.con_avisos`; si falta una, `Avisos` usa adaptadores que devuelven `Err` y la ruta interna responde 403. Documentar ambas variables en `.env.example`.
+- [x] Contrato y tipos. `cargo test && cargo clippy --all-targets -- -D warnings && cargo fmt`. Commit `feat: rutas de los avisos y cambios desde la agenda`.
 
 ### Task 5: Web instalable y service worker
 
@@ -375,8 +375,8 @@ if resultado == Resultado::Hecho
 
 **Interfaces (Produces):** `/avisos-sw.js`; caché `avisos` con la entrada `/aviso/{cita}` cuyo texto es la ruta `/c#codigo`.
 
-- [ ] **Iconos:** `iconos.mjs` abre con Playwright (`chromium`) una página con las tres barras de `Logo.tsx` centradas al 60 % sobre `#0b0b0c` y captura a 192, 512 y 180 px. `node scripts/iconos.mjs`; revisar los tres PNG.
-- [ ] **Manifiestos.** `manifest.webmanifest`:
+- [x] **Iconos:** `iconos.mjs` abre con Playwright (`chromium`) una página con las tres barras de `Logo.tsx` centradas al 60 % sobre `#0b0b0c` y captura a 192, 512 y 180 px. `node scripts/iconos.mjs`; revisar los tres PNG.
+- [x] **Manifiestos.** `manifest.webmanifest`:
 
 ```json
 { "name": "parce-flow", "short_name": "parce-flow", "lang": "es", "start_url": "/",
@@ -388,8 +388,8 @@ if resultado == Resultado::Hecho
 
 `manifest-cita.webmanifest` es igual sin `start_url`: así el icono abre la dirección desde la que se instaló, que es la de la cita. En `index.html`: `<link rel="manifest" href="/manifest.webmanifest">` y `<link rel="apple-touch-icon" href="/icono-180.png">`.
 
-- [ ] **Prueba** del service worker: cargar `public/avisos-sw.js` con un `self` falso; un `push` con `{"data":{"titulo":"T","cuerpo":"C","cita":"u1"}}` llama `showNotification('T', {body:'C', tag:'u1', ...})`; un `push` sin datos no rompe; el clic abre la ruta guardada y, sin ella, `/`.
-- [ ] **`avisos-sw.js`:**
+- [x] **Prueba** del service worker: cargar `public/avisos-sw.js` con un `self` falso; un `push` con `{"data":{"titulo":"T","cuerpo":"C","cita":"u1"}}` llama `showNotification('T', {body:'C', tag:'u1', ...})`; un `push` sin datos no rompe; el clic abre la ruta guardada y, sin ella, `/`.
+- [x] **`avisos-sw.js`:**
 
 ```js
 /* Recibe los avisos de parce-flow. No guarda páginas (eso es del spec 07e). */
@@ -419,8 +419,8 @@ self.addEventListener('notificationclick', (evento) => {
 });
 ```
 
-- [ ] CSP en `worker/index.ts`: añadir `https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com` a `connect-src`, con su prueba.
-- [ ] `npm test && npm run typecheck && npm run lint && npm run build` (en `dist/` están el service worker, los manifiestos e iconos). Commit `feat: web instalable y service worker de avisos`.
+- [x] CSP en `worker/index.ts`: añadir `https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com` a `connect-src`, con su prueba.
+- [x] `npm test && npm run typecheck && npm run lint && npm run build` (en `dist/` están el service worker, los manifiestos e iconos). Commit `feat: web instalable y service worker de avisos`.
 
 ### Task 6: Botón «Avisarme», despliegue y revisión
 
@@ -458,8 +458,8 @@ export function avisosActivos(codigo: string): boolean;
 
 Con `soporte() !== 'no'` cambia el `<link rel="manifest">` a `/manifest-cita.webmanifest` mientras el componente está montado, y lo restaura al salir.
 
-- [ ] **Pruebas** con `vi.mock('../../api/avisos')`: cada fila de la tabla; activar y quitar; en `Cita` aparece solo con la cita en pie y no pasada; en `Tiquete`, siempre. Pruebas de `avisos.ts` para `soporte()` y que `activarAvisos` no llama a la API si no hay token.
-- [ ] Implementar y poner `<AvisarCita codigo={...} />` en `Cita.tsx` (dentro de `abierta`, sobre «Cómo llegar») y en `Tiquete.tsx` (bajo el bloque del enlace).
-- [ ] **Despliegue:** en `publicar.yml`, `VITE_FIREBASE_SENDER_ID` y `VITE_FIREBASE_VAPID_KEY` desde `vars[{prefijo}_…]`, y en `--set-env-vars` `TAREAS_COLA=projects/$PROYECTO/locations/$REGION/queues/recordatorios` y `TAREAS_URL=${{ vars[format('{0}_URL_WEB', …)] }}/v1/interno/recordatorios` (usar la variable de la dirección pública que ya use el paso «Comprobar»). En `despliegue.md`: activar `cloudtasks.googleapis.com` y `fcm.googleapis.com`; `gcloud tasks queues create recordatorios --location $REGION --max-attempts 5`; dar a la cuenta de `parce-firebase` `roles/cloudtasks.enqueuer`, `roles/firebasecloudmessaging.admin` y `roles/iam.serviceAccountUser` sobre sí misma; generar la clave web en Firebase › Cloud Messaging.
-- [ ] `npm test && npm run typecheck && npm run lint && npx playwright test`; detector de impeccable sobre lo cambiado; capturas a 360 px en claro, oscuro y color propio. `cargo test`.
-- [ ] Anotar en `pendientes.md`: prueba real en Android y en iPhone instalado (que el icono abra la cita, que llegue el aviso y que el clic abra el enlace); la política de `/privacidad` debe mencionar el identificador del dispositivo y el paso por Google. Commit `feat: botón para avisar antes de la cita` y `git push`.
+- [x] **Pruebas** con `vi.mock('../../api/avisos')`: cada fila de la tabla; activar y quitar; en `Cita` aparece solo con la cita en pie y no pasada; en `Tiquete`, siempre. Pruebas de `avisos.ts` para `soporte()` y que `activarAvisos` no llama a la API si no hay token.
+- [x] Implementar y poner `<AvisarCita codigo={...} />` en `Cita.tsx` (dentro de `abierta`, sobre «Cómo llegar») y en `Tiquete.tsx` (bajo el bloque del enlace).
+- [x] **Despliegue:** en `publicar.yml`, `VITE_FIREBASE_SENDER_ID` y `VITE_FIREBASE_VAPID_KEY` desde `vars[{prefijo}_…]`, y en `--set-env-vars` `TAREAS_COLA=projects/$PROYECTO/locations/$REGION/queues/recordatorios` y `TAREAS_URL=${{ vars[format('{0}_URL_WEB', …)] }}/v1/interno/recordatorios` (usar la variable de la dirección pública que ya use el paso «Comprobar»). En `despliegue.md`: activar `cloudtasks.googleapis.com` y `fcm.googleapis.com`; `gcloud tasks queues create recordatorios --location $REGION --max-attempts 5`; dar a la cuenta de `parce-firebase` `roles/cloudtasks.enqueuer`, `roles/firebasecloudmessaging.admin` y `roles/iam.serviceAccountUser` sobre sí misma; generar la clave web en Firebase › Cloud Messaging.
+- [x] `npm test && npm run typecheck && npm run lint && npx playwright test`; detector de impeccable sobre lo cambiado; capturas a 360 px en claro, oscuro y color propio. `cargo test`.
+- [x] Anotar en `pendientes.md`: prueba real en Android y en iPhone instalado (que el icono abra la cita, que llegue el aviso y que el clic abra el enlace); la política de `/privacidad` debe mencionar el identificador del dispositivo y el paso por Google. Commit `feat: botón para avisar antes de la cita` y `git push`.

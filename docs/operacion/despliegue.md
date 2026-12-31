@@ -50,6 +50,33 @@ Destruir la anterior: las activas cuentan en la cuota gratuita. Después, volver
 
 Si se pierde la clave privada, los respaldos no sirven.
 
+## Avisos push (una vez por entorno)
+
+En Cloud Shell, con `PROYECTO` puesto:
+
+    gcloud services enable cloudtasks.googleapis.com fcm.googleapis.com \
+      fcmregistrations.googleapis.com firebaseinstallations.googleapis.com --project $PROYECTO
+    gcloud tasks queues create recordatorios --location us-east4 --project $PROYECTO --max-attempts 5
+
+La cuenta de servicio es la del secreto `parce-firebase` (su `client_email`). Darle permiso para
+crear tareas, para enviar avisos y para firmar las tareas como ella misma:
+
+    CUENTA=$(gcloud secrets versions access latest --secret parce-firebase --project $PROYECTO \
+      | python3 -c "import json,sys; print(json.load(sys.stdin)['client_email'])")
+    gcloud projects add-iam-policy-binding $PROYECTO \
+      --member serviceAccount:$CUENTA --role roles/cloudtasks.enqueuer
+    gcloud projects add-iam-policy-binding $PROYECTO \
+      --member serviceAccount:$CUENTA --role roles/firebasecloudmessaging.admin
+    gcloud iam service-accounts add-iam-policy-binding $CUENTA --project $PROYECTO \
+      --member serviceAccount:$CUENTA --role roles/iam.serviceAccountUser
+
+En la consola de Firebase, en Configuración del proyecto y Cloud Messaging, generar la clave web.
+Luego, en las variables de GitHub, `PRUEBAS_FIREBASE_SENDER_ID` (el número del proyecto) y
+`PRUEBAS_FIREBASE_VAPID_KEY` (o las `PROD_`), y volver a publicar.
+
+Si la clave de la API web de Firebase tiene restricción de API, permitir también Firebase
+Installations y FCM Registration.
+
 ## Vigilancia
 
 - Google Cloud avisa por correo si `/v1/salud` no responde, si hay errores 5xx o si el gasto

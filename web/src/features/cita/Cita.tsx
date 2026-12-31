@@ -17,6 +17,7 @@ import { Boleto, BotonCalendario } from '../reserva/Boleto';
 import { Encabezado } from '../reserva/Encabezado';
 import { fechaLarga, pesos } from '../reserva/textos';
 import { usePublico } from '../reserva/usePublico';
+import { AvisarCita } from './AvisarCita';
 import { Calificar } from './Calificar';
 
 const AVISOS: Record<string, string> = {
@@ -244,6 +245,7 @@ function Vista({
               Escribir por WhatsApp
             </a>
           )}
+          <AvisarCita codigo={codigo} />
           {cita.mapa && <ComoLlegar mapa={cita.mapa} ancho />}
           <BotonCalendario cita={cita} barberia={cita.barberia} enlace={enlaceCita(codigo)} />
           {whatsapp && cita.en_plazo && (

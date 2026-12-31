@@ -1,4 +1,4 @@
-/** Genera los iconos de la web instalada con las tres barras de `Logo.tsx`. */
+/** Iconos de la web instalada, con las barras de `Logo.tsx`. `CANAL=chrome` usa el Chrome instalado. */
 import { chromium } from '@playwright/test';
 
 const navegador = await chromium.launch({ channel: process.env.CANAL });

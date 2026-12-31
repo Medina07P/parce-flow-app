@@ -99,6 +99,9 @@ jobs:
           VITE_FIREBASE_PROJECT_ID: ${{ env.PROYECTO }}
           VITE_FIREBASE_APP_ID: ${{ vars[format('{0}_FIREBASE_APP_ID', needs.entorno.outputs.prefijo)] }}
           VITE_TURNSTILE_SITE_KEY: ${{ vars[format('{0}_TURNSTILE_SITE_KEY', needs.entorno.outputs.prefijo)] }}
+          # Avisos push: sin la clave web, el botón no se muestra.
+          VITE_FIREBASE_SENDER_ID: ${{ vars[format('{0}_FIREBASE_SENDER_ID', needs.entorno.outputs.prefijo)] }}
+          VITE_FIREBASE_VAPID_KEY: ${{ vars[format('{0}_FIREBASE_VAPID_KEY', needs.entorno.outputs.prefijo)] }}
         run: npm ci && npm run build
 
       - uses: google-github-actions/auth@v3
@@ -130,7 +133,7 @@ jobs:
           gcloud run deploy parce-api --project "$PROYECTO" --region "$REGION" --image "$IMAGEN" \
             --service-account "parce-api@$PROYECTO.iam.gserviceaccount.com" \
             --allow-unauthenticated --min-instances 0 --max-instances 2 --cpu 1 --memory 256Mi \
-            --set-env-vars "FIREBASE_PROJECT_ID=$PROYECTO,CABECERA_IP=X-Cliente-IP,R2_CUENTA=$CLOUDFLARE_ACCOUNT_ID,R2_BUCKET=$R2_BUCKET,ENV_ARCHIVO=/secretos/api/.env,FIREBASE_CUENTA_SERVICIO=/secretos/firebase/cuenta.json" \
+            --set-env-vars "FIREBASE_PROJECT_ID=$PROYECTO,CABECERA_IP=X-Cliente-IP,R2_CUENTA=$CLOUDFLARE_ACCOUNT_ID,R2_BUCKET=$R2_BUCKET,ENV_ARCHIVO=/secretos/api/.env,FIREBASE_CUENTA_SERVICIO=/secretos/firebase/cuenta.json,TAREAS_COLA=projects/$PROYECTO/locations/$REGION/queues/recordatorios,TAREAS_URL=$WEB_URL/v1/interno/recordatorios" \
             --set-secrets "/secretos/api/.env=parce-api-env:latest,/secretos/firebase/cuenta.json=parce-firebase:latest"
           # Si antes se volvió a una revisión anterior, el tráfico quedó fijo en ella.
           gcloud run services update-traffic parce-api --project "$PROYECTO" --region "$REGION" --to-latest
