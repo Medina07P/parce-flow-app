@@ -9,6 +9,50 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/v1/admin/avisos": {
+      "put": {
+        "tags": [
+          "avisos"
+        ],
+        "operationId": "activar_del_admin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DispositivoPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "avisos"
+        ],
+        "operationId": "quitar_del_admin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DispositivoPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/admin/barberias": {
       "get": {
         "tags": [

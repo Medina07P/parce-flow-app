@@ -12,6 +12,7 @@ mod corte;
 mod cuentas;
 mod enlace;
 mod identidad;
+mod negocio;
 mod pagina;
 mod permisos;
 mod portafolio;
@@ -47,6 +48,10 @@ pub use enlace::{
     VistaEnlace,
 };
 pub use identidad::{ErrorAcceso, Identidades, Miembro, Panel, Yo};
+pub use negocio::{
+    AvisosDeNegocio, DestinoAdmin, DestinoPrueba, Novedades, ProgramadorDeFinDePrueba,
+    RepositorioNegocio, RepositorioPrueba, SinNovedades,
+};
 pub use pagina::PaginaLocal;
 pub use permisos::Permisos;
 pub use portafolio::{Envio, Portafolio};

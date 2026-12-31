@@ -2,12 +2,14 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 
 use application::{
-    Administracion, Agenda, AlmacenDeImagenes, Aviso, Avisos, AvisosEquipo, Calificaciones,
-    Catalogo, Clientes, CorteDeCita, Cuentas, Enlaces, Entrega, EnviadorDeAvisos, ErrorAviso,
-    FirmaDeEnlaces, Identidades, PaginaLocal, Permisos, Portafolio, ProgramadorDeRecordatorios,
-    Registro, RegistroDeBorrados, Reservas, SenalDeCambios, SinSenal, Tarea,
+    Administracion, Agenda, AlmacenDeImagenes, Aviso, Avisos, AvisosDeNegocio, AvisosEquipo,
+    Calificaciones, Catalogo, Clientes, CorteDeCita, Cuentas, Enlaces, Entrega, EnviadorDeAvisos,
+    ErrorAviso, FirmaDeEnlaces, Identidades, PaginaLocal, Permisos, Portafolio,
+    ProgramadorDeFinDePrueba, ProgramadorDeRecordatorios, Registro, RegistroDeBorrados, Reservas,
+    SenalDeCambios, SinSenal, Tarea,
 };
 use async_trait::async_trait;
+use domain::Fecha;
 use infrastructure::disco::AlmacenEnDisco;
 use infrastructure::enlace::FirmaHmac;
 use infrastructure::fcm::Fcm;
@@ -19,6 +21,7 @@ use infrastructure::reloj::RelojSistema;
 use infrastructure::senal::SenalFirestore;
 use infrastructure::tareas::{CloudTasks, VerificadorDeTareas};
 use infrastructure::turnstile::Turnstile;
+use uuid::Uuid;
 
 fn variable(nombre: &str) -> Result<String, String> {
     std::env::var(nombre)
@@ -46,10 +49,18 @@ impl ProgramadorDeRecordatorios for SinAvisosConfigurados {
     }
 }
 
+#[async_trait]
+impl ProgramadorDeFinDePrueba for SinAvisosConfigurados {
+    async fn programar_fin(&self, _: Uuid, _: Fecha, _: i64) -> Result<(), ErrorAviso> {
+        Err(ErrorAviso("los avisos no están configurados".into()))
+    }
+}
+
 type AdaptadoresDeAvisos = (
     Arc<dyn EnviadorDeAvisos>,
     Arc<dyn ProgramadorDeRecordatorios>,
     Option<Arc<dyn api::VerificaTareas>>,
+    Arc<dyn ProgramadorDeFinDePrueba>,
 );
 
 fn adaptadores_de_avisos() -> Result<AdaptadoresDeAvisos, Box<dyn std::error::Error>> {
@@ -59,7 +70,7 @@ fn adaptadores_de_avisos() -> Result<AdaptadoresDeAvisos, Box<dyn std::error::Er
         variable("TAREAS_URL"),
     ) else {
         let sin = Arc::new(SinAvisosConfigurados);
-        return Ok((sin.clone(), sin, None));
+        return Ok((sin.clone(), sin.clone(), None, sin));
     };
     let cuenta = std::fs::read_to_string(ruta)?;
     let tareas = CloudTasks::new(&cuenta, cola, destino.clone())?;
@@ -68,10 +79,12 @@ fn adaptadores_de_avisos() -> Result<AdaptadoresDeAvisos, Box<dyn std::error::Er
         tareas.correo().to_owned(),
         Box::new(ClavesDeGoogle::en(URL_CLAVES_OIDC)),
     );
+    let tareas = Arc::new(tareas);
     Ok((
         Arc::new(Fcm::new(&cuenta)?),
-        Arc::new(tareas),
+        tareas.clone(),
         Some(Arc::new(verificador)),
+        tareas,
     ))
 }
 
@@ -104,11 +117,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Arc::new(RepositorioPostgres::new(base.clone())),
         Arc::new(RelojSistema),
     ));
-    let administracion = Administracion::new(
-        identidades.clone(),
-        Arc::new(RepositorioPostgres::new(base.clone())),
-        Arc::new(RelojSistema),
-    );
     // Con R2 configurado las fotos y las marcas van allá; si no, a una carpeta local.
     // Las de los clientes van aparte, bajo `privadas/`.
     type Almacenes = (
@@ -174,14 +182,31 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let publico = Arc::new(RepositorioPublico::new(conectar(&variable(
         "PUBLICO_DATABASE_URL",
     )?)?));
-    let (enviador, programador, verificador) = adaptadores_de_avisos()?;
-    let avisos = Arc::new(Avisos::new(
+    let (enviador, programador, verificador, fin_de_prueba) = adaptadores_de_avisos()?;
+    let negocio = Arc::new(AvisosDeNegocio::new(
+        identidades.clone(),
+        Arc::new(RepositorioPostgres::new(base.clone())),
         publico.clone(),
-        enviador,
-        programador,
-        firma.clone(),
+        enviador.clone(),
+        fin_de_prueba,
         Arc::new(RelojSistema),
     ));
+    let avisos = Arc::new(
+        Avisos::new(
+            publico.clone(),
+            enviador,
+            programador,
+            firma.clone(),
+            Arc::new(RelojSistema),
+        )
+        .con_prueba(negocio.clone()),
+    );
+    let administracion = Administracion::new(
+        identidades.clone(),
+        Arc::new(RepositorioPostgres::new(base.clone())),
+        Arc::new(RelojSistema),
+    )
+    .con_novedades(negocio.clone());
     let agenda = Agenda::new(
         identidades.clone(),
         Arc::new(RepositorioPostgres::new(base.clone())),
@@ -207,7 +232,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Arc::new(Turnstile::new(variable("TURNSTILE_SECRET")?)),
         Arc::new(RepositorioPostgres::new(base.clone())),
         Arc::new(RelojSistema),
-    );
+    )
+    .con_novedades(negocio.clone());
     let cuentas = Cuentas::new(sesiones, publico, enlaces.clone(), privadas.clone());
     let base_del_corte = Arc::new(RepositorioPostgres::new(base.clone()));
     let avisos_equipo = AvisosEquipo::new(
@@ -234,6 +260,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         variable("CABECERA_IP").ok(),
     ))
     .merge(api::avisos_equipo(Arc::new(avisos_equipo)))
+    .merge(api::avisos_admin(negocio))
     .merge(api::avisos(
         avisos,
         verificador,

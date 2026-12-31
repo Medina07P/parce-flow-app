@@ -9,10 +9,7 @@ async fn api(opciones: PgConnectOptions) -> PgPool {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
-async fn solo_el_superadmin_llega_a_sus_avisos(
-    _grupo: PgPoolOptions,
-    opciones: PgConnectOptions,
-) {
+async fn solo_el_superadmin_llega_a_sus_avisos(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
     let admin = PgPool::connect_with(opciones.clone()).await.unwrap();
     let barberia: uuid::Uuid = sqlx::query_scalar(
         "INSERT INTO barberia (slug, nombre, zona_horaria, moneda, paga_hasta)

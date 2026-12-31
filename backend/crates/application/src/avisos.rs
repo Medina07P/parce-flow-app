@@ -3,13 +3,13 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use domain::{cuando_en_palabras, programar_recordatorio, token_valido};
+use domain::{Fecha, cuando_en_palabras, programar_recordatorio, token_valido};
 use uuid::Uuid;
 
 use crate::{
-    Aviso, AvisosDeCambios, CambioDeCita, CitaAviso, Entrega, EnviadorDeAvisos, ErrorAcceso,
-    ErrorAviso, ErrorRepositorio, FirmaDeEnlaces, NovedadDeEquipo, ProgramadorDeRecordatorios,
-    Reloj, RepositorioAvisos, Suscrito, Tarea,
+    Aviso, AvisosDeCambios, AvisosDeNegocio, CambioDeCita, CitaAviso, Entrega, EnviadorDeAvisos,
+    ErrorAcceso, ErrorAviso, ErrorRepositorio, FirmaDeEnlaces, NovedadDeEquipo,
+    ProgramadorDeRecordatorios, Reloj, RepositorioAvisos, Suscrito, Tarea,
 };
 
 pub struct Avisos {
@@ -18,6 +18,7 @@ pub struct Avisos {
     programador: Arc<dyn ProgramadorDeRecordatorios>,
     firma: Arc<dyn FirmaDeEnlaces>,
     reloj: Arc<dyn Reloj>,
+    prueba: Option<Arc<AvisosDeNegocio>>,
 }
 
 fn del_repositorio(error: ErrorRepositorio) -> ErrorAviso {
@@ -38,6 +39,20 @@ impl Avisos {
             programador,
             firma,
             reloj,
+            prueba: None,
+        }
+    }
+
+    /// El aviso de fin de prueba llega por la misma tarea que los recordatorios.
+    pub fn con_prueba(mut self, prueba: Arc<AvisosDeNegocio>) -> Self {
+        self.prueba = Some(prueba);
+        self
+    }
+
+    pub async fn fin_de_prueba(&self, barberia: Uuid, hasta: Fecha) -> Result<(), ErrorAviso> {
+        match &self.prueba {
+            Some(prueba) => prueba.fin_de_prueba(barberia, hasta).await,
+            None => Ok(()),
         }
     }
 

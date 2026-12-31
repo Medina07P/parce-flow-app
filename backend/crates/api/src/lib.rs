@@ -35,7 +35,7 @@ struct Salud {
     estado: &'static str,
 }
 
-pub use avisos::{VerificaTareas, avisos, avisos_equipo};
+pub use avisos::{VerificaTareas, avisos, avisos_admin, avisos_equipo};
 pub use borde::{Salida, borde, borde_con};
 pub use calificaciones::calificaciones;
 pub use clientes::clientes;

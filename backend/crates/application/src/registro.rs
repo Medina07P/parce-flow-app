@@ -24,6 +24,7 @@ pub struct Registro {
     humano: Arc<dyn VerificadorHumano>,
     repositorio: Arc<dyn RepositorioRegistro>,
     reloj: Arc<dyn Reloj>,
+    novedades: Arc<dyn Novedades>,
 }
 
 impl Registro {
@@ -40,7 +41,13 @@ impl Registro {
             humano,
             repositorio,
             reloj,
+            novedades: Arc::new(SinNovedades),
         }
+    }
+
+    pub fn con_novedades(mut self, novedades: Arc<dyn Novedades>) -> Self {
+        self.novedades = novedades;
+        self
     }
 
     /// Quien se registra todavía no es usuario: basta el token con el correo verificado.
@@ -98,7 +105,10 @@ impl Registro {
             paga_hasta: fin_de_prueba(self.reloj.hoy(ZONA)),
         };
         match self.repositorio.registrar_barberia(&nuevo).await? {
-            ResultadoRegistro::Creada => Ok(nuevo.slug.to_string()),
+            ResultadoRegistro::Creada(id) => {
+                self.novedades.registrada(id, nuevo.paga_hasta).await;
+                Ok(nuevo.slug.to_string())
+            }
             ResultadoRegistro::EnlaceOcupado => Err(ErrorAcceso::EnlaceOcupado),
             ResultadoRegistro::PruebaUsada => Err(ErrorAcceso::PruebaUsada),
         }
@@ -109,9 +119,14 @@ impl Registro {
         if miembro.rol != Rol::Dueno {
             return Err(ErrorAcceso::SinPermiso);
         }
-        self.repositorio
+        let nueva = self
+            .repositorio
             .pedir_premium(miembro.usuario_id, miembro.barberia_id)
             .await?;
+        // Pedir de nuevo el mismo día no repite el aviso.
+        if nueva {
+            self.novedades.pidio_premium(miembro.barberia_id).await;
+        }
         Ok(())
     }
 }

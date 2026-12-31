@@ -78,6 +78,8 @@ use crate::{
         avisos::quitar,
         avisos::activar_del_equipo,
         avisos::quitar_del_equipo,
+        avisos::activar_del_admin,
+        avisos::quitar_del_admin,
         cuentas::ver,
         cuentas::guardar,
         cuentas::eliminar,

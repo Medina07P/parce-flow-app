@@ -21,7 +21,7 @@ impl RepositorioRegistro for RepositorioPostgres {
         let mut tx = self.0.begin().await.map_err(fallo)?;
         fijar(&mut tx, "app.correo", &n.correo).await?;
         let fila = sqlx::query!(
-            r#"SELECT resultado AS "resultado!" FROM registrar_barberia(
+            r#"SELECT resultado AS "resultado!", barberia FROM registrar_barberia(
                  $1, $2, $3, $4, $5, $6, $7, DATE '1970-01-01' + $8::int)"#,
             n.uid,
             n.persona,
@@ -37,8 +37,11 @@ impl RepositorioRegistro for RepositorioPostgres {
         .map_err(fallo)?;
         match fila.resultado.as_str() {
             "creada" => {
+                let id = fila
+                    .barberia
+                    .ok_or_else(|| ErrorRepositorio("registro sin barbería".into()))?;
                 tx.commit().await.map_err(fallo)?;
-                Ok(ResultadoRegistro::Creada)
+                Ok(ResultadoRegistro::Creada(id))
             }
             "enlace_ocupado" => Ok(ResultadoRegistro::EnlaceOcupado),
             "prueba_usada" => Ok(ResultadoRegistro::PruebaUsada),

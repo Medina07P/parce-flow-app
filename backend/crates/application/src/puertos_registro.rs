@@ -20,7 +20,7 @@ pub struct NuevoRegistro {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ResultadoRegistro {
-    Creada,
+    Creada(Uuid),
     EnlaceOcupado,
     PruebaUsada,
 }

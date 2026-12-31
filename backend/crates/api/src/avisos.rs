@@ -4,7 +4,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use application::{Avisos, AvisosEquipo, ErrorAcceso, Tarea};
+use application::{Avisos, AvisosDeNegocio, AvisosEquipo, ErrorAcceso, Tarea};
 use async_trait::async_trait;
 use axum::{
     Json, Router,
@@ -12,6 +12,7 @@ use axum::{
     http::{Extensions, HeaderMap, StatusCode, header},
     routing::{post, put},
 };
+use domain::Fecha;
 use infrastructure::tareas::VerificadorDeTareas;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -113,12 +114,20 @@ pub async fn quitar(
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// Lo que la cola trae: el recordatorio de una cita o el fin de una prueba.
 #[derive(Deserialize)]
-pub struct TareaPeticion {
-    barberia: Uuid,
-    cita: Uuid,
-    inicio: i64,
-    revisar: bool,
+#[serde(untagged)]
+pub enum TareaPeticion {
+    Cita {
+        barberia: Uuid,
+        cita: Uuid,
+        inicio: i64,
+        revisar: bool,
+    },
+    FinDePrueba {
+        barberia: Uuid,
+        prueba_hasta: i32,
+    },
 }
 
 /// Sin límite por IP: entra solo quien Google firma. Con 503, la tarea se reintenta.
@@ -138,16 +147,34 @@ pub async fn recordar(
     if !permitido {
         return StatusCode::FORBIDDEN;
     }
-    let tarea = Tarea {
-        barberia: c.barberia,
-        cita: c.cita,
-        inicio: c.inicio,
-        revisar: c.revisar,
+    let hecho = match c {
+        TareaPeticion::Cita {
+            barberia,
+            cita,
+            inicio,
+            revisar,
+        } => {
+            let tarea = Tarea {
+                barberia,
+                cita,
+                inicio,
+                revisar,
+            };
+            r.casos.recordar(tarea).await
+        }
+        TareaPeticion::FinDePrueba {
+            barberia,
+            prueba_hasta,
+        } => {
+            r.casos
+                .fin_de_prueba(barberia, Fecha::desde_dias(prueba_hasta))
+                .await
+        }
     };
-    match r.casos.recordar(tarea).await {
+    match hecho {
         Ok(()) => StatusCode::NO_CONTENT,
         Err(e) => {
-            eprintln!("No se pudo recordar la cita: {e}");
+            eprintln!("No se pudo enviar el aviso programado: {e}");
             StatusCode::SERVICE_UNAVAILABLE
         }
     }
@@ -187,5 +214,38 @@ pub async fn quitar_del_equipo(
     Cuerpo(c): Cuerpo<DispositivoPeticion>,
 ) -> Result<StatusCode, ErrorApi> {
     casos.quitar(&token, id, &c.token).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+type Negocio = State<Arc<AvisosDeNegocio>>;
+
+pub fn avisos_admin(casos: Arc<AvisosDeNegocio>) -> Router {
+    Router::new()
+        .route(
+            "/v1/admin/avisos",
+            put(activar_del_admin).delete(quitar_del_admin),
+        )
+        .with_state(casos)
+}
+
+#[utoipa::path(put, path = "/v1/admin/avisos", request_body = DispositivoPeticion,
+    responses((status = 204)))]
+pub async fn activar_del_admin(
+    State(casos): Negocio,
+    Token(token): Token,
+    Cuerpo(c): Cuerpo<DispositivoPeticion>,
+) -> Result<StatusCode, ErrorApi> {
+    casos.activar(&token, &c.token).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(delete, path = "/v1/admin/avisos", request_body = DispositivoPeticion,
+    responses((status = 204)))]
+pub async fn quitar_del_admin(
+    State(casos): Negocio,
+    Token(token): Token,
+    Cuerpo(c): Cuerpo<DispositivoPeticion>,
+) -> Result<StatusCode, ErrorApi> {
+    casos.quitar(&token, &c.token).await?;
     Ok(StatusCode::NO_CONTENT)
 }

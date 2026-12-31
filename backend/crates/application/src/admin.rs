@@ -4,7 +4,7 @@ use domain::{EstadoBarberia, Fecha, MedioPago, Slug, fin_de_prueba, siguiente_pa
 use uuid::Uuid;
 
 use crate::puertos::*;
-use crate::{ErrorAcceso, Identidades};
+use crate::{ErrorAcceso, Identidades, Novedades, SinNovedades};
 
 const MONEDAS: [&str; 3] = ["COP", "MXN", "PEN"];
 
@@ -60,6 +60,7 @@ pub struct Administracion {
     identidades: Arc<Identidades>,
     repositorio: Arc<dyn RepositorioAdmin>,
     reloj: Arc<dyn Reloj>,
+    novedades: Arc<dyn Novedades>,
 }
 
 impl Administracion {
@@ -72,7 +73,13 @@ impl Administracion {
             identidades,
             repositorio,
             reloj,
+            novedades: Arc::new(SinNovedades),
         }
+    }
+
+    pub fn con_novedades(mut self, novedades: Arc<dyn Novedades>) -> Self {
+        self.novedades = novedades;
+        self
     }
 
     fn estado(&self, b: &DatosBarberia) -> EstadoBarberia {
@@ -137,7 +144,10 @@ impl Administracion {
             paga_hasta,
         };
         match self.repositorio.crear(actor.id, &nueva).await? {
-            Alta::Creada(id) => self.detalle(id).await,
+            Alta::Creada(id) => {
+                self.novedades.creada(id, nueva.paga_hasta).await;
+                self.detalle(id).await
+            }
             Alta::EnlaceOcupado => Err(ErrorAcceso::EnlaceOcupado),
         }
     }
