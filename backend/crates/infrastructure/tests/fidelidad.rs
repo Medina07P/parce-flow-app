@@ -167,7 +167,11 @@ impl Local {
     }
 
     async fn precio(&self, cita: Uuid) -> i64 {
-        valor(&self.pool, format!("SELECT precio FROM cita WHERE id = '{cita}'")).await
+        valor(
+            &self.pool,
+            format!("SELECT precio FROM cita WHERE id = '{cita}'"),
+        )
+        .await
     }
 }
 
@@ -183,7 +187,11 @@ async fn sella_una_vez_al_dia_y_completa_el_premio(
     let cejas = l.cita("2026-02-02", 9, &[l.cejas]).await;
     l.estado(cejas, "completada").await;
     l.atendida("2025-12-30", 9).await;
-    assert_eq!(l.cuenta().await, (1, 0), "ni sin participante ni antes de activar");
+    assert_eq!(
+        l.cuenta().await,
+        (1, 0),
+        "ni sin participante ni antes de activar"
+    );
     l.atendida("2026-02-03", 9).await;
     assert_eq!(l.cuenta().await, (0, 1));
     l.atendida("2026-02-04", 9).await;
@@ -210,12 +218,24 @@ async fn aplicar_descuenta_un_servicio_y_los_reversos_lo_devuelven(
     let l = local(opciones, 2, "NULL").await;
     l.atendida("2026-02-01", 9).await;
     let segunda = l.atendida("2026-02-02", 9).await;
-    assert_eq!(l.premio("aplicar_premio", segunda).await, "sin_premio", "se usa en otra cita");
+    assert_eq!(
+        l.premio("aplicar_premio", segunda).await,
+        "sin_premio",
+        "se usa en otra cita"
+    );
 
     let tercera = l.cita("2026-02-03", 9, &[l.cejas, l.corte]).await;
     assert_eq!(l.premio("aplicar_premio", tercera).await, "hecho");
-    assert_eq!(l.premio("aplicar_premio", tercera).await, "hecho", "repetir no cambia nada");
-    assert_eq!(l.precio(tercera).await, 15000, "50 % del corte; las cejas se cobran");
+    assert_eq!(
+        l.premio("aplicar_premio", tercera).await,
+        "hecho",
+        "repetir no cambia nada"
+    );
+    assert_eq!(
+        l.precio(tercera).await,
+        15000,
+        "50 % del corte; las cejas se cobran"
+    );
     l.estado(tercera, "completada").await;
     assert_eq!(l.cuenta().await, (0, 0), "la cita premiada no suma");
 
@@ -260,10 +280,7 @@ async fn cambiar_los_servicios_conserva_o_libera_el_premio(
 }
 
 #[sqlx::test(migrations = "../../migrations")]
-async fn pasado_el_plazo_la_tarjeta_se_reinicia(
-    _grupo: PgPoolOptions,
-    opciones: PgConnectOptions,
-) {
+async fn pasado_el_plazo_la_tarjeta_se_reinicia(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
     let l = local(opciones, 3, "2").await;
     l.atendida("2026-02-01", 9).await;
     l.atendida("2026-02-10", 9).await;

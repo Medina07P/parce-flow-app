@@ -1484,6 +1484,46 @@
         }
       }
     },
+    "/v1/barberias/{id}/citas/{cita}/fidelidad": {
+      "get": {
+        "tags": [
+          "fidelidad"
+        ],
+        "operationId": "de_cita",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cita",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FidelidadCitaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/citas/{cita}/nota": {
       "get": {
         "tags": [
@@ -1565,6 +1605,84 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/NotaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/citas/{cita}/premio": {
+      "post": {
+        "tags": [
+          "fidelidad"
+        ],
+        "operationId": "aplicar_premio",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cita",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FidelidadCitaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "fidelidad"
+        ],
+        "operationId": "quitar_premio",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cita",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FidelidadCitaRespuesta"
                 }
               }
             }
@@ -1741,6 +1859,46 @@
         }
       }
     },
+    "/v1/barberias/{id}/clientes/{cliente}/fidelidad": {
+      "get": {
+        "tags": [
+          "fidelidad"
+        ],
+        "operationId": "de_cliente",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cliente",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FidelidadClienteRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/clientes/{cliente}/nota": {
       "put": {
         "tags": [
@@ -1784,6 +1942,76 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/NotaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/fidelidad": {
+      "get": {
+        "tags": [
+          "fidelidad"
+        ],
+        "operationId": "programa",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramaDato"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "fidelidad"
+        ],
+        "operationId": "guardar_programa",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgramaDato"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramaDato"
                 }
               }
             }
@@ -4849,6 +5077,81 @@
           }
         }
       },
+      "FidelidadCitaRespuesta": {
+        "type": "object",
+        "required": [
+          "activo",
+          "sellos",
+          "cortes",
+          "participa"
+        ],
+        "properties": {
+          "activo": {
+            "type": "boolean"
+          },
+          "aplicado": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PremioAplicado"
+              }
+            ]
+          },
+          "cortes": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "participa": {
+            "type": "boolean"
+          },
+          "premio": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "sellos": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "FidelidadClienteRespuesta": {
+        "type": "object",
+        "required": [
+          "activo",
+          "sellos",
+          "cortes",
+          "premios"
+        ],
+        "properties": {
+          "activo": {
+            "type": "boolean"
+          },
+          "cortes": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "premios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PremioClienteRespuesta"
+            }
+          },
+          "sellos": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
       "HoraVistaDato": {
         "type": "object",
         "required": [
@@ -5823,6 +6126,86 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "PremioAplicado": {
+        "type": "object",
+        "required": [
+          "descuento",
+          "valor"
+        ],
+        "properties": {
+          "descuento": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "valor": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PremioClienteRespuesta": {
+        "type": "object",
+        "required": [
+          "descuento",
+          "ganado"
+        ],
+        "properties": {
+          "descuento": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "ganado": {
+            "type": "string"
+          },
+          "usado": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ProgramaDato": {
+        "type": "object",
+        "required": [
+          "activo",
+          "cortes",
+          "descuento",
+          "servicios"
+        ],
+        "properties": {
+          "activo": {
+            "type": "boolean"
+          },
+          "cortes": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "descuento": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "reinicio_meses": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "servicios": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },

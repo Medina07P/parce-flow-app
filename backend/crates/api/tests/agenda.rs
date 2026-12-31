@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use application::{
-    Administracion, Agenda, Catalogo, Enlaces, IdentidadExterna, Identidades, Permisos, Reservas,
-    TokenInvalido, VerificadorHumano, VerificadorIdentidad,
+    Administracion, Agenda, Catalogo, Enlaces, Fidelidad, IdentidadExterna, Identidades, Permisos,
+    Reservas, TokenInvalido, VerificadorHumano, VerificadorIdentidad,
 };
 use async_trait::async_trait;
 use axum::{
@@ -116,6 +116,10 @@ async fn preparar(opciones: PgConnectOptions) -> Prueba {
         Arc::new(RepositorioPostgres::new(api.clone())),
     );
     let firma = Arc::new(FirmaHmac::new("secreto-de-prueba-de-32-caracteres!!").unwrap());
+    let fidelidad = Fidelidad::new(
+        identidades.clone(),
+        Arc::new(RepositorioPostgres::new(api.clone())),
+    );
     let agenda = Agenda::new(identidades.clone(), Arc::new(RepositorioPostgres::new(api)))
         .con_enlaces(firma.clone());
     let repositorio = Arc::new(RepositorioPublico::new(publico));
@@ -128,7 +132,8 @@ async fn preparar(opciones: PgConnectOptions) -> Prueba {
         Arc::new(permisos),
         Arc::new(agenda),
     )
-    .merge(api::publico(Arc::new(reservas), Arc::new(enlaces), None));
+    .merge(api::publico(Arc::new(reservas), Arc::new(enlaces), None))
+    .merge(api::fidelidad(Arc::new(fidelidad)));
     Prueba { app, mia, ajena }
 }
 
@@ -639,4 +644,85 @@ async fn una_cita_con_varios_servicios(_grupo: PgPoolOptions, opciones: PgConnec
         (&movida["duracion_min"], &movida["servicio_id"]),
         (&json!(15), &barba)
     );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_premio_se_gana_se_aplica_y_se_quita(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let p = preparar(opciones.clone()).await;
+    let (barbero, fecha) = con_reserva(&p.app, &p.mia).await;
+    let dueno = PgPool::connect_with(opciones).await.unwrap();
+    let (_, servicios) = ver(&p.app, &format!("{}/servicios", p.mia), ANA).await;
+    let servicio = servicios[0]["id"].clone();
+
+    let ruta = format!("{}/fidelidad", p.mia);
+    let programa = json!({"activo": true, "cortes": 2, "descuento": 100,
+                          "reinicio_meses": null, "servicios": [servicio]});
+    let (estado, _) = pedir(&p.app, Method::PUT, &ruta, SANTI, programa.clone()).await;
+    assert_eq!(estado, StatusCode::FORBIDDEN);
+    let mut malo = programa.clone();
+    malo["cortes"] = json!(1);
+    let (estado, r) = pedir(&p.app, Method::PUT, &ruta, ANA, malo).await;
+    assert_eq!(
+        (estado, r["campo"].as_str()),
+        (StatusCode::UNPROCESSABLE_ENTITY, Some("cortes"))
+    );
+    let (estado, guardado) = pedir(&p.app, Method::PUT, &ruta, ANA, programa.clone()).await;
+    assert_eq!((estado, &guardado), (StatusCode::OK, &programa));
+
+    let primera: String = sqlx::query_scalar("SELECT id::text FROM cita")
+        .fetch_one(&dueno)
+        .await
+        .unwrap();
+    let otra = |dias: i32| {
+        let dia = Fecha::desde_iso(&fecha).unwrap().mas_dias(dias).to_string();
+        json!({"barbero_id": barbero, "servicio_id": servicio, "fecha": dia, "hora": "10:00",
+               "fuera_de_horario": true, "nombre": "Camila", "celular": "300 000 0000",
+               "autoriza": true})
+    };
+    let citas = format!("{}/citas", p.mia);
+    let (_, segunda) = con_clave(&p.app, &citas, ANA, Uuid::new_v4(), otra(1)).await;
+    let (_, tercera) = con_clave(&p.app, &citas, ANA, Uuid::new_v4(), otra(2)).await;
+    for id in [primera.as_str(), segunda["id"].as_str().unwrap()] {
+        sqlx::query("UPDATE cita SET estado = 'completada' WHERE id = $1")
+            .bind(Uuid::parse_str(id).unwrap())
+            .execute(&dueno)
+            .await
+            .unwrap();
+    }
+
+    let cita = tercera["id"].as_str().unwrap();
+    let (_, r) = ver(&p.app, &format!("{citas}/{cita}/fidelidad"), SANTI).await;
+    assert_eq!(
+        (r["premio"].clone(), r["sellos"].clone()),
+        (json!(100), json!(0)),
+        "{r}"
+    );
+    let premio = format!("{citas}/{cita}/premio");
+    let (estado, r) = pedir(&p.app, Method::POST, &premio, SANTI, Value::Null).await;
+    assert_eq!(
+        (estado, r["aplicado"]["valor"].clone()),
+        (StatusCode::OK, json!(20000)),
+        "{r}"
+    );
+
+    let ficha: String = sqlx::query_scalar("SELECT id::text FROM cliente")
+        .fetch_one(&dueno)
+        .await
+        .unwrap();
+    let de_cliente = format!("{}/clientes/{ficha}/fidelidad", p.mia);
+    let (_, r) = ver(&p.app, &de_cliente, ANA).await;
+    assert_eq!(r["premios"].as_array().unwrap().len(), 1, "{r}");
+    let (estado, _) = ver(&p.app, &de_cliente, SANTI).await;
+    assert_eq!(estado, StatusCode::FORBIDDEN);
+
+    let (_, r) = pedir(&p.app, Method::DELETE, &premio, ANA, Value::Null).await;
+    assert_eq!(
+        (r["aplicado"].clone(), r["premio"].clone()),
+        (Value::Null, json!(100)),
+        "{r}"
+    );
+    // Otra barbería no alcanza esta cita.
+    let ajena = format!("{}/citas/{cita}/premio", p.ajena);
+    let (estado, _) = pedir(&p.app, Method::POST, &ajena, LUIS, Value::Null).await;
+    assert_eq!(estado, StatusCode::NOT_FOUND);
 }

@@ -20,6 +20,7 @@ mod clientes;
 mod corte;
 mod cuentas;
 mod enlace;
+mod fidelidad;
 mod negocio;
 mod pagina;
 mod permisos;

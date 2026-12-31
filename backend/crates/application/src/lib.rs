@@ -11,6 +11,7 @@ mod clientes;
 mod corte;
 mod cuentas;
 mod enlace;
+mod fidelidad;
 mod identidad;
 mod negocio;
 mod pagina;
@@ -46,6 +47,10 @@ pub use cuentas::{
 pub use enlace::{
     AccionEnlace, CalificacionHecha, CitaEnlace, Enlaces, FirmaDeEnlaces, RepositorioEnlace,
     VistaEnlace,
+};
+pub use fidelidad::{
+    Fidelidad, FidelidadDeCita, FidelidadDeCliente, PremioDeCliente, RepositorioFidelidad,
+    ResultadoPremio,
 };
 pub use identidad::{ErrorAcceso, Identidades, Miembro, Panel, Yo};
 pub use negocio::{
