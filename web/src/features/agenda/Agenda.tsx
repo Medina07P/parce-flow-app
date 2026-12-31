@@ -276,7 +276,7 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
           }
           corte={
             esLocal(cita.id) ? undefined : (
-              <CorteDeCliente key={cita.id} barberia={barberia.id} cita={cita.id} />
+              <CorteDeCliente key={`corte-${cita.id}`} barberia={barberia.id} cita={cita.id} />
             )
           }
           enviando={enviando}

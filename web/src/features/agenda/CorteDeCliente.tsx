@@ -10,7 +10,10 @@ export function CorteDeCliente({ barberia, cita }: { barberia: string; cita: str
   const { nota, perfil, fotos } = corte.datos;
   if (!nota && !perfil && fotos.length === 0) return null;
   return (
-    <section className="space-y-2" aria-label="Cómo le gusta el corte">
+    <section className="space-y-2" aria-labelledby="su-corte">
+      <h3 id="su-corte" className="text-xl">
+        Su corte
+      </h3>
       {(perfil || nota) && (
         <div className="flex items-center gap-3">
           {perfil && (

@@ -47,6 +47,11 @@ export function Terminos() {
           personal: no hace falta para reservar. Se puede eliminar en cualquier momento desde el
           perfil; las citas siguen en la barbería donde se pidieron.
         </p>
+        <p>
+          Las fotos que subas son tu responsabilidad. Si pones como referencia la foto de otra
+          persona, asegúrate de poder usarla. No subas fotos ofensivas ni de menores de edad que no
+          estén a tu cargo.
+        </p>
       </Seccion>
 
       <Seccion titulo="3. Precio y pago">

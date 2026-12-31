@@ -73,4 +73,7 @@ Se lanza la aplicación completa, con un solo pull request cuando todo esté int
 | Revisión por un abogado de los textos de la cuenta del cliente (política y términos del 2026-12-31) | Spec 16 |
 | Probar a mano la cuenta del cliente: crearla con correo y con Google, reservar con y sin sesión, guardar desde el enlace, cancelar desde el perfil y eliminarla | Spec 16, tanda 1 |
 | Probar a mano: instalar desde `/mi` en Android y en iPhone, comprobar que abre en el perfil y que se puede entrar con Google y con correo desde la app instalada | Spec 16, tanda 2 |
+| Probar a mano «Mi corte» con sesión real en celular: subir desde la cámara, usar la foto de Google y que el barbero la vea en la cita | Spec 19 |
+| Comprobar que el bucket de R2 no tiene acceso público: ahí van las fotos de clientes, en `privadas/` | Spec 19 |
+| Al restaurar una copia de seguridad, las cuentas de cliente eliminadas vuelven: falta anotar esos borrados como los de clientes | Spec 16 |
 | Pasar a planes pagos de infraestructura, si los gratuitos no bastan | Plan maestro §4 |

@@ -45,8 +45,11 @@ export function Privacidad() {
           </li>
           <li>
             <b>De tu cuenta de cliente:</b> nombre, correo, celular si lo pones y las citas que
-            guardes y tus barberías favoritas, para mostrarte tu historial. Puedes eliminarla desde tu perfil; las citas
-            quedan en cada barbería.
+            guardes y tus barberías favoritas, para mostrarte tu historial. Si quieres, también tu foto,
+            hasta 3 fotos de cómo te gusta el corte y una nota. Si «Mostrar a mi barbería» está
+            encendido, las ven el barbero de tu cita y el dueño desde que reservas hasta que
+            termina ese día. Puedes borrarlas cuando quieras. Puedes eliminar la cuenta desde tu
+            perfil, con sus fotos; las citas quedan en cada barbería.
           </li>
           <li>
             <b>De dueños y barberos:</b> nombre y correo, para entrar a la cuenta.
