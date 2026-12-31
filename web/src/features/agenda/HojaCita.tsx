@@ -3,16 +3,19 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { ErrorApi } from '../../api/cliente';
 import type { CitaAgenda, DiaAgenda, EstadoCita } from '../../api/tipos';
+import { CopiarEnlace } from '../../componentes/CopiarEnlace';
+import { Estrellas } from '../../componentes/Estrellas';
 import { Hoja } from '../../componentes/Hoja';
 import { Mensaje } from '../../componentes/Mensaje';
 import { hora12 } from '../horario/horas';
 import { pesos } from '../reserva/textos';
 import { ConfirmarCancelar } from './ConfirmarCancelar';
 import { InsigniaAsiste, InsigniaCita } from './InsigniaCita';
-import { mensaje } from './mensajes';
+import { mensaje, mensajeCalificacion } from './mensajes';
 import {
   acciones,
   celularLegible,
+  otroDia,
   puedeConfirmar,
   tituloDia,
   yaEmpezo,
@@ -62,6 +65,10 @@ export function HojaCita(props: Props) {
   const resto = disponibles.filter((a) => !asistencia.includes(a) && a !== cancelar);
   const abierta = cita.estado === 'reservada' || cita.estado === 'confirmada';
   const whatsapp = mensaje(cita, props.barberia);
+  // Fuera de los 30 días el enlace ya no deja calificar.
+  const porCalificar =
+    cita.estado === 'completada' && !cita.estrellas && otroDia(cita.fecha, 30) >= dia.hoy;
+  const pedida = porCalificar ? mensajeCalificacion(cita, props.barberia, props.barbero) : null;
 
   const boton = ({ hacia, texto }: Accion, principal: boolean, Icono?: typeof Check) => (
     <button
@@ -114,6 +121,25 @@ export function HojaCita(props: Props) {
       </dl>
       {props.gustos}
       <Mensaje error={error} />
+      {cita.estrellas != null && (
+        <p className="flex items-center justify-between gap-3">
+          <span className="text-suave">Calificación</span>
+          <Estrellas valor={cita.estrellas} />
+        </p>
+      )}
+      {pedida && (
+        <a
+          className="boton-principal w-full"
+          href={pedida.enlace}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {pedida.etiqueta}
+        </a>
+      )}
+      {porCalificar && !cita.celular && cita.codigo && (
+        <CopiarEnlace texto="Copiar enlace para calificar" ruta={`/c#${cita.codigo}`} />
+      )}
       {resto.map((a) =>
         boton(a, a.texto === 'Confirmar', a.texto === 'Confirmar' ? Check : undefined),
       )}

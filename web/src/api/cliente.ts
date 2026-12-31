@@ -46,5 +46,6 @@ export async function pedir<T>(
     };
     throw new ErrorApi(problema.codigo ?? 'no_disponible', problema.campo);
   }
+  if (respuesta.status === 204) return undefined as T;
   return (await respuesta.json()) as T;
 }

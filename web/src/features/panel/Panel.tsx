@@ -4,6 +4,7 @@ import {
   Contact,
   Scissors,
   SlidersHorizontal,
+  Star,
   Store,
   User,
   Users,
@@ -148,6 +149,12 @@ function DelDueno({ barberia }: { barberia: PanelBarberia }) {
         )}
         <Baldosa a={`/b/${slug}/clientes`} Icono={Contact} titulo="Clientes" detalle="Fichas e historial" />
         <Baldosa
+          a={`/b/${slug}/calificaciones`}
+          Icono={Star}
+          titulo="Calificaciones"
+          detalle="Lo que dicen"
+        />
+        <Baldosa
           a={`/b/${slug}/permisos`}
           Icono={CalendarDays}
           titulo="Permisos"
@@ -194,6 +201,12 @@ function DelBarbero({ barberia }: { barberia: PanelBarberia }) {
         <Baldosa a={`/b/${slug}/permisos`} Icono={Clock} titulo="Mis permisos" detalle="Pedir y ver respuestas">
           {esperando && <EstadoPermiso estado="pendiente" />}
         </Baldosa>
+        <Baldosa
+          a={`/b/${slug}/calificaciones`}
+          Icono={Star}
+          titulo="Mis calificaciones"
+          detalle="Lo que dicen de ti"
+        />
         <Baldosa a={`/b/${slug}/perfil`} Icono={User} titulo="Mi perfil" detalle="Foto y redes" />
         <Baldosa a={`/b/${slug}/servicios`} Icono={Scissors} titulo="Servicios" detalle="Precios y duración" />
       </Mosaico>

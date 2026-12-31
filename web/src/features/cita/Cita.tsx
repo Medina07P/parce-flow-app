@@ -163,12 +163,15 @@ function Vista({
     <div className="space-y-4">
       <div className="space-y-2 text-center">
         <h1 className="text-3xl">{titulo}</h1>
-        <p className="flex flex-wrap justify-center gap-2">
-          <Marca texto={texto} Icono={Icono} color={color} />
-          {abierta && cita.asiste && (
-            <Marca texto="Confirmaste que asistes" Icono={Check} color="text-bien" />
-          )}
-        </p>
+        {/* Al calificar, el título ya dice en qué va: la marca sobra. */}
+        {cita.calificable !== 'disponible' && cita.calificable !== 'hecha' && (
+          <p className="flex flex-wrap justify-center gap-2">
+            <Marca texto={texto} Icono={Icono} color={color} />
+            {abierta && cita.asiste && (
+              <Marca texto="Confirmaste que asistes" Icono={Check} color="text-bien" />
+            )}
+          </p>
+        )}
         {abierta && cita.estado === 'reservada' && (
           <p className="text-suave">La barbería todavía la revisa. La hora ya está apartada.</p>
         )}
