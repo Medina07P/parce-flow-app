@@ -288,3 +288,75 @@ async fn pasado_el_plazo_la_tarjeta_se_reinicia(_grupo: PgPoolOptions, opciones:
     l.atendida("2026-06-01", 9).await;
     assert_eq!(l.cuenta().await, (1, 0));
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_cliente_ve_su_avance_solo_en_una_cita_atendida(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let l = local(opciones.clone(), 2, "NULL").await;
+    let primera = l.atendida("2026-02-01", 9).await;
+    let por_venir = l.cita("2026-02-05", 9, &[l.corte]).await;
+    let publico = PgPoolOptions::new()
+        .max_connections(1)
+        .connect_with(
+            opciones
+                .username("parce_publico")
+                .password("parce_publico_local"),
+        )
+        .await
+        .unwrap();
+    let ver = |cita: Uuid| {
+        format!(
+            "SELECT set_config('app.barberia_id', '{}', false), set_config('app.cita', '{cita}', false)",
+            l.barberia
+        )
+    };
+    let filas = "SELECT count(*) FROM fidelidad_publica()".to_owned();
+    hacer(&publico, ver(por_venir)).await;
+    assert_eq!(valor::<i64>(&publico, filas.clone()).await, 0);
+    hacer(&publico, ver(primera)).await;
+    assert_eq!(
+        valor::<i32>(&publico, "SELECT sellos FROM fidelidad_publica()".into()).await,
+        1
+    );
+    assert_eq!(
+        valor::<i64>(&publico, "SELECT count(*) FROM programa_fidelidad".into()).await,
+        1
+    );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_premio_se_avisa_una_vez_a_quien_lo_pidio(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let l = local(opciones, 2, "NULL").await;
+    let primera = l.atendida("2026-02-01", 9).await;
+    let b = l.barberia;
+    hacer(
+        &l.pool,
+        format!(
+            "INSERT INTO suscripcion_aviso (barberia_id, cita_id, token, premios)
+             VALUES ('{b}', '{primera}', 'con-premios', true),
+                    ('{b}', '{primera}', 'sin-premios', false)"
+        ),
+    )
+    .await;
+    let segunda = l.atendida("2026-02-02", 9).await;
+    let premio: Uuid = valor(
+        &l.pool,
+        format!("SELECT premio_de_cita_por_avisar('{segunda}')"),
+    )
+    .await;
+    let destinos = format!("SELECT count(*) FROM avisos_de_premio('{premio}')");
+    assert_eq!(valor::<i64>(&l.pool, destinos.clone()).await, 1);
+    let ganado: i16 = valor(
+        &l.pool,
+        format!("SELECT ganado FROM fidelidad_de_cita('{segunda}')"),
+    )
+    .await;
+    assert_eq!(ganado, 50);
+    hacer(&l.pool, format!("SELECT premio_avisado('{premio}')")).await;
+    assert_eq!(valor::<i64>(&l.pool, destinos).await, 0);
+}
