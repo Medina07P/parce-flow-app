@@ -92,11 +92,14 @@ impl Agenda {
         self
     }
 
-    /// La cita como la puede ver quien pide. El código va solo con el celular: sirve para escribirle.
+    /// La cita como la puede ver quien pide. El código sirve para escribirle: va con el celular, o
+    /// sin él en una atendida sin calificar, para copiar el enlace. Nunca a quien no ve celulares.
     pub(crate) fn mostrar(&self, m: &Miembro, actor: &Actor, cita: CitaAgenda) -> CitaAgenda {
         let mut cita = actor.mostrar(cita);
         if let Some(firma) = &self.enlaces
-            && cita.celular.is_some()
+            && actor.permisos.ver_celular
+            && (cita.celular.is_some()
+                || (cita.estado == EstadoCita::Completada && cita.estrellas.is_none()))
         {
             cita.codigo = Some(firma.codigo(m.barberia_id, cita.id));
         }

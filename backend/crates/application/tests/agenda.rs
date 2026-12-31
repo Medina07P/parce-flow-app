@@ -928,3 +928,20 @@ async fn el_codigo_del_enlace_va_solo_con_el_celular() {
             .all(|c| c.codigo.is_none() && c.celular.is_none())
     );
 }
+
+#[tokio::test]
+async fn una_atendida_sin_celular_lleva_el_codigo_para_calificar() {
+    let mut atendida = cita(MIA, MI_FICHA, 540, EstadoCita::Completada);
+    atendida.celular = None;
+    let mut pendiente = cita(Uuid::from_u128(99), MI_FICHA, 600, EstadoCita::Confirmada);
+    pendiente.celular = None;
+    let repo = Repo {
+        citas: vec![atendida, pendiente],
+        ..Repo::default()
+    };
+    let (agenda, _) = casos(Rol::Dueno, repo);
+    let agenda = agenda.con_enlaces(Arc::new(Firma));
+    let dia = agenda.dia("t", Uuid::from_u128(500), None).await.unwrap();
+    assert_eq!(dia.citas[0].codigo, Some(format!("codigo-{MIA}")));
+    assert_eq!(dia.citas[1].codigo, None);
+}
