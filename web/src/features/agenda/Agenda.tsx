@@ -9,6 +9,7 @@ import { Insignia } from '../../componentes/Insignia';
 import { Mensaje } from '../../componentes/Mensaje';
 import { Tostada } from '../../componentes/Tostada';
 import { conPendientes, esLocal, useCola } from '../../sinConexion/cola';
+import { PorSubir } from '../../sinConexion/PorSubir';
 import { COLA_SUBIDA } from '../../sinConexion/useSincronizar';
 import { NotaDeCita } from '../clientes/NotaDeCita';
 import { ConBarberia } from '../panel/ConBarberia';
@@ -134,6 +135,7 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
     <section data-agenda data-ancha={barberos.length > 1 || undefined} className="space-y-4">
       {barberia.estado !== 'al_dia' && <Insignia estado={barberia.estado} />}
       {sinSenal && <SinSenal actualizar={reintentar} />}
+      <PorSubir barberia={barberia.id} slug={barberia.slug} />
       <div className="max-w-md space-y-3">
         <div className="flex items-center gap-2">
           <button

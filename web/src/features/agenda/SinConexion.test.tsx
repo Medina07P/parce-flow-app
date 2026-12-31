@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { ANA, apiFalsa, authFalsa, montar } from '../../pruebas/montar';
-import { leerCola } from '../../sinConexion/cola';
+import { encolar, leerCola } from '../../sinConexion/cola';
 
 const CORTE = { id: '1', slug: 'el-corte', nombre: 'El Corte', rol: 'dueno' };
 
@@ -120,4 +120,25 @@ test('sin red, una cita nueva queda por subir en la agenda', async () => {
   const [p] = leerCola();
   expect(p.cita).toMatchObject({ nombre: 'Pedro', celular: '+573001112233', hora: '14:00' });
   expect((await screen.findByRole('button', { name: /Pedro/ })).textContent).toContain('Por subir');
+});
+
+test('lo que el servidor rechazó se muestra y se puede reintentar o descartar', async () => {
+  encolar({
+    tipo: 'crear',
+    clave: 'k1',
+    barberia: '1',
+    cuerpo: {} as never,
+    cita: cita('local:k1', '14:00', 'Pedro', 'confirmada') as never,
+    rechazo: { codigo: 'franja_ocupada' },
+  });
+  api();
+  montar('/b/el-corte/panel', authFalsa(ANA));
+
+  await screen.findByText('Esa hora ya la tomaron.');
+  expect(screen.getByRole('link', { name: 'Elegir otra hora' }).getAttribute('href')).toBe(
+    '/b/el-corte/citas/nueva?pendiente=k1&fecha=2026-12-26',
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Sí, descartar' }));
+  expect(leerCola()).toEqual([]);
 });
