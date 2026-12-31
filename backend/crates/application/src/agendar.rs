@@ -2,7 +2,8 @@
 
 use domain::{
     EstadoCita, Fecha, PermisosBarbero, en_horario, fecha_agendable, fecha_atrasada_agendable,
-    hora_agendable, leer_celular, nombre_valido, nota_valida,
+    hora_agendable, leer_celular, nombre_valido, nota_valida, servicios_elegidos_validos,
+    total_de_servicios,
 };
 use uuid::Uuid;
 
@@ -11,10 +12,11 @@ use crate::puertos_agenda::*;
 use crate::{Agenda, CambioDeCita, ErrorAcceso, Miembro, NovedadDeEquipo};
 
 /// Lo que se escoge en el formulario.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct Turno {
     pub barbero: Uuid,
-    pub servicio: Uuid,
+    /// De 1 a 4, sin repetir.
+    pub servicios: Vec<Uuid>,
     pub fecha: Fecha,
     pub minuto: u16,
     /// La persona vio la advertencia de horario y siguió.
@@ -34,12 +36,17 @@ pub struct PedidoCita {
     pub sin_conexion: bool,
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct PedidoMover {
     pub clave: Uuid,
     pub cita: Uuid,
     pub turno: Turno,
     pub visto: Visto,
+}
+
+fn total(lineas: &[LineaServicio]) -> Result<(u16, i64), ErrorAcceso> {
+    let partes: Vec<_> = lineas.iter().map(|l| (l.duracion_min, l.precio)).collect();
+    total_de_servicios(&partes).ok_or(ErrorAcceso::DatoNoValido("servicio"))
 }
 
 impl Agenda {
@@ -49,6 +56,18 @@ impl Agenda {
             PermisosBarbero { agendar: true, .. } => Ok(actor),
             _ => Err(ErrorAcceso::SinPermiso),
         }
+    }
+
+    async fn ofrecidos(
+        &self,
+        m: &Miembro,
+        barbero: Uuid,
+        servicios: &[Uuid],
+    ) -> Result<Vec<LineaServicio>, ErrorAcceso> {
+        self.repositorio
+            .oferta(m, barbero, servicios)
+            .await?
+            .ok_or(ErrorAcceso::DatoNoValido("servicio"))
     }
 
     /// Para avisar a quien está anotando la cita.
@@ -124,16 +143,18 @@ impl Agenda {
         if celular.is_some() && !p.autoriza {
             return Err(ErrorAcceso::DatoNoValido("autorizacion"));
         }
-        let (duracion_min, precio) = self
-            .repositorio
-            .oferta(&m, p.turno.barbero, p.turno.servicio)
-            .await?
-            .ok_or(ErrorAcceso::DatoNoValido("servicio"))?;
+        if !servicios_elegidos_validos(&p.turno.servicios) {
+            return Err(ErrorAcceso::DatoNoValido("servicio"));
+        }
+        let servicios = self
+            .ofrecidos(&m, p.turno.barbero, &p.turno.servicios)
+            .await?;
+        let (duracion_min, precio) = total(&servicios)?;
         self.revisar_hora(&m, &p.turno, duracion_min).await?;
         let nueva = NuevaCitaPanel {
             clave: p.clave,
             barbero: p.turno.barbero,
-            servicio: p.turno.servicio,
+            servicios,
             fecha: p.turno.fecha,
             minuto: p.turno.minuto,
             duracion_min,
@@ -177,25 +198,57 @@ impl Agenda {
         if !fecha_agendable(m.hoy, p.turno.fecha) {
             return Err(ErrorAcceso::DatoNoValido("fecha"));
         }
-        let otro_servicio = p.turno.servicio != cita.servicio_id;
+        if !servicios_elegidos_validos(&p.turno.servicios) {
+            return Err(ErrorAcceso::DatoNoValido("servicio"));
+        }
+        let tenia = |id: &Uuid| cita.servicios.iter().any(|s| s.id == *id);
+        let cambian =
+            p.turno.servicios.len() != cita.servicios.len() || !p.turno.servicios.iter().all(tenia);
+        // Con el mismo barbero, lo que ya tenía no se vuelve a comprobar.
+        let otro_barbero = p.turno.barbero != cita.barbero_id;
+        let por_comprobar: Vec<Uuid> = p
+            .turno
+            .servicios
+            .iter()
+            .filter(|id| otro_barbero || !tenia(id))
+            .copied()
+            .collect();
+        let ofrecidos = if por_comprobar.is_empty() {
+            Vec::new()
+        } else {
+            self.ofrecidos(&m, p.turno.barbero, &por_comprobar).await?
+        };
         let mut duracion_min = cita.duracion_min;
         let mut precio = cita.precio;
-        if otro_servicio || p.turno.barbero != cita.barbero_id {
-            let oferta = self
-                .repositorio
-                .oferta(&m, p.turno.barbero, p.turno.servicio)
-                .await?
-                .ok_or(ErrorAcceso::DatoNoValido("servicio"))?;
-            if otro_servicio {
-                (duracion_min, precio) = oferta;
-            }
+        let mut servicios = None;
+        if cambian {
+            // Los que siguen conservan lo acordado; los nuevos entran con el catálogo.
+            let lineas = p
+                .turno
+                .servicios
+                .iter()
+                .map(|id| {
+                    cita.servicios
+                        .iter()
+                        .find(|s| s.id == *id)
+                        .map(|s| LineaServicio {
+                            servicio: s.id,
+                            duracion_min: s.duracion_min,
+                            precio: s.precio,
+                        })
+                        .or_else(|| ofrecidos.iter().find(|l| l.servicio == *id).copied())
+                        .ok_or(ErrorAcceso::DatoNoValido("servicio"))
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            (duracion_min, precio) = total(&lineas)?;
+            servicios = Some(lineas);
         }
         self.revisar_hora(&m, &p.turno, duracion_min).await?;
         let movida = Movida {
             clave: p.clave,
             cita: p.cita,
             barbero: p.turno.barbero,
-            servicio: p.turno.servicio,
+            servicios,
             fecha: p.turno.fecha,
             minuto: p.turno.minuto,
             duracion_min,

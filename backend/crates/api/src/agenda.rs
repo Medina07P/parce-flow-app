@@ -72,6 +72,14 @@ impl From<QuienCancela> for QuienCancelaCodigo {
     }
 }
 
+#[derive(Serialize, ToSchema)]
+pub struct ServicioDeCitaDato {
+    id: Uuid,
+    nombre: String,
+    duracion_min: u16,
+    precio: i64,
+}
+
 /// La fecha es `AAAA-MM-DD` y la hora `HH:MM`, en la zona de la barbería.
 #[derive(Serialize, ToSchema)]
 pub struct CitaAgendaRespuesta {
@@ -83,7 +91,10 @@ pub struct CitaAgendaRespuesta {
     duracion_min: u16,
     nombre: String,
     apellido: String,
+    /// Los nombres juntos: «Corte + Barba».
     servicio: String,
+    /// En orden, cada uno con lo que se acordó.
+    servicios: Vec<ServicioDeCitaDato>,
     precio: i64,
     nota: String,
     estado: EstadoCitaCodigo,
@@ -118,6 +129,16 @@ impl From<CitaAgenda> for CitaAgendaRespuesta {
             nombre: c.nombre,
             apellido: c.apellido,
             servicio: c.servicio,
+            servicios: c
+                .servicios
+                .into_iter()
+                .map(|s| ServicioDeCitaDato {
+                    id: s.id,
+                    nombre: s.nombre,
+                    duracion_min: s.duracion_min,
+                    precio: s.precio,
+                })
+                .collect(),
             precio: c.precio,
             nota: c.nota,
             estado: c.estado.into(),
@@ -246,7 +267,11 @@ pub struct CambioPeticion {
 #[derive(Deserialize, ToSchema)]
 pub struct NuevaCitaPeticion {
     barbero_id: Uuid,
-    servicio_id: Uuid,
+    /// De 1 a 4. Sin ella vale `servicio_id`.
+    #[serde(default)]
+    servicios: Vec<Uuid>,
+    /// Uno solo, como enviaba la versión anterior.
+    servicio_id: Option<Uuid>,
     fecha: String,
     hora: String,
     /// La persona vio la advertencia de horario y siguió.
@@ -279,12 +304,25 @@ pub struct VistoDato {
 #[derive(Deserialize, ToSchema)]
 pub struct MoverPeticion {
     barbero_id: Uuid,
-    servicio_id: Uuid,
+    /// De 1 a 4. Sin ella vale `servicio_id`.
+    #[serde(default)]
+    servicios: Vec<Uuid>,
+    /// Uno solo, como enviaba la versión anterior.
+    servicio_id: Option<Uuid>,
     fecha: String,
     hora: String,
     #[serde(default)]
     fuera_de_horario: bool,
     visto: VistoDato,
+}
+
+/// La lista, o el servicio solo de quien aún envía uno.
+fn elegidos(varios: Vec<Uuid>, uno: Option<Uuid>) -> Vec<Uuid> {
+    if varios.is_empty() {
+        uno.into_iter().collect()
+    } else {
+        varios
+    }
 }
 
 fn leer_momento(fecha: &str, hora: &str) -> Result<(Fecha, u16), ErrorAcceso> {
@@ -379,7 +417,7 @@ pub async fn crear(
         clave,
         turno: Turno {
             barbero: p.barbero_id,
-            servicio: p.servicio_id,
+            servicios: elegidos(p.servicios, p.servicio_id),
             fecha,
             minuto,
             fuera_de_horario: p.fuera_de_horario,
@@ -411,7 +449,7 @@ pub async fn mover(
         cita,
         turno: Turno {
             barbero: p.barbero_id,
-            servicio: p.servicio_id,
+            servicios: elegidos(p.servicios, p.servicio_id),
             fecha,
             minuto,
             fuera_de_horario: p.fuera_de_horario,

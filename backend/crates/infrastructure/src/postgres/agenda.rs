@@ -1,6 +1,6 @@
 use application::{
-    AltaPanel, CitaAgenda, Columna, ErrorRepositorio, Miembro, Movida, NuevaCitaPanel, OrdenCambio,
-    RepositorioAgenda, Resultado,
+    AltaPanel, CitaAgenda, Columna, ErrorRepositorio, LineaServicio, Miembro, Movida,
+    NuevaCitaPanel, OrdenCambio, RepositorioAgenda, Resultado, ServicioDeCita,
 };
 use async_trait::async_trait;
 use domain::{
@@ -35,6 +35,36 @@ struct Filtro {
     entre: Option<(Fecha, Fecha)>,
 }
 
+/// Las filas de `cita_servicio`, en el orden en que se eligieron.
+pub(super) async fn guardar_servicios(
+    tx: &mut Tx,
+    barberia: Uuid,
+    cita: Uuid,
+    servicios: &[LineaServicio],
+) -> Result<(), ErrorRepositorio> {
+    let ids: Vec<Uuid> = servicios.iter().map(|l| l.servicio).collect();
+    let precios: Vec<i64> = servicios.iter().map(|l| l.precio).collect();
+    let minutos = servicios
+        .iter()
+        .map(|l| corto(l.duracion_min.into()))
+        .collect::<Result<Vec<i16>, _>>()?;
+    sqlx::query!(
+        "INSERT INTO cita_servicio (barberia_id, cita_id, servicio_id, orden, precio, duracion_min)
+         SELECT $1, $2, s.id, (s.orden - 1)::smallint, s.precio, s.duracion
+         FROM unnest($3::uuid[], $4::int8[], $5::int2[])
+           WITH ORDINALITY AS s(id, precio, duracion, orden)",
+        barberia,
+        cita,
+        &ids,
+        &precios,
+        &minutos
+    )
+    .execute(&mut **tx)
+    .await
+    .map_err(fallo)?;
+    Ok(())
+}
+
 async fn leer_citas(
     tx: &mut Tx,
     m: &Miembro,
@@ -46,13 +76,24 @@ async fn leer_citas(
                   (extract(hour FROM lower(c.periodo) AT TIME ZONE n.zona_horaria) * 60
                    + extract(minute FROM lower(c.periodo) AT TIME ZONE n.zona_horaria))::int
                     AS "minuto!",
-                  c.duracion_min, c.nombre, c.apellido, servicios_de_cita(c.id) AS "servicio!", c.precio, c.nota,
+                  c.duracion_min, c.nombre, c.apellido, servicios_de_cita(c.id) AS "servicio!",
+                  c.precio, c.nota, s.nombre AS primero,
+                  ARRAY(SELECT v.servicio_id FROM cita_servicio v
+                        WHERE v.cita_id = c.id ORDER BY v.orden) AS "ids!",
+                  ARRAY(SELECT w.nombre FROM cita_servicio v
+                        JOIN servicio w ON w.id = v.servicio_id
+                        WHERE v.cita_id = c.id ORDER BY v.orden) AS "nombres!",
+                  ARRAY(SELECT v.duracion_min FROM cita_servicio v
+                        WHERE v.cita_id = c.id ORDER BY v.orden) AS "minutos!",
+                  ARRAY(SELECT v.precio FROM cita_servicio v
+                        WHERE v.cita_id = c.id ORDER BY v.orden) AS "precios!",
                   c.estado, c.cancelada_por, cl.celular AS "celular?",
                   (c.asistencia_en IS NOT NULL) AS "asiste!",
                   k.estrellas AS "estrellas?",
                   faltas_de(c.cliente_id) AS "inasistencias!"
            FROM cita c
            JOIN barberia n ON n.id = c.barberia_id
+           JOIN servicio s ON s.id = c.servicio_id
            LEFT JOIN cliente cl ON cl.id = c.cliente_id
            LEFT JOIN calificacion k ON k.cita_id = c.id AND c.estado = 'completada'
            WHERE c.barberia_id = $1
@@ -79,7 +120,31 @@ async fn leer_citas(
     filas
         .into_iter()
         .map(|f| {
+            let mut servicios = f
+                .ids
+                .into_iter()
+                .zip(f.nombres)
+                .zip(f.minutos.into_iter().zip(f.precios))
+                .map(|((id, nombre), (duracion, precio))| {
+                    Ok(ServicioDeCita {
+                        id,
+                        nombre,
+                        duracion_min: minuto(duracion)?,
+                        precio,
+                    })
+                })
+                .collect::<Result<Vec<_>, ErrorRepositorio>>()?;
+            // Sin filas (la escribió la API anterior) queda el de la cita.
+            if servicios.is_empty() {
+                servicios.push(ServicioDeCita {
+                    id: f.servicio_id,
+                    nombre: f.primero,
+                    duracion_min: minuto(f.duracion_min)?,
+                    precio: f.precio,
+                });
+            }
             Ok(CitaAgenda {
+                servicios,
                 id: f.id,
                 barbero_id: f.barbero_id,
                 servicio_id: f.servicio_id,
@@ -411,25 +476,40 @@ impl RepositorioAgenda for RepositorioPostgres {
         &self,
         m: &Miembro,
         barbero: Uuid,
-        servicio: Uuid,
-    ) -> Result<Option<(u16, i64)>, ErrorRepositorio> {
+        servicios: &[Uuid],
+    ) -> Result<Option<Vec<LineaServicio>>, ErrorRepositorio> {
         let mut tx = abrir(self, m).await?;
-        let fila = sqlx::query!(
-            "SELECT s.duracion_min, s.precio
-             FROM barbero b
+        let filas = sqlx::query!(
+            "SELECT s.id, s.duracion_min, s.precio
+             FROM unnest($3::uuid[]) WITH ORDINALITY AS pedido(servicio, orden)
+             JOIN barbero b ON b.barberia_id = $1 AND b.id = $2 AND b.activo
              JOIN barbero_servicio h
                ON h.barberia_id = b.barberia_id AND h.barbero_id = b.id
-             JOIN servicio s ON s.barberia_id = h.barberia_id AND s.id = h.servicio_id
-             WHERE b.barberia_id = $1 AND b.id = $2 AND s.id = $3 AND b.activo AND s.activo",
+                  AND h.servicio_id = pedido.servicio
+             JOIN servicio s
+               ON s.barberia_id = h.barberia_id AND s.id = h.servicio_id AND s.activo
+             ORDER BY pedido.orden",
             m.barberia_id,
             barbero,
-            servicio
+            servicios
         )
-        .fetch_optional(&mut *tx)
+        .fetch_all(&mut *tx)
         .await
         .map_err(fallo)?;
-        fila.map(|f| Ok((minuto(f.duracion_min)?, f.precio)))
-            .transpose()
+        if filas.len() != servicios.len() {
+            return Ok(None);
+        }
+        filas
+            .into_iter()
+            .map(|f| {
+                Ok(LineaServicio {
+                    servicio: f.id,
+                    duracion_min: minuto(f.duracion_min)?,
+                    precio: f.precio,
+                })
+            })
+            .collect::<Result<_, _>>()
+            .map(Some)
     }
 
     async fn por_clave(
@@ -493,7 +573,7 @@ impl RepositorioAgenda for RepositorioPostgres {
              RETURNING id",
             m.barberia_id,
             n.barbero,
-            n.servicio,
+            n.servicios.first().map(|l| l.servicio),
             cliente as Option<Uuid>,
             n.fecha.to_string(),
             i32::from(n.minuto),
@@ -511,6 +591,7 @@ impl RepositorioAgenda for RepositorioPostgres {
         .await;
         match alta {
             Ok(cita) => {
+                guardar_servicios(&mut tx, m.barberia_id, cita.id, &n.servicios).await?;
                 cerrar(tx, m, "cita_creada", cita.id).await?;
                 Ok(AltaPanel::Creada(cita.id))
             }
@@ -555,7 +636,7 @@ impl RepositorioAgenda for RepositorioPostgres {
         }
         let cambio = sqlx::query!(
             "UPDATE cita c
-             SET barbero_id = $3, servicio_id = $4,
+             SET barbero_id = $3, servicio_id = coalesce($4, c.servicio_id),
                  periodo = tstzrange(
                    ($5::text::date + make_interval(mins => $6)) AT TIME ZONE n.zona_horaria,
                    ($5::text::date + make_interval(mins => $7)) AT TIME ZONE n.zona_horaria),
@@ -568,7 +649,10 @@ impl RepositorioAgenda for RepositorioPostgres {
             m.barberia_id,
             c.cita,
             c.barbero,
-            c.servicio,
+            c.servicios
+                .as_deref()
+                .and_then(|s| s.first())
+                .map(|l| l.servicio),
             c.fecha.to_string(),
             i32::from(c.minuto),
             i32::from(c.minuto) + i32::from(c.duracion_min),
@@ -585,6 +669,13 @@ impl RepositorioAgenda for RepositorioPostgres {
         match cambio {
             Ok(hecho) if hecho.rows_affected() == 0 => Ok(Resultado::CambioAntes),
             Ok(_) => {
+                if let Some(servicios) = &c.servicios {
+                    sqlx::query!("DELETE FROM cita_servicio WHERE cita_id = $1", c.cita)
+                        .execute(&mut *tx)
+                        .await
+                        .map_err(fallo)?;
+                    guardar_servicios(&mut tx, m.barberia_id, c.cita, servicios).await?;
+                }
                 cerrar(tx, m, "cita_movida", c.cita).await?;
                 Ok(Resultado::Hecho)
             }

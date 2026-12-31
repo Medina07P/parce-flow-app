@@ -93,6 +93,12 @@ fn cita(id: Uuid, barbero: Uuid, minuto: u16, estado: EstadoCita) -> CitaAgenda 
         nombre: "Camila".into(),
         apellido: "Rojas".into(),
         servicio: "Corte".into(),
+        servicios: vec![ServicioDeCita {
+            id: SERVICIO,
+            nombre: "Corte".into(),
+            duracion_min: 30,
+            precio: 20_000,
+        }],
         precio: 20_000,
         nota: String::new(),
         estado,
@@ -230,9 +236,18 @@ impl RepositorioAgenda for Repo {
         &self,
         _: &Miembro,
         _: Uuid,
-        _: Uuid,
-    ) -> Result<Option<(u16, i64)>, ErrorRepositorio> {
-        Ok(self.oferta)
+        servicios: &[Uuid],
+    ) -> Result<Option<Vec<LineaServicio>>, ErrorRepositorio> {
+        Ok(self.oferta.map(|(duracion_min, precio)| {
+            servicios
+                .iter()
+                .map(|&servicio| LineaServicio {
+                    servicio,
+                    duracion_min,
+                    precio,
+                })
+                .collect()
+        }))
     }
     async fn por_clave(
         &self,
@@ -257,7 +272,7 @@ impl RepositorioAgenda for Repo {
         Ok(2)
     }
     async fn mover(&self, _: &Miembro, movida: &Movida) -> Result<Resultado, ErrorRepositorio> {
-        self.movidas.lock().unwrap().push(*movida);
+        self.movidas.lock().unwrap().push(movida.clone());
         Ok(self.resultado)
     }
 }
@@ -521,7 +536,7 @@ const AGENDAR: PermisosBarbero = PermisosBarbero {
 fn turno(barbero: Uuid) -> Turno {
     Turno {
         barbero,
-        servicio: SERVICIO,
+        servicios: vec![SERVICIO],
         fecha: Fecha::desde_dias(HOY),
         minuto: 720,
         fuera_de_horario: false,
@@ -792,7 +807,7 @@ async fn al_mover_el_precio_solo_cambia_con_el_servicio() {
         .await
         .unwrap();
     let otro = mudanza(Turno {
-        servicio: OTRO_SERVICIO,
+        servicios: vec![OTRO_SERVICIO],
         ..turno(MI_FICHA)
     });
     agenda.mover("t", B, otro).await.unwrap();
@@ -813,7 +828,7 @@ async fn al_mover_el_barbero_tiene_que_hacer_el_servicio() {
     for cambiado in [
         turno(OTRA_FICHA),
         Turno {
-            servicio: OTRO_SERVICIO,
+            servicios: vec![OTRO_SERVICIO],
             ..turno(MI_FICHA)
         },
     ] {
@@ -1004,23 +1019,23 @@ async fn al_cliente_se_le_avisa_solo_si_cambio_la_hora_o_el_dia() {
     let igual = turno(MI_FICHA);
     let mas_tarde = Turno {
         minuto: 780,
-        ..igual
+        ..igual.clone()
     };
     let manana = Turno {
         fecha: Fecha::desde_dias(HOY + 1),
-        ..igual
+        ..igual.clone()
     };
     let otro_barbero = turno(OTRA_FICHA);
     let aviso = vec![(MIA, CambioDeCita::Movida)];
     for (turno, resultado, esperados) in [
-        (mas_tarde, Resultado::Hecho, aviso.clone()),
+        (mas_tarde.clone(), Resultado::Hecho, aviso.clone()),
         (manana, Resultado::Hecho, aviso.clone()),
         (mas_tarde, Resultado::Repetido, vec![]),
         (igual, Resultado::Hecho, vec![]),
         (otro_barbero, Resultado::Hecho, vec![]),
     ] {
         let (agenda, oidas) = con_resultado(resultado);
-        agenda.mover("t", B, mudanza(turno)).await.unwrap();
+        agenda.mover("t", B, mudanza(turno.clone())).await.unwrap();
         assert_eq!(*oidas.0.lock().unwrap(), esperados, "{turno:?}");
     }
 }
@@ -1120,4 +1135,63 @@ async fn las_faltas_por_celular_piden_poder_agendar() {
     );
     let malo = agenda.faltas("t", B, "12").await;
     assert!(matches!(malo, Err(ErrorAcceso::DatoNoValido("celular"))));
+}
+
+/// Turno de la cita propia con esos servicios.
+fn con_servicios(servicios: &[Uuid]) -> Turno {
+    Turno {
+        servicios: servicios.to_vec(),
+        ..turno(MI_FICHA)
+    }
+}
+
+#[tokio::test]
+async fn varios_servicios_suman_precio_y_duracion() {
+    let (agenda, repo) = casos(Rol::Dueno, Repo::default());
+    let alta = PedidoCita {
+        turno: con_servicios(&[SERVICIO, OTRO_SERVICIO]),
+        ..pedido(MI_FICHA)
+    };
+    agenda.crear("t", B, alta).await.unwrap();
+    let creada = repo.creadas.lock().unwrap()[0].clone();
+    assert_eq!((creada.duracion_min, creada.precio), (90, 60_000));
+    let ids: Vec<Uuid> = creada.servicios.iter().map(|l| l.servicio).collect();
+    assert_eq!(ids, [SERVICIO, OTRO_SERVICIO]);
+}
+
+#[tokio::test]
+async fn al_agregar_un_servicio_lo_acordado_no_cambia() {
+    let (agenda, repo) = casos(Rol::Dueno, Repo::default());
+    agenda
+        .mover("t", B, mudanza(con_servicios(&[SERVICIO, OTRO_SERVICIO])))
+        .await
+        .unwrap();
+    let movida = repo.movidas.lock().unwrap()[0].clone();
+    // El que ya tenía, 30 min y 20.000; el nuevo, del catálogo.
+    assert_eq!((movida.duracion_min, movida.precio), (75, 50_000));
+    assert_eq!(movida.servicios.map(|s| s.len()), Some(2));
+}
+
+#[tokio::test]
+async fn no_se_aceptan_repetidos_ni_mas_de_cuatro_ni_mas_de_ocho_horas() {
+    let cinco: Vec<Uuid> = (0..5).map(|i| Uuid::from_u128(900 + i)).collect();
+    for malos in [vec![], vec![SERVICIO, SERVICIO], cinco] {
+        let (agenda, repo) = casos(Rol::Dueno, Repo::default());
+        let fallo = agenda
+            .mover("t", B, mudanza(con_servicios(&malos)))
+            .await
+            .unwrap_err();
+        assert_eq!(dato(fallo), "servicio", "{malos:?}");
+        assert!(repo.movidas.lock().unwrap().is_empty());
+    }
+    let largo = Repo {
+        oferta: Some((460, 1)),
+        ..Repo::default()
+    };
+    let (agenda, _) = casos(Rol::Dueno, largo);
+    let fallo = agenda
+        .mover("t", B, mudanza(con_servicios(&[SERVICIO, OTRO_SERVICIO])))
+        .await
+        .unwrap_err();
+    assert_eq!(dato(fallo), "servicio", "30 + 460");
 }

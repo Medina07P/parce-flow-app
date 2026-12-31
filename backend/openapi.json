@@ -3988,6 +3988,7 @@
           "nombre",
           "apellido",
           "servicio",
+          "servicios",
           "precio",
           "nota",
           "estado",
@@ -4079,11 +4080,19 @@
             "format": "int64"
           },
           "servicio": {
-            "type": "string"
+            "type": "string",
+            "description": "Los nombres juntos: «Corte + Barba»."
           },
           "servicio_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "servicios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServicioDeCitaDato"
+            },
+            "description": "En orden, cada uno con lo que se acordó."
           }
         }
       },
@@ -5015,7 +5024,6 @@
         "type": "object",
         "required": [
           "barbero_id",
-          "servicio_id",
           "fecha",
           "hora",
           "visto"
@@ -5035,8 +5043,20 @@
             "type": "string"
           },
           "servicio_id": {
-            "type": "string",
-            "format": "uuid"
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Uno solo, como enviaba la versión anterior."
+          },
+          "servicios": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "De 1 a 4. Sin ella vale `servicio_id`."
           },
           "visto": {
             "$ref": "#/components/schemas/VistoDato"
@@ -5093,7 +5113,6 @@
         "description": "La fecha es `AAAA-MM-DD` y la hora `HH:MM`, en la zona de la barbería.",
         "required": [
           "barbero_id",
-          "servicio_id",
           "fecha",
           "hora",
           "nombre"
@@ -5130,8 +5149,20 @@
             "type": "string"
           },
           "servicio_id": {
-            "type": "string",
-            "format": "uuid"
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Uno solo, como enviaba la versión anterior."
+          },
+          "servicios": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "De 1 a 4. Sin ella vale `servicio_id`."
           },
           "sin_conexion": {
             "type": "boolean",
@@ -5972,6 +6003,33 @@
             "type": "string",
             "format": "uuid",
             "description": "Documento de la señal de cambios."
+          }
+        }
+      },
+      "ServicioDeCitaDato": {
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "duracion_min",
+          "precio"
+        ],
+        "properties": {
+          "duracion_min": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "precio": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

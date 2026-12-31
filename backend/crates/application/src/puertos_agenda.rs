@@ -7,6 +7,23 @@ use uuid::Uuid;
 use crate::Miembro;
 use crate::puertos::ErrorRepositorio;
 
+/// Un servicio con lo que se cobra y dura en una cita.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LineaServicio {
+    pub servicio: Uuid,
+    pub duracion_min: u16,
+    pub precio: i64,
+}
+
+/// Lo mismo, como quedó guardado en la cita.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ServicioDeCita {
+    pub id: Uuid,
+    pub nombre: String,
+    pub duracion_min: u16,
+    pub precio: i64,
+}
+
 #[derive(Debug, Clone)]
 pub struct CitaAgenda {
     pub id: Uuid,
@@ -18,7 +35,10 @@ pub struct CitaAgenda {
     pub duracion_min: u16,
     pub nombre: String,
     pub apellido: String,
+    /// Los nombres juntos: «Corte + Barba».
     pub servicio: String,
+    /// En orden; `servicio_id` es el primero.
+    pub servicios: Vec<ServicioDeCita>,
     pub precio: i64,
     pub nota: String,
     pub estado: EstadoCita,
@@ -81,9 +101,11 @@ pub struct Visto {
 pub struct NuevaCitaPanel {
     pub clave: Uuid,
     pub barbero: Uuid,
-    pub servicio: Uuid,
+    /// En orden y con lo que cuesta cada uno.
+    pub servicios: Vec<LineaServicio>,
     pub fecha: Fecha,
     pub minuto: u16,
+    /// Totales.
     pub duracion_min: u16,
     pub precio: i64,
     pub nombre: String,
@@ -93,12 +115,13 @@ pub struct NuevaCitaPanel {
     pub nota: String,
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct Movida {
     pub clave: Uuid,
     pub cita: Uuid,
     pub barbero: Uuid,
-    pub servicio: Uuid,
+    /// `None` si la cita conserva los suyos.
+    pub servicios: Option<Vec<LineaServicio>>,
     pub fecha: Fecha,
     pub minuto: u16,
     pub duracion_min: u16,
@@ -154,13 +177,13 @@ pub trait RepositorioAgenda: Send + Sync {
         permisos: PermisosBarbero,
     ) -> Result<bool, ErrorRepositorio>;
     async fn senal(&self, m: &Miembro) -> Result<Uuid, ErrorRepositorio>;
-    /// (duración, precio) si el barbero está activo y hace ese servicio activo.
+    /// En el orden pedido, si el barbero está activo y hace todos esos servicios activos.
     async fn oferta(
         &self,
         m: &Miembro,
         barbero: Uuid,
-        servicio: Uuid,
-    ) -> Result<Option<(u16, i64)>, ErrorRepositorio>;
+        servicios: &[Uuid],
+    ) -> Result<Option<Vec<LineaServicio>>, ErrorRepositorio>;
     /// La cita que se creó con esa clave.
     async fn por_clave(
         &self,

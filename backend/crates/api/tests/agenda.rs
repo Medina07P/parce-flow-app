@@ -577,3 +577,66 @@ async fn las_faltas_se_cuentan_en_la_barberia_y_solo_llega_el_numero(
     let (estado, _) = pedir(&p.app, Method::POST, &de_otra, ANA, de("300 000 0000")).await;
     assert_eq!(estado, StatusCode::NOT_FOUND);
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn una_cita_con_varios_servicios(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let Prueba { app, mia, .. } = preparar(opciones).await;
+    let (ficha, fecha) = con_reserva(&app, &mia).await;
+    let (_, servicios) = ver(&app, &format!("{mia}/servicios"), ANA).await;
+    let corte = servicios[0]["id"].clone();
+    let barba = crear(
+        &app,
+        &format!("{mia}/servicios"),
+        json!({"nombre": "Barba", "duracion_min": 15, "precio": 10000, "visible": true,
+               "activo": true}),
+    )
+    .await;
+    let barba = barba["id"].clone();
+    let citas = format!("{mia}/citas");
+    let alta = |hora: &str, elegidos: Value| {
+        json!({"barbero_id": ficha, "servicios": elegidos, "fecha": fecha, "hora": hora,
+               "nombre": "Julián", "fuera_de_horario": true})
+    };
+    let cuerpo = alta("14:00", json!([corte, barba]));
+    let (_, barberos) = ver(&app, &format!("{mia}/barberos"), ANA).await;
+    let suyo = &barberos[0];
+    let ruta = format!("{mia}/barberos/{ficha}");
+    let hace = |elegidos: Value| {
+        let cambio = json!({"nombre": suyo["nombre"], "color": suyo["color"], "activo": true,
+                            "servicios": elegidos});
+        pedir(&app, Method::PATCH, &ruta, ANA, cambio)
+    };
+    // Si no hace barba, la combinación no se puede.
+    assert_eq!(hace(json!([corte])).await.0, StatusCode::OK);
+    let (estado, no) = con_clave(&app, &citas, ANA, Uuid::new_v4(), cuerpo.clone()).await;
+    assert_eq!(
+        (estado, &no["campo"]),
+        (StatusCode::UNPROCESSABLE_ENTITY, &json!("servicio"))
+    );
+    assert_eq!(hace(json!([corte, barba])).await.0, StatusCode::OK);
+
+    let (estado, cita) = con_clave(&app, &citas, ANA, Uuid::new_v4(), cuerpo).await;
+    assert_eq!(estado, StatusCode::OK, "{cita}");
+    assert_eq!(cita["servicio"], "Corte + Barba");
+    assert_eq!(cita["servicio_id"], corte);
+    let uno: i64 = cita["servicios"][0]["precio"].as_i64().unwrap();
+    assert_eq!(cita["precio"].as_i64().unwrap(), uno + 10_000);
+    assert_eq!(cita["servicios"][1]["nombre"], "Barba");
+
+    // Quitar uno al reprogramar.
+    let ruta = format!("{citas}/{}", cita["id"].as_str().unwrap());
+    let mut mover = alta("14:00", json!([barba]));
+    mover["visto"] = json!({"estado": "confirmada", "barbero_id": ficha, "fecha": fecha,
+                            "hora": "14:00"});
+    let (estado, movida) =
+        con_clave_como(&app, Method::PUT, &ruta, ANA, Uuid::new_v4(), mover).await;
+    assert_eq!(estado, StatusCode::OK, "{movida}");
+    assert_eq!(
+        (&movida["servicio"], &movida["precio"]),
+        (&json!("Barba"), &json!(10000))
+    );
+    assert_eq!(
+        (&movida["duracion_min"], &movida["servicio_id"]),
+        (&json!(15), &barba)
+    );
+}
