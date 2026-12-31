@@ -59,7 +59,7 @@ test('si falla lo dice y deja reintentar', async () => {
   render(<AvisarCita codigo="abc" />);
   fireEvent.click(pedir()!);
   expect((await screen.findByRole('alert')).textContent).toBe(
-    'No se pudo activar. Intenta de nuevo.',
+    'No se pudo activar. Intenta de nuevo.Detalle: Error: x',
   );
   expect(pedir()).not.toBeNull();
 });

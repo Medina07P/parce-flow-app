@@ -65,6 +65,8 @@ test('si falla lo dice y deja reintentar', async () => {
   pintar();
   fireEvent.click(boton()!);
   await screen.findByText('No se pudo activar. Intenta de nuevo.');
+  // El motivo sirve para saber qué pasó en ese celular.
+  expect(screen.getByRole('alert').textContent).toContain('Detalle: Error: x');
   expect(boton()).toBeTruthy();
 });
 

@@ -7,6 +7,7 @@ import {
   quitarAvisosEquipo,
   soporte,
 } from '../../api/avisos';
+import { motivo } from '../../componentes/motivo';
 import { useSesion } from '../../sesion/contexto';
 
 /** El botón para enterarse en este celular de las reservas y cancelaciones. */
@@ -17,10 +18,12 @@ export function AvisosDelEquipo({ barberia }: { barberia: string }) {
   const [bloqueado, setBloqueado] = useState(permisoBloqueado);
   const [enviando, setEnviando] = useState(false);
   const [fallo, setFallo] = useState('');
+  const [detalle, setDetalle] = useState('');
 
   async function cambiar(activar: boolean) {
     setEnviando(true);
     setFallo('');
+    setDetalle('');
     try {
       if (activar) {
         setActivo(await activarAvisosEquipo(barberia, () => auth.token()));
@@ -29,7 +32,8 @@ export function AvisosDelEquipo({ barberia }: { barberia: string }) {
         await quitarAvisosEquipo(barberia, () => auth.token());
         setActivo(false);
       }
-    } catch {
+    } catch (error) {
+      setDetalle(motivo(error));
       setFallo(`No se pudo ${activar ? 'activar' : 'quitar'}. Intenta de nuevo.`);
     } finally {
       setEnviando(false);
@@ -81,6 +85,9 @@ export function AvisosDelEquipo({ barberia }: { barberia: string }) {
       )}
       <p role="alert" className="text-center font-bold text-alerta empty:hidden">
         {fallo}
+        {detalle && (
+          <span className="block text-sm font-normal break-words text-suave">Detalle: {detalle}</span>
+        )}
       </p>
     </div>
   );
