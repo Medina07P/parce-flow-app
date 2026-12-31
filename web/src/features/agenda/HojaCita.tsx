@@ -34,6 +34,8 @@ interface Props {
   reprogramar?: string;
   /** Lo que se sabe de los gustos del cliente. */
   gustos?: ReactNode;
+  /** La foto y «Mi corte» del cliente, si los comparte. */
+  corte?: ReactNode;
   cancelando: boolean;
   enviando: boolean;
   error: ErrorApi | null;
@@ -115,6 +117,7 @@ export function HojaCita(props: Props) {
           <X aria-hidden size={20} />
         </button>
       </div>
+      {props.corte}
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5">
         {datos.map(([titulo, valor]) => (
           <div key={titulo} className="col-span-2 grid grid-cols-subgrid">

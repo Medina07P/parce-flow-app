@@ -17,6 +17,7 @@ import { InicioPanel } from '../panel/Panel';
 import { pesos } from '../reserva/textos';
 import { AvisarCambio } from './AvisarCambio';
 import { Columna, Punto } from './Columna';
+import { CorteDeCliente } from './CorteDeCliente';
 import { HojaCita } from './HojaCita';
 import { mensajeCambio } from './mensajes';
 import { Semana } from './Semana';
@@ -271,6 +272,11 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
           gustos={
             esLocal(cita.id) ? undefined : (
               <NotaDeCita key={cita.id} barberia={barberia.id} cita={cita.id} nombre={cita.nombre} />
+            )
+          }
+          corte={
+            esLocal(cita.id) ? undefined : (
+              <CorteDeCliente key={cita.id} barberia={barberia.id} cita={cita.id} />
             )
           }
           enviando={enviando}
