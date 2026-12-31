@@ -123,8 +123,14 @@ async fn preparar(opciones: PgConnectOptions) -> Prueba {
     let agenda = Agenda::new(identidades.clone(), Arc::new(RepositorioPostgres::new(api)))
         .con_enlaces(firma.clone());
     let repositorio = Arc::new(RepositorioPublico::new(publico));
-    let enlaces = Enlaces::new(repositorio.clone(), firma, Arc::new(RelojSistema));
-    let reservas = Reservas::new(repositorio, Arc::new(Humano), Arc::new(RelojSistema));
+    let enlaces = Enlaces::new(repositorio.clone(), firma, Arc::new(RelojSistema))
+        .con_fidelidad(repositorio.clone());
+    let reservas = Reservas::new(
+        repositorio.clone(),
+        Arc::new(Humano),
+        Arc::new(RelojSistema),
+    )
+    .con_fidelidad(repositorio);
     let app = api::app(
         identidades,
         Arc::new(administracion),
@@ -725,4 +731,31 @@ async fn el_premio_se_gana_se_aplica_y_se_quita(_grupo: PgPoolOptions, opciones:
     let ajena = format!("{}/citas/{cita}/premio", p.ajena);
     let (estado, _) = pedir(&p.app, Method::POST, &ajena, LUIS, Value::Null).await;
     assert_eq!(estado, StatusCode::NOT_FOUND);
+
+    // El cliente lo ve en la portada y en el enlace de una cita atendida.
+    let (_, portada) = ver(&p.app, "/v1/publico/barberias/la-mia", ANA).await;
+    assert_eq!(
+        portada["fidelidad"],
+        json!({"cortes": 2, "descuento": 100}),
+        "{portada}"
+    );
+    let codigo: (Uuid, Uuid) =
+        sqlx::query_as("SELECT barberia_id, id FROM cita WHERE estado = 'completada' LIMIT 1")
+            .fetch_one(&dueno)
+            .await
+            .unwrap();
+    let firma = FirmaHmac::new("secreto-de-prueba-de-32-caracteres!!").unwrap();
+    let peticion = Request::builder()
+        .uri("/v1/publico/cita")
+        .header(
+            "x-codigo-cita",
+            application::FirmaDeEnlaces::codigo(&firma, codigo.0, codigo.1),
+        )
+        .body(Body::empty())
+        .unwrap();
+    let respuesta = p.app.clone().oneshot(peticion).await.unwrap();
+    let bytes = respuesta.into_body().collect().await.unwrap().to_bytes();
+    let enlace: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(enlace["fidelidad"]["premio"], json!(100), "{enlace}");
+    assert_eq!(enlace["anuncia_premios"], json!(true));
 }

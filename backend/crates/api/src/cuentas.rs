@@ -26,6 +26,7 @@ use crate::admin::Cuerpo;
 use crate::corte::{CorteRespuesta, privada};
 use crate::enlace::{self, EnlaceRespuesta};
 use crate::errores::ErrorApi;
+use crate::fidelidad::AvanceDato;
 use crate::identidad::Token;
 use crate::limite::Limitador;
 use crate::publico::ip_de;
@@ -251,6 +252,7 @@ pub struct MiBarberiaRespuesta {
     favorita: bool,
     /// Los de la última visita, para volver a marcarlos.
     servicios: Vec<Uuid>,
+    fidelidad: Option<AvanceDato>,
 }
 
 impl From<MiBarberia> for MiBarberiaRespuesta {
@@ -264,6 +266,7 @@ impl From<MiBarberia> for MiBarberiaRespuesta {
             ultima_visita: b.ultima_visita.map(|f| f.to_string()),
             favorita: b.favorita,
             servicios: b.servicios,
+            fidelidad: b.fidelidad.map(Into::into),
         }
     }
 }

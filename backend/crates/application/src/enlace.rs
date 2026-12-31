@@ -10,8 +10,8 @@ use domain::{
 use uuid::Uuid;
 
 use crate::{
-    AvisosDeCambios, ErrorAcceso, ErrorRepositorio, NovedadDeEquipo, Reloj, SenalDeCambios,
-    SinAvisos, SinSenal,
+    Avance, AvisosDeCambios, ErrorAcceso, ErrorRepositorio, FidelidadPublica, NovedadDeEquipo,
+    Reloj, SenalDeCambios, SinAvisos, SinSenal,
 };
 
 pub trait FirmaDeEnlaces: Send + Sync {
@@ -119,6 +119,10 @@ pub struct VistaEnlace {
     pub cancelar_hasta: (Fecha, u16),
     pub calificable: Calificable,
     pub recibe_reservas: bool,
+    /// Solo en una cita atendida.
+    pub fidelidad: Option<Avance>,
+    /// Con el programa encendido se ofrece avisar de los premios.
+    pub anuncia_premios: bool,
 }
 
 pub struct Enlaces {
@@ -127,6 +131,7 @@ pub struct Enlaces {
     reloj: Arc<dyn Reloj>,
     senal: Arc<dyn SenalDeCambios>,
     avisos: Arc<dyn AvisosDeCambios>,
+    fidelidad: Option<Arc<dyn FidelidadPublica>>,
 }
 
 impl Enlaces {
@@ -141,6 +146,7 @@ impl Enlaces {
             reloj,
             senal: Arc::new(SinSenal),
             avisos: Arc::new(SinAvisos),
+            fidelidad: None,
         }
     }
 
@@ -148,6 +154,18 @@ impl Enlaces {
     pub fn con_avisos(mut self, avisos: Arc<dyn AvisosDeCambios>) -> Self {
         self.avisos = avisos;
         self
+    }
+
+    pub fn con_fidelidad(mut self, fidelidad: Arc<dyn FidelidadPublica>) -> Self {
+        self.fidelidad = Some(fidelidad);
+        self
+    }
+
+    pub async fn avance(&self, barberia: Uuid, cita: Uuid) -> Result<Option<Avance>, ErrorAcceso> {
+        match &self.fidelidad {
+            Some(f) => Ok(f.avance(barberia, cita).await?),
+            None => Ok(None),
+        }
     }
 
     pub fn con_senal(mut self, senal: Arc<dyn SenalDeCambios>) -> Self {
@@ -231,7 +249,14 @@ impl Enlaces {
             .cita(barberia, id)
             .await?
             .ok_or(ErrorAcceso::CitaNoEncontrada)?;
-        Ok(self.armar(cita))
+        let mut vista = self.armar(cita);
+        if let Some(f) = &self.fidelidad {
+            vista.anuncia_premios = f.anuncio(barberia).await?.is_some();
+            if vista.cita.estado == EstadoCita::Completada {
+                vista.fidelidad = f.avance(barberia, id).await?;
+            }
+        }
+        Ok(vista)
     }
 
     fn armar(&self, cita: CitaEnlace) -> VistaEnlace {
@@ -251,6 +276,8 @@ impl Enlaces {
                 recibe,
             ),
             recibe_reservas: recibe,
+            fidelidad: None,
+            anuncia_premios: false,
             hoy,
             pasada: self.reloj.ahora(zona, 0) >= empieza,
             en_plazo: self.reloj.ahora(zona, plazo_min) <= empieza,

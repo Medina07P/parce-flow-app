@@ -230,11 +230,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Arc::new(RelojSistema),
     )
     .con_senal(senal.clone())
-    .con_avisos(avisos.clone());
+    .con_avisos(avisos.clone())
+    .con_fidelidad(publico.clone());
     let enlaces = Arc::new(
         Enlaces::new(publico.clone(), firma, Arc::new(RelojSistema))
             .con_senal(senal)
-            .con_avisos(avisos.clone()),
+            .con_avisos(avisos.clone())
+            .con_fidelidad(publico.clone()),
     );
     let registro = Registro::new(
         identidades.clone(),

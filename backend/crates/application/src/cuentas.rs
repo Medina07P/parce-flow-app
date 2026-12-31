@@ -11,7 +11,7 @@ use domain::{
 use uuid::Uuid;
 
 use crate::{
-    AUTORIZACION_VERSION, AlmacenDeImagenes, Enlaces, ErrorAcceso, ErrorRepositorio,
+    AUTORIZACION_VERSION, AlmacenDeImagenes, Avance, Enlaces, ErrorAcceso, ErrorRepositorio,
     VerificadorIdentidad, VistaEnlace,
 };
 
@@ -141,6 +141,8 @@ pub struct MiBarberia {
     pub favorita: bool,
     /// Los de la última visita, para volver a marcarlos.
     pub servicios: Vec<Uuid>,
+    /// La tarjeta, si tiene alguna cita atendida allí.
+    pub fidelidad: Option<Avance>,
 }
 
 pub struct Cuentas {
@@ -279,7 +281,17 @@ impl Cuentas {
                 .filter_map(|(_, v)| v.cita.calificacion.as_ref())
                 .map(|c| c.estrellas.into())
                 .collect();
+            let ultima = vistas
+                .iter()
+                .filter(|(_, v)| v.cita.estado == EstadoCita::Completada)
+                .max_by_key(|(_, v)| (v.cita.fecha, v.cita.inicio))
+                .map(|(id, _)| *id);
+            let fidelidad = match ultima {
+                Some(cita) => self.enlaces.avance(barberia, cita).await?,
+                None => None,
+            };
             lista.push(MiBarberia {
+                fidelidad,
                 id: barberia,
                 nombre: primera.cita.barberia.clone(),
                 slug: primera.cita.slug.clone(),

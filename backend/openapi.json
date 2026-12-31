@@ -3754,6 +3754,56 @@
           }
         }
       },
+      "AnuncioFidelidadDato": {
+        "type": "object",
+        "required": [
+          "cortes",
+          "descuento"
+        ],
+        "properties": {
+          "cortes": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "descuento": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "AvanceDato": {
+        "type": "object",
+        "required": [
+          "activo",
+          "sellos",
+          "cortes"
+        ],
+        "properties": {
+          "activo": {
+            "type": "boolean"
+          },
+          "cortes": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "premio": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "sellos": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
       "AvisosRespuesta": {
         "type": "object",
         "required": [
@@ -4847,11 +4897,15 @@
           "pasada",
           "en_plazo",
           "recibe_reservas",
+          "anuncia_premios",
           "cancelar_hasta_fecha",
           "cancelar_hasta_hora",
           "calificable"
         ],
         "properties": {
+          "anuncia_premios": {
+            "type": "boolean"
+          },
           "asiste": {
             "type": "boolean"
           },
@@ -4910,6 +4964,17 @@
           },
           "fecha": {
             "type": "string"
+          },
+          "fidelidad": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AvanceDato",
+                "description": "Solo en una cita atendida."
+              }
+            ]
           },
           "fondo": {
             "type": [
@@ -5108,6 +5173,14 @@
             "format": "int32",
             "minimum": 0
           },
+          "ganado": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
           "participa": {
             "type": "boolean"
           },
@@ -5275,6 +5348,16 @@
         "properties": {
           "favorita": {
             "type": "boolean"
+          },
+          "fidelidad": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AvanceDato"
+              }
+            ]
           },
           "id": {
             "type": "string",
@@ -6057,6 +6140,16 @@
             "type": [
               "string",
               "null"
+            ]
+          },
+          "fidelidad": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AnuncioFidelidadDato"
+              }
             ]
           },
           "fondo": {

@@ -17,6 +17,8 @@ pub struct FidelidadDeCita {
     /// (descuento, valor) ya aplicado aquí.
     pub aplicado: Option<(u8, i64)>,
     pub participa: bool,
+    /// El premio que esta cita completó y sigue sin usar.
+    pub ganado: Option<u8>,
 }
 
 pub struct PremioDeCliente {

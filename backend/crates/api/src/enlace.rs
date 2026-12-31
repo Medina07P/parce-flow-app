@@ -14,6 +14,7 @@ use uuid::Uuid;
 use crate::admin::Cuerpo;
 use crate::agenda::{EstadoCitaCodigo, QuienCancelaCodigo};
 use crate::errores::ErrorApi;
+use crate::fidelidad::AvanceDato;
 use crate::publico::Publico;
 
 type Estado = State<std::sync::Arc<Publico>>;
@@ -61,6 +62,9 @@ pub struct EnlaceRespuesta {
     pasada: bool,
     en_plazo: bool,
     recibe_reservas: bool,
+    /// Solo en una cita atendida.
+    fidelidad: Option<AvanceDato>,
+    anuncia_premios: bool,
     cancelar_hasta_fecha: String,
     cancelar_hasta_hora: String,
     calificable: CalificableCodigo,
@@ -134,6 +138,8 @@ impl From<VistaEnlace> for EnlaceRespuesta {
             pasada: v.pasada,
             en_plazo: v.en_plazo,
             recibe_reservas: v.recibe_reservas,
+            fidelidad: v.fidelidad.map(Into::into),
+            anuncia_premios: v.anuncia_premios,
             cancelar_hasta_fecha: v.cancelar_hasta.0.to_string(),
             cancelar_hasta_hora: texto_hora(v.cancelar_hasta.1),
         }

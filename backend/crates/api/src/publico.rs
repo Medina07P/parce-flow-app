@@ -20,6 +20,7 @@ use uuid::Uuid;
 use crate::admin::{Clave, Cuerpo};
 use crate::enlace::{self, EnlaceRespuesta};
 use crate::errores::ErrorApi;
+use crate::fidelidad::AnuncioFidelidadDato;
 use crate::limite::Limitador;
 use crate::portafolio::PublicacionDato;
 
@@ -207,6 +208,7 @@ pub struct PortadaRespuesta {
     /// En la zona de la barbería, `AAAA-MM-DD`.
     hoy: String,
     recibe_reservas: bool,
+    fidelidad: Option<AnuncioFidelidadDato>,
     servicios: Vec<ServicioOfrecido>,
     barberos: Vec<BarberoOfrecido>,
     descripcion: String,
@@ -244,6 +246,7 @@ impl From<Portada> for PortadaRespuesta {
             moneda: p.local.moneda,
             hoy: p.hoy.to_string(),
             recibe_reservas: p.recibe_reservas,
+            fidelidad: p.fidelidad.map(Into::into),
             servicios: p
                 .oferta
                 .servicios

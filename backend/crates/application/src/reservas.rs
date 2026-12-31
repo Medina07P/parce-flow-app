@@ -11,8 +11,9 @@ use uuid::Uuid;
 
 use crate::Publicacion;
 use crate::{
-    AltaDeCita, BarberoPublico, Cita, ErrorAcceso, LineaServicio, Local, NuevaCita, Ocupacion,
-    Oferta, Opiniones, Reloj, RepositorioReservas, SenalDeCambios, SinSenal, VerificadorHumano,
+    AltaDeCita, Anuncio, BarberoPublico, Cita, ErrorAcceso, FidelidadPublica, LineaServicio, Local,
+    NuevaCita, Ocupacion, Oferta, Opiniones, Reloj, RepositorioReservas, SenalDeCambios, SinSenal,
+    VerificadorHumano,
 };
 use crate::{AvisosDeCambios, NovedadDeEquipo, SinAvisos};
 use crate::{DatosPagina, MiPagina};
@@ -30,6 +31,8 @@ pub struct Portada {
     pub hoy: Fecha,
     /// Vacía si la barbería no recibe reservas.
     pub oferta: Oferta,
+    /// El programa, si está encendido y se puede reservar.
+    pub fidelidad: Option<Anuncio>,
 }
 
 pub struct SolicitudCita {
@@ -54,6 +57,7 @@ pub struct Reservas {
     reloj: Arc<dyn Reloj>,
     senal: Arc<dyn SenalDeCambios>,
     avisos: Arc<dyn AvisosDeCambios>,
+    fidelidad: Option<Arc<dyn FidelidadPublica>>,
 }
 
 /// Lo pedido y quienes pueden hacerlo.
@@ -77,6 +81,7 @@ impl Reservas {
             reloj,
             senal: Arc::new(SinSenal),
             avisos: Arc::new(SinAvisos),
+            fidelidad: None,
         }
     }
 
@@ -88,6 +93,11 @@ impl Reservas {
 
     pub fn con_senal(mut self, senal: Arc<dyn SenalDeCambios>) -> Self {
         self.senal = senal;
+        self
+    }
+
+    pub fn con_fidelidad(mut self, fidelidad: Arc<dyn FidelidadPublica>) -> Self {
+        self.fidelidad = Some(fidelidad);
         self
     }
 
@@ -109,7 +119,12 @@ impl Reservas {
             };
             Oferta::default()
         };
+        let fidelidad = match &self.fidelidad {
+            Some(f) if recibe_reservas => f.anuncio(local.id).await?,
+            _ => None,
+        };
         Ok(Portada {
+            fidelidad,
             hoy: self.reloj.hoy(&local.zona_horaria),
             recibe_reservas,
             oferta,

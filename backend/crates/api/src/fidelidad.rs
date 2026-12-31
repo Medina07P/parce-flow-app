@@ -52,6 +52,7 @@ pub struct FidelidadCitaRespuesta {
     premio: Option<u8>,
     aplicado: Option<PremioAplicado>,
     participa: bool,
+    ganado: Option<u8>,
 }
 
 impl From<FidelidadDeCita> for FidelidadCitaRespuesta {
@@ -65,6 +66,7 @@ impl From<FidelidadDeCita> for FidelidadCitaRespuesta {
                 .aplicado
                 .map(|(descuento, valor)| PremioAplicado { descuento, valor }),
             participa: f.participa,
+            ganado: f.ganado,
         }
     }
 }
@@ -199,4 +201,38 @@ pub fn fidelidad(casos: Arc<Fidelidad>) -> Router {
             get(de_cliente),
         )
         .with_state(casos)
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct AnuncioFidelidadDato {
+    cortes: u8,
+    descuento: u8,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct AvanceDato {
+    activo: bool,
+    sellos: u32,
+    cortes: u8,
+    premio: Option<u8>,
+}
+
+impl From<application::Anuncio> for AnuncioFidelidadDato {
+    fn from(a: application::Anuncio) -> Self {
+        Self {
+            cortes: a.cortes,
+            descuento: a.descuento,
+        }
+    }
+}
+
+impl From<application::Avance> for AvanceDato {
+    fn from(a: application::Avance) -> Self {
+        Self {
+            activo: a.activo,
+            sellos: a.sellos,
+            cortes: a.cortes,
+            premio: a.premio,
+        }
+    }
 }

@@ -127,7 +127,7 @@ impl RepositorioFidelidad for RepositorioPostgres {
         let fila = sqlx::query!(
             r#"SELECT activo AS "activo!", sellos AS "sellos!", cortes AS "cortes!",
                       premio AS "premio?", aplicado AS "aplicado?", valor AS "valor?",
-                      participa AS "participa!"
+                      participa AS "participa!", ganado AS "ganado?"
                FROM fidelidad_de_cita($1)"#,
             cita
         )
@@ -145,6 +145,7 @@ impl RepositorioFidelidad for RepositorioPostgres {
                     _ => None,
                 },
                 participa: f.participa,
+                ganado: f.ganado.map(byte).transpose()?,
             })
         })
         .transpose()

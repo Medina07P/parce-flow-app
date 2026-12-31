@@ -12,6 +12,7 @@ mod corte;
 mod cuentas;
 mod enlace;
 mod fidelidad;
+mod fidelidad_publica;
 mod identidad;
 mod negocio;
 mod pagina;
@@ -53,6 +54,7 @@ pub use fidelidad::{
     Fidelidad, FidelidadDeCita, FidelidadDeCliente, PremioDeCliente, RepositorioFidelidad,
     ResultadoPremio,
 };
+pub use fidelidad_publica::{Anuncio, Avance, FidelidadPublica};
 pub use identidad::{ErrorAcceso, Identidades, Miembro, Panel, Yo};
 pub use negocio::{
     AvisosDeNegocio, DestinoAdmin, DestinoPrueba, Novedades, ProgramadorDeFinDePrueba,
