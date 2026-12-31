@@ -45,7 +45,7 @@ Se lanza la aplicación completa, con un solo pull request cuando todo esté int
 
 | Pendiente | Cuándo o con qué condición | Origen |
 |---|---|---|
-| Confirmar, cancelar y reprogramar sin conexión. Se dejó fuera el 2026-12-30; si en el piloto hace falta | Spec 07e |
+| Confirmar, cancelar y reprogramar sin conexión. Se dejó fuera el 2026-12-30 | Si en el piloto hace falta | Spec 07e |
 | Anonimizar sola la ficha tras 24 meses sin citas, como tarea programada. Reutiliza el borrado manual de la historia 7 y debe alcanzar también las citas sin celular | Antes de que la primera ficha cumpla 24 meses; necesita producción. Decidido el 2026-12-26 | Spec 03 |
 | Bonos prepagados, fidelidad, pedidos de cambio del barbero y accesos temporales | Spec 08 | Spec 01 §5 |
 | Aplicación móvil (Android y luego iOS) | Spec 09 | Spec 01 §5 |
