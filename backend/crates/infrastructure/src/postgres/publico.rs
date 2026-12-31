@@ -329,6 +329,7 @@ impl RepositorioReservas for RepositorioPublico {
         barbero: Uuid,
         dia: Fecha,
         zona_horaria: &str,
+        salvo: Option<Uuid>,
     ) -> Result<Ocupacion, ErrorRepositorio> {
         let mut tx = self.abrir(local).await?;
         let dia = dia.to_string();
@@ -342,12 +343,14 @@ impl RepositorioReservas for RepositorioPublico {
                         AS "hasta!"
                FROM cita
                WHERE barberia_id = $1 AND barbero_id = $2 AND estado <> 'cancelada'
+                 AND ($5::uuid IS NULL OR id <> $5)
                  AND periodo && tstzrange($3::text::date::timestamp AT TIME ZONE $4,
                                           ($3::text::date + 1)::timestamp AT TIME ZONE $4)"#,
             local,
             barbero,
             dia,
-            zona_horaria
+            zona_horaria,
+            salvo
         )
         .fetch_all(&mut *tx)
         .await

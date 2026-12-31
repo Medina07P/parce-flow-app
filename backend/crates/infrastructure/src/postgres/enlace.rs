@@ -25,7 +25,7 @@ impl RepositorioEnlace for RepositorioPublico {
         let filas = sqlx::query!(
             r#"SELECT c.id AS cita_id, n.slug, n.nombre AS barberia, n.whatsapp, n.zona_horaria, n.moneda,
                       n.plazo_cancelacion_h, n.senal, n.logo, n.paleta, n.fondo, n.direccion, n.mapa, c.nombre, s.nombre AS servicio,
-                      b.nombre AS barbero, c.precio, c.duracion_min,
+                      b.nombre AS barbero, c.precio, c.duracion_min, c.servicio_id, c.barbero_id,
                       to_char(lower(c.periodo) AT TIME ZONE n.zona_horaria, 'YYYY-MM-DD') AS "fecha!",
                       to_char(lower(c.periodo) AT TIME ZONE n.zona_horaria, 'HH24:MI') AS "hora!",
                       to_char(lower(c.periodo) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
@@ -63,7 +63,9 @@ impl RepositorioEnlace for RepositorioPublico {
                     plazo_h: f.plazo_cancelacion_h.into(),
                     senal: f.senal,
                     nombre: f.nombre,
+                    servicio_id: f.servicio_id,
                     servicio: f.servicio,
+                    barbero_id: f.barbero_id,
                     barbero: f.barbero,
                     precio: f.precio,
                     duracion_min: f.duracion_min.into(),

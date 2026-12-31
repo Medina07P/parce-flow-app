@@ -16,6 +16,8 @@ use crate::{
 use crate::{AvisosDeCambios, NovedadDeEquipo, SinAvisos};
 use crate::{DatosPagina, MiPagina};
 
+mod cambio;
+
 /// Versión del texto de autorización que acepta el cliente.
 pub const AUTORIZACION_VERSION: &str = "2026-12-31.2";
 
@@ -166,7 +168,7 @@ impl Reservas {
         if !fecha_reservable(self.reloj.hoy(&local.zona_horaria), fecha) {
             return Ok(Vec::new());
         }
-        let ocupaciones = self.ocupaciones(&local, &pedido, fecha).await?;
+        let ocupaciones = self.ocupaciones(&local, &pedido, fecha, None).await?;
         Ok(union_de_horas(&self.libres(
             &local,
             &pedido,
@@ -206,7 +208,7 @@ impl Reservas {
             return Err(ErrorAcceso::FueraDeHorario);
         }
 
-        let mut ocupaciones = self.ocupaciones(&local, &pedido, fecha).await?;
+        let mut ocupaciones = self.ocupaciones(&local, &pedido, fecha, None).await?;
         let libres = self.libres(&local, &pedido, fecha, &ocupaciones);
         for i in candidatos(inicio, &libres) {
             let nueva = NuevaCita {
@@ -299,12 +301,13 @@ impl Reservas {
         local: &Local,
         pedido: &Pedido,
         fecha: Fecha,
+        salvo: Option<Uuid>,
     ) -> Result<Vec<Ocupacion>, ErrorAcceso> {
         let mut ocupaciones = Vec::with_capacity(pedido.barberos.len());
         for barbero in &pedido.barberos {
             ocupaciones.push(
                 self.repositorio
-                    .ocupacion(local.id, barbero.id, fecha, &local.zona_horaria)
+                    .ocupacion(local.id, barbero.id, fecha, &local.zona_horaria, salvo)
                     .await?,
             );
         }

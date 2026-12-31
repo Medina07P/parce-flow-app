@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 
 use application::*;
 use async_trait::async_trait;
-use domain::{Fecha, Jornada, Periodo};
+use domain::{EstadoCita, Fecha, Jornada, Periodo};
 use uuid::Uuid;
 
 const SERVICIO: Uuid = Uuid::from_u128(1);
@@ -71,6 +71,7 @@ struct Repo {
     tomados: Vec<Uuid>,
     lleno: bool,
     creadas: Mutex<Vec<NuevaCita>>,
+    salvadas: Mutex<Vec<Option<Uuid>>>,
 }
 
 impl Default for Repo {
@@ -82,6 +83,7 @@ impl Default for Repo {
             tomados: vec![],
             lleno: false,
             creadas: Mutex::default(),
+            salvadas: Mutex::default(),
         }
     }
 }
@@ -133,7 +135,9 @@ impl RepositorioReservas for Repo {
         barbero: Uuid,
         _: Fecha,
         _: &str,
+        salvo: Option<Uuid>,
     ) -> Result<Ocupacion, ErrorRepositorio> {
+        self.salvadas.lock().unwrap().push(salvo);
         Ok(self.ocupaciones.get(&barbero).cloned().unwrap_or_default())
     }
     async fn por_clave(&self, _: Uuid, _: Uuid) -> Result<Option<Cita>, ErrorRepositorio> {
@@ -568,4 +572,117 @@ async fn al_equipo_se_le_cuenta_la_reserva_una_sola_vez() {
         *oido.0.lock().unwrap(),
         [(Uuid::from_u128(90), NovedadDeEquipo::Reservada, None)]
     );
+}
+
+const CITA: Uuid = Uuid::from_u128(90);
+
+struct Firma;
+
+impl FirmaDeEnlaces for Firma {
+    fn codigo(&self, _: Uuid, _: Uuid) -> String {
+        "bueno".into()
+    }
+    fn leer(&self, codigo: &str) -> Option<(Uuid, Uuid)> {
+        (codigo == "bueno").then_some((Uuid::from_u128(100), CITA))
+    }
+}
+
+struct RepoCita(Mutex<CitaEnlace>);
+
+#[async_trait]
+impl RepositorioEnlace for RepoCita {
+    async fn citas(
+        &self,
+        _: Uuid,
+        _: &[Uuid],
+    ) -> Result<Vec<(Uuid, CitaEnlace)>, ErrorRepositorio> {
+        Ok(vec![(CITA, self.0.lock().unwrap().clone())])
+    }
+    async fn aplicar(
+        &self,
+        _: Uuid,
+        _: Uuid,
+        _: AccionEnlace,
+        _: &str,
+    ) -> Result<bool, ErrorRepositorio> {
+        unimplemented!("no se usa al cambiar la hora")
+    }
+    async fn calificar(&self, _: Uuid, _: Uuid, _: u8, _: &str) -> Result<bool, ErrorRepositorio> {
+        unimplemented!("no se usa al cambiar la hora")
+    }
+}
+
+/// Lunes a las 09:00 con Santi, de una hora aunque el catálogo diga 30 minutos.
+fn mi_cita() -> CitaEnlace {
+    CitaEnlace {
+        slug: "el-corte".into(),
+        barberia: "El Corte".into(),
+        logo: None,
+        paleta: "chiva".into(),
+        fondo: None,
+        direccion: String::new(),
+        mapa: None,
+        whatsapp: None,
+        zona_horaria: "America/Bogota".into(),
+        moneda: "COP".into(),
+        plazo_h: 2,
+        senal: SENAL,
+        nombre: "Camila".into(),
+        servicio_id: SERVICIO,
+        servicio: "Corte".into(),
+        barbero_id: SANTI,
+        barbero: "Santi".into(),
+        precio: 30_000,
+        duracion_min: 60,
+        fecha: lunes(),
+        inicio: 540,
+        inicio_utc: "2026-12-28T14:00:00Z".into(),
+        estado: EstadoCita::Confirmada,
+        cancelada_por: None,
+        asiste: false,
+        movida: false,
+        paga_hasta: lunes(),
+        suspendida: false,
+        en_prueba: false,
+        calificacion: None,
+    }
+}
+
+fn enlaces_con(cita: CitaEnlace, minuto: u16) -> Enlaces {
+    Enlaces::new(
+        Arc::new(RepoCita(Mutex::new(cita))),
+        Arc::new(Firma),
+        Arc::new(RelojFijo(minuto)),
+    )
+}
+
+#[tokio::test]
+async fn las_horas_para_cambiar_usan_la_duracion_de_la_cita_y_no_la_cuentan() {
+    let m = mundo(Repo::default());
+    let enlaces = enlaces_con(mi_cita(), 0);
+    let horas = m
+        .casos
+        .horas_de_cambio(&enlaces, "bueno", Some(SANTI), LUNES)
+        .await
+        .unwrap();
+    assert_eq!(horas, [540, 630, 660]);
+    assert_eq!(m.repo.salvadas.lock().unwrap().as_slice(), [Some(CITA)]);
+
+    let tarde = enlaces_con(mi_cita(), 421);
+    let error = m.casos.horas_de_cambio(&tarde, "bueno", None, LUNES).await;
+    assert!(matches!(error, Err(ErrorAcceso::PlazoVencido)));
+    let suspendida = CitaEnlace {
+        suspendida: true,
+        ..mi_cita()
+    };
+    let error = m
+        .casos
+        .horas_de_cambio(&enlaces_con(suspendida, 0), "bueno", None, LUNES)
+        .await;
+    assert!(matches!(error, Err(ErrorAcceso::NoRecibeReservas)));
+    let error = m
+        .casos
+        .horas_de_cambio(&enlaces, "bueno", Some(Uuid::from_u128(999)), LUNES)
+        .await;
+    assert!(matches!(error, Err(ErrorAcceso::DatoNoValido("barbero"))));
 }

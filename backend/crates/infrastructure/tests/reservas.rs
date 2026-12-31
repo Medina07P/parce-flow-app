@@ -132,7 +132,7 @@ impl Base {
 
     async fn ocupacion(&self) -> Ocupacion {
         self.repo
-            .ocupacion(self.local.id, self.barbero, lunes(), "America/Bogota")
+            .ocupacion(self.local.id, self.barbero, lunes(), "America/Bogota", None)
             .await
             .unwrap()
     }

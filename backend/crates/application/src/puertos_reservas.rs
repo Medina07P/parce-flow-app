@@ -150,12 +150,14 @@ pub trait RepositorioReservas: Send + Sync {
         pagina: u32,
     ) -> Result<Opiniones, ErrorRepositorio>;
 
+    /// `salvo` es una cita que no cuenta como ocupada: la que se está cambiando.
     async fn ocupacion(
         &self,
         local: Uuid,
         barbero: Uuid,
         fecha: Fecha,
         zona_horaria: &str,
+        salvo: Option<Uuid>,
     ) -> Result<Ocupacion, ErrorRepositorio>;
 
     async fn por_clave(&self, local: Uuid, clave: Uuid) -> Result<Option<Cita>, ErrorRepositorio>;

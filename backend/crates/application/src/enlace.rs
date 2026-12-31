@@ -38,7 +38,9 @@ pub struct CitaEnlace {
     pub plazo_h: i32,
     pub senal: Uuid,
     pub nombre: String,
+    pub servicio_id: Uuid,
     pub servicio: String,
+    pub barbero_id: Uuid,
     pub barbero: String,
     pub precio: i64,
     pub duracion_min: i32,
@@ -113,6 +115,7 @@ pub struct VistaEnlace {
     pub en_plazo: bool,
     pub cancelar_hasta: (Fecha, u16),
     pub calificable: Calificable,
+    pub recibe_reservas: bool,
 }
 
 pub struct Enlaces {
@@ -244,6 +247,7 @@ impl Enlaces {
                 cita.calificacion.is_some(),
                 recibe,
             ),
+            recibe_reservas: recibe,
             hoy,
             pasada: self.reloj.ahora(zona, 0) >= empieza,
             en_plazo: self.reloj.ahora(zona, plazo_min) <= empieza,

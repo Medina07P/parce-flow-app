@@ -630,3 +630,59 @@ async fn el_publico_ve_promedio_y_comentarios(_grupo: PgPoolOptions, opciones: P
     let (estado, _) = ver(&p.app, "el-corte/barberos/nadie/calificaciones").await;
     assert_eq!(estado, StatusCode::NOT_FOUND);
 }
+
+async fn horas_de_cita(app: &Router, codigo: &str, consulta: &str) -> (StatusCode, Value) {
+    let peticion = Request::get(format!("/v1/publico/cita/disponibilidad?{consulta}"))
+        .header("x-codigo-cita", codigo)
+        .body(Body::empty())
+        .unwrap();
+    enviar(app, peticion).await
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn las_horas_para_cambiar_no_cuentan_la_propia_cita(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let p = preparar(opciones).await;
+    sqlx::query("UPDATE servicio SET duracion_min = 60")
+        .execute(&p.dueno)
+        .await
+        .unwrap();
+    let (codigo, fecha) = con_enlace(&p).await;
+    let (_, vista) = enlace(&p.app, "", &codigo, None).await;
+    assert_eq!(vista["servicio_id"], json!(p.servicio));
+    assert_eq!(vista["recibe_reservas"], true);
+
+    // Sin la cita propia, 09:00 y 09:30 siguen libres.
+    let (estado, r) = horas_de_cita(&p.app, &codigo, &format!("fecha={fecha}")).await;
+    assert_eq!(estado, StatusCode::OK, "{r}");
+    assert_eq!(
+        (&r["horas"][0], &r["horas"][1]),
+        (&json!("09:00"), &json!("09:30"))
+    );
+
+    let ajeno: Uuid = sqlx::query_scalar(
+        "SELECT b.id FROM barbero b JOIN barberia n ON n.id = b.barberia_id WHERE n.slug = 'otra'",
+    )
+    .fetch_one(&p.dueno)
+    .await
+    .unwrap();
+    let consulta = format!("barbero={ajeno}&fecha={fecha}");
+    let (estado, r) = horas_de_cita(&p.app, &codigo, &consulta).await;
+    assert_eq!(
+        (estado, &r["campo"]),
+        (StatusCode::UNPROCESSABLE_ENTITY, &json!("barbero"))
+    );
+    let (estado, _) = horas_de_cita(&p.app, "cualquiera", &format!("fecha={fecha}")).await;
+    assert_eq!(estado, StatusCode::NOT_FOUND);
+    sqlx::query("UPDATE barberia SET suspendida_en = now()")
+        .execute(&p.dueno)
+        .await
+        .unwrap();
+    let (estado, r) = horas_de_cita(&p.app, &codigo, &format!("fecha={fecha}")).await;
+    assert_eq!(
+        (estado, &r["codigo"]),
+        (StatusCode::CONFLICT, &json!("no_recibe_reservas"))
+    );
+}

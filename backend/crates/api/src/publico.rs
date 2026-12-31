@@ -160,6 +160,7 @@ pub fn publico(casos: Arc<Reservas>, enlaces: Arc<Enlaces>, cabecera_ip: Option<
         .route("/v1/publico/cita/asistencia", post(enlace::asistencia))
         .route("/v1/publico/cita/cancelacion", post(enlace::cancelacion))
         .route("/v1/publico/cita/calificacion", post(enlace::calificacion))
+        .route("/v1/publico/cita/disponibilidad", get(horas_de_cita))
         .with_state(Arc::new(Publico {
             casos,
             enlaces,
@@ -424,5 +425,34 @@ pub async fn trabajos(
     let publicaciones = p.casos.trabajos(&slug, &identificador).await?;
     Ok(Json(TrabajosRespuesta {
         publicaciones: publicaciones.into_iter().map(Into::into).collect(),
+    }))
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct ConsultaCambio {
+    /// Sin él, «Cualquiera».
+    barbero: Option<Uuid>,
+    fecha: String,
+}
+
+#[utoipa::path(get, path = "/v1/publico/cita/disponibilidad",
+    params(("X-Codigo-Cita" = String, Header), ConsultaCambio),
+    responses((status = 200, body = HorasRespuesta)))]
+pub async fn horas_de_cita(
+    State(p): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    consulta: Result<Query<ConsultaCambio>, QueryRejection>,
+) -> Result<Json<HorasRespuesta>, ErrorApi> {
+    p.contar_consulta(&cabeceras, &extensiones)?;
+    let codigo = enlace::codigo(&cabeceras)?;
+    let Query(c) = consulta.map_err(|_| ErrorAcceso::DatoNoValido("consulta"))?;
+    let horas = p
+        .casos
+        .horas_de_cambio(&p.enlaces, codigo, c.barbero, &c.fecha)
+        .await?;
+    Ok(Json(HorasRespuesta {
+        horas: horas.into_iter().map(texto_hora).collect(),
     }))
 }

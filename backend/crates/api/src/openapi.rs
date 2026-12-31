@@ -71,6 +71,7 @@ use crate::{
         publico::opiniones,
         publico::disponibilidad,
         publico::crear_cita,
+        publico::horas_de_cita,
         enlace::ver,
         enlace::asistencia,
         enlace::cancelacion,

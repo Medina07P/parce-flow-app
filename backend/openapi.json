@@ -3188,6 +3188,54 @@
         }
       }
     },
+    "/v1/publico/cita/disponibilidad": {
+      "get": {
+        "tags": [
+          "publico"
+        ],
+        "operationId": "horas_de_cita",
+        "parameters": [
+          {
+            "name": "X-Codigo-Cita",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "barbero",
+            "in": "query",
+            "description": "Sin él, «Cualquiera».",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fecha",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HorasRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/registro": {
       "post": {
         "tags": [
@@ -4452,7 +4500,9 @@
           "direccion",
           "moneda",
           "nombre",
+          "servicio_id",
           "servicio",
+          "barbero_id",
           "barbero",
           "precio",
           "duracion_min",
@@ -4465,6 +4515,7 @@
           "movida",
           "pasada",
           "en_plazo",
+          "recibe_reservas",
           "cancelar_hasta_fecha",
           "cancelar_hasta_hora",
           "calificable"
@@ -4478,6 +4529,10 @@
           },
           "barbero": {
             "type": "string"
+          },
+          "barbero_id": {
+            "type": "string",
+            "format": "uuid"
           },
           "calificable": {
             "$ref": "#/components/schemas/CalificableCodigo"
@@ -4574,8 +4629,15 @@
             "type": "integer",
             "format": "int64"
           },
+          "recibe_reservas": {
+            "type": "boolean"
+          },
           "servicio": {
             "type": "string"
+          },
+          "servicio_id": {
+            "type": "string",
+            "format": "uuid"
           },
           "slug": {
             "type": "string"
