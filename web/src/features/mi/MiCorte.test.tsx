@@ -58,4 +58,16 @@ describe('mi corte', () => {
     expect(await screen.findByRole('button', { name: 'Usar mi foto de Google' })).toBeTruthy();
     expect(fetch.mock.calls.some(([, o]) => o?.method === 'POST')).toBe(false);
   });
+
+  it('pide la foto de Google sin decir desde dónde', async () => {
+    const fetch = apiFalsa(rutas(corte()));
+    const auth = authFalsa(LEO);
+    auth.fotoDeGoogle = vi.fn(() => 'https://lh3.googleusercontent.com/a/x');
+    montar('/mi', auth);
+    fireEvent.click(await screen.findByRole('button', { name: 'Usar mi foto de Google' }));
+    expect(await screen.findByText('No se pudo traer tu foto de Google.')).toBeTruthy();
+    expect(fetch.mock.calls.find(([u]) => String(u).includes('lh3'))?.[1]).toEqual({
+      referrerPolicy: 'no-referrer',
+    });
+  });
 });

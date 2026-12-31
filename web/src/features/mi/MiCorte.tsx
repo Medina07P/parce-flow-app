@@ -30,20 +30,27 @@ function Formulario({ inicial }: { inicial: Corte }) {
   const [corte, setCorte] = useState(inicial);
   const [nota, setNota] = useState(inicial.nota);
   const [mostrar, setMostrar] = useState(inicial.mostrar);
-  const [mensaje, setMensaje] = useState('');
+  /** Cada aviso sale junto a lo que se tocó: en el celular la tarjeta no cabe entera. */
+  const [aviso, setAviso] = useState('');
+  const [guardado, setGuardado] = useState('');
   /** La que no se pudo subir: se conserva para reintentar. */
   const [pendiente, setPendiente] = useState<{ tipo: string; foto: Blob } | null>(null);
   const google = auth.fotoDeGoogle();
 
-  async function hacer(accion: (token: string) => Promise<Corte>, hecho = '') {
-    setMensaje('');
+  async function hacer(
+    accion: (token: string) => Promise<Corte>,
+    avisar = setAviso,
+    hecho = '',
+  ) {
+    setAviso('');
+    setGuardado('');
     try {
       setCorte(await accion(await auth.token()));
-      setMensaje(hecho);
+      avisar(hecho);
       return true;
     } catch (error) {
       const codigo = codigoDe(error);
-      setMensaje(
+      avisar(
         codigo === 'fotos_llenas'
           ? LLENAS
           : codigo === 'imagen_no_valida'
@@ -67,7 +74,7 @@ function Formulario({ inicial }: { inicial: Corte }) {
       // Redibujarla quita la ubicación, la fecha y el equipo del archivo original.
       foto = await reducir(imagen);
     } catch {
-      setMensaje(NO_ES_IMAGEN);
+      setAviso(NO_ES_IMAGEN);
       return;
     }
     await subir(tipo, foto);
@@ -75,10 +82,11 @@ function Formulario({ inicial }: { inicial: Corte }) {
 
   async function usarGoogle(url: string) {
     try {
-      const respuesta = await fetch(url);
+      // Con la dirección de la página, Google responde 429.
+      const respuesta = await fetch(url, { referrerPolicy: 'no-referrer' });
       await elegida('perfil', await createImageBitmap(await respuesta.blob()));
     } catch {
-      setMensaje('No se pudo traer tu foto de Google.');
+      setAviso('No se pudo traer tu foto de Google.');
     }
   }
 
@@ -89,11 +97,12 @@ function Formulario({ inicial }: { inicial: Corte }) {
     evento.preventDefault();
     void hacer(
       (token) => pedir<Corte>('/mi/corte', token, { metodo: 'PUT', cuerpo: { nota, mostrar } }),
+      setGuardado,
       'Guardado.',
     );
   }
 
-  const sinSubir = () => setMensaje(NO_ES_IMAGEN);
+  const sinSubir = () => setAviso(NO_ES_IMAGEN);
   const perfil = corte.perfil;
 
   return (
@@ -132,6 +141,10 @@ function Formulario({ inicial }: { inicial: Corte }) {
             )
           )}
         </div>
+
+        <p role="status" className="empty:hidden">
+          {aviso}
+        </p>
 
         <div className="space-y-2">
           <p className="text-suave">Hasta 3 fotos del corte que te gusta: tuyas o de referencia.</p>
@@ -209,7 +222,7 @@ function Formulario({ inicial }: { inicial: Corte }) {
           </button>
         </form>
         <p role="status" className="empty:hidden">
-          {mensaje}
+          {guardado}
         </p>
       </div>
     </section>
