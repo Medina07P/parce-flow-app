@@ -125,7 +125,7 @@ test('lleva el logo y la paleta de la barbería', async () => {
 
   await screen.findByRole('heading', { name: 'Juan' });
   expect(document.querySelector('img[src="/v1/fotos/l.jpg"]')).not.toBeNull();
-  expect(document.documentElement.dataset.paleta).toBe('corozo');
+  await waitFor(() => expect(document.documentElement.dataset.paleta).toBe('corozo'));
 });
 
 const OPINIONES = `${BASE}/barberos/juan/calificaciones`;
