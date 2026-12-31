@@ -41,7 +41,12 @@ export function PasoBarbero({
   barberos,
   elegido,
   elegir,
+  numero = 2,
+  sinNadie = 'Por ahora nadie ofrece este servicio. Elige otro.',
 }: {
+  numero?: number;
+  /** Qué hacer si nadie lo ofrece. */
+  sinNadie?: string;
   slug: string;
   /** Solo quienes hacen el servicio elegido. */
   barberos: BarberoOfrecido[];
@@ -54,9 +59,9 @@ export function PasoBarbero({
     onChange: () => elegir(id),
   });
   return (
-    <Paso numero={2} titulo="Barbero">
+    <Paso numero={numero} titulo="Barbero">
       {barberos.length === 0 ? (
-        <p>Por ahora nadie ofrece este servicio. Elige otro.</p>
+        <p>{sinNadie}</p>
       ) : (
         <div className="space-y-2">
           <Tarjeta

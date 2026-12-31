@@ -965,6 +965,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/publico/cita/disponibilidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["horas_de_cita"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/publico/cita/horario": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["cambiar_hora"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/registro": {
         parameters: {
             query?: never;
@@ -1171,6 +1203,17 @@ export interface components {
             /** Format: int32 */
             total: number;
         };
+        CambioHoraPeticion: {
+            /**
+             * Format: uuid
+             * @description Sin él, «Cualquiera».
+             */
+            barbero?: string | null;
+            fecha: string;
+            hora: string;
+            /** @description Lo que mostraba la página. */
+            visto: components["schemas"]["HoraVistaDato"];
+        };
         CambioPeticion: {
             estado: components["schemas"]["EstadoCitaCodigo"];
             /** @description El estado que mostraba la pantalla. */
@@ -1346,6 +1389,8 @@ export interface components {
             asiste: boolean;
             barberia: string;
             barbero: string;
+            /** Format: uuid */
+            barbero_id: string;
             calificable: components["schemas"]["CalificableCodigo"];
             calificacion?: null | components["schemas"]["CalificacionDato"];
             cancelada_por?: null | components["schemas"]["QuienCancelaCodigo"];
@@ -1373,7 +1418,10 @@ export interface components {
             pasada: boolean;
             /** Format: int64 */
             precio: number;
+            recibe_reservas: boolean;
             servicio: string;
+            /** Format: uuid */
+            servicio_id: string;
             slug: string;
             whatsapp?: string | null;
         };
@@ -1402,6 +1450,12 @@ export interface components {
             nombre: string;
             nota: components["schemas"]["NotaRespuesta"];
             resumen: components["schemas"]["ResumenClienteRespuesta"];
+        };
+        HoraVistaDato: {
+            /** Format: uuid */
+            barbero: string;
+            fecha: string;
+            hora: string;
         };
         HorarioPeticion: {
             jornadas: components["schemas"]["JornadaDato"][];
@@ -3716,6 +3770,56 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AccionPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnlaceRespuesta"];
+                };
+            };
+        };
+    };
+    horas_de_cita: {
+        parameters: {
+            query: {
+                /** @description Sin él, «Cualquiera». */
+                barbero?: string;
+                fecha: string;
+            };
+            header: {
+                "X-Codigo-Cita": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HorasRespuesta"];
+                };
+            };
+        };
+    };
+    cambiar_hora: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Codigo-Cita": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CambioHoraPeticion"];
             };
         };
         responses: {

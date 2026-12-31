@@ -460,30 +460,30 @@ pub async fn horas_de_cita(
 }
 
 #[derive(Deserialize, ToSchema)]
-pub struct VistoDato {
+pub struct HoraVistaDato {
     barbero: Uuid,
     fecha: String,
     hora: String,
 }
 
 #[derive(Deserialize, ToSchema)]
-pub struct CambioPeticion {
+pub struct CambioHoraPeticion {
     /// Sin él, «Cualquiera».
     barbero: Option<Uuid>,
     fecha: String,
     hora: String,
     /// Lo que mostraba la página.
-    visto: VistoDato,
+    visto: HoraVistaDato,
 }
 
 #[utoipa::path(put, path = "/v1/publico/cita/horario",
-    params(("X-Codigo-Cita" = String, Header)), request_body = CambioPeticion,
+    params(("X-Codigo-Cita" = String, Header)), request_body = CambioHoraPeticion,
     responses((status = 200, body = EnlaceRespuesta)))]
 pub async fn cambiar_hora(
     State(p): Estado,
     cabeceras: HeaderMap,
     extensiones: Extensions,
-    Cuerpo(c): Cuerpo<CambioPeticion>,
+    Cuerpo(c): Cuerpo<CambioHoraPeticion>,
 ) -> Result<Json<EnlaceRespuesta>, ErrorApi> {
     p.contar_accion(&cabeceras, &extensiones)?;
     let solicitud = SolicitudCambio {

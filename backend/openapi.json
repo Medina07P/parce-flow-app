@@ -3256,7 +3256,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CambioPeticion"
+                "$ref": "#/components/schemas/CambioHoraPeticion"
               }
             }
           },
@@ -3931,7 +3931,7 @@
           }
         }
       },
-      "CambioPeticion": {
+      "CambioHoraPeticion": {
         "type": "object",
         "required": [
           "fecha",
@@ -3954,8 +3954,24 @@
             "type": "string"
           },
           "visto": {
-            "$ref": "#/components/schemas/VistoDato",
+            "$ref": "#/components/schemas/HoraVistaDato",
             "description": "Lo que mostraba la página."
+          }
+        }
+      },
+      "CambioPeticion": {
+        "type": "object",
+        "required": [
+          "estado",
+          "estado_visto"
+        ],
+        "properties": {
+          "estado": {
+            "$ref": "#/components/schemas/EstadoCitaCodigo"
+          },
+          "estado_visto": {
+            "$ref": "#/components/schemas/EstadoCitaCodigo",
+            "description": "El estado que mostraba la pantalla."
           }
         }
       },
@@ -4791,6 +4807,26 @@
           },
           "resumen": {
             "$ref": "#/components/schemas/ResumenClienteRespuesta"
+          }
+        }
+      },
+      "HoraVistaDato": {
+        "type": "object",
+        "required": [
+          "barbero",
+          "fecha",
+          "hora"
+        ],
+        "properties": {
+          "barbero": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fecha": {
+            "type": "string"
+          },
+          "hora": {
+            "type": "string"
           }
         }
       },
@@ -6059,15 +6095,20 @@
       },
       "VistoDato": {
         "type": "object",
+        "description": "Lo que mostraba la pantalla.",
         "required": [
-          "barbero",
+          "estado",
+          "barbero_id",
           "fecha",
           "hora"
         ],
         "properties": {
-          "barbero": {
+          "barbero_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "estado": {
+            "$ref": "#/components/schemas/EstadoCitaCodigo"
           },
           "fecha": {
             "type": "string"

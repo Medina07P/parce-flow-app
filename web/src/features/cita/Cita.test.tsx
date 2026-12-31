@@ -170,3 +170,85 @@ test('fuera de plazo lo avisa y no muestra el formulario', async () => {
   await screen.findByText('El plazo para calificar esta cita era de 30 días y ya pasó.');
   expect(boton('Publicar calificación')).toBeNull();
 });
+
+const PORTADA = {
+  barberos: [
+    {
+      id: 'b1',
+      nombre: 'Santiago',
+      color: 0,
+      identificador: 'santiago',
+      descripcion: '',
+      foto: null,
+      promedio: null,
+      calificaciones: 0,
+      servicios: ['s1'],
+    },
+  ],
+};
+const CAMBIABLE = { recibe_reservas: true, servicio_id: 's1', barbero_id: 'b1' };
+const LIBRES = '/v1/publico/cita/disponibilidad?barbero=b1&fecha=2026-12-30';
+
+async function elegirNueva() {
+  fireEvent.click(await screen.findByRole('button', { name: 'Cambiar hora' }));
+  fireEvent.click(await screen.findByRole('radio', { name: /Santiago/ }));
+  fireEvent.click(screen.getByRole('radio', { name: 'Miércoles 30 de diciembre' }));
+  fireEvent.click(await screen.findByRole('radio', { name: /4:00/ }));
+  // Elegir la hora no interrumpe: la hoja se abre al pedirla.
+  expect(screen.queryByRole('dialog')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Revisar el cambio' }));
+}
+
+test('cambia la hora comparando antes y después', async () => {
+  const nueva = { ...CITA, ...CAMBIABLE, fecha: '2026-12-30', hora: '16:00' };
+  const falsa = abrir(CAMBIABLE, {
+    '/v1/publico/barberias/el-corte': [200, PORTADA],
+    [LIBRES]: [200, { horas: ['16:00'] }],
+    'PUT /v1/publico/cita/horario': [200, nueva],
+  });
+  await elegirNueva();
+  const hoja = screen.getByRole('dialog', { name: '¿Cambiar la hora?' });
+  expect(hoja.textContent).toContain('AntesMartes 29 de diciembre, 3:00 p. m. con Santiago');
+  expect(hoja.textContent).toContain('DespuésMiércoles 30 de diciembre, 4:00 p. m. con Santiago');
+  fireEvent.click(screen.getByRole('button', { name: 'Sí, cambiar la hora' }));
+  await screen.findByText('Hora cambiada');
+  screen.getByRole('button', { name: 'Cambiar hora' });
+  const envio = falsa.mock.calls.find(([, o]) => o?.method === 'PUT');
+  expect(envio?.[1]?.headers).toMatchObject({ 'X-Codigo-Cita': 'abc' });
+  expect(JSON.parse(String(envio?.[1]?.body))).toEqual({
+    barbero: 'b1',
+    fecha: '2026-12-30',
+    hora: '16:00',
+    visto: { barbero: 'b1', fecha: '2026-12-29', hora: '15:00' },
+  });
+});
+
+test('si le ganan la hora, avisa y la cita sigue como estaba', async () => {
+  abrir(CAMBIABLE, {
+    '/v1/publico/barberias/el-corte': [200, PORTADA],
+    [LIBRES]: [200, { horas: ['16:00'] }],
+    'PUT /v1/publico/cita/horario': [409, { codigo: 'franja_ocupada' }],
+  });
+  await elegirNueva();
+  fireEvent.click(screen.getByRole('button', { name: 'Sí, cambiar la hora' }));
+  await screen.findByText(/Tu cita sigue como estaba/);
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+test('pasado el plazo o sin reservas no se ofrece cambiar', async () => {
+  abrir({ ...CAMBIABLE, en_plazo: false });
+  await screen.findByRole('heading', { name: 'Tu cita' });
+  expect(boton('Cambiar hora')).toBeNull();
+});
+
+test('con la barbería sin reservas se cancela pero no se cambia', async () => {
+  abrir({ ...CAMBIABLE, recibe_reservas: false });
+  await screen.findByRole('button', { name: 'Cancelar mi cita' });
+  expect(boton('Cambiar hora')).toBeNull();
+});
+
+test('si nadie hace ya el servicio, manda a escribirle a la barbería', async () => {
+  abrir(CAMBIABLE, { '/v1/publico/barberias/el-corte': [200, { barberos: [] }] });
+  fireEvent.click(await screen.findByRole('button', { name: 'Cambiar hora' }));
+  await screen.findByText('Por ahora nadie ofrece este servicio. Escríbele a la barbería.');
+});

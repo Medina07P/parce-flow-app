@@ -1,4 +1,4 @@
-import { Check, CircleX, Clock, SearchX } from 'lucide-react';
+import { CalendarClock, Check, CircleX, Clock, SearchX } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { ErrorApi, pedir } from '../../api/cliente';
@@ -19,11 +19,13 @@ import { Encabezado } from '../reserva/Encabezado';
 import { fechaLarga, pesos } from '../reserva/textos';
 import { usePublico } from '../reserva/usePublico';
 import { AvisarCita } from './AvisarCita';
+import { CambiarHora } from './CambiarHora';
 import { Calificar } from './Calificar';
 
 const AVISOS: Record<string, string> = {
   cita_cambio: 'La cita cambió. Revisa los datos y vuelve a intentarlo.',
-  plazo_vencido: 'Ya pasó el plazo para cancelar por aquí.',
+  plazo_vencido: 'Ya pasó el plazo para cambiar o cancelar por aquí.',
+  no_recibe_reservas: 'La barbería no está agendando por aquí en este momento.',
 };
 const NO_SE_PUDO = 'No se pudo guardar. Intenta de nuevo en un momento.';
 const HECHO = { asistencia: 'Asistencia confirmada', cancelacion: 'Cita cancelada' };
@@ -116,6 +118,7 @@ function Vista({
   const [cita, setCita] = useState(inicial);
   const [enviando, setEnviando] = useState(false);
   const [preguntando, setPreguntando] = useState(false);
+  const [cambiando, setCambiando] = useState(false);
   const [hecho, setHecho] = useState('');
   const quitarHecho = useCallback(() => setHecho(''), []);
   const estado = estadoDe(cita);
@@ -139,6 +142,8 @@ function Vista({
       `Hola, te escribo por mi cita de ${cita.servicio} del ${dia} ${aLas(cita.hora)} Soy ${cita.nombre}.`,
     );
 
+  const cambiable = abierta && cita.en_plazo && cita.recibe_reservas;
+
   async function mandar(accion: 'asistencia' | 'cancelacion') {
     setPreguntando(false);
     setEnviando(true);
@@ -159,6 +164,26 @@ function Vista({
     } finally {
       setEnviando(false);
     }
+  }
+
+  if (cambiando) {
+    return (
+      <CambiarHora
+        codigo={codigo}
+        cita={cita}
+        cerrar={() => setCambiando(false)}
+        hecha={(nueva) => {
+          setCita(nueva);
+          setCambiando(false);
+          avisar('');
+          setHecho('Hora cambiada');
+        }}
+        cambio={(causa) => {
+          avisar(AVISOS[causa] ?? NO_SE_PUDO);
+          recargar();
+        }}
+      />
+    );
   }
 
   return (
@@ -226,6 +251,12 @@ function Vista({
               Confirmar que asisto
             </button>
           )}
+          {cambiable && (
+            <button type="button" className="boton w-full" onClick={() => setCambiando(true)}>
+              <CalendarClock aria-hidden size={18} />
+              Cambiar hora
+            </button>
+          )}
           {cita.en_plazo && (
             <button
               type="button"
@@ -238,8 +269,8 @@ function Vista({
           )}
           <p className="text-center text-sm text-suave">
             {cita.en_plazo
-              ? `Puedes cancelar hasta ${hasta} ${aLas(cita.cancelar_hasta_hora)}`
-              : 'Ya pasó el plazo para cancelar por aquí. Si no puedes ir, avísale a la barbería.'}
+              ? `Puedes ${cambiable ? 'cambiar o cancelar' : 'cancelar'} hasta ${hasta} ${aLas(cita.cancelar_hasta_hora)}`
+              : 'Ya pasó el plazo para cambiar o cancelar por aquí. Si no puedes ir, avísale a la barbería.'}
           </p>
           {whatsapp && !cita.en_plazo && (
             <a className="boton w-full" href={whatsapp}>

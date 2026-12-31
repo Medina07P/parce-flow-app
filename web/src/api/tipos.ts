@@ -31,6 +31,7 @@ export type PeticionMover = Esquemas['MoverPeticion'];
 export type Faltas = Esquemas['FaltasRespuesta'];
 
 export type EnlaceDeCita = Esquemas['EnlaceRespuesta'];
+export type CambioHoraPeticion = Esquemas['CambioHoraPeticion'];
 export type CuentaCliente = Esquemas['CuentaRespuesta'];
 export type MiCita = Esquemas['MiCita'];
 export type MiBarberia = Esquemas['MiBarberiaRespuesta'];
