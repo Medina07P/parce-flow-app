@@ -110,8 +110,11 @@ async function vaciar(enviar: Enviar) {
   let subidos = 0;
   for (;;) {
     const cola = leerCola();
-    const frenadas = new Set(cola.filter((p) => p.rechazo).map((p) => p.cita.id));
-    const p = cola.find((x) => !frenadas.has(x.cita.id));
+    // Solo espera lo que cuelga de una alta rechazada: no hay cita a la cual aplicarlo.
+    const frenadas = new Set(
+      cola.filter((p) => p.rechazo && p.tipo === 'crear').map((p) => p.cita.id),
+    );
+    const p = cola.find((x) => !x.rechazo && !frenadas.has(x.cita.id));
     if (!p) return subidos;
     let quedo: CitaAgenda;
     try {

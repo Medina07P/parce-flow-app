@@ -34,9 +34,13 @@ export function useRecurso<T>(ruta: string): [Recurso<T>, () => void, () => void
             olvidarCopia(ruta);
           }
           const copia = codigo === 'sin_conexion' ? leerCopia<T>(ruta) : undefined;
-          // Si falla una actualización callada, queda a la vista lo que ya había.
+          // Si falla una actualización callada, queda a la vista lo que ya había; sin señal,
+          // la copia, que trae la hora al día.
           setGuardado((antes) =>
-            intento.callado && antes.ruta === ruta && antes.recurso.estado === 'listo'
+            intento.callado &&
+            copia === undefined &&
+            antes.ruta === ruta &&
+            antes.recurso.estado === 'listo'
               ? antes
               : {
                   ruta,

@@ -40,7 +40,8 @@ export function useCambiarCita(barberia: string) {
     };
     // Si ya hay algo suyo por subir, este va detrás para no adelantarse.
     const detras =
-      esLocal(cita.id) || leerCola().some((p) => p.barberia === barberia && p.cita.id === cita.id);
+      esLocal(cita.id) ||
+      leerCola().some((p) => !p.rechazo && p.barberia === barberia && p.cita.id === cita.id);
     if (sePuede && detras) return aLaCola();
 
     let motivo: ErrorApi | undefined;

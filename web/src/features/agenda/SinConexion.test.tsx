@@ -184,3 +184,14 @@ test('salir con cambios pendientes avisa y, al confirmar, borra lo guardado', as
   await waitFor(() => expect(auth.salir).toHaveBeenCalled());
   expect(leerCola()).toEqual([]);
 });
+
+test('sin red, la hora avanza y la cita que ya empezó se puede marcar', async () => {
+  const fetchFalso = api();
+  montar('/b/el-corte/panel', authFalsa(ANA));
+  await screen.findByRole('button', { name: /Julián Rojas/ });
+  // La agenda se cargó a las 11:00; una hora después ya no hay señal.
+  fetchFalso.mockImplementation(async () => sinRed());
+  vi.setSystemTime(new Date(2026, 11, 26, 12, 0));
+  fireEvent.click(screen.getByRole('button', { name: /Julián Rojas/ }));
+  await screen.findByText('12:00 p. m.');
+});

@@ -89,3 +89,10 @@ test('la agenda muestra lo pendiente como «por subir» y rehace el resumen', ()
   expect(vista.resumen).toEqual({ citas: 2, por_confirmar: 0, atendidas: 1, ingresos: 20000 });
   expect(conPendientes(dia, '2', [alta('k1')])).toBe(dia);
 });
+
+test('un cambio de estado rechazado no frena lo que se haga después', async () => {
+  encolar({ ...marca('k1', cita('c1')), rechazo: { codigo: 'cita_cambio' } });
+  encolar(marca('k2', cita('c1'), 'no_asistio'));
+  expect(await sincronizar(async () => cita('c1', 'no_asistio'))).toBe(1);
+  expect(leerCola().map((p) => p.clave)).toEqual(['k1']);
+});

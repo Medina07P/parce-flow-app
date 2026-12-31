@@ -35,7 +35,7 @@ Se lanza la aplicación completa, con un solo pull request cuando todo esté int
 | Recordatorio push y web instalable. En iPhone solo llega si el cliente instala la web: dejar WhatsApp como respaldo | Spec 12c: programadas las dos tandas (cliente y equipo); falta la prueba real |
 | Activar los avisos en cada entorno (cola, permisos y clave web): pasos en `docs/operacion/despliegue.md` | Spec 12c |
 | Probar los avisos en Android y en un iPhone instalado: que el icono abra la cita, que llegue el aviso y que al tocarlo abra el enlace. Del equipo, con el dueño y con un barbero: que llegue la reserva y la cancelación, que el toque abra la agenda en ese día y que «Salir» deje de avisar. Comprobar que el service worker propio muestra los mensajes de datos y que la ruta de los recordatorios acepta la llamada de Cloud Tasks a través del Worker | Spec 12c |
-| Trabajar sin conexión | Spec 07e, sin plan |
+| Probar sin conexión en un Android y en un iPhone instalado, con sesión real: abrir sin red, marcar la asistencia, anotar una cita, que suban al volver y que un choque de hora se pueda resolver. Revisar lo nuevo de la agenda a 320, 360, 430 y 768 px | Spec 07e: programado |
 | Reportes inteligentes para el dueño y el barbero. El usuario pidió el 2026-12-30 tenerlos presentes; falta que confirme si entran antes de producción | Spec 11, en borrador |
 | Página de presentación en la raíz, favicon y términos del servicio. La vista previa al compartir va en el 12a | Spec 05 y revisión del 2026-12-30 |
 | Prueba de carga con k6, pruebas en Safari, Firefox y Edge, extremo a extremo más allá de la reserva y accesibilidad automática | Spec 06 §6 |
@@ -45,6 +45,7 @@ Se lanza la aplicación completa, con un solo pull request cuando todo esté int
 
 | Pendiente | Cuándo o con qué condición | Origen |
 |---|---|---|
+| Confirmar, cancelar y reprogramar sin conexión. Se dejó fuera el 2026-12-30; si en el piloto hace falta | Spec 07e |
 | Anonimizar sola la ficha tras 24 meses sin citas, como tarea programada. Reutiliza el borrado manual de la historia 7 y debe alcanzar también las citas sin celular | Antes de que la primera ficha cumpla 24 meses; necesita producción. Decidido el 2026-12-26 | Spec 03 |
 | Bonos prepagados, fidelidad, pedidos de cambio del barbero y accesos temporales | Spec 08 | Spec 01 §5 |
 | Aplicación móvil (Android y luego iOS) | Spec 09 | Spec 01 §5 |
