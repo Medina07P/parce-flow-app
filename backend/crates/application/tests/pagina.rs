@@ -154,6 +154,7 @@ fn datos() -> DatosPagina {
             ..Redes::default()
         },
         paleta: "mora".into(),
+        fondo: None,
     }
 }
 

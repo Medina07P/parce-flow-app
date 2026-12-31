@@ -4,6 +4,7 @@ import {
   Contact,
   Scissors,
   SlidersHorizontal,
+  Star,
   Store,
   User,
   Users,
@@ -24,6 +25,7 @@ import { Insignia } from '../../componentes/Insignia';
 import { hoy, turno } from '../horario/horas';
 import { EstadoPermiso } from '../permisos/EstadoPermiso';
 import { diaCorto } from '../reserva/textos';
+import { AvisosDelEquipo } from './AvisosDelEquipo';
 import { ConBarberia } from './ConBarberia';
 import { Baldosa, Mosaico } from './Mosaico';
 import { cuantos, Pasos } from './Pasos';
@@ -128,6 +130,7 @@ function DelDueno({ barberia }: { barberia: PanelBarberia }) {
       ) : (
         <HoyDelDueno barberia={barberia} dia={dia} />
       )}
+      <AvisosDelEquipo barberia={id} />
       <h2 className="pt-1 text-xl">Administrar</h2>
       <Mosaico>
         {!sinConfigurar && (
@@ -147,6 +150,12 @@ function DelDueno({ barberia }: { barberia: PanelBarberia }) {
           </>
         )}
         <Baldosa a={`/b/${slug}/clientes`} Icono={Contact} titulo="Clientes" detalle="Fichas e historial" />
+        <Baldosa
+          a={`/b/${slug}/calificaciones`}
+          Icono={Star}
+          titulo="Calificaciones"
+          detalle="Lo que dicen"
+        />
         <Baldosa
           a={`/b/${slug}/permisos`}
           Icono={CalendarDays}
@@ -189,11 +198,18 @@ function DelBarbero({ barberia }: { barberia: PanelBarberia }) {
         moneda={moneda}
         turnoPropio={!mio ? '—' : deHoy ? turno(deHoy) : 'Libre'}
       />
+      <AvisosDelEquipo barberia={id} />
       <Mosaico>
         <Baldosa a={`/b/${slug}/horario`} Icono={CalendarDays} titulo="Mi horario" detalle="Tus días y horas" />
         <Baldosa a={`/b/${slug}/permisos`} Icono={Clock} titulo="Mis permisos" detalle="Pedir y ver respuestas">
           {esperando && <EstadoPermiso estado="pendiente" />}
         </Baldosa>
+        <Baldosa
+          a={`/b/${slug}/calificaciones`}
+          Icono={Star}
+          titulo="Mis calificaciones"
+          detalle="Lo que dicen de ti"
+        />
         <Baldosa a={`/b/${slug}/perfil`} Icono={User} titulo="Mi perfil" detalle="Foto y redes" />
         <Baldosa a={`/b/${slug}/servicios`} Icono={Scissors} titulo="Servicios" detalle="Precios y duración" />
       </Mosaico>

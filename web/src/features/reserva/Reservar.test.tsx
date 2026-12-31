@@ -27,6 +27,8 @@ const PORTADA = {
       id: 'b1',
       nombre: 'Santiago',
       identificador: 'santiago',
+      promedio: 4.8,
+      calificaciones: 23,
       color: 0,
       descripcion: 'Degradados.',
       servicios: ['s1'],
@@ -35,6 +37,8 @@ const PORTADA = {
       id: 'b2',
       nombre: 'Mateo',
       identificador: 'mateo',
+      promedio: null,
+      calificaciones: 0,
       color: 6,
       descripcion: '',
       servicios: ['s1', 's2'],
@@ -275,6 +279,22 @@ test('muestra la página de la barbería con su paleta', async () => {
   expect(document.documentElement.dataset.paleta).toBeUndefined();
 });
 
+test('con color propio pinta la página, sin claro ni oscuro, y al salir lo quita', async () => {
+  document.documentElement.dataset.tema = 'claro';
+  api({ [BASE]: [200, { ...PORTADA, ...MARCA, fondo: '#102030' }] });
+  const { unmount } = montar('/b/el-corte', authFalsa(null));
+  const raiz = document.documentElement;
+
+  await screen.findByRole('heading', { level: 1, name: 'El Corte' });
+  await waitFor(() => expect(raiz.style.getPropertyValue('--fondo')).toBe('#102030'));
+  expect(raiz.dataset.tema).toBe('oscuro');
+  expect(screen.queryByRole('group', { name: 'Tema' })).toBeNull();
+
+  unmount();
+  expect(raiz.style.getPropertyValue('--fondo')).toBe('');
+  expect(raiz.dataset.tema).toBe('claro');
+});
+
 test('sin datos de la barbería no aparece nada de eso', async () => {
   api();
   montar('/b/el-corte', authFalsa(null));
@@ -300,4 +320,11 @@ test('al quedar lista la cita, el encabezado vuelve a decir de quién es', async
   confirmar();
   await screen.findByRole('heading', { name: 'Tu cita quedó lista' });
   expect(screen.getByRole('banner').textContent).toContain('El Corte');
+});
+
+test('cada barbero muestra su promedio al elegirlo', async () => {
+  api();
+  montar('/b/el-corte', authFalsa(null));
+  fireEvent.click(await screen.findByRole('radio', { name: /Corte/ }));
+  await screen.findByText('4,8 (23)');
 });

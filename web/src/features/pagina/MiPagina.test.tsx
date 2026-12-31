@@ -12,6 +12,7 @@ const PAGINA = {
   youtube: null,
   facebook: null,
   paleta: 'chiva',
+  fondo: null,
   logo: null,
   portada: null,
 };
@@ -57,6 +58,7 @@ test('llega con lo guardado y guarda los cambios', async () => {
     youtube: null,
     facebook: null,
     paleta: 'mora',
+    fondo: null,
   });
 });
 
@@ -127,4 +129,19 @@ test('sube el logo ya recortado', async () => {
   const [url, opciones] = falsa.mock.calls.find(([, o]) => o?.method === 'PUT')!;
   expect(url).toBe(`${RUTA}/logo`);
   expect(opciones!.body).toBeInstanceOf(Blob);
+});
+
+test('el dueño pone su color de fondo y puede volver a claro y oscuro', async () => {
+  const falsa = api({ [`PATCH ${RUTA}`]: [200, PAGINA] });
+  montar('/b/el-corte/mi-pagina', authFalsa(ANA));
+
+  fireEvent.click(await screen.findByRole('radio', { name: 'Mi color' }));
+  fireEvent.change(screen.getByLabelText('Color de fondo'), { target: { value: '#102030' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar página' }));
+  await screen.findByText('Página guardada.');
+  const [, opciones] = falsa.mock.calls.find(([, o]) => o?.method === 'PATCH')!;
+  expect(JSON.parse(opciones!.body as string).fondo).toBe('#102030');
+
+  fireEvent.click(screen.getByRole('radio', { name: 'Claro y oscuro' }));
+  expect(screen.queryByLabelText('Color de fondo')).toBeNull();
 });

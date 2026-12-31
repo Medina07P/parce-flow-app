@@ -2,18 +2,22 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 
 use application::{
-    Administracion, Agenda, AlmacenDeImagenes, Catalogo, Clientes, Enlaces, FirmaDeEnlaces,
-    Identidades, PaginaLocal, Permisos, Portafolio, RegistroDeBorrados, Reservas, SenalDeCambios,
-    SinSenal,
+    Administracion, Agenda, AlmacenDeImagenes, Aviso, Avisos, AvisosEquipo, Calificaciones,
+    Catalogo, Clientes, Enlaces, Entrega, EnviadorDeAvisos, ErrorAviso, FirmaDeEnlaces,
+    Identidades, PaginaLocal, Permisos, Portafolio, ProgramadorDeRecordatorios, RegistroDeBorrados,
+    Reservas, SenalDeCambios, SinSenal, Tarea,
 };
+use async_trait::async_trait;
 use infrastructure::disco::AlmacenEnDisco;
 use infrastructure::enlace::FirmaHmac;
+use infrastructure::fcm::Fcm;
 use infrastructure::firebase::{ClavesDeGoogle, VerificadorFirebase};
 use infrastructure::portadas::PortadasPorOembed;
 use infrastructure::postgres::{RepositorioPostgres, RepositorioPublico, conectar};
 use infrastructure::r2::R2;
 use infrastructure::reloj::RelojSistema;
 use infrastructure::senal::SenalFirestore;
+use infrastructure::tareas::{CloudTasks, VerificadorDeTareas};
 use infrastructure::turnstile::Turnstile;
 
 fn variable(nombre: &str) -> Result<String, String> {
@@ -21,6 +25,54 @@ fn variable(nombre: &str) -> Result<String, String> {
         .ok()
         .filter(|v| !v.is_empty())
         .ok_or_else(|| format!("falta la variable {nombre}"))
+}
+
+const URL_CLAVES_OIDC: &str = "https://www.googleapis.com/oauth2/v3/certs";
+
+/// Sin cola ni cuenta de servicio (desarrollo): no se envía ni se programa nada.
+struct SinAvisosConfigurados;
+
+#[async_trait]
+impl EnviadorDeAvisos for SinAvisosConfigurados {
+    async fn enviar(&self, _: &str, _: &Aviso) -> Result<Entrega, ErrorAviso> {
+        Err(ErrorAviso("los avisos no están configurados".into()))
+    }
+}
+
+#[async_trait]
+impl ProgramadorDeRecordatorios for SinAvisosConfigurados {
+    async fn programar(&self, _: &Tarea, _: i64) -> Result<(), ErrorAviso> {
+        Err(ErrorAviso("los avisos no están configurados".into()))
+    }
+}
+
+type AdaptadoresDeAvisos = (
+    Arc<dyn EnviadorDeAvisos>,
+    Arc<dyn ProgramadorDeRecordatorios>,
+    Option<Arc<dyn api::VerificaTareas>>,
+);
+
+fn adaptadores_de_avisos() -> Result<AdaptadoresDeAvisos, Box<dyn std::error::Error>> {
+    let (Ok(ruta), Ok(cola), Ok(destino)) = (
+        variable("FIREBASE_CUENTA_SERVICIO"),
+        variable("TAREAS_COLA"),
+        variable("TAREAS_URL"),
+    ) else {
+        let sin = Arc::new(SinAvisosConfigurados);
+        return Ok((sin.clone(), sin, None));
+    };
+    let cuenta = std::fs::read_to_string(ruta)?;
+    let tareas = CloudTasks::new(&cuenta, cola, destino.clone())?;
+    let verificador = VerificadorDeTareas::new(
+        destino,
+        tareas.correo().to_owned(),
+        Box::new(ClavesDeGoogle::en(URL_CLAVES_OIDC)),
+    );
+    Ok((
+        Arc::new(Fcm::new(&cuenta)?),
+        Arc::new(tareas),
+        Some(Arc::new(verificador)),
+    ))
 }
 
 #[tokio::main]
@@ -90,6 +142,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Arc::new(RepositorioPostgres::new(base.clone())),
         fotos.clone(),
     );
+    let calificaciones = Calificaciones::new(
+        identidades.clone(),
+        Arc::new(RepositorioPostgres::new(base.clone())),
+    );
     let permisos = Permisos::new(
         identidades.clone(),
         Arc::new(RepositorioPostgres::new(base.clone())),
@@ -105,22 +161,38 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Arc::new(RepositorioPostgres::new(base.clone())),
         borrados,
     );
-    let agenda = Agenda::new(
-        identidades.clone(),
-        Arc::new(RepositorioPostgres::new(base)),
-    )
-    .con_senal(senal.clone())
-    .con_enlaces(firma.clone());
     let publico = Arc::new(RepositorioPublico::new(conectar(&variable(
         "PUBLICO_DATABASE_URL",
     )?)?));
+    let (enviador, programador, verificador) = adaptadores_de_avisos()?;
+    let avisos = Arc::new(Avisos::new(
+        publico.clone(),
+        enviador,
+        programador,
+        firma.clone(),
+        Arc::new(RelojSistema),
+    ));
+    let agenda = Agenda::new(
+        identidades.clone(),
+        Arc::new(RepositorioPostgres::new(base.clone())),
+    )
+    .con_senal(senal.clone())
+    .con_enlaces(firma.clone())
+    .con_avisos(avisos.clone());
     let reservas = Reservas::new(
         publico.clone(),
         Arc::new(Turnstile::new(variable("TURNSTILE_SECRET")?)),
         Arc::new(RelojSistema),
     )
-    .con_senal(senal.clone());
-    let enlaces = Enlaces::new(publico, firma, Arc::new(RelojSistema)).con_senal(senal);
+    .con_senal(senal.clone())
+    .con_avisos(avisos.clone());
+    let enlaces = Enlaces::new(publico, firma, Arc::new(RelojSistema))
+        .con_senal(senal)
+        .con_avisos(avisos.clone());
+    let avisos_equipo = AvisosEquipo::new(
+        identidades.clone(),
+        Arc::new(RepositorioPostgres::new(base)),
+    );
     let direccion = SocketAddr::from((Ipv4Addr::UNSPECIFIED, puerto));
     let escucha = tokio::net::TcpListener::bind(direccion).await?;
     let app = api::app(
@@ -133,6 +205,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .merge(api::clientes(Arc::new(clientes)))
     .merge(api::portafolio(Arc::new(portafolio)))
     .merge(api::pagina(Arc::new(pagina)))
+    .merge(api::calificaciones(Arc::new(calificaciones)))
+    .merge(api::avisos_equipo(Arc::new(avisos_equipo)))
+    .merge(api::avisos(
+        avisos,
+        verificador,
+        variable("CABECERA_IP").ok(),
+    ))
     .merge(api::publico(
         Arc::new(reservas),
         Arc::new(enlaces),

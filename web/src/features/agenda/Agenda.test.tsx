@@ -70,6 +70,8 @@ test('pinta el día, el resumen, las citas, los huecos y el menú', async () => 
   await screen.findByRole('heading', { name: 'Hoy, 26 dic' });
   // Hoy la agenda solo cuenta; los ingresos de hoy están en «Más».
   expect(screen.getByText('2 citas · 1 por confirmar')).toBeTruthy();
+  expect(screen.getByText('parce-flow')).toBeTruthy();
+  expect(document.querySelector('[data-sin-marca]')).toBeNull();
   expect(screen.queryByText(/20\.000 en ingresos/)).toBeNull();
   expect(screen.getByRole('button', { name: /Julián Rojas/ }).textContent).toContain(
     'Por confirmar',
@@ -280,4 +282,45 @@ test('en otro día el dueño ve los ingresos de ese día', async () => {
   montar('/b/el-corte/panel?fecha=2026-12-25', authFalsa(ANA));
 
   expect(await screen.findByText(/3 citas · 0 por confirmar · .*90\.000 en ingresos/)).toBeTruthy();
+});
+
+const atendida = (cambio: object) => ({
+  '/v1/barberias/1/agenda': [
+    200,
+    {
+      fecha: '2026-12-26',
+      hoy: '2026-12-26',
+      ahora: '11:00',
+      rol: 'dueno',
+      permisos: { confirmar: true, ver_celular: true, agendar: true },
+      barberos: [{ id: 'b1', nombre: 'Santiago', color: 0, turnos: [], permisos: [] }],
+      citas: [{ ...cita('c1', '09:00', 'Camila', 'completada'), ...cambio }],
+      resumen: { citas: 1, por_confirmar: 0, atendidas: 1 },
+    },
+  ] as [number, unknown],
+});
+
+test.each([
+  ['con celular pide la calificación', { codigo: 'abc' }, 'link', 'Pedir calificación'],
+  [
+    'sin celular copia el enlace',
+    { codigo: 'abc', celular: undefined },
+    'button',
+    'Copiar enlace para calificar',
+  ],
+] as const)('una atendida %s', async (_, cambio, rol, nombre) => {
+  api('dueno', atendida(cambio));
+  montar('/b/el-corte/panel', authFalsa(ANA));
+
+  const hoja = await abrir(/Camila/);
+  hoja.getByRole(rol, { name: nombre });
+});
+
+test('una atendida ya calificada muestra sus estrellas', async () => {
+  api('dueno', atendida({ estrellas: 4 }));
+  montar('/b/el-corte/panel', authFalsa(ANA));
+
+  const hoja = await abrir(/Camila/);
+  hoja.getByRole('img', { name: '4 de 5 estrellas' });
+  expect(hoja.queryByRole('link', { name: 'Pedir calificación' })).toBeNull();
 });

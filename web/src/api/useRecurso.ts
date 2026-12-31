@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSesion } from '../sesion/contexto';
+import { guardarCopia, leerCopia, olvidarCopia } from '../sinConexion/copias';
 import { ErrorApi, pedir } from './cliente';
 
 export type Recurso<T> =
@@ -16,19 +17,38 @@ export function useRecurso<T>(ruta: string): [Recurso<T>, () => void, () => void
 
   useEffect(() => {
     let vigente = true;
+    // Con una copia a mano no se espera a una señal que no llega.
+    const espera = leerCopia(ruta) === undefined ? undefined : 8000;
     auth
       .token()
-      .then((token) => pedir<T>(ruta, token))
+      .then((token) => pedir<T>(ruta, token, { espera }))
       .then(
-        (datos) => vigente && setGuardado({ ruta, recurso: { estado: 'listo', datos } }),
+        (datos) => {
+          guardarCopia(ruta, datos);
+          if (vigente) setGuardado({ ruta, recurso: { estado: 'listo', datos } });
+        },
         (error: unknown) => {
           if (!vigente) return;
           const codigo = error instanceof ErrorApi ? error.codigo : 'sin_conexion';
-          // Si falla una actualización callada, queda a la vista lo que ya había.
+          if (['no_encontrada', 'sin_permiso', 'barberia_suspendida'].includes(codigo)) {
+            olvidarCopia(ruta);
+          }
+          const copia = codigo === 'sin_conexion' ? leerCopia<T>(ruta) : undefined;
+          // Si falla una actualización callada, queda a la vista lo que ya había; sin señal,
+          // la copia, que trae la hora al día.
           setGuardado((antes) =>
-            intento.callado && antes.ruta === ruta && antes.recurso.estado === 'listo'
+            intento.callado &&
+            copia === undefined &&
+            antes.ruta === ruta &&
+            antes.recurso.estado === 'listo'
               ? antes
-              : { ruta, recurso: { estado: 'error', codigo } },
+              : {
+                  ruta,
+                  recurso:
+                    copia === undefined
+                      ? { estado: 'error', codigo }
+                      : { estado: 'listo', datos: copia },
+                },
           );
         },
       );

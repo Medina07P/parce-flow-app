@@ -51,10 +51,11 @@ Este documento es el índice del proyecto: qué se va a especificar, en qué ord
 | 10 | Comercialización ([cobros](2026-12-25-10-cobros-design.md), preliminar) | Registro autónomo, planes, cobros, facturación, soporte | 07, 03 |
 | 11 | [Reportes](2026-12-25-11-reportes-design.md), preliminar | 07 |
 | 12a | [Perfil público y portafolio](2026-12-30-12a-perfil-portafolio-design.md) (aprobado; antes de producción) | Página por barbero, especialidades, redes, fotos y videos por enlace | 07f |
-| 12b | Calificaciones (sin spec; antes de producción) | Estrellas y comentario opcional después del corte | 12a |
-| 12c | Recordatorio push (sin spec; antes de producción) | Aviso antes de la cita para confirmar o cancelar; web instalable | 07f |
+| 12b | [Calificaciones](2026-12-30-12b-calificaciones-design.md) (aprobado; antes de producción) | Estrellas y comentario opcional después del corte | 12a |
+| 12c | [Notificaciones push](2026-12-30-12c-notificaciones-design.md) (aprobado; antes de producción) | Recordatorio y cambios al cliente, reservas al equipo; web instalable | 07f |
 | 13 | [Página de la barbería](2026-12-30-13-pagina-barberia-design.md) (antes de producción) | Logo, portada, descripción, dirección, redes y paleta de la barbería | 07c, 12a |
 | 14 | [Rediseño del panel](2026-12-30-14-rediseno-panel-design.md) (diseño aprobado) | Identidad de parce-flow, «Más» y agenda nuevas | 07d, 13 |
+| 15 | [Apariencia del cliente](2026-12-30-15-apariencia-cliente-design.md) (aprobado; antes de producción) | Marca de parce-flow, sin franja y color de fondo propio | 13, 14 |
 | S | Skill de arquitectura | Auditar un proyecto existente y definir uno nuevo | se alimenta de 01–06 |
 
 Los specs 01 a 06 cierran la planeación. El 07 (Núcleo) se dividió en 07a a 07d; donde la tabla diga 07, se refiere a los cuatro, y 07f se reparte entre ellos. Del 07a al 11 cada uno tiene su propio ciclo: spec, plan, código y verificación.

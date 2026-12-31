@@ -98,6 +98,7 @@ fn cita(id: Uuid, barbero: Uuid, minuto: u16, estado: EstadoCita) -> CitaAgenda 
         cancelada_por: None,
         en_permiso: false,
         asiste: false,
+        estrellas: None,
         codigo: None,
     }
 }
@@ -526,6 +527,7 @@ fn pedido(barbero: Uuid) -> PedidoCita {
         celular: String::new(),
         autoriza: false,
         nota: String::new(),
+        sin_conexion: false,
     }
 }
 
@@ -926,4 +928,165 @@ async fn el_codigo_del_enlace_va_solo_con_el_celular() {
             .iter()
             .all(|c| c.codigo.is_none() && c.celular.is_none())
     );
+}
+
+#[tokio::test]
+async fn una_atendida_sin_celular_lleva_el_codigo_para_calificar() {
+    let mut atendida = cita(MIA, MI_FICHA, 540, EstadoCita::Completada);
+    atendida.celular = None;
+    let mut pendiente = cita(Uuid::from_u128(99), MI_FICHA, 600, EstadoCita::Confirmada);
+    pendiente.celular = None;
+    let repo = Repo {
+        citas: vec![atendida, pendiente],
+        ..Repo::default()
+    };
+    let (agenda, _) = casos(Rol::Dueno, repo);
+    let agenda = agenda.con_enlaces(Arc::new(Firma));
+    let dia = agenda.dia("t", Uuid::from_u128(500), None).await.unwrap();
+    assert_eq!(dia.citas[0].codigo, Some(format!("codigo-{MIA}")));
+    assert_eq!(dia.citas[1].codigo, None);
+}
+
+#[derive(Default)]
+struct Cambiadas(Mutex<Vec<(Uuid, CambioDeCita)>>);
+
+#[async_trait]
+impl AvisosDeCambios for Cambiadas {
+    async fn cambio(&self, _: Uuid, cita: Uuid, cambio: CambioDeCita) {
+        self.0.lock().unwrap().push((cita, cambio));
+    }
+}
+
+fn con_resultado(resultado: Resultado) -> (Agenda, Arc<Cambiadas>) {
+    let (agenda, _) = casos(
+        Rol::Dueno,
+        Repo {
+            resultado,
+            ..Repo::default()
+        },
+    );
+    let oidas = Arc::new(Cambiadas::default());
+    (agenda.con_avisos(oidas.clone()), oidas)
+}
+
+#[tokio::test]
+async fn al_cliente_se_le_avisa_solo_la_cancelacion_recien_hecha() {
+    let cancelar = orden(MIA, EstadoCita::Reservada, EstadoCita::Cancelada);
+    let confirmar = orden(MIA, EstadoCita::Reservada, EstadoCita::Confirmada);
+    for (orden, resultado, esperados) in [
+        (
+            cancelar,
+            Resultado::Hecho,
+            vec![(MIA, CambioDeCita::Cancelada)],
+        ),
+        (cancelar, Resultado::Repetido, vec![]),
+        (cancelar, Resultado::CambioAntes, vec![]),
+        (confirmar, Resultado::Hecho, vec![]),
+    ] {
+        let (agenda, oidas) = con_resultado(resultado);
+        let _ = agenda.cambiar("t", B, orden).await;
+        assert_eq!(*oidas.0.lock().unwrap(), esperados, "{resultado:?}");
+    }
+}
+
+#[tokio::test]
+async fn al_cliente_se_le_avisa_solo_si_cambio_la_hora_o_el_dia() {
+    let igual = turno(MI_FICHA);
+    let mas_tarde = Turno {
+        minuto: 780,
+        ..igual
+    };
+    let manana = Turno {
+        fecha: Fecha::desde_dias(HOY + 1),
+        ..igual
+    };
+    let otro_barbero = turno(OTRA_FICHA);
+    let aviso = vec![(MIA, CambioDeCita::Movida)];
+    for (turno, resultado, esperados) in [
+        (mas_tarde, Resultado::Hecho, aviso.clone()),
+        (manana, Resultado::Hecho, aviso.clone()),
+        (mas_tarde, Resultado::Repetido, vec![]),
+        (igual, Resultado::Hecho, vec![]),
+        (otro_barbero, Resultado::Hecho, vec![]),
+    ] {
+        let (agenda, oidas) = con_resultado(resultado);
+        agenda.mover("t", B, mudanza(turno)).await.unwrap();
+        assert_eq!(*oidas.0.lock().unwrap(), esperados, "{turno:?}");
+    }
+}
+
+#[derive(Default)]
+struct AlEquipoOido(Mutex<Vec<(Uuid, NovedadDeEquipo, Option<Uuid>)>>);
+
+#[async_trait]
+impl AvisosDeCambios for AlEquipoOido {
+    async fn cambio(&self, _: Uuid, _: Uuid, _: CambioDeCita) {}
+    async fn equipo(&self, _: Uuid, cita: Uuid, que: NovedadDeEquipo, autor: Option<Uuid>) {
+        self.0.lock().unwrap().push((cita, que, autor));
+    }
+}
+
+#[tokio::test]
+async fn al_equipo_se_le_cuenta_lo_que_agenda_o_cancela() {
+    let yo = Some(Uuid::from_u128(99));
+    let cancelar = orden(MIA, EstadoCita::Reservada, EstadoCita::Cancelada);
+    let confirmar = orden(MIA, EstadoCita::Reservada, EstadoCita::Confirmada);
+    for (orden, resultado, esperados) in [
+        (
+            cancelar,
+            Resultado::Hecho,
+            vec![(MIA, NovedadDeEquipo::Cancelada, yo)],
+        ),
+        (cancelar, Resultado::Repetido, vec![]),
+        (confirmar, Resultado::Hecho, vec![]),
+    ] {
+        let (agenda, _) = casos(
+            Rol::Dueno,
+            Repo {
+                resultado,
+                ..Repo::default()
+            },
+        );
+        let oido = Arc::new(AlEquipoOido::default());
+        let _ = agenda.con_avisos(oido.clone()).cambiar("t", B, orden).await;
+        assert_eq!(*oido.0.lock().unwrap(), esperados, "{resultado:?}");
+    }
+    for (alta, esperados) in [
+        (
+            AltaPanel::Creada(MIA),
+            vec![(MIA, NovedadDeEquipo::Reservada, yo)],
+        ),
+        (AltaPanel::FranjaOcupada, vec![]),
+    ] {
+        let repo = Repo {
+            alta,
+            ..Repo::default()
+        };
+        let (agenda, _) = casos(Rol::Dueno, repo);
+        let oido = Arc::new(AlEquipoOido::default());
+        let _ = agenda
+            .con_avisos(oido.clone())
+            .crear("t", B, pedido(MI_FICHA))
+            .await;
+        assert_eq!(*oido.0.lock().unwrap(), esperados);
+    }
+}
+
+#[tokio::test]
+async fn lo_anotado_sin_conexion_entra_aunque_el_dia_ya_paso() {
+    let ayer = Fecha::desde_dias(HOY - 1);
+    let atrasada = |sin_conexion| PedidoCita {
+        turno: Turno {
+            fecha: ayer,
+            fuera_de_horario: true,
+            ..turno(MI_FICHA)
+        },
+        sin_conexion,
+        ..pedido(MI_FICHA)
+    };
+    let (agenda, repo) = casos(Rol::Dueno, Repo::default());
+    let error = agenda.crear("t", B, atrasada(false)).await.unwrap_err();
+    assert_eq!(dato(error), "fecha");
+    assert!(agenda.crear("t", B, atrasada(true)).await.is_ok());
+    assert_eq!(repo.creadas.lock().unwrap().len(), 1);
 }

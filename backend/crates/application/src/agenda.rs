@@ -9,7 +9,10 @@ use domain::{
 use uuid::Uuid;
 
 use crate::puertos_agenda::*;
-use crate::{ErrorAcceso, FirmaDeEnlaces, Identidades, Miembro, SenalDeCambios, SinSenal};
+use crate::{
+    AvisosDeCambios, CambioDeCita, ErrorAcceso, FirmaDeEnlaces, Identidades, Miembro,
+    NovedadDeEquipo, SenalDeCambios, SinAvisos, SinSenal,
+};
 
 #[derive(Debug, Clone)]
 pub struct ResumenDia {
@@ -70,6 +73,8 @@ pub struct Agenda {
     pub(crate) repositorio: Arc<dyn RepositorioAgenda>,
     senal: Arc<dyn SenalDeCambios>,
     enlaces: Option<Arc<dyn FirmaDeEnlaces>>,
+    /// Para que el cliente y el equipo se enteren.
+    pub(crate) avisos: Arc<dyn AvisosDeCambios>,
 }
 
 impl Agenda {
@@ -79,6 +84,7 @@ impl Agenda {
             repositorio,
             senal: Arc::new(SinSenal),
             enlaces: None,
+            avisos: Arc::new(SinAvisos),
         }
     }
 
@@ -87,16 +93,24 @@ impl Agenda {
         self
     }
 
+    pub fn con_avisos(mut self, avisos: Arc<dyn AvisosDeCambios>) -> Self {
+        self.avisos = avisos;
+        self
+    }
+
     pub fn con_enlaces(mut self, enlaces: Arc<dyn FirmaDeEnlaces>) -> Self {
         self.enlaces = Some(enlaces);
         self
     }
 
-    /// La cita como la puede ver quien pide. El código va solo con el celular: sirve para escribirle.
+    /// La cita como la puede ver quien pide. El código sirve para escribirle: va con el celular, o
+    /// sin él en una atendida sin calificar, para copiar el enlace. Nunca a quien no ve celulares.
     pub(crate) fn mostrar(&self, m: &Miembro, actor: &Actor, cita: CitaAgenda) -> CitaAgenda {
         let mut cita = actor.mostrar(cita);
         if let Some(firma) = &self.enlaces
-            && cita.celular.is_some()
+            && actor.permisos.ver_celular
+            && (cita.celular.is_some()
+                || (cita.estado == EstadoCita::Completada && cita.estrellas.is_none()))
         {
             cita.codigo = Some(firma.codigo(m.barberia_id, cita.id));
         }
@@ -276,12 +290,22 @@ impl Agenda {
             Cambio::SinPermiso => return Err(ErrorAcceso::SinPermiso),
             Cambio::NoValido => return Err(ErrorAcceso::CitaCambio),
         }
-        match self.repositorio.cambiar_estado(&m, &orden).await? {
+        let resultado = self.repositorio.cambiar_estado(&m, &orden).await?;
+        match resultado {
             Resultado::Hecho | Resultado::Repetido => {}
             Resultado::CambioAntes => return Err(ErrorAcceso::CitaCambio),
             Resultado::FranjaOcupada => return Err(ErrorAcceso::FranjaOcupada),
         }
         self.avisar(&m).await;
+        if matches!(resultado, Resultado::Hecho) && orden.hacia == EstadoCita::Cancelada {
+            self.avisos
+                .cambio(m.barberia_id, orden.cita, CambioDeCita::Cancelada)
+                .await;
+            let autor = Some(m.usuario_id);
+            self.avisos
+                .equipo(m.barberia_id, orden.cita, NovedadDeEquipo::Cancelada, autor)
+                .await;
+        }
         let cita = self.suya(&m, &actor, orden.cita).await?;
         Ok(self.mostrar(&m, &actor, cita))
     }

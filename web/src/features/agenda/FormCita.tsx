@@ -2,6 +2,7 @@ import { CircleAlert, Clock } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { claveNueva } from '../../api/clave';
+import type { ErrorApi } from '../../api/cliente';
 import type {
   Barbero,
   CitaAgenda,
@@ -13,6 +14,14 @@ import type {
 } from '../../api/tipos';
 import { useEnvio } from '../../api/useEnvio';
 import { useRecurso } from '../../api/useRecurso';
+import {
+  conPendientes,
+  encolar,
+  idLocal,
+  resolver,
+  useCola,
+  type Pendiente,
+} from '../../sinConexion/cola';
 import { Opcion } from '../../componentes/campos';
 import { AvisoError, Cargando } from '../../componentes/Estados';
 import { Volver } from '../../componentes/Volver';
@@ -72,6 +81,11 @@ interface PropsCargada {
 /** Trae lo que el formulario necesita: catálogo, equipo y el día elegido. */
 function Cargada({ barberia, cid, choque, volverACargar }: PropsCargada) {
   const [busqueda] = useSearchParams();
+  const cola = useCola();
+  // Una alta que el servidor no aceptó y se va a corregir.
+  const pendiente = cid
+    ? undefined
+    : cola.find((p) => p.clave === busqueda.get('pendiente') && p.tipo === 'crear');
   // La cita tal como estaba al abrir: es lo que se manda como «visto».
   const [original, setOriginal] = useState<CitaAgenda | null>();
   const [elegida, setElegida] = useState(busqueda.get('fecha') ?? undefined);
@@ -121,7 +135,8 @@ function Cargada({ barberia, cid, choque, volverACargar }: PropsCargada) {
       volverACargar={volverACargar}
       servicios={catalogo}
       barberos={barberos.datos.filter((b) => b.activo || b.id === original?.barbero_id)}
-      dia={dia.datos}
+      dia={conPendientes(dia.datos, barberia.id, cola)}
+      pendiente={pendiente}
       fecha={elegida ?? dia.datos.hoy}
       cambiarFecha={setElegida}
       recargar={recargarDia}
@@ -144,6 +159,7 @@ function YaCambio({ slug }: { slug: string }) {
 interface Props {
   barberia: PanelBarberia;
   original?: CitaAgenda;
+  pendiente?: Pendiente;
   choqueInicial?: string;
   volverACargar?: (choque: string) => void;
   servicios: Servicio[];
@@ -174,7 +190,24 @@ type Errores = Partial<
 const celularValido = (texto: string) =>
   /^(3\d{9}|\+[1-9]\d{7,14})$/.test(texto.replace(/[\s()-]/g, ''));
 
-function inicial(busqueda: URLSearchParams, original?: CitaAgenda): Campos {
+function inicial(
+  busqueda: URLSearchParams,
+  original?: CitaAgenda,
+  pendiente?: Pendiente,
+): Campos {
+  if (pendiente?.tipo === 'crear') {
+    const c = pendiente.cuerpo;
+    return {
+      servicio: c.servicio_id,
+      barbero: c.barbero_id,
+      minuto: null,
+      nombre: c.nombre,
+      apellido: c.apellido ?? '',
+      celular: c.celular ?? '',
+      autoriza: c.autoriza ?? false,
+      nota: c.nota ?? '',
+    };
+  }
   const hora = original?.hora ?? busqueda.get('hora');
   return {
     servicio: original?.servicio_id ?? '',
@@ -195,6 +228,7 @@ function Formulario({
   cambiarFecha,
   recargar,
   original,
+  pendiente,
   choqueInicial,
   volverACargar,
   ...catalogo
@@ -205,7 +239,7 @@ function Formulario({
   const permiso = busqueda.get('permiso');
   const citasDelPermiso = permiso && `/b/${barberia.slug}/permisos/${permiso}/citas`;
   const previo = useLocation().state as { resueltas?: Resuelta[] } | null;
-  const [f, setF] = useState(() => inicial(busqueda, original));
+  const [f, setF] = useState(() => inicial(busqueda, original, pendiente));
   const [errores, setErrores] = useState<Errores>({});
   const [choque, setChoque] = useState(choqueInicial ?? '');
   const [todas, setTodas] = useState(false);
@@ -245,8 +279,10 @@ function Formulario({
     olvidar();
   }
 
+  // Sin señal solo hay guardados los siete días siguientes.
+  const tope = otroDia(hoy, navigator.onLine ? DIAS_AGENDA : 7);
+
   const elegirDia = (nueva: string) => {
-    const tope = otroDia(hoy, DIAS_AGENDA);
     cambiarFecha(nueva < hoy ? hoy : nueva > tope ? tope : nueva);
     setChoque('');
     olvidar();
@@ -309,24 +345,45 @@ function Formulario({
           autoriza: f.celular.trim() !== '' && f.autoriza,
           nota: f.nota.trim(),
         };
+    // La que se corrige puede ser de un día que ya pasó.
+    if (pendiente) (cuerpo as PeticionCita).sin_conexion = true;
     // La clave va con el contenido: reintentar la repite y un cambio usa otra.
     const contenido = JSON.stringify(cuerpo);
     const clave = claves.current.get(contenido) ?? claveNueva();
     claves.current.set(contenido, clave);
+    let motivo: ErrorApi | undefined;
+    const volver = (llegada: Llegada) =>
+      navegar(`/b/${barberia.slug}/panel?fecha=${fecha}`, { replace: true, state: llegada });
     const quedo = await enviar<CitaAgenda>(
       `/barberias/${barberia.id}/citas${original ? `/${original.id}` : ''}`,
-      { metodo: original ? 'PUT' : 'POST', cuerpo, cabeceras: { 'Idempotency-Key': clave } },
+      {
+        metodo: original ? 'PUT' : 'POST',
+        cuerpo,
+        cabeceras: { 'Idempotency-Key': clave },
+        espera: 15000,
+      },
       (fallo) => {
-        const motivo = CHOQUES[fallo.codigo];
-        if (!motivo) return;
+        motivo = fallo;
+        const texto = CHOQUES[fallo.codigo];
+        if (!texto) return;
         window.scrollTo(0, 0);
-        if (fallo.codigo === 'cita_cambio' && volverACargar) return volverACargar(motivo);
-        setChoque(motivo);
+        if (fallo.codigo === 'cita_cambio' && volverACargar) return volverACargar(texto);
+        setChoque(texto);
         setF((antes) => ({ ...antes, minuto: null }));
         recargar();
       },
     );
-    if (!quedo) return;
+    if (!quedo) {
+      // Mover una cita pide señal; anotarla, no.
+      if (original || motivo?.codigo !== 'sin_conexion') return;
+      olvidar();
+      encolar(porSubir(cuerpo as PeticionCita, clave), pendiente?.clave);
+      return volver({
+        aviso: 'Guardada en el celular. Falta subirla.',
+        barbero: turno.barbero_id,
+      });
+    }
+    if (pendiente) resolver(pendiente.clave, quedo);
     if (citasDelPermiso) {
       const que = `Pasó a ${diaCerca(quedo.fecha, hoy)}, ${hora12(quedo.hora)}`;
       const resueltas = [
@@ -340,12 +397,39 @@ function Formulario({
       });
       return;
     }
-    const llegada: Llegada = {
+    volver({
       aviso: original ? 'Cita reprogramada' : 'Cita agendada',
       barbero: turno.barbero_id,
       movida: original && quedo.celular ? quedo : undefined,
+    });
+  }
+
+  /** Lo que se guarda en el celular, con la cita como se verá mientras tanto. */
+  function porSubir(cuerpo: PeticionCita, clave: string): Pendiente {
+    const numero = f.celular.replace(/[\s()-]/g, '');
+    return {
+      tipo: 'crear',
+      clave,
+      barberia: barberia.id,
+      cuerpo,
+      cita: {
+        id: idLocal(clave),
+        barbero_id: cuerpo.barbero_id,
+        servicio_id: cuerpo.servicio_id,
+        fecha: cuerpo.fecha,
+        hora: cuerpo.hora,
+        duracion_min: servicio!.duracion_min,
+        servicio: servicio!.nombre,
+        precio: servicio!.precio,
+        nombre: cuerpo.nombre,
+        apellido: cuerpo.apellido ?? '',
+        nota: cuerpo.nota ?? '',
+        celular: numero ? (numero.startsWith('+') ? numero : `+57${numero}`) : undefined,
+        estado: 'confirmada',
+        en_permiso: false,
+        asiste: false,
+      },
     };
-    navegar(`/b/${barberia.slug}/panel?fecha=${fecha}`, { replace: true, state: llegada });
   }
 
   const manana = otroDia(hoy, 1);
@@ -460,7 +544,7 @@ function Formulario({
                 aria-label="Otro día"
                 className="campo w-auto min-w-38 flex-1"
                 min={hoy}
-                max={otroDia(hoy, DIAS_AGENDA)}
+                max={tope}
                 value={fecha}
                 onChange={(e) => e.target.value && elegirDia(e.target.value)}
               />

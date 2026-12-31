@@ -10,13 +10,14 @@ use uuid::Uuid;
 
 use crate::Publicacion;
 use crate::{
-    AltaDeCita, BarberoPublico, Cita, ErrorAcceso, Local, NuevaCita, Ocupacion, Oferta, Reloj,
-    RepositorioReservas, SenalDeCambios, ServicioPublico, SinSenal, VerificadorHumano,
+    AltaDeCita, BarberoPublico, Cita, ErrorAcceso, Local, NuevaCita, Ocupacion, Oferta, Opiniones,
+    Reloj, RepositorioReservas, SenalDeCambios, ServicioPublico, SinSenal, VerificadorHumano,
 };
+use crate::{AvisosDeCambios, NovedadDeEquipo, SinAvisos};
 use crate::{DatosPagina, MiPagina};
 
 /// Versión del texto de autorización que acepta el cliente.
-pub const AUTORIZACION_VERSION: &str = "2026-12-26-borrador";
+pub const AUTORIZACION_VERSION: &str = "2026-12-30";
 
 /// Lo que ve el cliente al abrir el enlace.
 pub struct Portada {
@@ -47,6 +48,7 @@ pub struct Reservas {
     humano: Arc<dyn VerificadorHumano>,
     reloj: Arc<dyn Reloj>,
     senal: Arc<dyn SenalDeCambios>,
+    avisos: Arc<dyn AvisosDeCambios>,
 }
 
 /// El servicio pedido y quienes pueden hacerlo.
@@ -66,7 +68,14 @@ impl Reservas {
             humano,
             reloj,
             senal: Arc::new(SinSenal),
+            avisos: Arc::new(SinAvisos),
         }
+    }
+
+    /// Para que el equipo se entere.
+    pub fn con_avisos(mut self, avisos: Arc<dyn AvisosDeCambios>) -> Self {
+        self.avisos = avisos;
+        self
     }
 
     pub fn con_senal(mut self, senal: Arc<dyn SenalDeCambios>) -> Self {
@@ -80,10 +89,11 @@ impl Reservas {
         let oferta = if recibe_reservas {
             self.oferta(&local).await?
         } else {
-            // Quedan el logo y la paleta, para que se reconozca de quién es la página.
+            // Quedan el logo y los colores, para que se reconozca de quién es la página.
             local.pagina = MiPagina {
                 datos: DatosPagina {
                     paleta: local.pagina.datos.paleta,
+                    fondo: local.pagina.datos.fondo,
                     ..DatosPagina::default()
                 },
                 logo: local.pagina.logo,
@@ -106,6 +116,26 @@ impl Reservas {
         slug: &str,
         identificador: &str,
     ) -> Result<Vec<Publicacion>, ErrorAcceso> {
+        let (local, barbero) = self.barbero_visible(slug, identificador).await?;
+        Ok(self.repositorio.publicaciones(local, barbero).await?)
+    }
+
+    pub async fn opiniones(
+        &self,
+        slug: &str,
+        identificador: &str,
+        pagina: u32,
+    ) -> Result<Opiniones, ErrorAcceso> {
+        let (local, barbero) = self.barbero_visible(slug, identificador).await?;
+        Ok(self.repositorio.opiniones(local, barbero, pagina).await?)
+    }
+
+    /// La barbería y el barbero de una página pública que se puede ver.
+    async fn barbero_visible(
+        &self,
+        slug: &str,
+        identificador: &str,
+    ) -> Result<(Uuid, Uuid), ErrorAcceso> {
         let local = self.local(slug).await?;
         if !self.recibe(&local) {
             return Err(ErrorAcceso::NoEncontrada);
@@ -117,7 +147,7 @@ impl Reservas {
             .into_iter()
             .find(|b| b.identificador == identificador)
             .ok_or(ErrorAcceso::NoEncontrada)?;
-        Ok(self.repositorio.publicaciones(local.id, barbero.id).await?)
+        Ok((local.id, barbero.id))
     }
 
     pub async fn horas(
@@ -197,6 +227,9 @@ impl Reservas {
             match self.repositorio.crear(&local, &nueva).await? {
                 AltaDeCita::Creada(cita) => {
                     self.senal.avisar(local.senal).await;
+                    self.avisos
+                        .equipo(cita.barberia_id, cita.id, NovedadDeEquipo::Reservada, None)
+                        .await;
                     return Ok(cita);
                 }
                 AltaDeCita::Limite => return Err(ErrorAcceso::LimiteDeCitas),

@@ -45,6 +45,28 @@ pub struct BarberoPublico {
     pub foto: Option<String>,
     pub servicios: Vec<Uuid>,
     pub jornadas: Vec<Jornada>,
+    /// Con un decimal; `None` sin calificaciones.
+    pub promedio: Option<f64>,
+    pub calificaciones: u32,
+}
+
+#[derive(Debug, Clone)]
+pub struct Opinion {
+    pub estrellas: u8,
+    /// Primer nombre; vacío si se anonimizó.
+    pub nombre: String,
+    /// Vacío si no dejó o si está oculto.
+    pub comentario: String,
+    /// `AAAA-MM` en la zona de la barbería.
+    pub mes: String,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Opiniones {
+    pub promedio: Option<f64>,
+    pub total: u32,
+    pub lista: Vec<Opinion>,
+    pub hay_mas: bool,
 }
 
 /// Solo lo visible y activo.
@@ -118,6 +140,14 @@ pub trait RepositorioReservas: Send + Sync {
         local: Uuid,
         barbero: Uuid,
     ) -> Result<Vec<Publicacion>, ErrorRepositorio>;
+
+    /// De la más reciente a la más antigua; `pagina` empieza en 0.
+    async fn opiniones(
+        &self,
+        local: Uuid,
+        barbero: Uuid,
+        pagina: u32,
+    ) -> Result<Opiniones, ErrorRepositorio>;
 
     async fn ocupacion(
         &self,

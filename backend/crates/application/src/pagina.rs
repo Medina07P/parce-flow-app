@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use domain::{
     MAX_DESCRIPCION_LOCAL, MAX_DIRECCION, MAX_FOTO, Red, Rol, TipoImagen, leer_enlace_de_red,
-    leer_mapa, leer_texto_local, paleta_valida,
+    leer_fondo, leer_mapa, leer_texto_local, paleta_valida,
 };
 use uuid::Uuid;
 
@@ -124,6 +124,8 @@ fn limpiar(d: DatosPagina) -> Result<DatosPagina, ErrorAcceso> {
             youtube: red(Red::YouTube, d.redes.youtube, "youtube")?,
             facebook: red(Red::Facebook, d.redes.facebook, "facebook")?,
         },
+        fondo: leer_fondo(d.fondo.as_deref().unwrap_or_default())
+            .ok_or(ErrorAcceso::DatoNoValido("fondo"))?,
         paleta: if paleta_valida(&d.paleta) {
             d.paleta
         } else {

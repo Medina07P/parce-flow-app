@@ -132,6 +132,22 @@ export interface paths {
         patch: operations["cambiar_ajustes"];
         trace?: never;
     };
+    "/v1/barberias/{id}/avisos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["activar_del_equipo"];
+        post?: never;
+        delete: operations["quitar_del_equipo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/barberos": {
         parameters: {
             query?: never;
@@ -274,6 +290,38 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/calificaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/calificaciones/{cita}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["ocultar"];
         trace?: never;
     };
     "/v1/barberias/{id}/citas": {
@@ -596,6 +644,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/publico/barberias/{slug}/barberos/{identificador}/calificaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["opiniones"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/publico/barberias/{slug}/citas": {
         parameters: {
             query?: never;
@@ -654,6 +718,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["asistencia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/publico/cita/avisos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["activar"];
+        post?: never;
+        delete: operations["quitar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/publico/cita/calificacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["calificacion"];
         delete?: never;
         options?: never;
         head?: never;
@@ -740,6 +836,13 @@ export interface components {
         AnonimizadoRespuesta: {
             anonimizado: boolean;
         };
+        AvisosRespuesta: {
+            /**
+             * Format: uuid
+             * @description Para que el celular sepa qué enlace abrir al tocar el aviso.
+             */
+            cita: string;
+        };
         BarberiaFila: {
             estado: components["schemas"]["EstadoCodigo"];
             /** Format: uuid */
@@ -757,6 +860,8 @@ export interface components {
         };
         BarberoOfrecido: {
             /** Format: int32 */
+            calificaciones: number;
+            /** Format: int32 */
             color: number;
             descripcion: string;
             especialidades: string[];
@@ -767,6 +872,8 @@ export interface components {
             identificador: string;
             instagram?: string | null;
             nombre: string;
+            /** Format: double */
+            promedio?: number | null;
             servicios: string[];
             tiktok?: string | null;
             youtube?: string | null;
@@ -801,6 +908,40 @@ export interface components {
             tiktok?: string | null;
             youtube?: string | null;
         };
+        /** @enum {string} */
+        CalificableCodigo: "disponible" | "hecha" | "vencida" | "no";
+        CalificacionDato: {
+            comentario: string;
+            /** Format: int32 */
+            estrellas: number;
+        };
+        CalificacionDelEquipo: {
+            barbero: string;
+            /** Format: uuid */
+            barbero_id: string;
+            /** Format: uuid */
+            cita_id: string;
+            comentario: string;
+            /** Format: int32 */
+            estrellas: number;
+            /** @description `AAAA-MM-DD`. */
+            fecha: string;
+            nombre: string;
+            oculta: boolean;
+        };
+        CalificacionPeticion: {
+            comentario?: string;
+            /** Format: int64 */
+            estrellas: number;
+        };
+        CalificacionesRespuesta: {
+            hay_mas: boolean;
+            lista: components["schemas"]["CalificacionDelEquipo"][];
+            /** Format: double */
+            promedio?: number | null;
+            /** Format: int32 */
+            total: number;
+        };
         CambioPeticion: {
             estado: components["schemas"]["EstadoCitaCodigo"];
             /** @description El estado que mostraba la pantalla. */
@@ -823,6 +964,11 @@ export interface components {
             /** @description Sigue en pie dentro de un permiso aprobado. Solo lo dicen la agenda y las afectadas. */
             en_permiso: boolean;
             estado: components["schemas"]["EstadoCitaCodigo"];
+            /**
+             * Format: int32
+             * @description Solo en las citas atendidas que se calificaron.
+             */
+            estrellas?: number | null;
             fecha: string;
             hora: string;
             /** Format: uuid */
@@ -921,6 +1067,10 @@ export interface components {
             resumen: components["schemas"]["ResumenDiaRespuesta"];
             rol: components["schemas"]["RolCodigo"];
         };
+        DispositivoPeticion: {
+            /** @description El de Firebase Cloud Messaging. */
+            token: string;
+        };
         DuenoPeticion: {
             correo: string;
         };
@@ -934,6 +1084,8 @@ export interface components {
             asiste: boolean;
             barberia: string;
             barbero: string;
+            calificable: components["schemas"]["CalificableCodigo"];
+            calificacion?: null | components["schemas"]["CalificacionDato"];
             cancelada_por?: null | components["schemas"]["QuienCancelaCodigo"];
             cancelar_hasta_fecha: string;
             cancelar_hasta_hora: string;
@@ -943,6 +1095,7 @@ export interface components {
             en_plazo: boolean;
             estado: components["schemas"]["EstadoCitaCodigo"];
             fecha: string;
+            fondo?: string | null;
             hora: string;
             /** @description Hoy en la zona de la barbería. */
             hoy: string;
@@ -1042,6 +1195,8 @@ export interface components {
             nota?: string;
             /** Format: uuid */
             servicio_id: string;
+            /** @description Se anotó sin conexión: se acepta hasta 7 días después. */
+            sin_conexion?: boolean;
         };
         NuevaPeticion: {
             correo_dueno: string;
@@ -1051,10 +1206,30 @@ export interface components {
             slug: string;
             zona_horaria: string;
         };
+        OcultarPeticion: {
+            oculta: boolean;
+        };
+        OpinionDato: {
+            comentario: string;
+            /** Format: int32 */
+            estrellas: number;
+            /** @description `AAAA-MM`. */
+            mes: string;
+            nombre: string;
+        };
+        OpinionesRespuesta: {
+            hay_mas: boolean;
+            lista: components["schemas"]["OpinionDato"][];
+            /** Format: double */
+            promedio?: number | null;
+            /** Format: int32 */
+            total: number;
+        };
         PaginaPeticion: {
             descripcion: string;
             direccion: string;
             facebook?: string | null;
+            fondo?: string | null;
             instagram?: string | null;
             mapa?: string | null;
             paleta: string;
@@ -1065,6 +1240,7 @@ export interface components {
             descripcion: string;
             direccion: string;
             facebook?: string | null;
+            fondo?: string | null;
             instagram?: string | null;
             /** @description Ruta pública de la imagen. */
             logo?: string | null;
@@ -1153,6 +1329,7 @@ export interface components {
             descripcion: string;
             direccion: string;
             facebook?: string | null;
+            fondo?: string | null;
             /** @description En la zona de la barbería, `AAAA-MM-DD`. */
             hoy: string;
             instagram?: string | null;
@@ -1541,6 +1718,52 @@ export interface operations {
             };
         };
     };
+    activar_del_equipo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DispositivoPeticion"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quitar_del_equipo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DispositivoPeticion"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     barberos: {
         parameters: {
             query?: never;
@@ -1877,6 +2100,54 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AlbumRespuesta"];
                 };
+            };
+        };
+    };
+    listar: {
+        parameters: {
+            query?: {
+                barbero?: string;
+                pagina?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalificacionesRespuesta"];
+                };
+            };
+        };
+    };
+    ocultar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cita: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OcultarPeticion"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -2514,6 +2785,30 @@ export interface operations {
             };
         };
     };
+    opiniones: {
+        parameters: {
+            query?: {
+                pagina?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                identificador: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpinionesRespuesta"];
+                };
+            };
+        };
+    };
     crear_cita: {
         parameters: {
             query?: never;
@@ -2600,6 +2895,79 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AccionPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnlaceRespuesta"];
+                };
+            };
+        };
+    };
+    activar: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Codigo-Cita": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DispositivoPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvisosRespuesta"];
+                };
+            };
+        };
+    };
+    quitar: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Codigo-Cita": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DispositivoPeticion"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    calificacion: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Codigo-Cita": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalificacionPeticion"];
             };
         };
         responses: {

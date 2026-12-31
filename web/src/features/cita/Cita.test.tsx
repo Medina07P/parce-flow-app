@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { apiFalsa, authFalsa, montar } from '../../pruebas/montar';
 
@@ -25,6 +25,8 @@ const CITA = {
   en_plazo: true,
   cancelar_hasta_fecha: '2026-12-29',
   cancelar_hasta_hora: '13:00',
+  calificable: 'no',
+  calificacion: null,
 };
 
 const abrir = (cambio: object = {}, extra: Parameters<typeof apiFalsa>[0] = {}) => {
@@ -114,7 +116,8 @@ test('un enlace cortado con puntos suspensivos no se confunde con falta de conex
 test('lleva la paleta, el logo, dónde es y cómo llegar', async () => {
   abrir({ logo: 'l.jpg', paleta: 'caribe', direccion: 'Calle 5', mapa: 'https://waze.com/ul' });
   await screen.findByRole('heading', { name: 'Tu cita' });
-  expect(document.documentElement.dataset.paleta).toBe('caribe');
+  await waitFor(() => expect(document.documentElement.dataset.paleta).toBe('caribe'));
+  expect(screen.getAllByRole('contentinfo')).toHaveLength(1);
   expect(document.querySelector('img[src="/v1/fotos/l.jpg"]')).not.toBeNull();
   screen.getByText('Dónde');
   screen.getByText('Calle 5');
@@ -127,4 +130,43 @@ test('sin dirección ni mapa no los menciona', async () => {
   await screen.findByRole('heading', { name: 'Tu cita' });
   expect(screen.queryByText('Dónde')).toBeNull();
   expect(screen.queryByRole('link', { name: 'Cómo llegar' })).toBeNull();
+});
+
+const ATENDIDA = { estado: 'completada', pasada: true };
+
+test('califica la cita atendida', async () => {
+  const hecha = {
+    ...CITA,
+    ...ATENDIDA,
+    calificable: 'hecha',
+    calificacion: { estrellas: 4, comentario: 'Muy bien' },
+  };
+  const falsa = abrir(
+    { ...ATENDIDA, calificable: 'disponible' },
+    { [`POST ${RUTA}/calificacion`]: [200, hecha] },
+  );
+  await screen.findByRole('heading', { name: '¿Cómo te fue?' });
+  const publicar = screen.getByRole('button', { name: 'Publicar calificación' });
+  expect(publicar).toHaveProperty('disabled', true);
+  screen.getByText(/se verán en la página de Santiago/);
+  fireEvent.click(screen.getByRole('radio', { name: '4 de 5' }));
+  screen.getByText('Muy buena');
+  fireEvent.change(screen.getByRole('textbox', { name: 'Comentario (opcional)' }), {
+    target: { value: 'Muy bien' },
+  });
+  screen.getByText('8 de 280');
+  fireEvent.click(publicar);
+  await screen.findByRole('heading', { name: 'Gracias, Camila' });
+  screen.getByRole('img', { name: '4 de 5 estrellas' });
+  screen.getByText('Muy bien');
+  expect(JSON.parse(String(falsa.mock.calls[1][1]?.body))).toEqual({
+    estrellas: 4,
+    comentario: 'Muy bien',
+  });
+});
+
+test('fuera de plazo lo avisa y no muestra el formulario', async () => {
+  abrir({ ...ATENDIDA, calificable: 'vencida' });
+  await screen.findByText('El plazo para calificar esta cita era de 30 días y ya pasó.');
+  expect(boton('Publicar calificación')).toBeNull();
 });

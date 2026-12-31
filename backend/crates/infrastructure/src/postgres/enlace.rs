@@ -1,6 +1,8 @@
 //! El enlace de la cita: rol `parce_publico`, con la barbería y la cita que dice el código.
 
-use application::{AccionEnlace, CitaEnlace, ErrorRepositorio, RepositorioEnlace};
+use application::{
+    AccionEnlace, CalificacionHecha, CitaEnlace, ErrorRepositorio, RepositorioEnlace,
+};
 use async_trait::async_trait;
 use domain::{EstadoCita, QuienCancela, leer_hora};
 use uuid::Uuid;
@@ -22,18 +24,21 @@ impl RepositorioEnlace for RepositorioPublico {
         let mut tx = self.abrir(barberia).await?;
         let fila = sqlx::query!(
             r#"SELECT n.slug, n.nombre AS barberia, n.whatsapp, n.zona_horaria, n.moneda,
-                      n.plazo_cancelacion_h, n.senal, n.logo, n.paleta, n.direccion, n.mapa, c.nombre, s.nombre AS servicio,
+                      n.plazo_cancelacion_h, n.senal, n.logo, n.paleta, n.fondo, n.direccion, n.mapa, c.nombre, s.nombre AS servicio,
                       b.nombre AS barbero, c.precio, c.duracion_min,
                       to_char(lower(c.periodo) AT TIME ZONE n.zona_horaria, 'YYYY-MM-DD') AS "fecha!",
                       to_char(lower(c.periodo) AT TIME ZONE n.zona_horaria, 'HH24:MI') AS "hora!",
                       to_char(lower(c.periodo) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
                         AS "inicio_utc!",
                       c.estado, c.cancelada_por, (c.asistencia_en IS NOT NULL) AS "asiste!",
-                      c.movida
+                      c.movida, to_char(n.paga_hasta, 'YYYY-MM-DD') AS "paga_hasta!",
+                      (n.suspendida_en IS NOT NULL) AS "suspendida!",
+                      k.estrellas AS "estrellas?", k.comentario AS "comentario?"
                FROM cita c
                JOIN barbero b ON b.id = c.barbero_id
                JOIN servicio s ON s.id = c.servicio_id
                JOIN barberia n ON n.id = c.barberia_id
+               LEFT JOIN calificacion k ON k.cita_id = c.id
                WHERE c.barberia_id = $1 AND c.id = $2 AND c.anonimizada_en IS NULL"#,
             barberia,
             cita
@@ -47,6 +52,7 @@ impl RepositorioEnlace for RepositorioPublico {
                 barberia: f.barberia,
                 logo: f.logo,
                 paleta: f.paleta,
+                fondo: f.fondo,
                 direccion: f.direccion,
                 mapa: f.mapa,
                 whatsapp: f.whatsapp,
@@ -70,6 +76,15 @@ impl RepositorioEnlace for RepositorioPublico {
                     .transpose()?,
                 asiste: f.asiste,
                 movida: f.movida,
+                paga_hasta: fecha(&f.paga_hasta)?,
+                suspendida: f.suspendida,
+                calificacion: f
+                    .estrellas
+                    .zip(f.comentario)
+                    .map(|(estrellas, comentario)| CalificacionHecha {
+                        estrellas: estrellas.try_into().unwrap_or_default(),
+                        comentario,
+                    }),
             })
         })
         .transpose()
@@ -125,6 +140,48 @@ impl RepositorioEnlace for RepositorioPublico {
              VALUES ($1, $2, $3::text::jsonb)",
             barberia,
             auditoria,
+            detalle
+        )
+        .execute(&mut *tx)
+        .await
+        .map_err(fallo)?;
+        tx.commit().await.map_err(fallo)?;
+        Ok(true)
+    }
+
+    async fn calificar(
+        &self,
+        barberia: Uuid,
+        cita: Uuid,
+        estrellas: u8,
+        comentario: &str,
+    ) -> Result<bool, ErrorRepositorio> {
+        let mut tx = self.abrir(barberia).await?;
+        fijar(&mut tx, "app.cita", &cita.to_string()).await?;
+        let puestas = sqlx::query!(
+            "INSERT INTO calificacion
+                 (cita_id, barberia_id, barbero_id, estrellas, nombre, comentario)
+             SELECT c.id, c.barberia_id, c.barbero_id, $3, left(split_part(c.nombre, ' ', 1), 60), $4
+             FROM cita c
+             WHERE c.barberia_id = $1 AND c.id = $2 AND c.estado = 'completada'
+               AND c.anonimizada_en IS NULL
+             ON CONFLICT (cita_id) DO NOTHING",
+            barberia,
+            cita,
+            i16::from(estrellas),
+            comentario
+        )
+        .execute(&mut *tx)
+        .await
+        .map_err(fallo)?;
+        if puestas.rows_affected() == 0 {
+            return Ok(false);
+        }
+        let detalle = format!(r#"{{"id":"{cita}"}}"#);
+        sqlx::query!(
+            "INSERT INTO auditoria (barberia_id, accion, detalle)
+             VALUES ($1, 'cita_calificada', $2::text::jsonb)",
+            barberia,
             detalle
         )
         .execute(&mut *tx)

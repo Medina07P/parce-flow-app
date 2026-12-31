@@ -16,6 +16,8 @@ const JUAN = {
   facebook: null,
   foto: null,
   servicios: ['s1'],
+  promedio: null,
+  calificaciones: 0,
 };
 const PORTADA = {
   nombre: 'El Corte',
@@ -124,4 +126,41 @@ test('lleva el logo y la paleta de la barbería', async () => {
   await screen.findByRole('heading', { name: 'Juan' });
   expect(document.querySelector('img[src="/v1/fotos/l.jpg"]')).not.toBeNull();
   expect(document.documentElement.dataset.paleta).toBe('corozo');
+});
+
+const OPINIONES = `${BASE}/barberos/juan/calificaciones`;
+const opinion = (nombre: string, mes: string) => ({
+  estrellas: 5,
+  nombre,
+  comentario: `Comentario de ${nombre}`,
+  mes,
+});
+
+test('muestra el promedio y los comentarios, y trae más', async () => {
+  const una = { promedio: 4.8, total: 23, hay_mas: true, lista: [opinion('Mateo', '2026-12')] };
+  const otra = { ...una, hay_mas: false, lista: [opinion('Ana', '2025-11')] };
+  apiFalsa({
+    [BASE]: [200, PORTADA],
+    [OPINIONES]: [200, una],
+    [`${OPINIONES}?pagina=1`]: [200, otra],
+  });
+  montar('/b/el-corte/con/juan', authFalsa(null));
+
+  await screen.findByText('4,8');
+  screen.getByText('23 calificaciones');
+  screen.getByText('Mateo · diciembre');
+  fireEvent.click(screen.getByRole('button', { name: 'Ver más' }));
+  await screen.findByText('Ana · noviembre de 2025');
+  screen.getByText('Comentario de Mateo');
+  expect(screen.queryByRole('button', { name: 'Ver más' })).toBeNull();
+});
+
+test('sin calificaciones lo dice', async () => {
+  apiFalsa({
+    [BASE]: [200, PORTADA],
+    [OPINIONES]: [200, { promedio: null, total: 0, hay_mas: false, lista: [] }],
+  });
+  montar('/b/el-corte/con/juan', authFalsa(null));
+
+  await screen.findByText('Sin calificaciones todavía.');
 });

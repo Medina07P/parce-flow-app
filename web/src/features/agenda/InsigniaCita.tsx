@@ -1,4 +1,4 @@
-import { Check, Clock, EyeOff, UserCheck, X } from 'lucide-react';
+import { Check, Clock, CloudUpload, EyeOff, UserCheck, X } from 'lucide-react';
 import type { EstadoCita } from '../../api/tipos';
 
 const ESTADOS = {
@@ -33,6 +33,11 @@ export function InsigniaCita({ estado }: { estado: EstadoCita }) {
 /** La cita quedó dentro de un permiso y nadie la ha resuelto. */
 export function InsigniaPermiso() {
   return <Marca texto="En permiso" Icono={Clock} color="insignia-aviso" />;
+}
+
+/** Hecho sin conexión: el servidor todavía no lo ha aceptado. */
+export function InsigniaPorSubir() {
+  return <Marca texto="Por subir" Icono={CloudUpload} color="insignia-aviso" />;
 }
 
 /** El cliente lo dijo desde su enlace. Solo cuenta mientras la cita sigue en pie. */

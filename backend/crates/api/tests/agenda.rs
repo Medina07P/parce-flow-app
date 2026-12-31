@@ -504,6 +504,18 @@ async fn la_agenda_lee_lo_que_hizo_el_cliente(_grupo: PgPoolOptions, opciones: P
     assert_eq!(dia["citas"][0]["codigo"].as_str().unwrap().len(), 86);
     let (_, suyo) = pedir(&p.app, Method::GET, &ruta, SANTI, Value::Null).await;
     assert!(suyo["citas"][0].get("codigo").is_none(), "{suyo}");
+    assert!(suyo["citas"][0].get("estrellas").is_none());
+
+    sqlx::raw_sql(
+        "UPDATE cita SET estado = 'completada';
+         INSERT INTO calificacion (cita_id, barberia_id, barbero_id, estrellas, nombre)
+         SELECT id, barberia_id, barbero_id, 4, 'Ana' FROM cita",
+    )
+    .execute(&dueno)
+    .await
+    .unwrap();
+    let (_, suyo) = pedir(&p.app, Method::GET, &ruta, SANTI, Value::Null).await;
+    assert_eq!(suyo["citas"][0]["estrellas"], 4, "{suyo}");
 
     sqlx::query("UPDATE cita SET estado = 'cancelada', cancelada_por = 'cliente'")
         .execute(&dueno)

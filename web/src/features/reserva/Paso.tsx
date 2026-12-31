@@ -46,7 +46,7 @@ export function Tarjeta({
 }: InputHTMLAttributes<HTMLInputElement> & {
   inicio?: ReactNode;
   titulo: string;
-  detalle?: string;
+  detalle?: ReactNode;
 }) {
   return (
     <label className="relative flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl border-2 border-borde bg-superficie px-3.5 py-2.5 has-checked:border-texto has-checked:ring-1 has-checked:ring-texto has-checked:ring-inset has-focus-visible:outline-3 has-focus-visible:outline-acento">

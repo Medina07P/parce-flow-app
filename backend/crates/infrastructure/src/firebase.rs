@@ -17,11 +17,21 @@ pub trait FuenteDeClaves: Send + Sync {
     async fn obtener(&self) -> Result<JwkSet, TokenInvalido>;
 }
 
-pub struct ClavesDeGoogle(reqwest::Client);
+pub struct ClavesDeGoogle {
+    cliente: reqwest::Client,
+    url: &'static str,
+}
 
 impl ClavesDeGoogle {
     pub fn new() -> Self {
-        Self(reqwest::Client::new())
+        Self::en(URL_CLAVES)
+    }
+
+    pub fn en(url: &'static str) -> Self {
+        Self {
+            cliente: reqwest::Client::new(),
+            url,
+        }
     }
 }
 
@@ -35,8 +45,8 @@ impl Default for ClavesDeGoogle {
 impl FuenteDeClaves for ClavesDeGoogle {
     async fn obtener(&self) -> Result<JwkSet, TokenInvalido> {
         let respuesta = self
-            .0
-            .get(URL_CLAVES)
+            .cliente
+            .get(self.url)
             .timeout(Duration::from_secs(5))
             .send()
             .await
@@ -55,23 +65,21 @@ struct Reclamos {
     name: Option<String>,
 }
 
-/// Valida tokens de Firebase: firma, emisor, audiencia y vencimiento.
-pub struct VerificadorFirebase {
-    proyecto: String,
+/// Las claves públicas de quien firma, guardadas un rato.
+pub(crate) struct CacheDeClaves {
     fuente: Box<dyn FuenteDeClaves>,
     cache: Mutex<Option<(Instant, JwkSet)>>,
 }
 
-impl VerificadorFirebase {
-    pub fn new(proyecto: String, fuente: Box<dyn FuenteDeClaves>) -> Self {
+impl CacheDeClaves {
+    pub fn new(fuente: Box<dyn FuenteDeClaves>) -> Self {
         Self {
-            proyecto,
             fuente,
             cache: Mutex::new(None),
         }
     }
 
-    async fn clave(&self, kid: &str) -> Result<DecodingKey, TokenInvalido> {
+    pub async fn clave(&self, kid: &str) -> Result<DecodingKey, TokenInvalido> {
         let mut cache = self.cache.lock().await;
         let renovar = match cache.as_ref() {
             None => true,
@@ -91,6 +99,21 @@ impl VerificadorFirebase {
     }
 }
 
+/// Valida tokens de Firebase: firma, emisor, audiencia y vencimiento.
+pub struct VerificadorFirebase {
+    proyecto: String,
+    claves: CacheDeClaves,
+}
+
+impl VerificadorFirebase {
+    pub fn new(proyecto: String, fuente: Box<dyn FuenteDeClaves>) -> Self {
+        Self {
+            proyecto,
+            claves: CacheDeClaves::new(fuente),
+        }
+    }
+}
+
 #[async_trait]
 impl VerificadorIdentidad for VerificadorFirebase {
     async fn verificar(&self, token: &str) -> Result<IdentidadExterna, TokenInvalido> {
@@ -98,7 +121,7 @@ impl VerificadorIdentidad for VerificadorFirebase {
             .map_err(|_| TokenInvalido)?
             .kid
             .ok_or(TokenInvalido)?;
-        let clave = self.clave(&kid).await?;
+        let clave = self.claves.clave(&kid).await?;
         let mut reglas = Validation::new(Algorithm::RS256);
         reglas.set_audience(&[&self.proyecto]);
         reglas.set_issuer(&[format!("https://securetoken.google.com/{}", self.proyecto)]);

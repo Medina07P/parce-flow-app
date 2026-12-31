@@ -126,7 +126,7 @@ h2 {
 
 
 /* Spec 13: la paleta de cada barbería. Solo la ponen las páginas del cliente, y solo cambia el
-   acento y la franja. */
+   acento. */
 :root { --marca-fondo: var(--chiva-amarillo); --marca-texto: #16130a; }
 :root[data-paleta]:not([data-paleta='chiva']) {
   --marca-fondo: var(--acento);
@@ -136,17 +136,26 @@ h2 {
 :root[data-paleta] { --relleno: var(--acento); --sobre-relleno: var(--sobre-acento); }
 :root[data-paleta='chiva'] { --acento:#1f3fb8; --sobre-acento:#ffffff; }
 :root[data-paleta='chiva'][data-tema='oscuro'] { --acento:#ffc21a; --sobre-acento:#16130a; }
-:root[data-paleta='cafetal'] { --acento:#146c43; --sobre-acento:#ffffff; --chiva-amarillo:#2f9e5b; --chiva-azul:#146c43; --chiva-rojo:#c8372d; --chiva-verde:#f2b705; }
+:root[data-paleta='cafetal'] { --acento:#146c43; --sobre-acento:#ffffff; --chiva-amarillo:#2f9e5b; }
 :root[data-paleta='cafetal'][data-tema='oscuro'] { --acento:#6fdca6; --sobre-acento:#0c2417; }
-:root[data-paleta='guayacan'] { --acento:#855600; --sobre-acento:#ffffff; --chiva-amarillo:#ffd02e; --chiva-azul:#855600; --chiva-rojo:#4f7d1f; --chiva-verde:#b5561d; }
+:root[data-paleta='guayacan'] { --acento:#855600; --sobre-acento:#ffffff; --chiva-amarillo:#ffd02e; }
 :root[data-paleta='guayacan'][data-tema='oscuro'] { --acento:#ffd34d; --sobre-acento:#231a00; }
-:root[data-paleta='caribe'] { --acento:#00647a; --sobre-acento:#ffffff; --chiva-amarillo:#19b5c4; --chiva-azul:#00647a; --chiva-rojo:#ff7a59; --chiva-verde:#ffd166; }
+:root[data-paleta='caribe'] { --acento:#00647a; --sobre-acento:#ffffff; --chiva-amarillo:#19b5c4; }
 :root[data-paleta='caribe'][data-tema='oscuro'] { --acento:#6bdcec; --sobre-acento:#05242b; }
-:root[data-paleta='mora'] { --acento:#6b2f9c; --sobre-acento:#ffffff; --chiva-amarillo:#8e4bc4; --chiva-azul:#4c1f73; --chiva-rojo:#e0467c; --chiva-verde:#ffc21a; }
+:root[data-paleta='mora'] { --acento:#6b2f9c; --sobre-acento:#ffffff; --chiva-amarillo:#8e4bc4; }
 :root[data-paleta='mora'][data-tema='oscuro'] { --acento:#cfaaf7; --sobre-acento:#221036; }
-:root[data-paleta='corozo'] { --acento:#a81f2d; --sobre-acento:#ffffff; --chiva-amarillo:#e0393e; --chiva-azul:#a81f2d; --chiva-rojo:#ffc21a; --chiva-verde:#38436c; }
+:root[data-paleta='corozo'] { --acento:#a81f2d; --sobre-acento:#ffffff; --chiva-amarillo:#e0393e; }
 :root[data-paleta='corozo'][data-tema='oscuro'] { --acento:#ffa0a6; --sobre-acento:#2b080c; }
-:root[data-paleta='orquidea'] { --acento:#a02269; --sobre-acento:#ffffff; --chiva-amarillo:#e0559a; --chiva-azul:#a02269; --chiva-rojo:#168a5f; --chiva-verde:#ffc21a; }
+:root[data-paleta='orquidea'] { --acento:#a02269; --sobre-acento:#ffffff; --chiva-amarillo:#e0559a; }
 :root[data-paleta='orquidea'][data-tema='oscuro'] { --acento:#ffa3ce; --sobre-acento:#2e081c; }
-:root[data-paleta='carbon'] { --acento:#2b2f38; --sobre-acento:#ffffff; --chiva-amarillo:#c9a227; --chiva-azul:#4a505e; --chiva-rojo:#8b93a7; --chiva-verde:#2b2f38; }
+:root[data-paleta='carbon'] { --acento:#2b2f38; --sobre-acento:#ffffff; --chiva-amarillo:#c9a227; }
 :root[data-paleta='carbon'][data-tema='oscuro'] { --acento:#e6e9f0; --sobre-acento:#16181d; }
+
+/* Los textos legales se imprimen en negro sobre blanco, con cualquier tema. */
+@media print {
+  body,
+  main * {
+    color: #000 !important;
+    background: #fff !important;
+  }
+}

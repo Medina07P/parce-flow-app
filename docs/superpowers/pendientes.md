@@ -18,8 +18,8 @@ El entorno de pruebas ya está publicado; `/v1/salud` y la página responden. En
 
 | Pendiente | Detalle |
 |---|---|
-| Correo de contacto para datos con Cloudflare Email Routing | Una dirección de `parceflow.com` que redirija al correo del titular. Activarlo y probarlo antes de publicar la política |
-| Escribir la política en `/privacidad` | Completa, sin textos de «falta» ni campos vacíos: la razón social y los datos que no existan se omiten. Confirmar con el titular qué datos suyos se publican (el Decreto 1377 de 2013 pide nombre, domicilio, dirección, correo y teléfono). Cada barbería es responsable y parce-flow encargado. Con fecha y versión, que se registra en cada autorización. Que la revise un abogado |
+| Enviar correos desde la aplicación: clave de API de Resend como secreto y Resend en la política de `/privacidad` | Va con las invitaciones por correo. La recepción en `privacidad@parceflow.com` y `envios.parceflow.com` quedaron probados y verificados el 2026-12-30 |
+| Que un abogado revise `/privacidad` y `/terminos`, y actualizar los datos del responsable si se crea la SAS (subiendo la versión) | El nombre, documento y dirección se publicaron el 2026-12-30 |
 | Verificar pruebas, tanda 1 | Entrar con Google y con correo, sin avisos de CSP; superadministrador; dos barberías que no se vean entre sí |
 | Verificar pruebas, tanda 2 | Reserva desde el celular con Turnstile; la cita llega sola a la agenda; foto que sigue tras publicar otra revisión; anonimizar y ver la marca en R2; registros de Cloud Run sin IP |
 | Confirmar detalles de las cuentas | Regla `mensuales/` de R2 en 365 días (quedó en 368); presupuesto de 1 USD en Google Cloud; revisar un token de API de Cloudflare que no se reconoce |
@@ -28,14 +28,15 @@ El entorno de pruebas ya está publicado; `/v1/salud` y la página responden. En
 
 ## Antes de producción (decidido el 2026-12-30)
 
-Se lanza la aplicación completa. En orden:
+Se lanza la aplicación completa, con un solo pull request cuando todo esté integrado. En orden:
 
 | Pendiente | Origen |
 |---|---|
-| Calificaciones | Spec 12b, sin escribir |
-| Recordatorio push y web instalable. En iPhone solo llega si el cliente instala la web: dejar WhatsApp como respaldo | Spec 12c, sin escribir |
-| Trabajar sin conexión | Spec 07e, sin plan |
-| Página de presentación en la raíz, favicon y términos del servicio. La vista previa al compartir va en el 12a | Spec 05 y revisión del 2026-12-30 |
+| Recordatorio push y web instalable. En iPhone solo llega si el cliente instala la web: dejar WhatsApp como respaldo | Spec 12c: programadas las dos tandas (cliente y equipo). Pruebas y producción configuradas el 2026-12-30; falta la prueba real |
+| Activar los avisos en cada entorno (cola, permisos y clave web): pasos en `docs/operacion/despliegue.md` | Spec 12c |
+| Probar los avisos en Android y en un iPhone instalado: que el icono abra la cita, que llegue el aviso y que al tocarlo abra el enlace. Del equipo, con el dueño y con un barbero: que llegue la reserva y la cancelación, que el toque abra la agenda en ese día y que «Salir» deje de avisar. Comprobar que el service worker propio muestra los mensajes de datos y que la ruta de los recordatorios acepta la llamada de Cloud Tasks a través del Worker | Spec 12c |
+| Probar sin conexión en un Android y en un iPhone instalado, con sesión real: abrir sin red, marcar la asistencia, anotar una cita, que suban al volver y que un choque de hora se pueda resolver. En Chrome del PC ya pasó el 2026-12-30, con la red simulada | Spec 07e: programado |
+| Reportes inteligentes para el dueño y el barbero. El usuario pidió el 2026-12-30 tenerlos presentes; falta que confirme si entran antes de producción | Spec 11, en borrador |
 | Prueba de carga con k6, pruebas en Safari, Firefox y Edge, extremo a extremo más allá de la reserva y accesibilidad automática | Spec 06 §6 |
 | Prueba con un barbero y tres clientes, si aún no se hizo | Spec 05 §9 |
 
@@ -43,11 +44,11 @@ Se lanza la aplicación completa. En orden:
 
 | Pendiente | Cuándo o con qué condición | Origen |
 |---|---|---|
+| Confirmar, cancelar y reprogramar sin conexión. Se dejó fuera el 2026-12-30 | Si en el piloto hace falta | Spec 07e |
 | Anonimizar sola la ficha tras 24 meses sin citas, como tarea programada. Reutiliza el borrado manual de la historia 7 y debe alcanzar también las citas sin celular | Antes de que la primera ficha cumpla 24 meses; necesita producción. Decidido el 2026-12-26 | Spec 03 |
 | Bonos prepagados, fidelidad, pedidos de cambio del barbero y accesos temporales | Spec 08 | Spec 01 §5 |
 | Aplicación móvil (Android y luego iOS) | Spec 09 | Spec 01 §5 |
 | Registro autónomo, cobro automático de suscripciones y facturación | Spec 10, en borrador | Spec 10 |
-| Reportes e indicadores | Spec 11, en borrador | Spec 11 |
 | Unir fichas repetidas, editar nombre o celular de una ficha, crear clientes a mano y exportarlos | Sin spec. Decidido el 2026-12-26 | Spec 08a §8 |
 | Datos de ejemplo y exportación desde la interfaz | Sin spec | Spec 01 §5 |
 | Vista previa de «Mi página» antes de guardar. Aplazado el 2026-12-30 | Spec 14 §8 |
@@ -58,8 +59,7 @@ Se lanza la aplicación completa. En orden:
 | Pendiente | Origen |
 |---|---|
 | Publicar la política de tratamiento de datos y el aviso de privacidad | Specs 03 y 07c |
-| La política de `/privacidad` debe informar de las fotos publicadas en los portafolios, cómo pedir que se quiten y que los enlaces a videos llevan a sitios de terceros | Spec 12a §4 |
-| Contrato de transmisión de datos con cada barbería, y términos del servicio | Spec 03 |
+| Guardar la aceptación escrita de `/terminos` de cada barbería antes de darle acceso, y responder peticiones con número de radicado, fecha y hora | Spec 03 y `/terminos` |
 | Que un abogado confirme que la casilla marcada por el equipo vale como autorización (Ley 1581) | Spec 07d |
 | Historia de despliegue: producción y fotos en R2 | Specs 06 y 07b |
 

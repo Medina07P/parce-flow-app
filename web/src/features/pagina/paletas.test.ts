@@ -63,17 +63,14 @@ test.each(PALETAS.flatMap(({ id }) => [[id, 'claro'] as const, [id, 'oscuro'] as
   },
 );
 
-test.each(PALETAS.filter((p) => p.id !== 'chiva'))(
-  'la muestra de $id es la franja que se pinta',
-  ({ id, franja }) => {
-    const v = variables(id, false);
-    const pintada = ['--chiva-amarillo', '--chiva-azul', '--chiva-rojo', '--chiva-verde'];
-    expect(pintada.map((n) => color(v, n))).toEqual([...franja]);
-  },
-);
-
-test.each(PALETAS)('el punto de $id usa su acento claro', ({ id, acento }) => {
-  expect(color(variables(id, false), '--acento')).toBe(acento);
+test.each(PALETAS)('$id repite los acentos de la hoja de estilos', (p) => {
+  const claro = variables(p.id, false);
+  const oscuro = variables(p.id, true);
+  expect([color(claro, '--acento'), color(claro, '--sobre-acento')]).toEqual([p.acento, p.sobre]);
+  expect([color(oscuro, '--acento'), color(oscuro, '--sobre-acento')]).toEqual([
+    p.acentoOscuro,
+    p.sobreOscuro,
+  ]);
 });
 
 test.each(['claro', 'oscuro'] as const)('el panel se lee en %s', (tema) => {

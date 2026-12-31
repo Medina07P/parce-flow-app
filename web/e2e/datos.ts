@@ -33,6 +33,8 @@ const BARBERO = {
   foto: null,
   activo: true,
   servicios: ['s1'],
+  promedio: 4.8,
+  calificaciones: 1234,
   acceso: { correo: CORREO, activo: false, es_dueno: false },
   es_mio: true,
   horario: HORARIO,
@@ -177,6 +179,25 @@ const MARCA = {
   youtube: BARBERO.youtube,
   facebook: BARBERO.facebook,
   paleta: 'orquidea',
+  fondo: null,
+};
+
+const OPINION = {
+  estrellas: 4,
+  nombre: 'Maximiliano',
+  comentario: 'x'.repeat(280),
+  mes: '2025-09',
+};
+
+const CALIFICACION = {
+  cita_id: 'c1',
+  barbero_id: 'b1',
+  barbero: PERSONA,
+  estrellas: 2,
+  nombre: 'Maximiliano',
+  comentario: 'x'.repeat(280),
+  fecha: '2025-09-12',
+  oculta: true,
 };
 
 function respuestas(caso: Caso): Record<string, unknown> {
@@ -205,6 +226,18 @@ function respuestas(caso: Caso): Record<string, unknown> {
       maximo: 30,
     },
     '/v1/publico/barberias/compadres/barberos/maximiliano': { publicaciones: TRABAJOS },
+    '/v1/publico/barberias/compadres/barberos/maximiliano/calificaciones': {
+      promedio: 4.8,
+      total: 1234,
+      hay_mas: true,
+      lista: [OPINION, { ...OPINION, estrellas: 5, comentario: 'Muy buen degradado.' }],
+    },
+    '/v1/barberias/1/calificaciones': {
+      promedio: 4.8,
+      total: 1234,
+      hay_mas: true,
+      lista: [CALIFICACION, { ...CALIFICACION, cita_id: 'c2', oculta: false }],
+    },
     '/v1/barberias/1/permisos': [PERMISO, { ...PERMISO, id: 'p2', estado: 'aprobado' }],
     '/v1/barberias/1/agenda': agenda(rol),
     '/v1/barberias/1/permisos/p1/citas': [CITAS[1], cita('c6', 'b1', '10:00', 'confirmada')],
@@ -249,7 +282,7 @@ function respuestas(caso: Caso): Record<string, unknown> {
       recibe_reservas: true,
       servicios: [SERVICIO],
       barberos: [BARBERO],
-      ...(vacia ? { paleta: 'chiva' } : { ...MARCA, logo: 'l.jpg', portada: 'p.jpg' }),
+      ...(vacia ? { paleta: 'chiva', fondo: null } : { ...MARCA, logo: 'l.jpg', portada: 'p.jpg' }),
     },
     '/v1/barberias/1/pagina': { ...MARCA, logo: '/v1/fotos/l.jpg', portada: '/v1/fotos/p.jpg' },
     '/v1/publico/barberias/compadres/disponibilidad': { horas: ['09:00', '11:30', '15:00'] },
@@ -275,8 +308,11 @@ function respuestas(caso: Caso): Record<string, unknown> {
       en_plazo: true,
       cancelar_hasta_fecha: '2026-12-29',
       cancelar_hasta_hora: '13:00',
+      calificable: 'no',
+      calificacion: null,
       logo: 'l.jpg',
       paleta: MARCA.paleta,
+      fondo: MARCA.fondo,
       direccion: MARCA.direccion,
       mapa: MARCA.mapa,
     },
@@ -291,6 +327,21 @@ export async function fingirApi(page: Page, caso: Caso) {
       return ruta.fulfill({
         contentType: 'image/svg+xml',
         body: '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200"><rect width="900" height="1200" fill="#8a93ad"/><circle cx="450" cy="520" r="260" fill="#4d5875"/></svg>',
+      });
+    }
+    // El código del enlace dice en qué momento está la cita.
+    const codigo = ruta.request().headers()['x-codigo-cita'];
+    const camino = new URL(ruta.request().url()).pathname;
+    if (camino === '/v1/publico/cita' && (codigo === 'atendida' || codigo === 'hecha')) {
+      return ruta.fulfill({
+        json: {
+          ...(datos[camino] as object),
+          estado: 'completada',
+          pasada: true,
+          ...(codigo === 'atendida'
+            ? { calificable: 'disponible' }
+            : { calificable: 'hecha', calificacion: { estrellas: 4, comentario: 'x'.repeat(280) } }),
+        },
       });
     }
     // Guardar un cambio devuelve la cita.

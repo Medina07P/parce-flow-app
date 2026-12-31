@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { asegurarDueno } from '../sinConexion/almacen';
 import type { Auth, UsuarioSesion } from './auth';
 
 interface Sesion {
@@ -11,7 +12,14 @@ const Contexto = createContext<Sesion | null>(null);
 
 export function ProveedorSesion({ auth, children }: { auth: Auth; children: ReactNode }) {
   const [usuario, setUsuario] = useState<UsuarioSesion | null>();
-  useEffect(() => auth.observar(setUsuario), [auth]);
+  useEffect(
+    () =>
+      auth.observar((nuevo) => {
+        if (nuevo) asegurarDueno(nuevo.correo);
+        setUsuario(nuevo);
+      }),
+    [auth],
+  );
   return <Contexto value={{ auth, usuario }}>{children}</Contexto>;
 }
 

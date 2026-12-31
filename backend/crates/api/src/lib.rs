@@ -2,7 +2,9 @@
 
 mod admin;
 mod agenda;
+mod avisos;
 mod borde;
+mod calificaciones;
 mod catalogo;
 mod clientes;
 mod enlace;
@@ -30,7 +32,9 @@ struct Salud {
     estado: &'static str,
 }
 
+pub use avisos::{VerificaTareas, avisos, avisos_equipo};
 pub use borde::{Salida, borde, borde_con};
+pub use calificaciones::calificaciones;
 pub use clientes::clientes;
 pub use openapi::contrato;
 pub use pagina::pagina;

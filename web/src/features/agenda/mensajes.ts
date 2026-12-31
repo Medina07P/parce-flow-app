@@ -58,3 +58,10 @@ export function mensajeCambio(cita: CitaAgenda, barberia: string, hoy: string) {
   );
   return { texto, enlace: enlaceE164(cita.celular, texto) };
 }
+
+/** Pide la calificación de una cita atendida (spec 12b). Sin celular o sin enlace, no hay mensaje. */
+export function mensajeCalificacion(cita: CitaAgenda, barberia: string, barbero: string) {
+  if (!cita.celular || !cita.codigo) return null;
+  const texto = `Hola ${cita.nombre}, gracias por venir a ${barberia}. ¿Cómo te fue con ${barbero}? Califica aquí: ${enlaceCita(cita.codigo)}`;
+  return { etiqueta: 'Pedir calificación', enlace: enlaceE164(cita.celular, texto) };
+}

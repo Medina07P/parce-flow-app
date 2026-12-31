@@ -1,14 +1,14 @@
 //! Crear y mover citas desde el panel (spec 07d, tanda 2).
 
 use domain::{
-    EstadoCita, Fecha, PermisosBarbero, en_horario, fecha_agendable, hora_agendable, leer_celular,
-    nombre_valido, nota_valida,
+    EstadoCita, Fecha, PermisosBarbero, en_horario, fecha_agendable, fecha_atrasada_agendable,
+    hora_agendable, leer_celular, nombre_valido, nota_valida,
 };
 use uuid::Uuid;
 
 use crate::agenda::Actor;
 use crate::puertos_agenda::*;
-use crate::{Agenda, ErrorAcceso, Miembro};
+use crate::{Agenda, CambioDeCita, ErrorAcceso, Miembro, NovedadDeEquipo};
 
 /// Lo que se escoge en el formulario.
 #[derive(Debug, Clone, Copy)]
@@ -30,6 +30,8 @@ pub struct PedidoCita {
     pub celular: String,
     pub autoriza: bool,
     pub nota: String,
+    /// Se anotó sin conexión: el día puede haber pasado ya.
+    pub sin_conexion: bool,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -88,7 +90,12 @@ impl Agenda {
         if let Some(cita) = self.repositorio.por_clave(&m, p.clave).await? {
             return Ok(self.mostrar(&m, &actor, cita));
         }
-        if !fecha_agendable(m.hoy, p.turno.fecha) {
+        let vale = if p.sin_conexion {
+            fecha_atrasada_agendable(m.hoy, p.turno.fecha)
+        } else {
+            fecha_agendable(m.hoy, p.turno.fecha)
+        };
+        if !vale {
             return Err(ErrorAcceso::DatoNoValido("fecha"));
         }
         let nombre = nombre_valido(&p.nombre).ok_or(ErrorAcceso::DatoNoValido("nombre"))?;
@@ -128,6 +135,10 @@ impl Agenda {
             AltaPanel::FranjaOcupada => return Err(ErrorAcceso::FranjaOcupada),
         };
         self.avisar(&m).await;
+        let autor = Some(m.usuario_id);
+        self.avisos
+            .equipo(m.barberia_id, id, NovedadDeEquipo::Reservada, autor)
+            .await;
         Ok(self.mostrar(&m, &actor, self.suya(&m, &actor, id).await?))
     }
 
@@ -179,12 +190,20 @@ impl Agenda {
             visto: p.visto,
         };
         // La comparación con lo visto la hace solo el repositorio: un reintento no falla.
-        match self.repositorio.mover(&m, &movida).await? {
+        let resultado = self.repositorio.mover(&m, &movida).await?;
+        match resultado {
             Resultado::Hecho | Resultado::Repetido => {}
             Resultado::CambioAntes => return Err(ErrorAcceso::CitaCambio),
             Resultado::FranjaOcupada => return Err(ErrorAcceso::FranjaOcupada),
         }
         self.avisar(&m).await;
+        // Solo si cambió cuándo es: otro barbero o servicio no mueve la hora.
+        let otra_hora = (p.turno.fecha, p.turno.minuto) != (cita.fecha, cita.minuto);
+        if matches!(resultado, Resultado::Hecho) && otra_hora {
+            self.avisos
+                .cambio(m.barberia_id, p.cita, CambioDeCita::Movida)
+                .await;
+        }
         Ok(self.mostrar(&m, &actor, self.suya(&m, &actor, p.cita).await?))
     }
 }

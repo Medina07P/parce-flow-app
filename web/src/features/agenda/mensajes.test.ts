@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { CitaAgenda, EstadoCita } from '../../api/tipos';
-import { mensaje, mensajeCambio } from './mensajes';
+import { mensaje, mensajeCalificacion, mensajeCambio } from './mensajes';
 
 const cita = (estado: EstadoCita, celular: string | undefined = '573001234567') =>
   ({
@@ -66,4 +66,15 @@ test('el enlace no lleva el signo del indicativo', () => {
   const con = cita('reservada', '+573001234567');
   expect(mensaje(con, 'El Corte')?.enlace).toContain('wa.me/573001234567?');
   expect(mensajeCambio(con, 'El Corte', '2026-12-26')?.enlace).toContain('wa.me/573001234567?');
+});
+
+test('pide la calificación con el enlace de la cita', () => {
+  const atendida = { ...cita('completada'), codigo: 'abc' };
+  const m = mensajeCalificacion(atendida, 'El Corte', 'Santi')!;
+  expect(m.etiqueta).toBe('Pedir calificación');
+  expect(decodeURIComponent(m.enlace.split('text=')[1])).toBe(
+    `Hola Julián, gracias por venir a El Corte. ¿Cómo te fue con Santi? Califica aquí: ${window.location.origin}/c#abc`,
+  );
+  expect(mensajeCalificacion(cita('completada'), 'El Corte', 'Santi')).toBeNull();
+  expect(mensajeCalificacion({ ...atendida, celular: undefined }, 'El Corte', 'Santi')).toBeNull();
 });

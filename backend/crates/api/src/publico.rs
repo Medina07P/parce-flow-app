@@ -36,22 +36,29 @@ pub struct Publico {
 
 type Estado = State<Arc<Publico>>;
 
+/// Sin proxy configurado, la de la conexión: lo que mande el cliente no cuenta.
+pub(crate) fn ip_de(
+    cabecera_ip: Option<&str>,
+    cabeceras: &HeaderMap,
+    extensiones: &Extensions,
+) -> String {
+    cabecera_ip
+        .and_then(|nombre| cabeceras.get(nombre))
+        .and_then(|valor| valor.to_str().ok())
+        // El proxy agrega la suya al final; lo anterior pudo escribirlo cualquiera.
+        .and_then(|valor| valor.rsplit(',').next())
+        .map(|ip| ip.trim().to_owned())
+        .or_else(|| {
+            extensiones
+                .get::<ConnectInfo<SocketAddr>>()
+                .map(|c| c.0.ip().to_string())
+        })
+        .unwrap_or_else(|| "desconocida".into())
+}
+
 impl Publico {
-    /// Sin proxy configurado, la de la conexión: lo que mande el cliente no cuenta.
     fn ip(&self, cabeceras: &HeaderMap, extensiones: &Extensions) -> String {
-        self.cabecera_ip
-            .as_deref()
-            .and_then(|nombre| cabeceras.get(nombre))
-            .and_then(|valor| valor.to_str().ok())
-            // El proxy agrega la suya al final; lo anterior pudo escribirlo cualquiera.
-            .and_then(|valor| valor.rsplit(',').next())
-            .map(|ip| ip.trim().to_owned())
-            .or_else(|| {
-                extensiones
-                    .get::<ConnectInfo<SocketAddr>>()
-                    .map(|c| c.0.ip().to_string())
-            })
-            .unwrap_or_else(|| "desconocida".into())
+        ip_de(self.cabecera_ip.as_deref(), cabeceras, extensiones)
     }
 
     fn contar(limite: &Limitador, ip: &str) -> Result<(), ErrorApi> {
@@ -79,12 +86,70 @@ impl Publico {
     }
 }
 
+#[derive(Serialize, ToSchema)]
+pub struct OpinionDato {
+    estrellas: u8,
+    nombre: String,
+    comentario: String,
+    /// `AAAA-MM`.
+    mes: String,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct OpinionesRespuesta {
+    promedio: Option<f64>,
+    total: u32,
+    hay_mas: bool,
+    lista: Vec<OpinionDato>,
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct Pagina {
+    #[serde(default)]
+    pagina: u32,
+}
+
+#[utoipa::path(get, path = "/v1/publico/barberias/{slug}/barberos/{identificador}/calificaciones",
+    params(("slug" = String, Path), ("identificador" = String, Path), Pagina),
+    responses((status = 200, body = OpinionesRespuesta)))]
+pub async fn opiniones(
+    State(p): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Path((slug, identificador)): Path<(String, String)>,
+    consulta: Result<Query<Pagina>, QueryRejection>,
+) -> Result<Json<OpinionesRespuesta>, ErrorApi> {
+    Publico::contar(&p.consultas, &p.ip(&cabeceras, &extensiones))?;
+    let Query(c) = consulta.map_err(|_| ErrorAcceso::DatoNoValido("pagina"))?;
+    let o = p.casos.opiniones(&slug, &identificador, c.pagina).await?;
+    Ok(Json(OpinionesRespuesta {
+        promedio: o.promedio,
+        total: o.total,
+        hay_mas: o.hay_mas,
+        lista: o
+            .lista
+            .into_iter()
+            .map(|o| OpinionDato {
+                estrellas: o.estrellas,
+                nombre: o.nombre,
+                comentario: o.comentario,
+                mes: o.mes,
+            })
+            .collect(),
+    }))
+}
+
 pub fn publico(casos: Arc<Reservas>, enlaces: Arc<Enlaces>, cabecera_ip: Option<String>) -> Router {
     Router::new()
         .route("/v1/publico/barberias/{slug}", get(portada))
         .route(
             "/v1/publico/barberias/{slug}/barberos/{identificador}",
             get(trabajos),
+        )
+        .route(
+            "/v1/publico/barberias/{slug}/barberos/{identificador}/calificaciones",
+            get(opiniones),
         )
         .route(
             "/v1/publico/barberias/{slug}/disponibilidad",
@@ -94,6 +159,7 @@ pub fn publico(casos: Arc<Reservas>, enlaces: Arc<Enlaces>, cabecera_ip: Option<
         .route("/v1/publico/cita", get(enlace::ver))
         .route("/v1/publico/cita/asistencia", post(enlace::asistencia))
         .route("/v1/publico/cita/cancelacion", post(enlace::cancelacion))
+        .route("/v1/publico/cita/calificacion", post(enlace::calificacion))
         .with_state(Arc::new(Publico {
             casos,
             enlaces,
@@ -126,6 +192,8 @@ pub struct BarberoOfrecido {
     facebook: Option<String>,
     foto: Option<String>,
     servicios: Vec<Uuid>,
+    promedio: Option<f64>,
+    calificaciones: u32,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -146,6 +214,7 @@ pub struct PortadaRespuesta {
     youtube: Option<String>,
     facebook: Option<String>,
     paleta: String,
+    fondo: Option<String>,
     /// Nombre del archivo.
     logo: Option<String>,
     /// Nombre del archivo.
@@ -164,6 +233,7 @@ impl From<Portada> for PortadaRespuesta {
             youtube: pagina.datos.redes.youtube,
             facebook: pagina.datos.redes.facebook,
             paleta: pagina.datos.paleta,
+            fondo: pagina.datos.fondo,
             logo: pagina.logo,
             portada: pagina.portada,
             nombre: p.local.nombre,
@@ -199,6 +269,8 @@ impl From<Portada> for PortadaRespuesta {
                     facebook: b.redes.facebook,
                     foto: b.foto,
                     servicios: b.servicios,
+                    promedio: b.promedio,
+                    calificaciones: b.calificaciones,
                 })
                 .collect(),
         }

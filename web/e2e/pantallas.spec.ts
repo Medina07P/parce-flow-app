@@ -111,6 +111,11 @@ async function videoDeInstagram(page: Page) {
   await expect(page.getByText(/no entrega la portada/)).toBeVisible();
 }
 
+const abrirAtendida = async (page: Page) => {
+  await page.getByRole('button', { name: /Atendida/ }).first().click();
+  await expect(page.getByRole('link', { name: 'Pedir calificación' })).toBeVisible();
+};
+
 const PANTALLAS: Pantalla[] = [
   { ruta: '/entrar', sinSesion: true },
   { ruta: '/' },
@@ -183,7 +188,12 @@ const PANTALLAS: Pantalla[] = [
   { ruta: `${B}?barbero=maximiliano`, sinSesion: true },
   { ruta: '/c#abc', sinSesion: true },
   { ruta: '/c#abc', sinSesion: true, antes: pedirCancelarCita },
+  { ruta: '/c#atendida', sinSesion: true },
+  { ruta: '/c#hecha', sinSesion: true },
   { ruta: '/c', sinSesion: true },
+  { ruta: `${B}/calificaciones` },
+  { ruta: `${B}/calificaciones`, caso: 'barbero' },
+  { ruta: `${B}/panel`, antes: abrirAtendida },
   { ruta: '/privacidad', sinSesion: true },
 ];
 

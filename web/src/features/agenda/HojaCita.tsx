@@ -3,16 +3,20 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { ErrorApi } from '../../api/cliente';
 import type { CitaAgenda, DiaAgenda, EstadoCita } from '../../api/tipos';
+import { CopiarEnlace } from '../../componentes/CopiarEnlace';
+import { Estrellas } from '../../componentes/Estrellas';
 import { Hoja } from '../../componentes/Hoja';
 import { Mensaje } from '../../componentes/Mensaje';
+import { esLocal, type CitaVista } from '../../sinConexion/cola';
 import { hora12 } from '../horario/horas';
 import { pesos } from '../reserva/textos';
 import { ConfirmarCancelar } from './ConfirmarCancelar';
-import { InsigniaAsiste, InsigniaCita } from './InsigniaCita';
-import { mensaje } from './mensajes';
+import { InsigniaAsiste, InsigniaCita, InsigniaPorSubir } from './InsigniaCita';
+import { mensaje, mensajeCalificacion } from './mensajes';
 import {
   acciones,
   celularLegible,
+  otroDia,
   puedeConfirmar,
   tituloDia,
   yaEmpezo,
@@ -58,10 +62,16 @@ export function HojaCita(props: Props) {
   const asistencia = disponibles.filter(
     (a) => a.hacia === 'completada' || a.hacia === 'no_asistio',
   );
-  const cancelar = disponibles.find((a) => a.hacia === 'cancelada');
-  const resto = disponibles.filter((a) => !asistencia.includes(a) && a !== cancelar);
+  // Una cita que el servidor aún no conoce solo admite la asistencia.
+  const local = esLocal(cita.id);
+  const cancelar = local ? undefined : disponibles.find((a) => a.hacia === 'cancelada');
+  const resto = disponibles.filter((a) => !asistencia.includes(a) && a.hacia !== 'cancelada');
   const abierta = cita.estado === 'reservada' || cita.estado === 'confirmada';
   const whatsapp = mensaje(cita, props.barberia);
+  // Fuera de los 30 días el enlace ya no deja calificar.
+  const porCalificar =
+    cita.estado === 'completada' && !cita.estrellas && otroDia(cita.fecha, 30) >= dia.hoy;
+  const pedida = porCalificar ? mensajeCalificacion(cita, props.barberia, props.barbero) : null;
 
   const boton = ({ hacia, texto }: Accion, principal: boolean, Icono?: typeof Check) => (
     <button
@@ -93,6 +103,7 @@ export function HojaCita(props: Props) {
           </h2>
           <InsigniaCita estado={cita.estado} />
           <InsigniaAsiste cita={cita} />
+          {(cita as CitaVista).por_subir && <InsigniaPorSubir />}
         </div>
         <button
           type="button"
@@ -114,6 +125,25 @@ export function HojaCita(props: Props) {
       </dl>
       {props.gustos}
       <Mensaje error={error} />
+      {cita.estrellas != null && (
+        <p className="flex items-center justify-between gap-3">
+          <span className="text-suave">Calificación</span>
+          <Estrellas valor={cita.estrellas} />
+        </p>
+      )}
+      {pedida && (
+        <a
+          className="boton-principal w-full"
+          href={pedida.enlace}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {pedida.etiqueta}
+        </a>
+      )}
+      {porCalificar && !cita.celular && cita.codigo && (
+        <CopiarEnlace texto="Copiar enlace para calificar" ruta={`/c#${cita.codigo}`} />
+      )}
       {resto.map((a) =>
         boton(a, a.texto === 'Confirmar', a.texto === 'Confirmar' ? Check : undefined),
       )}
@@ -129,7 +159,7 @@ export function HojaCita(props: Props) {
           {cita.fecha !== dia.hoy && ' de ese día'}
         </p>
       )}
-      {abierta && props.reprogramar && (
+      {abierta && !local && props.reprogramar && (
         <Link to={props.reprogramar} className="boton w-full">
           <CalendarDays aria-hidden size={18} />
           Reprogramar

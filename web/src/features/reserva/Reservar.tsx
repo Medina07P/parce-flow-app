@@ -25,7 +25,7 @@ export function Reservar() {
   const ruta = `/publico/barberias/${encodeURIComponent(slug)}`;
   const [portada, recargar] = usePublico<PortadaPublica>(ruta);
   const datos = portada.estado === 'listo' ? portada.datos : null;
-  usePaleta(datos?.paleta);
+  usePaleta(datos?.paleta, datos?.fondo);
   // Con la cita hecha, o con el cupo lleno, ya no se ve la portada.
   const [terminado, setTerminado] = useState(false);
 
@@ -34,7 +34,7 @@ export function Reservar() {
       {/* Mientras se ve la portada, el logo y el nombre van sobre ella: no se repiten. */}
       <Encabezado
         nombre={datos && (!datos.portada || terminado) ? datos.nombre : ''}
-        logo={datos?.logo}
+        logo={datos?.logo} fondo={datos?.fondo}
       />
       <main className="mx-auto max-w-md px-4">
         {portada.estado === 'cargando' ? (
@@ -51,7 +51,6 @@ export function Reservar() {
           <AvisoError codigo={portada.codigo} reintentar={recargar} />
         )}
       </main>
-      <footer className="p-5 text-center text-sm text-suave">Reservas con parce-flow</footer>
     </>
   );
 }

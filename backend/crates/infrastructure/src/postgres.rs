@@ -11,7 +11,10 @@ use uuid::Uuid;
 
 mod admin;
 mod agenda;
+mod avisos;
+mod avisos_equipo;
 mod borrados;
+mod calificaciones;
 mod catalogo;
 mod clientes;
 mod enlace;

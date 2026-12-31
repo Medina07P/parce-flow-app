@@ -48,6 +48,8 @@ fn barbero(id: Uuid, jornadas: Vec<Jornada>) -> BarberoPublico {
         foto: None,
         servicios: vec![SERVICIO],
         jornadas,
+        promedio: None,
+        calificaciones: 0,
     }
 }
 
@@ -102,6 +104,9 @@ fn cita(nueva: &NuevaCita) -> Cita {
 impl RepositorioReservas for Repo {
     async fn publicaciones(&self, _: Uuid, _: Uuid) -> Result<Vec<Publicacion>, ErrorRepositorio> {
         Ok(vec![])
+    }
+    async fn opiniones(&self, _: Uuid, _: Uuid, _: u32) -> Result<Opiniones, ErrorRepositorio> {
+        Ok(Opiniones::default())
     }
     async fn local(&self, slug: &str) -> Result<Option<Local>, ErrorRepositorio> {
         Ok(self.local.clone().filter(|_| slug == "el-corte"))
@@ -536,4 +541,30 @@ async fn sin_horario_su_pagina_existe_pero_no_se_reserva_con_el() {
         .horas("el-corte", SERVICIO, Some(SIN_HORARIO), LUNES)
         .await;
     assert!(horas.is_err());
+}
+
+#[derive(Default)]
+struct AlEquipoOido(Mutex<Vec<(Uuid, NovedadDeEquipo, Option<Uuid>)>>);
+
+#[async_trait]
+impl AvisosDeCambios for AlEquipoOido {
+    async fn cambio(&self, _: Uuid, _: Uuid, _: CambioDeCita) {}
+    async fn equipo(&self, _: Uuid, cita: Uuid, que: NovedadDeEquipo, autor: Option<Uuid>) {
+        self.0.lock().unwrap().push((cita, que, autor));
+    }
+}
+
+#[tokio::test]
+async fn al_equipo_se_le_cuenta_la_reserva_una_sola_vez() {
+    let oido = Arc::new(AlEquipoOido::default());
+    let m = mundo(Repo::default());
+    let casos = m.casos.con_avisos(oido.clone());
+    casos
+        .reservar("el-corte", "1.2.3.4", solicitud())
+        .await
+        .unwrap();
+    assert_eq!(
+        *oido.0.lock().unwrap(),
+        [(Uuid::from_u128(90), NovedadDeEquipo::Reservada, None)]
+    );
 }

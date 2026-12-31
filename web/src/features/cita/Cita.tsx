@@ -6,6 +6,7 @@ import { enlaceCita } from '../../api/enlace';
 import type { EnlaceDeCita } from '../../api/tipos';
 import { enlaceWhatsapp } from '../../api/whatsapp';
 import { AvisoError, Cargando } from '../../componentes/Estados';
+import { Estrellas } from '../../componentes/Estrellas';
 import { Hoja } from '../../componentes/Hoja';
 import { Tostada } from '../../componentes/Tostada';
 import { hora12 } from '../horario/horas';
@@ -16,6 +17,8 @@ import { Boleto, BotonCalendario } from '../reserva/Boleto';
 import { Encabezado } from '../reserva/Encabezado';
 import { fechaLarga, pesos } from '../reserva/textos';
 import { usePublico } from '../reserva/usePublico';
+import { AvisarCita } from './AvisarCita';
+import { Calificar } from './Calificar';
 
 const AVISOS: Record<string, string> = {
   cita_cambio: 'La cita cambió. Revisa los datos y vuelve a intentarlo.',
@@ -37,11 +40,11 @@ export function Cita() {
     !/^[\w-]+$/.test(codigo) || (vista.estado === 'error' && vista.codigo === 'cita_no_encontrada');
 
   const datos = vista.estado === 'listo' ? vista.datos : null;
-  usePaleta(datos?.paleta);
+  usePaleta(datos?.paleta, datos?.fondo);
 
   return (
     <>
-      <Encabezado nombre={datos?.barberia ?? ''} logo={datos?.logo} />
+      <Encabezado nombre={datos?.barberia ?? ''} logo={datos?.logo} fondo={datos?.fondo} />
       <main className="mx-auto max-w-md px-4">
         {perdida ? (
           <Bloqueo
@@ -63,7 +66,6 @@ export function Cita() {
           />
         )}
       </main>
-      <footer className="p-5 text-center text-sm text-suave">Reservas con parce-flow</footer>
     </>
   );
 }
@@ -115,7 +117,14 @@ function Vista({
   const [preguntando, setPreguntando] = useState(false);
   const [hecho, setHecho] = useState('');
   const quitarHecho = useCallback(() => setHecho(''), []);
-  const { titulo, texto, Icono, color } = estadoDe(cita);
+  const estado = estadoDe(cita);
+  const { texto, Icono, color } = estado;
+  const titulo =
+    cita.calificable === 'disponible'
+      ? '¿Cómo te fue?'
+      : cita.calificable === 'hecha'
+        ? `Gracias, ${cita.nombre}`
+        : estado.titulo;
   const abierta = !cita.pasada && (cita.estado === 'reservada' || cita.estado === 'confirmada');
   const dia = fechaLarga(cita.fecha).toLowerCase();
   const hasta =
@@ -155,12 +164,15 @@ function Vista({
     <div className="space-y-4">
       <div className="space-y-2 text-center">
         <h1 className="text-3xl">{titulo}</h1>
-        <p className="flex flex-wrap justify-center gap-2">
-          <Marca texto={texto} Icono={Icono} color={color} />
-          {abierta && cita.asiste && (
-            <Marca texto="Confirmaste que asistes" Icono={Check} color="text-bien" />
-          )}
-        </p>
+        {/* Al calificar, el título ya dice en qué va: la marca sobra. */}
+        {cita.calificable !== 'disponible' && cita.calificable !== 'hecha' && (
+          <p className="flex flex-wrap justify-center gap-2">
+            <Marca texto={texto} Icono={Icono} color={color} />
+            {abierta && cita.asiste && (
+              <Marca texto="Confirmaste que asistes" Icono={Check} color="text-bien" />
+            )}
+          </p>
+        )}
         {abierta && cita.estado === 'reservada' && (
           <p className="text-suave">La barbería todavía la revisa. La hora ya está apartada.</p>
         )}
@@ -171,6 +183,23 @@ function Vista({
       <p role="alert" className="text-center font-bold text-alerta empty:hidden">
         {aviso}
       </p>
+      {cita.calificable === 'disponible' && (
+        <Calificar codigo={codigo} barbero={cita.barbero} hecha={setCita} cambio={recargar} />
+      )}
+      {cita.calificacion && (
+        <div className="space-y-2 rounded-2xl border-2 border-borde bg-superficie px-4 py-3">
+          <p className="text-sm text-suave">Tu calificación</p>
+          <Estrellas valor={cita.calificacion.estrellas} />
+          {cita.calificacion.comentario && (
+            <p className="break-words whitespace-pre-line">{cita.calificacion.comentario}</p>
+          )}
+        </div>
+      )}
+      {cita.calificable === 'vencida' && (
+        <p className="text-center text-suave">
+          El plazo para calificar esta cita era de 30 días y ya pasó.
+        </p>
+      )}
       <Boleto
         fecha={cita.fecha}
         hora={cita.hora}
@@ -216,6 +245,7 @@ function Vista({
               Escribir por WhatsApp
             </a>
           )}
+          <AvisarCita codigo={codigo} />
           {cita.mapa && <ComoLlegar mapa={cita.mapa} ancho />}
           <BotonCalendario cita={cita} barberia={cita.barberia} enlace={enlaceCita(codigo)} />
           {whatsapp && cita.en_plazo && (
@@ -225,7 +255,10 @@ function Vista({
           )}
         </>
       ) : (
-        <Link className="boton-principal w-full" to={`/b/${cita.slug}`}>
+        <Link
+          className={`w-full ${cita.calificable === 'disponible' ? 'boton' : 'boton-principal'}`}
+          to={`/b/${cita.slug}`}
+        >
           Reservar otra cita
         </Link>
       )}

@@ -65,6 +65,9 @@ describe('Worker', () => {
       expect(csp).toContain("default-src 'self'");
       expect(csp).toContain("frame-ancestors 'none'");
       expect(csp).toContain('https://proyecto.firebaseapp.com');
+      // Registrar un celular para los avisos.
+      expect(csp).toContain('https://fcmregistrations.googleapis.com');
+      expect(csp).toContain('https://firebaseinstallations.googleapis.com');
       expect(csp).not.toContain('unsafe');
       expect(headers.get('strict-transport-security')).toContain('max-age=31536000');
       expect(headers.get('x-content-type-options')).toBe('nosniff');
