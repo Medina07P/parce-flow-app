@@ -686,3 +686,101 @@ async fn las_horas_para_cambiar_no_cuentan_la_propia_cita(
         (StatusCode::CONFLICT, &json!("no_recibe_reservas"))
     );
 }
+
+async fn cambiar(app: &Router, codigo: &str, vista: &Value, hora: &str) -> (StatusCode, Value) {
+    let cuerpo = json!({"barbero": null, "fecha": vista["fecha"], "hora": hora,
+        "visto": {"barbero": vista["barbero_id"], "fecha": vista["fecha"], "hora": vista["hora"]}});
+    let peticion = Request::put("/v1/publico/cita/horario")
+        .header(header::CONTENT_TYPE, "application/json")
+        .header("x-codigo-cita", codigo)
+        .body(Body::from(cuerpo.to_string()))
+        .unwrap();
+    enviar(app, peticion).await
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn desde_el_enlace_se_cambia_la_hora(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let p = preparar(opciones).await;
+    sqlx::query("UPDATE servicio SET duracion_min = 60")
+        .execute(&p.dueno)
+        .await
+        .unwrap();
+    let (codigo, _) = con_enlace(&p).await;
+    let (_, antes) = enlace(&p.app, "", &codigo, None).await;
+    let visto = json!({"visto": antes["inicio_utc"]});
+    enlace(&p.app, "/asistencia", &codigo, Some(&visto)).await;
+    // El catálogo cambió y la barbería ya no confirma sola.
+    sqlx::raw_sql(
+        "UPDATE servicio SET precio = 99000, duracion_min = 30;
+         UPDATE barberia SET confirma_sola = false;",
+    )
+    .execute(&p.dueno)
+    .await
+    .unwrap();
+
+    // Media hora después: se cruza con la propia cita y aun así entra.
+    for _ in 0..2 {
+        let (estado, vista) = cambiar(&p.app, &codigo, &antes, "09:30").await;
+        assert_eq!(estado, StatusCode::OK, "{vista}");
+        assert_eq!(vista["hora"], "09:30");
+        assert_eq!(vista["estado"], "reservada");
+        assert_eq!(vista["asiste"], false);
+        assert_eq!(vista["movida"], false);
+        assert_eq!(
+            (&vista["precio"], &vista["duracion_min"]),
+            (&json!(20000), &json!(60))
+        );
+    }
+    let (estado, error) = cambiar(&p.app, &codigo, &antes, "11:00").await;
+    assert_eq!(
+        (estado, &error["codigo"]),
+        (StatusCode::CONFLICT, &json!("cita_cambio"))
+    );
+    let auditadas: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM auditoria
+         WHERE accion = 'cita_hora_cambiada' AND usuario_id IS NULL",
+    )
+    .fetch_one(&p.dueno)
+    .await
+    .unwrap();
+    assert_eq!(auditadas, 1);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn de_dos_cambios_a_la_misma_hora_entra_uno(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let p = preparar(opciones).await;
+    let (uno, fecha) = con_enlace(&p).await;
+    let mut otra = solicitud(p.servicio, &fecha);
+    otra["hora"] = json!("10:00");
+    otra["celular"] = json!("300 000 0001");
+    let (_, creada) = reservar(&p.app, "el-corte", Some(Uuid::new_v4()), &otra, None).await;
+    let dos = creada["codigo"].as_str().unwrap().to_owned();
+    let (_, vista_uno) = enlace(&p.app, "", &uno, None).await;
+    let (_, vista_dos) = enlace(&p.app, "", &dos, None).await;
+
+    let (a, b) = tokio::join!(
+        cambiar(&p.app, &uno, &vista_uno, "12:00"),
+        cambiar(&p.app, &dos, &vista_dos, "12:00")
+    );
+
+    let (ganada, perdida) = if a.0 == StatusCode::OK {
+        (a, b)
+    } else {
+        (b, a)
+    };
+    assert_eq!(ganada.0, StatusCode::OK, "{}", ganada.1);
+    assert_eq!(perdida.1["codigo"], "franja_ocupada");
+    let horas: Vec<String> = sqlx::query_scalar(
+        "SELECT to_char(lower(periodo) AT TIME ZONE 'America/Bogota', 'HH24:MI')
+         FROM cita WHERE estado = 'confirmada' ORDER BY 1",
+    )
+    .fetch_all(&p.dueno)
+    .await
+    .unwrap();
+    assert_eq!(horas.len(), 2);
+    assert!(horas.contains(&"12:00".to_owned()), "{horas:?}");
+    assert!(horas[0] == "09:00" || horas[0] == "10:00", "{horas:?}");
+}

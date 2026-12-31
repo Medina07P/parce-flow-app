@@ -72,6 +72,7 @@ struct Repo {
     lleno: bool,
     creadas: Mutex<Vec<NuevaCita>>,
     salvadas: Mutex<Vec<Option<Uuid>>>,
+    cambios: Mutex<Vec<NuevoHorario>>,
 }
 
 impl Default for Repo {
@@ -84,6 +85,7 @@ impl Default for Repo {
             lleno: false,
             creadas: Mutex::default(),
             salvadas: Mutex::default(),
+            cambios: Mutex::default(),
         }
     }
 }
@@ -152,6 +154,17 @@ impl RepositorioReservas for Repo {
         }
         self.creadas.lock().unwrap().push(nueva.clone());
         Ok(AltaDeCita::Creada(cita(nueva)))
+    }
+    async fn cambiar_hora(
+        &self,
+        _: &Local,
+        nuevo: &NuevoHorario,
+    ) -> Result<CambioDeHorario, ErrorRepositorio> {
+        if self.tomados.contains(&nuevo.barbero) {
+            return Ok(CambioDeHorario::FranjaOcupada);
+        }
+        self.cambios.lock().unwrap().push(nuevo.clone());
+        Ok(CambioDeHorario::Hecho)
     }
 }
 
@@ -685,4 +698,76 @@ async fn las_horas_para_cambiar_usan_la_duracion_de_la_cita_y_no_la_cuentan() {
         .horas_de_cambio(&enlaces, "bueno", Some(Uuid::from_u128(999)), LUNES)
         .await;
     assert!(matches!(error, Err(ErrorAcceso::DatoNoValido("barbero"))));
+}
+
+fn cambio(barbero: Option<Uuid>, hora: &str) -> SolicitudCambio {
+    SolicitudCambio {
+        barbero,
+        fecha: LUNES.into(),
+        hora: hora.into(),
+        visto: HorarioVisto {
+            barbero: SANTI,
+            fecha: LUNES.into(),
+            hora: "09:00".into(),
+        },
+    }
+}
+
+#[tokio::test]
+async fn cambiar_conserva_la_duracion_y_repetir_no_guarda() {
+    let m = mundo(Repo::default());
+    let enlaces = enlaces_con(mi_cita(), 0);
+    m.casos
+        .cambiar_hora(&enlaces, "bueno", cambio(Some(MATEO), "10:30"))
+        .await
+        .unwrap();
+    let guardado = m.repo.cambios.lock().unwrap()[0].clone();
+    assert_eq!(
+        (
+            guardado.barbero,
+            guardado.inicio,
+            guardado.duracion_min,
+            guardado.confirmada
+        ),
+        (MATEO, 630, 60, true)
+    );
+    assert_eq!((guardado.cita, guardado.barbero_antes), (CITA, SANTI));
+    assert_eq!(guardado.inicio_antes, "2026-12-28T14:00:00Z");
+
+    // Ya está ahí: responde bien sin volver a guardar.
+    m.casos
+        .cambiar_hora(&enlaces, "bueno", cambio(None, "09:00"))
+        .await
+        .unwrap();
+    assert_eq!(m.repo.cambios.lock().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn no_se_cambia_lo_que_no_se_vio_ni_a_una_hora_ocupada() {
+    let m = mundo(Repo {
+        tomados: vec![SANTI],
+        ..Repo::default()
+    });
+    let enlaces = enlaces_con(mi_cita(), 0);
+    let mut viejo = cambio(Some(SANTI), "10:30");
+    viejo.visto.hora = "08:00".into();
+    let error = m.casos.cambiar_hora(&enlaces, "bueno", viejo).await;
+    assert!(matches!(error, Err(ErrorAcceso::CitaCambio)));
+    let error = m
+        .casos
+        .cambiar_hora(&enlaces, "bueno", cambio(Some(SANTI), "10:30"))
+        .await;
+    assert!(matches!(error, Err(ErrorAcceso::FranjaOcupada)));
+    let error = m
+        .casos
+        .cambiar_hora(&enlaces, "bueno", cambio(Some(SANTI), "20:00"))
+        .await;
+    assert!(matches!(error, Err(ErrorAcceso::FueraDeHorario)));
+    let tarde = enlaces_con(mi_cita(), 421);
+    let error = m
+        .casos
+        .cambiar_hora(&tarde, "bueno", cambio(Some(SANTI), "10:30"))
+        .await;
+    assert!(matches!(error, Err(ErrorAcceso::PlazoVencido)));
+    assert!(m.repo.cambios.lock().unwrap().is_empty());
 }

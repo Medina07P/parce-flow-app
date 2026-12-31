@@ -5,11 +5,12 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use application::{Cita, Enlaces, ErrorAcceso, Portada, Reservas, SolicitudCita};
+use application::{HorarioVisto, SolicitudCambio};
 use axum::{
     Json, Router,
     extract::{ConnectInfo, Path, Query, State, rejection::QueryRejection},
     http::{Extensions, HeaderMap, StatusCode},
-    routing::{get, post},
+    routing::{get, post, put},
 };
 use domain::texto_hora;
 use serde::{Deserialize, Serialize};
@@ -17,7 +18,7 @@ use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::admin::{Clave, Cuerpo};
-use crate::enlace;
+use crate::enlace::{self, EnlaceRespuesta};
 use crate::errores::ErrorApi;
 use crate::limite::Limitador;
 use crate::portafolio::PublicacionDato;
@@ -161,6 +162,7 @@ pub fn publico(casos: Arc<Reservas>, enlaces: Arc<Enlaces>, cabecera_ip: Option<
         .route("/v1/publico/cita/cancelacion", post(enlace::cancelacion))
         .route("/v1/publico/cita/calificacion", post(enlace::calificacion))
         .route("/v1/publico/cita/disponibilidad", get(horas_de_cita))
+        .route("/v1/publico/cita/horario", put(cambiar_hora))
         .with_state(Arc::new(Publico {
             casos,
             enlaces,
@@ -455,4 +457,46 @@ pub async fn horas_de_cita(
     Ok(Json(HorasRespuesta {
         horas: horas.into_iter().map(texto_hora).collect(),
     }))
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct VistoDato {
+    barbero: Uuid,
+    fecha: String,
+    hora: String,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct CambioPeticion {
+    /// Sin él, «Cualquiera».
+    barbero: Option<Uuid>,
+    fecha: String,
+    hora: String,
+    /// Lo que mostraba la página.
+    visto: VistoDato,
+}
+
+#[utoipa::path(put, path = "/v1/publico/cita/horario",
+    params(("X-Codigo-Cita" = String, Header)), request_body = CambioPeticion,
+    responses((status = 200, body = EnlaceRespuesta)))]
+pub async fn cambiar_hora(
+    State(p): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Cuerpo(c): Cuerpo<CambioPeticion>,
+) -> Result<Json<EnlaceRespuesta>, ErrorApi> {
+    p.contar_accion(&cabeceras, &extensiones)?;
+    let solicitud = SolicitudCambio {
+        barbero: c.barbero,
+        fecha: c.fecha,
+        hora: c.hora,
+        visto: HorarioVisto {
+            barbero: c.visto.barbero,
+            fecha: c.visto.fecha,
+            hora: c.visto.hora,
+        },
+    };
+    let codigo = enlace::codigo(&cabeceras)?;
+    let vista = p.casos.cambiar_hora(&p.enlaces, codigo, solicitud).await?;
+    Ok(Json(vista.into()))
 }

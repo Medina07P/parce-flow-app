@@ -88,8 +88,10 @@ pub use puertos_portafolio::{
 };
 pub use puertos_registro::{NuevoRegistro, RepositorioRegistro, ResultadoRegistro};
 pub use puertos_reservas::{
-    AltaDeCita, BarberoPublico, Cita, Local, NuevaCita, Ocupacion, Oferta, Opinion, Opiniones,
-    RepositorioReservas, ServicioPublico, VerificadorHumano,
+    AltaDeCita, BarberoPublico, CambioDeHorario, Cita, Local, NuevaCita, NuevoHorario, Ocupacion,
+    Oferta, Opinion, Opiniones, RepositorioReservas, ServicioPublico, VerificadorHumano,
 };
 pub use registro::{Registro, SolicitudRegistro, TERMINOS_VERSION};
-pub use reservas::{AUTORIZACION_VERSION, Portada, Reservas, SolicitudCita};
+pub use reservas::{
+    AUTORIZACION_VERSION, HorarioVisto, Portada, Reservas, SolicitudCambio, SolicitudCita,
+};

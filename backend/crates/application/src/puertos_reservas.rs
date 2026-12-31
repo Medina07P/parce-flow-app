@@ -129,6 +129,29 @@ pub enum AltaDeCita {
     Limite,
 }
 
+/// El cambio de hora, con lo que tenía la cita para no pisar otro cambio.
+#[derive(Debug, Clone)]
+pub struct NuevoHorario {
+    pub cita: Uuid,
+    pub barbero: Uuid,
+    pub fecha: Fecha,
+    pub inicio: u16,
+    pub duracion_min: i32,
+    pub confirmada: bool,
+    /// `AAAA-MM-DDTHH:MM:SSZ`.
+    pub inicio_antes: String,
+    pub barbero_antes: Uuid,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CambioDeHorario {
+    Hecho,
+    /// La tomó otra persona: la cita queda como estaba.
+    FranjaOcupada,
+    /// La cita ya no está como se vio.
+    CitaCambio,
+}
+
 #[async_trait]
 pub trait RepositorioReservas: Send + Sync {
     async fn local(&self, slug: &str) -> Result<Option<Local>, ErrorRepositorio>;
@@ -166,6 +189,13 @@ pub trait RepositorioReservas: Send + Sync {
     /// que además aplica el límite de citas y la clave de idempotencia.
     async fn crear(&self, local: &Local, nueva: &NuevaCita)
     -> Result<AltaDeCita, ErrorRepositorio>;
+
+    /// Cambia y audita en una transacción.
+    async fn cambiar_hora(
+        &self,
+        local: &Local,
+        nuevo: &NuevoHorario,
+    ) -> Result<CambioDeHorario, ErrorRepositorio>;
 }
 
 #[async_trait]

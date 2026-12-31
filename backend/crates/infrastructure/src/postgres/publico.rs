@@ -4,6 +4,7 @@ use application::{
     AltaDeCita, BarberoPublico, Cita, ErrorRepositorio, Local, NuevaCita, Ocupacion, Oferta,
     Opinion, Opiniones, Publicacion, Redes, RepositorioReservas, ServicioPublico,
 };
+use application::{CambioDeHorario, NuevoHorario};
 use application::{DatosPagina, MiPagina};
 use async_trait::async_trait;
 use domain::{Fecha, Jornada, MAX_CITAS_FUTURAS, POR_PAGINA_PUBLICA, Periodo, leer_hora};
@@ -511,5 +512,65 @@ impl RepositorioReservas for RepositorioPublico {
             .ok_or_else(|| ErrorRepositorio("la cita no quedó guardada".into()))?;
         tx.commit().await.map_err(fallo)?;
         Ok(AltaDeCita::Creada(creada))
+    }
+
+    async fn cambiar_hora(
+        &self,
+        local: &Local,
+        n: &NuevoHorario,
+    ) -> Result<CambioDeHorario, ErrorRepositorio> {
+        let mut tx = self.abrir(local.id).await?;
+        fijar(&mut tx, "app.cita", &n.cita.to_string()).await?;
+        let estado = if n.confirmada {
+            "confirmada"
+        } else {
+            "reservada"
+        };
+        let dia = n.fecha.to_string();
+        let cambio = sqlx::query!(
+            r#"UPDATE cita SET barbero_id = $3, estado = $8, asistencia_en = NULL,
+                   periodo = tstzrange(
+                       ($4::text::date + make_interval(mins => $5)) AT TIME ZONE $7,
+                       ($4::text::date + make_interval(mins => $6)) AT TIME ZONE $7)
+               WHERE barberia_id = $1 AND id = $2 AND barbero_id = $9
+                 AND estado IN ('reservada', 'confirmada')
+                 AND to_char(lower(periodo) AT TIME ZONE 'UTC',
+                             'YYYY-MM-DD"T"HH24:MI:SS"Z"') = $10"#,
+            local.id,
+            n.cita,
+            n.barbero,
+            dia,
+            i32::from(n.inicio),
+            i32::from(n.inicio) + n.duracion_min,
+            local.zona_horaria,
+            estado,
+            n.barbero_antes,
+            n.inicio_antes
+        )
+        .execute(&mut *tx)
+        .await;
+        match cambio {
+            Ok(hecho) if hecho.rows_affected() == 0 => return Ok(CambioDeHorario::CitaCambio),
+            Ok(_) => {}
+            // Solape, o el interbloqueo de dos cambios que se cruzan.
+            Err(sqlx::Error::Database(e))
+                if matches!(e.code().as_deref(), Some("23P01" | "40P01")) =>
+            {
+                return Ok(CambioDeHorario::FranjaOcupada);
+            }
+            Err(e) => return Err(fallo(e)),
+        }
+        let detalle = format!(r#"{{"id":"{}","antes":"{}"}}"#, n.cita, n.inicio_antes);
+        sqlx::query!(
+            "INSERT INTO auditoria (barberia_id, accion, detalle)
+             VALUES ($1, 'cita_hora_cambiada', $2::text::jsonb)",
+            local.id,
+            detalle
+        )
+        .execute(&mut *tx)
+        .await
+        .map_err(fallo)?;
+        tx.commit().await.map_err(fallo)?;
+        Ok(CambioDeHorario::Hecho)
     }
 }

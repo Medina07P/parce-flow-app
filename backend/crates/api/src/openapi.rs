@@ -72,6 +72,7 @@ use crate::{
         publico::disponibilidad,
         publico::crear_cita,
         publico::horas_de_cita,
+        publico::cambiar_hora,
         enlace::ver,
         enlace::asistencia,
         enlace::cancelacion,

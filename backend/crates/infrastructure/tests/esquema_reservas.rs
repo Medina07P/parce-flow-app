@@ -189,8 +189,11 @@ async fn el_publico_no_lee_datos_privados_ni_modifica(
         "SELECT nombre FROM cliente",
         "SELECT apellido FROM cita",
         "SELECT nota FROM cita",
-        "UPDATE cita SET periodo = periodo",
         "UPDATE cita SET precio = 0",
+        "UPDATE cita SET duracion_min = 60",
+        "UPDATE cita SET servicio_id = servicio_id",
+        "UPDATE cita SET cliente_id = cliente_id",
+        "UPDATE cita SET movida = false",
         "DELETE FROM cita",
         "UPDATE cliente SET celular = '+573111111111'",
         "UPDATE barberia SET nombre = 'x'",
@@ -283,6 +286,10 @@ async fn el_publico_solo_cambia_la_cita_de_su_enlace(
     assert_eq!(como(&mut c, &con_cita, cancelar).await.unwrap(), 1);
     let asistir = "UPDATE cita SET asistencia_en = now()";
     assert_eq!(como(&mut c, &con_cita, asistir).await.unwrap(), 1);
+    // La hora y el barbero, solo de la cita del código (spec 21, §3).
+    let mover = "UPDATE cita SET periodo = periodo, barbero_id = barbero_id";
+    assert_eq!(como(&mut c, &sin_cita, mover).await.unwrap(), 0);
+    assert_eq!(como(&mut c, &con_cita, mover).await.unwrap(), 1);
     for prohibida in [
         "UPDATE cita SET estado = 'completada'",
         "UPDATE cita SET estado = 'cancelada', cancelada_por = 'dueno'",

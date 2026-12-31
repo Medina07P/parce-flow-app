@@ -3236,6 +3236,46 @@
         }
       }
     },
+    "/v1/publico/cita/horario": {
+      "put": {
+        "tags": [
+          "publico"
+        ],
+        "operationId": "cambiar_hora",
+        "parameters": [
+          {
+            "name": "X-Codigo-Cita",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CambioPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnlaceRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/registro": {
       "post": {
         "tags": [
@@ -3894,16 +3934,28 @@
       "CambioPeticion": {
         "type": "object",
         "required": [
-          "estado",
-          "estado_visto"
+          "fecha",
+          "hora",
+          "visto"
         ],
         "properties": {
-          "estado": {
-            "$ref": "#/components/schemas/EstadoCitaCodigo"
+          "barbero": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Sin él, «Cualquiera»."
           },
-          "estado_visto": {
-            "$ref": "#/components/schemas/EstadoCitaCodigo",
-            "description": "El estado que mostraba la pantalla."
+          "fecha": {
+            "type": "string"
+          },
+          "hora": {
+            "type": "string"
+          },
+          "visto": {
+            "$ref": "#/components/schemas/VistoDato",
+            "description": "Lo que mostraba la página."
           }
         }
       },
@@ -6007,20 +6059,15 @@
       },
       "VistoDato": {
         "type": "object",
-        "description": "Lo que mostraba la pantalla.",
         "required": [
-          "estado",
-          "barbero_id",
+          "barbero",
           "fecha",
           "hora"
         ],
         "properties": {
-          "barbero_id": {
+          "barbero": {
             "type": "string",
             "format": "uuid"
-          },
-          "estado": {
-            "$ref": "#/components/schemas/EstadoCitaCodigo"
           },
           "fecha": {
             "type": "string"

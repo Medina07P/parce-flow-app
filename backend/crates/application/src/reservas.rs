@@ -17,6 +17,7 @@ use crate::{AvisosDeCambios, NovedadDeEquipo, SinAvisos};
 use crate::{DatosPagina, MiPagina};
 
 mod cambio;
+pub use cambio::{HorarioVisto, SolicitudCambio};
 
 /// Versión del texto de autorización que acepta el cliente.
 pub const AUTORIZACION_VERSION: &str = "2026-12-31.2";
@@ -208,7 +209,7 @@ impl Reservas {
             return Err(ErrorAcceso::FueraDeHorario);
         }
 
-        let mut ocupaciones = self.ocupaciones(&local, &pedido, fecha, None).await?;
+        let ocupaciones = self.ocupaciones(&local, &pedido, fecha, None).await?;
         let libres = self.libres(&local, &pedido, fecha, &ocupaciones);
         for i in candidatos(inicio, &libres) {
             let nueva = NuevaCita {
@@ -238,16 +239,27 @@ impl Reservas {
                 AltaDeCita::FranjaOcupada => {}
             }
         }
-        // ¿La hora estuvo libre alguna vez, o no es del horario?
+        Err(self.por_que_no(&local, &pedido, fecha, inicio, ocupaciones))
+    }
+
+    /// ¿La hora estuvo libre alguna vez, o no es del horario?
+    fn por_que_no(
+        &self,
+        local: &Local,
+        pedido: &Pedido,
+        fecha: Fecha,
+        inicio: u16,
+        mut ocupaciones: Vec<Ocupacion>,
+    ) -> ErrorAcceso {
         for ocupacion in &mut ocupaciones {
             ocupacion.ocupados.clear();
         }
-        let sin_citas = self.libres(&local, &pedido, fecha, &ocupaciones);
-        Err(if candidatos(inicio, &sin_citas).is_empty() {
+        let sin_citas = self.libres(local, pedido, fecha, &ocupaciones);
+        if candidatos(inicio, &sin_citas).is_empty() {
             ErrorAcceso::FueraDeHorario
         } else {
             ErrorAcceso::FranjaOcupada
-        })
+        }
     }
 
     async fn local(&self, slug: &str) -> Result<Local, ErrorAcceso> {
