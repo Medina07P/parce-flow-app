@@ -8,6 +8,7 @@ mod avisos_equipo;
 mod calificaciones;
 mod catalogo;
 mod clientes;
+mod corte;
 mod cuentas;
 mod enlace;
 mod identidad;
@@ -34,6 +35,7 @@ pub use avisos_equipo::AvisosEquipo;
 pub use calificaciones::Calificaciones;
 pub use catalogo::Catalogo;
 pub use clientes::{Clientes, PaginaClientes};
+pub use corte::{CorteDeCita, RepositorioCorte};
 pub use cuentas::{
     CitaGuardada, Corte, CuentaCliente, Cuentas, DatosCuenta, FotoCliente, MiBarberia, MisCitas,
     RepositorioCuentas, TipoFoto,

@@ -17,6 +17,7 @@ mod borrados;
 mod calificaciones;
 mod catalogo;
 mod clientes;
+mod corte;
 mod cuentas;
 mod enlace;
 mod pagina;
