@@ -2305,6 +2305,46 @@
         }
       }
     },
+    "/v1/publico/cita/calificacion": {
+      "post": {
+        "tags": [
+          "enlace"
+        ],
+        "operationId": "calificacion",
+        "parameters": [
+          {
+            "name": "X-Codigo-Cita",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalificacionPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnlaceRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/publico/cita/cancelacion": {
       "post": {
         "tags": [
@@ -2780,6 +2820,47 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "CalificableCodigo": {
+        "type": "string",
+        "enum": [
+          "disponible",
+          "hecha",
+          "vencida",
+          "no"
+        ]
+      },
+      "CalificacionDato": {
+        "type": "object",
+        "required": [
+          "estrellas",
+          "comentario"
+        ],
+        "properties": {
+          "comentario": {
+            "type": "string"
+          },
+          "estrellas": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "CalificacionPeticion": {
+        "type": "object",
+        "required": [
+          "estrellas"
+        ],
+        "properties": {
+          "comentario": {
+            "type": "string"
+          },
+          "estrellas": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -3270,7 +3351,8 @@
           "pasada",
           "en_plazo",
           "cancelar_hasta_fecha",
-          "cancelar_hasta_hora"
+          "cancelar_hasta_hora",
+          "calificable"
         ],
         "properties": {
           "asiste": {
@@ -3281,6 +3363,20 @@
           },
           "barbero": {
             "type": "string"
+          },
+          "calificable": {
+            "$ref": "#/components/schemas/CalificableCodigo"
+          },
+          "calificacion": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CalificacionDato",
+                "description": "Solo cuando ya la hizo."
+              }
+            ]
           },
           "cancelada_por": {
             "oneOf": [

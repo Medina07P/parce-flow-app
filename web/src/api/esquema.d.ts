@@ -660,6 +660,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/publico/cita/calificacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["calificacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/publico/cita/cancelacion": {
         parameters: {
             query?: never;
@@ -801,6 +817,18 @@ export interface components {
             tiktok?: string | null;
             youtube?: string | null;
         };
+        /** @enum {string} */
+        CalificableCodigo: "disponible" | "hecha" | "vencida" | "no";
+        CalificacionDato: {
+            comentario: string;
+            /** Format: int32 */
+            estrellas: number;
+        };
+        CalificacionPeticion: {
+            comentario?: string;
+            /** Format: int64 */
+            estrellas: number;
+        };
         CambioPeticion: {
             estado: components["schemas"]["EstadoCitaCodigo"];
             /** @description El estado que mostraba la pantalla. */
@@ -934,6 +962,8 @@ export interface components {
             asiste: boolean;
             barberia: string;
             barbero: string;
+            calificable: components["schemas"]["CalificableCodigo"];
+            calificacion?: null | components["schemas"]["CalificacionDato"];
             cancelada_por?: null | components["schemas"]["QuienCancelaCodigo"];
             cancelar_hasta_fecha: string;
             cancelar_hasta_hora: string;
@@ -2604,6 +2634,31 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AccionPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnlaceRespuesta"];
+                };
+            };
+        };
+    };
+    calificacion: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Codigo-Cita": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalificacionPeticion"];
             };
         };
         responses: {

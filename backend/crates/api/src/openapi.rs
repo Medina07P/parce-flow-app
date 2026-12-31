@@ -66,6 +66,7 @@ use crate::{
         enlace::ver,
         enlace::asistencia,
         enlace::cancelacion,
+        enlace::calificacion,
     )
 )]
 struct Contrato;

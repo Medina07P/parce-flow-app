@@ -3,11 +3,11 @@
 use std::sync::{Arc, Mutex};
 
 use application::{
-    AccionEnlace, CitaEnlace, Enlaces, ErrorAcceso, ErrorRepositorio, FirmaDeEnlaces, Reloj,
-    RepositorioEnlace,
+    AccionEnlace, CalificacionHecha, CitaEnlace, Enlaces, ErrorAcceso, ErrorRepositorio,
+    FirmaDeEnlaces, Reloj, RepositorioEnlace,
 };
 use async_trait::async_trait;
-use domain::{EstadoCita, Fecha, QuienCancela};
+use domain::{Calificable, EstadoCita, Fecha, QuienCancela};
 use uuid::Uuid;
 
 const BARBERIA: Uuid = Uuid::from_u128(1);
@@ -74,6 +74,9 @@ fn cita() -> CitaEnlace {
         cancelada_por: None,
         asiste: false,
         movida: false,
+        paga_hasta: dia("2027-01-31"),
+        suspendida: false,
+        calificacion: None,
     }
 }
 
@@ -100,6 +103,20 @@ impl RepositorioEnlace for Repo {
                 cita.cancelada_por = Some(QuienCancela::Cliente);
             }
         }
+        Ok(true)
+    }
+    async fn calificar(
+        &self,
+        _: Uuid,
+        _: Uuid,
+        estrellas: u8,
+        comentario: &str,
+    ) -> Result<bool, ErrorRepositorio> {
+        *self.1.lock().unwrap() += 1;
+        self.0.lock().unwrap().calificacion = Some(CalificacionHecha {
+            estrellas,
+            comentario: comentario.into(),
+        });
         Ok(true)
     }
 }
@@ -182,5 +199,70 @@ async fn no_se_actua_sobre_una_hora_que_no_se_vio() {
     ] {
         assert!(matches!(resultado, Err(ErrorAcceso::CitaCambio)));
     }
+    assert_eq!(*repo.1.lock().unwrap(), 0);
+}
+
+/// La cita ya atendida, de hace tantos días.
+fn atendida(dias: i32) -> CitaEnlace {
+    CitaEnlace {
+        estado: EstadoCita::Completada,
+        fecha: dia("2026-12-29").mas_dias(-dias),
+        ..cita()
+    }
+}
+
+#[tokio::test]
+async fn se_califica_una_vez_y_repetir_devuelve_la_primera() {
+    let (enlaces, repo) = casos(600, atendida(0));
+    let antes = enlaces.ver("bueno").await.unwrap();
+    assert_eq!(antes.calificable, Calificable::Disponible);
+    let vista = enlaces.calificar("bueno", 4, "  Bien ").await.unwrap();
+    assert_eq!(vista.calificable, Calificable::Hecha);
+    assert_eq!(vista.cita.calificacion.unwrap().comentario, "Bien");
+    let otra = enlaces.calificar("bueno", 1, "Mal").await.unwrap();
+    assert_eq!(otra.cita.calificacion.unwrap().estrellas, 4);
+    assert_eq!(*repo.1.lock().unwrap(), 1);
+}
+
+#[tokio::test]
+async fn no_se_califica_lo_que_no_toca() {
+    let no_atendida = cita();
+    let suspendida = CitaEnlace {
+        suspendida: true,
+        ..atendida(1)
+    };
+    for (caso, esperado) in [
+        (no_atendida, "cita_no_calificable"),
+        (suspendida, "cita_no_calificable"),
+        (atendida(31), "plazo_vencido"),
+    ] {
+        let (enlaces, repo) = casos(600, caso);
+        let error = enlaces.calificar("bueno", 5, "").await.err().unwrap();
+        let visto = match error {
+            ErrorAcceso::CitaNoCalificable => "cita_no_calificable",
+            ErrorAcceso::PlazoVencido => "plazo_vencido",
+            _ => "otro",
+        };
+        assert_eq!(visto, esperado);
+        assert_eq!(*repo.1.lock().unwrap(), 0);
+    }
+}
+
+#[tokio::test]
+async fn no_entran_datos_fuera_de_rango() {
+    let (enlaces, repo) = casos(600, atendida(1));
+    let largo = "a".repeat(281);
+    for (estrellas, comentario, campo) in [
+        (0, "", "estrellas"),
+        (6, "", "estrellas"),
+        (5, largo.as_str(), "comentario"),
+    ] {
+        let resultado = enlaces.calificar("bueno", estrellas, comentario).await;
+        assert!(matches!(resultado, Err(ErrorAcceso::DatoNoValido(c)) if c == campo));
+    }
+    assert!(matches!(
+        enlaces.calificar("otro", 5, "").await,
+        Err(ErrorAcceso::CitaNoEncontrada)
+    ));
     assert_eq!(*repo.1.lock().unwrap(), 0);
 }

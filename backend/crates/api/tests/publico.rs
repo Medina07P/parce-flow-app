@@ -495,3 +495,51 @@ async fn el_enlace_de_un_cliente_anonimizado_no_abre(
     assert_eq!(estado, StatusCode::NOT_FOUND, "{error}");
     assert_eq!(error["codigo"], "cita_no_encontrada");
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn desde_el_enlace_se_califica_la_cita_atendida(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let p = preparar(opciones).await;
+    let (codigo, _) = con_enlace(&p).await;
+    let pedido = json!({"estrellas": 4, "comentario": "Muy bien"});
+    let ruta = "/calificacion";
+
+    let (estado, error) = enlace(&p.app, ruta, &codigo, Some(&pedido)).await;
+    assert_eq!(estado, StatusCode::CONFLICT, "{error}");
+    assert_eq!(error["codigo"], "cita_no_calificable");
+
+    // Atendida hoy: el plazo se cuenta desde la fecha de la cita.
+    sqlx::query(
+        "UPDATE cita SET estado = 'completada',
+                periodo = tstzrange(now() - interval '1 hour', now())",
+    )
+    .execute(&p.dueno)
+    .await
+    .unwrap();
+    let (_, vista) = enlace(&p.app, "", &codigo, None).await;
+    assert_eq!(vista["calificable"], "disponible");
+    assert_eq!(vista["calificacion"], Value::Null);
+
+    let (estado, vista) = enlace(&p.app, ruta, &codigo, Some(&pedido)).await;
+    assert_eq!(estado, StatusCode::OK, "{vista}");
+    assert_eq!(vista["calificable"], "hecha");
+    assert_eq!(vista["calificacion"]["estrellas"], 4);
+    let (estado, _) = enlace(&p.app, ruta, &codigo, Some(&pedido)).await;
+    assert_eq!(estado, StatusCode::OK);
+    let fila: (i64, String) = sqlx::query_as("SELECT count(*), min(nombre) FROM calificacion")
+        .fetch_one(&p.dueno)
+        .await
+        .unwrap();
+    assert_eq!(fila, (1, "Camila".to_owned()));
+    let anotadas: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM auditoria WHERE accion = 'cita_calificada' AND usuario_id IS NULL",
+    )
+    .fetch_one(&p.dueno)
+    .await
+    .unwrap();
+    assert_eq!(anotadas, 1);
+    let (estado, _) = enlace(&p.app, ruta, &format!("{codigo}x"), Some(&pedido)).await;
+    assert_eq!(estado, StatusCode::NOT_FOUND);
+}

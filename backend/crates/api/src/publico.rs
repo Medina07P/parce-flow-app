@@ -94,6 +94,7 @@ pub fn publico(casos: Arc<Reservas>, enlaces: Arc<Enlaces>, cabecera_ip: Option<
         .route("/v1/publico/cita", get(enlace::ver))
         .route("/v1/publico/cita/asistencia", post(enlace::asistencia))
         .route("/v1/publico/cita/cancelacion", post(enlace::cancelacion))
+        .route("/v1/publico/cita/calificacion", post(enlace::calificacion))
         .with_state(Arc::new(Publico {
             casos,
             enlaces,

@@ -4,8 +4,8 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use domain::{
-    EstadoCita, Fecha, QuienCancela, Respuesta, antes_de, cancelar_desde_enlace,
-    confirmar_asistencia,
+    Calificable, EstadoBarberia, EstadoCita, Fecha, QuienCancela, Respuesta, antes_de, calificable,
+    cancelar_desde_enlace, confirmar_asistencia, estrellas_validas, leer_comentario,
 };
 use uuid::Uuid;
 
@@ -48,6 +48,15 @@ pub struct CitaEnlace {
     pub asiste: bool,
     /// El equipo le cambió la hora alguna vez.
     pub movida: bool,
+    pub paga_hasta: Fecha,
+    pub suspendida: bool,
+    pub calificacion: Option<CalificacionHecha>,
+}
+
+#[derive(Debug, Clone)]
+pub struct CalificacionHecha {
+    pub estrellas: u8,
+    pub comentario: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -72,6 +81,15 @@ pub trait RepositorioEnlace: Send + Sync {
         accion: AccionEnlace,
         inicio_utc: &str,
     ) -> Result<bool, ErrorRepositorio>;
+
+    /// Guarda y audita; `false` si ya estaba calificada o dejó de estar atendida.
+    async fn calificar(
+        &self,
+        barberia: Uuid,
+        cita: Uuid,
+        estrellas: u8,
+        comentario: &str,
+    ) -> Result<bool, ErrorRepositorio>;
 }
 
 pub struct VistaEnlace {
@@ -81,6 +99,7 @@ pub struct VistaEnlace {
     /// Todavía se puede cancelar.
     pub en_plazo: bool,
     pub cancelar_hasta: (Fecha, u16),
+    pub calificable: Calificable,
 }
 
 pub struct Enlaces {
@@ -126,6 +145,42 @@ impl Enlaces {
         self.actuar(codigo, visto, AccionEnlace::Cancelar).await
     }
 
+    pub async fn calificar(
+        &self,
+        codigo: &str,
+        estrellas: i64,
+        comentario: &str,
+    ) -> Result<VistaEnlace, ErrorAcceso> {
+        let (barberia, id) = self.leer(codigo)?;
+        let vista = self.vista(barberia, id).await?;
+        match vista.calificable {
+            Calificable::Hecha => return Ok(vista),
+            Calificable::Vencida => return Err(ErrorAcceso::PlazoVencido),
+            Calificable::No => return Err(ErrorAcceso::CitaNoCalificable),
+            Calificable::Disponible => {}
+        }
+        let estrellas = u8::try_from(estrellas)
+            .ok()
+            .filter(|n| estrellas_validas((*n).into()))
+            .ok_or(ErrorAcceso::DatoNoValido("estrellas"))?;
+        let comentario =
+            leer_comentario(comentario).ok_or(ErrorAcceso::DatoNoValido("comentario"))?;
+        if !self
+            .repositorio
+            .calificar(barberia, id, estrellas, &comentario)
+            .await?
+        {
+            // Dos envíos a la vez: el segundo encuentra que ya está.
+            let ahora = self.vista(barberia, id).await?;
+            return match ahora.calificable {
+                Calificable::Hecha => Ok(ahora),
+                _ => Err(ErrorAcceso::CitaNoCalificable),
+            };
+        }
+        self.senal.avisar(vista.cita.senal).await;
+        self.vista(barberia, id).await
+    }
+
     fn leer(&self, codigo: &str) -> Result<(Uuid, Uuid), ErrorAcceso> {
         self.firma.leer(codigo).ok_or(ErrorAcceso::CitaNoEncontrada)
     }
@@ -140,8 +195,17 @@ impl Enlaces {
         let zona = &cita.zona_horaria;
         // Validado al guardarse: de 0 a 48 horas.
         let plazo_min = cita.plazo_h * 60;
+        let hoy = self.reloj.hoy(zona);
+        let recibe =
+            EstadoBarberia::calcular(hoy, cita.paga_hasta, cita.suspendida).recibe_reservas();
         Ok(VistaEnlace {
-            hoy: self.reloj.hoy(zona),
+            calificable: calificable(
+                cita.estado,
+                hoy.dias() - cita.fecha.dias(),
+                cita.calificacion.is_some(),
+                recibe,
+            ),
+            hoy,
             pasada: self.reloj.ahora(zona, 0) >= empieza,
             en_plazo: self.reloj.ahora(zona, plazo_min) <= empieza,
             cancelar_hasta: antes_de(

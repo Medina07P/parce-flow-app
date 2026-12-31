@@ -26,7 +26,8 @@ pub use agendar::{PedidoCita, PedidoMover, Turno};
 pub use catalogo::Catalogo;
 pub use clientes::{Clientes, PaginaClientes};
 pub use enlace::{
-    AccionEnlace, CitaEnlace, Enlaces, FirmaDeEnlaces, RepositorioEnlace, VistaEnlace,
+    AccionEnlace, CalificacionHecha, CitaEnlace, Enlaces, FirmaDeEnlaces, RepositorioEnlace,
+    VistaEnlace,
 };
 pub use identidad::{ErrorAcceso, Identidades, Miembro, Panel, Yo};
 pub use pagina::PaginaLocal;
