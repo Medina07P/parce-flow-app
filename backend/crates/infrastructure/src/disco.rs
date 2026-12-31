@@ -15,6 +15,11 @@ impl AlmacenEnDisco {
         Self(carpeta)
     }
 
+    /// Las fotos de los clientes: en una subcarpeta que el almacén público no alcanza.
+    pub fn privado(carpeta: PathBuf) -> Self {
+        Self(carpeta.join("privadas"))
+    }
+
     fn ruta(&self, nombre: &str) -> Option<(PathBuf, TipoImagen)> {
         Some((self.0.join(nombre), tipo_de(nombre)?))
     }

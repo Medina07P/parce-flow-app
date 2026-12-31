@@ -110,23 +110,32 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Arc::new(RelojSistema),
     );
     // Con R2 configurado las fotos y las marcas van allá; si no, a una carpeta local.
-    let (fotos, borrados): (Arc<dyn AlmacenDeImagenes>, Arc<dyn RegistroDeBorrados>) =
-        match variable("R2_BUCKET") {
-            Ok(bucket) => {
-                let r2 = Arc::new(R2::new(
+    // Las de los clientes van aparte, bajo `privadas/`.
+    type Almacenes = (
+        Arc<dyn AlmacenDeImagenes>,
+        Arc<dyn AlmacenDeImagenes>,
+        Arc<dyn RegistroDeBorrados>,
+    );
+    let (fotos, privadas, borrados): Almacenes = match variable("R2_BUCKET") {
+        Ok(bucket) => {
+            let nuevo = || -> Result<R2, Box<dyn std::error::Error>> {
+                Ok(R2::new(
                     &variable("R2_CUENTA")?,
                     &bucket,
                     variable("R2_ACCESS_KEY_ID")?,
                     variable("R2_SECRET_ACCESS_KEY")?,
-                )?);
-                (r2.clone(), r2)
-            }
-            Err(_) => {
-                let carpeta = variable("CARPETA_FOTOS").unwrap_or_else(|_| "datos/fotos".into());
-                let disco = Arc::new(AlmacenEnDisco::new(carpeta.into()));
-                (disco.clone(), disco)
-            }
-        };
+                )?)
+            };
+            let r2 = Arc::new(nuevo()?);
+            (r2.clone(), Arc::new(nuevo()?.privado()), r2)
+        }
+        Err(_) => {
+            let carpeta = variable("CARPETA_FOTOS").unwrap_or_else(|_| "datos/fotos".into());
+            let disco = Arc::new(AlmacenEnDisco::new(carpeta.clone().into()));
+            let privado = Arc::new(AlmacenEnDisco::privado(carpeta.into()));
+            (disco.clone(), privado, disco)
+        }
+    };
     let catalogo = Catalogo::new(
         identidades.clone(),
         Arc::new(RepositorioPostgres::new(base.clone())),
