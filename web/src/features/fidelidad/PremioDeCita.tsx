@@ -12,12 +12,15 @@ export function PremioDeCita({
   cita,
   moneda,
   cambiada,
+  avisar,
 }: {
   barberia: string;
   cita: string;
   moneda: string;
   /** El valor de la cita cambió. */
   cambiada: () => void;
+  /** El enlace de WhatsApp; sin celular no hay. */
+  avisar?: (descuento: number) => string | null;
 }) {
   const base = `/barberias/${barberia}/citas/${cita}`;
   const [estado, , recargar] = useRecurso<FidelidadCita>(`${base}/fidelidad`);
@@ -33,16 +36,26 @@ export function PremioDeCita({
     cambiada();
   }
 
+  const ganado = f.aplicado ? null : f.ganado;
+  const whatsapp = ganado != null ? avisar?.(ganado) : null;
+
   return (
     <div className="space-y-2 rounded-2xl border-2 border-borde p-3">
       <p className="flex items-center gap-2 font-bold">
         <Gift aria-hidden size={18} />
         {f.aplicado
           ? `Premio aplicado: −${pesos(f.aplicado.valor, moneda)}`
-          : f.premio != null
-            ? `Tiene premio: ${descuento(f.premio)}`
-            : `Lleva ${f.sellos} de ${f.cortes}`}
+          : ganado != null
+            ? `Completó la tarjeta: ganó ${descuento(ganado)}`
+            : f.premio != null
+              ? `Tiene premio: ${descuento(f.premio)}`
+              : `Lleva ${f.sellos} de ${f.cortes}`}
       </p>
+      {whatsapp && (
+        <a className="boton w-full" href={whatsapp} target="_blank" rel="noreferrer">
+          Avisar por WhatsApp
+        </a>
+      )}
       {!f.aplicado && f.premio != null && !f.participa && (
         <p className="text-sm text-suave">Esta cita no tiene un servicio que participe.</p>
       )}

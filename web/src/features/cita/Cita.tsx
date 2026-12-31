@@ -283,7 +283,7 @@ function Vista({
               Escribir por WhatsApp
             </a>
           )}
-          <AvisarCita codigo={codigo} />
+          <AvisarCita codigo={codigo} premios={cita.anuncia_premios} />
           {cita.mapa && <ComoLlegar mapa={cita.mapa} ancho />}
           <BotonCalendario cita={cita} barberia={cita.barberia} enlace={enlaceCita(codigo)} />
           {whatsapp && cita.en_plazo && (

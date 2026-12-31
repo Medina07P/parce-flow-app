@@ -128,3 +128,13 @@ test('se ofrece al terminar la reserva', () => {
   );
   expect(pedir()).not.toBeNull();
 });
+
+test('los premios van aparte y sin marcar', async () => {
+  render(<AvisarCita codigo="abc" premios />);
+  const casilla = screen.getByRole('checkbox', { name: 'Avisarme también de mis premios' });
+  expect((casilla as HTMLInputElement).checked).toBe(false);
+  fireEvent.click(casilla);
+  fireEvent.click(pedir()!);
+  await screen.findByText('Te avisaremos antes de tu cita');
+  expect(avisos.activarAvisos).toHaveBeenCalledWith('abc', true);
+});

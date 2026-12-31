@@ -30,3 +30,23 @@ test('avisa que tiene premio y lo aplica', async () => {
   await waitFor(() => expect(cambiada).toHaveBeenCalled());
   expect(fetchFalso.mock.calls.some(([, o]) => o?.method === 'POST')).toBe(true);
 });
+
+test('al completar la tarjeta ofrece avisar por WhatsApp', async () => {
+  apiFalsa({
+    '/v1/barberias/1/citas/c1/fidelidad': [200, { ...CON_PREMIO, premio: null, ganado: 100 }],
+  });
+  render(
+    <ProveedorSesion auth={authFalsa(ANA)}>
+      <PremioDeCita
+        barberia="1"
+        cita="c1"
+        moneda="COP"
+        cambiada={vi.fn()}
+        avisar={(p) => `https://wa.me/573000000000?text=${p}`}
+      />
+    </ProveedorSesion>,
+  );
+  await screen.findByText('Completó la tarjeta: ganó gratis');
+  const enlace = screen.getByRole('link', { name: 'Avisar por WhatsApp' });
+  expect(enlace.getAttribute('href')).toContain('text=100');
+});

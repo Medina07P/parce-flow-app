@@ -17,6 +17,7 @@ export function Tiquete({
   moneda,
   aNombreDe,
   otra,
+  premios,
 }: {
   cita: CitaCreada;
   barberia: string;
@@ -24,6 +25,7 @@ export function Tiquete({
   moneda: string;
   aNombreDe: string;
   otra: () => void;
+  premios?: boolean;
 }) {
   const cuando = fechaLarga(cita.fecha);
   const mensaje = `Hola, reservé ${cita.servicio} el ${cuando.toLowerCase()} a las ${hora12(cita.hora)}. Soy ${aNombreDe}.`;
@@ -63,7 +65,7 @@ export function Tiquete({
         </Link>
       </div>
       <BotonGuardar codigo={cita.codigo} alReservar />
-      <AvisarCita codigo={cita.codigo} />
+      <AvisarCita codigo={cita.codigo} premios={premios} />
       <BotonCalendario cita={cita} barberia={barberia} enlace={enlaceCita(cita.codigo)} />
       <p className="text-center text-sm text-suave">
         El evento del calendario también lleva el enlace.

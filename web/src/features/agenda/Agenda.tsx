@@ -19,8 +19,9 @@ import { AvisarCambio } from './AvisarCambio';
 import { Columna, Punto } from './Columna';
 import { CorteDeCliente } from './CorteDeCliente';
 import { PremioDeCita } from '../fidelidad/PremioDeCita';
+import { useGanoPremio } from '../fidelidad/useGanoPremio';
 import { HojaCita } from './HojaCita';
-import { mensajeCambio } from './mensajes';
+import { mensajeCambio, mensajePremio } from './mensajes';
 import { Semana } from './Semana';
 import { SinSenal } from './SinSenal';
 import { minutos, otroDia, textoHora, tituloDia } from './textos';
@@ -93,6 +94,7 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
   const quitarAviso = useCallback(() => setAviso(''), []);
   const sinSenal = useSenal(barberia.id, recargar);
   const cola = useCola();
+  const ganoPremio = useGanoPremio(barberia.id);
   useGuardarSemana(barberia.id);
   const conectado = useConectado();
   useEffect(() => {
@@ -288,6 +290,7 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
                 cita={cita.id}
                 moneda={barberia.moneda}
                 cambiada={recargar}
+                avisar={(p) => mensajePremio(cita, barberia.nombre, p)}
               />
             )
           }
@@ -304,9 +307,10 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
               if (fallo.codigo !== 'cita_cambio') return;
               setAbierta(null);
               recargar();
-            }).then((hecho) => {
+            }).then(async (hecho) => {
               if (!hecho) return;
-              setAbierta(null);
+              // Si completó la tarjeta, la hoja se queda para avisarle.
+              if (!(hacia === 'completada' && (await ganoPremio(cita.id)))) setAbierta(null);
               setAviso(hecho);
               recargar();
             })

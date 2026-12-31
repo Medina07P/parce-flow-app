@@ -231,6 +231,7 @@ function Recorrido({
         barberia={portada.nombre}
         whatsapp={portada.whatsapp}
         moneda={portada.moneda}
+        premios={!!portada.fidelidad}
         aNombreDe={`${datos.nombre.trim()} ${datos.apellido.trim()}`}
         otra={() => {
           setCita(null);

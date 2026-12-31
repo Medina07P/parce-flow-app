@@ -44,13 +44,13 @@ async function obtenerToken(): Promise<string | null> {
 
 export const avisosActivos = (codigo: string) => localStorage.getItem(marca(codigo)) !== null;
 
-export async function activarAvisos(codigo: string): Promise<boolean> {
+export async function activarAvisos(codigo: string, premios = false): Promise<boolean> {
   const token = await obtenerToken();
   if (!token) return false;
   const { cita } = await pedir<{ cita: string }>(RUTA, null, {
     metodo: 'PUT',
     cabeceras: { 'X-Codigo-Cita': codigo },
-    cuerpo: { token },
+    cuerpo: { token, premios },
   });
   // El aviso solo trae la cita: aquí queda qué enlace abrir al tocarlo.
   const cache = await caches.open('avisos');

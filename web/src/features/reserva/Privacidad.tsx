@@ -1,7 +1,7 @@
 import { Contacto, Lista, Seccion } from '../legal/partes';
 
 // La misma versión que la API guarda con cada autorización (AUTORIZACION_VERSION).
-const VERSION = '2026-12-31.2';
+const VERSION = '2026-12-31.3';
 
 export function Privacidad() {
   return (
@@ -61,7 +61,8 @@ export function Privacidad() {
           </li>
           <li>
             <b>Si activas los avisos:</b> un identificador de tu dispositivo, para avisarte. Los
-            avisos pasan por los servidores de Google.
+            avisos pasan por los servidores de Google. Si además aceptas los avisos de premios, se
+            conserva hasta un año después de la cita.
           </li>
           <li>
             <b>Datos técnicos,</b> como la dirección IP, para proteger el servicio de abusos. Se
