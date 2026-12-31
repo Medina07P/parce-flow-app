@@ -18,6 +18,9 @@ export function Lista({ children }: { children: ReactNode }) {
 export function Contacto() {
   return (
     <Lista>
+      <li>Nombre: Jarol Herney Medina Perafan, persona natural.</li>
+      <li>Cédula de ciudadanía: 1002805933.</li>
+      <li>Domicilio y dirección de notificaciones: Cra 52B #3D-06, Popayán, Cauca, Colombia.</li>
       <li>
         Correo:{' '}
         <a className="font-bold text-acento underline" href={`mailto:${CORREO}`}>

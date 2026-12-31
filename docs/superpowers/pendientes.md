@@ -19,7 +19,7 @@ El entorno de pruebas ya está publicado; `/v1/salud` y la página responden. En
 | Pendiente | Detalle |
 |---|---|
 | Enviar correos desde la aplicación: clave de API de Resend como secreto y Resend en la política de `/privacidad` | Va con las invitaciones por correo. La recepción en `privacidad@parceflow.com` y `envios.parceflow.com` quedaron probados y verificados el 2026-12-30 |
-| Añadir a `/privacidad` y `/terminos` nombre o razón social, NIT o documento, ciudad y dirección de notificación (Decreto 1074 de 2015, art. 2.2.2.25.3.1; Ley 1480, art. 50 a) y subir la versión | Bloquea el cumplimiento. El 2026-12-30 solo se publicaron correo y teléfono. Que un abogado revise los dos textos |
+| Que un abogado revise `/privacidad` y `/terminos`, y actualizar los datos del responsable si se crea la SAS (subiendo la versión) | El nombre, documento y dirección se publicaron el 2026-12-30 |
 | Verificar pruebas, tanda 1 | Entrar con Google y con correo, sin avisos de CSP; superadministrador; dos barberías que no se vean entre sí |
 | Verificar pruebas, tanda 2 | Reserva desde el celular con Turnstile; la cita llega sola a la agenda; foto que sigue tras publicar otra revisión; anonimizar y ver la marca en R2; registros de Cloud Run sin IP |
 | Confirmar detalles de las cuentas | Regla `mensuales/` de R2 en 365 días (quedó en 368); presupuesto de 1 USD en Google Cloud; revisar un token de API de Cloudflare que no se reconoce |
