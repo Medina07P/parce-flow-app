@@ -142,11 +142,14 @@ function Recorrido({
     const nuevos = eleccion.servicios.includes(id)
       ? eleccion.servicios.filter((s) => s !== id)
       : [...eleccion.servicios, id];
-    const sigue = portada.barberos.some((b) => b.id === barbero && hacen(b, nuevos));
+    // «Cualquiera» sigue si queda alguien; un barbero, si hace todos.
+    const sigue = portada.barberos.some(
+      (b) => (barbero === CUALQUIERA || b.id === barbero) && hacen(b, nuevos),
+    );
     setSalta(false);
     elegir({
       servicios: nuevos,
-      barbero: barbero === CUALQUIERA || sigue ? barbero : null,
+      barbero: sigue ? barbero : null,
       hora: null,
     });
   }

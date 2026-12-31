@@ -200,17 +200,20 @@ impl Agenda {
         if !fecha_agendable(m.hoy, p.turno.fecha) {
             return Err(ErrorAcceso::DatoNoValido("fecha"));
         }
-        if !servicios_elegidos_validos(&p.turno.servicios) {
+        // Quien manda solo el primero no conoce los demás: no se le quitan a la cita.
+        let elegidos = if p.solo_uno && p.turno.servicios == [cita.servicio_id] {
+            cita.servicios.iter().map(|s| s.id).collect()
+        } else {
+            p.turno.servicios.clone()
+        };
+        if !servicios_elegidos_validos(&elegidos) {
             return Err(ErrorAcceso::DatoNoValido("servicio"));
         }
         let tenia = |id: &Uuid| cita.servicios.iter().any(|s| s.id == *id);
-        let cambian =
-            p.turno.servicios.len() != cita.servicios.len() || !p.turno.servicios.iter().all(tenia);
+        let cambian = elegidos.len() != cita.servicios.len() || !elegidos.iter().all(tenia);
         // Con el mismo barbero, lo que ya tenía no se vuelve a comprobar.
         let otro_barbero = p.turno.barbero != cita.barbero_id;
-        let por_comprobar: Vec<Uuid> = p
-            .turno
-            .servicios
+        let por_comprobar: Vec<Uuid> = elegidos
             .iter()
             .filter(|id| otro_barbero || !tenia(id))
             .copied()
@@ -225,9 +228,7 @@ impl Agenda {
         let mut servicios = None;
         if cambian {
             // Los que siguen conservan lo acordado; los nuevos entran con el catálogo.
-            let lineas = p
-                .turno
-                .servicios
+            let lineas = elegidos
                 .iter()
                 .map(|id| {
                     cita.servicios

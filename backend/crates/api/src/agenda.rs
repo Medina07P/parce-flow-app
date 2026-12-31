@@ -447,6 +447,7 @@ pub async fn mover(
     let pedido = PedidoMover {
         clave,
         cita,
+        solo_uno: p.servicios.is_empty(),
         turno: Turno {
             barbero: p.barbero_id,
             servicios: elegidos(p.servicios, p.servicio_id),
