@@ -98,6 +98,7 @@ fn cita(id: Uuid, barbero: Uuid, minuto: u16, estado: EstadoCita) -> CitaAgenda 
         cancelada_por: None,
         en_permiso: false,
         asiste: false,
+        estrellas: None,
         codigo: None,
     }
 }

@@ -2,9 +2,9 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 
 use application::{
-    Administracion, Agenda, AlmacenDeImagenes, Catalogo, Clientes, Enlaces, FirmaDeEnlaces,
-    Identidades, PaginaLocal, Permisos, Portafolio, RegistroDeBorrados, Reservas, SenalDeCambios,
-    SinSenal,
+    Administracion, Agenda, AlmacenDeImagenes, Calificaciones, Catalogo, Clientes, Enlaces,
+    FirmaDeEnlaces, Identidades, PaginaLocal, Permisos, Portafolio, RegistroDeBorrados, Reservas,
+    SenalDeCambios, SinSenal,
 };
 use infrastructure::disco::AlmacenEnDisco;
 use infrastructure::enlace::FirmaHmac;
@@ -90,6 +90,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Arc::new(RepositorioPostgres::new(base.clone())),
         fotos.clone(),
     );
+    let calificaciones = Calificaciones::new(
+        identidades.clone(),
+        Arc::new(RepositorioPostgres::new(base.clone())),
+    );
     let permisos = Permisos::new(
         identidades.clone(),
         Arc::new(RepositorioPostgres::new(base.clone())),
@@ -133,6 +137,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .merge(api::clientes(Arc::new(clientes)))
     .merge(api::portafolio(Arc::new(portafolio)))
     .merge(api::pagina(Arc::new(pagina)))
+    .merge(api::calificaciones(Arc::new(calificaciones)))
     .merge(api::publico(
         Arc::new(reservas),
         Arc::new(enlaces),

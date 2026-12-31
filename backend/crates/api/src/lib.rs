@@ -3,6 +3,7 @@
 mod admin;
 mod agenda;
 mod borde;
+mod calificaciones;
 mod catalogo;
 mod clientes;
 mod enlace;
@@ -31,6 +32,7 @@ struct Salud {
 }
 
 pub use borde::{Salida, borde, borde_con};
+pub use calificaciones::calificaciones;
 pub use clientes::clientes;
 pub use openapi::contrato;
 pub use pagina::pagina;

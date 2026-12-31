@@ -28,6 +28,8 @@ pub struct CitaAgenda {
     pub en_permiso: bool,
     /// El cliente dijo desde su enlace que asiste.
     pub asiste: bool,
+    /// Las que dio el cliente, si la calificó.
+    pub estrellas: Option<u8>,
     /// Del enlace de la cita, para escribirle. Lo pone el caso de uso.
     pub codigo: Option<String>,
 }

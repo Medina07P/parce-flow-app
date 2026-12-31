@@ -3,6 +3,7 @@
 mod admin;
 mod agenda;
 mod agendar;
+mod calificaciones;
 mod catalogo;
 mod clientes;
 mod enlace;
@@ -12,6 +13,7 @@ mod permisos;
 mod portafolio;
 mod puertos;
 mod puertos_agenda;
+mod puertos_calificaciones;
 mod puertos_catalogo;
 mod puertos_clientes;
 mod puertos_pagina;
@@ -23,6 +25,7 @@ mod reservas;
 pub use admin::{Administracion, Detalle, Resumen, SolicitudBarberia, SolicitudPago};
 pub use agenda::{Agenda, DiaAgenda, ResumenDia};
 pub use agendar::{PedidoCita, PedidoMover, Turno};
+pub use calificaciones::Calificaciones;
 pub use catalogo::Catalogo;
 pub use clientes::{Clientes, PaginaClientes};
 pub use enlace::{
@@ -42,6 +45,9 @@ pub use puertos::{
 pub use puertos_agenda::{
     AltaPanel, CitaAgenda, Columna, Movida, NuevaCitaPanel, OrdenCambio, RepositorioAgenda,
     Resultado, Visto,
+};
+pub use puertos_calificaciones::{
+    CalificacionEquipo, PaginaCalificaciones, RepositorioCalificaciones,
 };
 pub use puertos_catalogo::{
     Acceso, Ajustes, AlmacenDeImagenes, Barbero, DatosBarbero, DatosPerfil, DatosServicio,

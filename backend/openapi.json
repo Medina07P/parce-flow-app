@@ -1031,6 +1031,99 @@
         }
       }
     },
+    "/v1/barberias/{id}/calificaciones": {
+      "get": {
+        "tags": [
+          "calificaciones"
+        ],
+        "operationId": "listar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "barbero",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalificacionesRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/calificaciones/{cita}": {
+      "patch": {
+        "tags": [
+          "calificaciones"
+        ],
+        "operationId": "ocultar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cita",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OcultarPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/citas": {
       "post": {
         "tags": [
@@ -2910,6 +3003,50 @@
           }
         }
       },
+      "CalificacionDelEquipo": {
+        "type": "object",
+        "required": [
+          "cita_id",
+          "barbero_id",
+          "barbero",
+          "estrellas",
+          "nombre",
+          "comentario",
+          "fecha",
+          "oculta"
+        ],
+        "properties": {
+          "barbero": {
+            "type": "string"
+          },
+          "barbero_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cita_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "comentario": {
+            "type": "string"
+          },
+          "estrellas": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "fecha": {
+            "type": "string",
+            "description": "`AAAA-MM-DD`."
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "oculta": {
+            "type": "boolean"
+          }
+        }
+      },
       "CalificacionPeticion": {
         "type": "object",
         "required": [
@@ -2922,6 +3059,37 @@
           "estrellas": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "CalificacionesRespuesta": {
+        "type": "object",
+        "required": [
+          "total",
+          "hay_mas",
+          "lista"
+        ],
+        "properties": {
+          "hay_mas": {
+            "type": "boolean"
+          },
+          "lista": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalificacionDelEquipo"
+            }
+          },
+          "promedio": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           }
         }
       },
@@ -3007,6 +3175,15 @@
           },
           "estado": {
             "$ref": "#/components/schemas/EstadoCitaCodigo"
+          },
+          "estrellas": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Solo en las citas atendidas que se calificaron.",
+            "minimum": 0
           },
           "fecha": {
             "type": "string"
@@ -3842,6 +4019,17 @@
           },
           "zona_horaria": {
             "type": "string"
+          }
+        }
+      },
+      "OcultarPeticion": {
+        "type": "object",
+        "required": [
+          "oculta"
+        ],
+        "properties": {
+          "oculta": {
+            "type": "boolean"
           }
         }
       },

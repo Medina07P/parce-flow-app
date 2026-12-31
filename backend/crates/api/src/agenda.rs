@@ -96,6 +96,9 @@ pub struct CitaAgendaRespuesta {
     en_permiso: bool,
     /// El cliente dijo desde su enlace que asiste.
     asiste: bool,
+    /// Solo en las citas atendidas que se calificaron.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    estrellas: Option<u8>,
     /// Del enlace de la cita; va solo con el celular.
     #[serde(skip_serializing_if = "Option::is_none")]
     codigo: Option<String>,
@@ -120,6 +123,7 @@ impl From<CitaAgenda> for CitaAgendaRespuesta {
             cancelada_por: c.cancelada_por.map(Into::into),
             en_permiso: c.en_permiso,
             asiste: c.asiste,
+            estrellas: c.estrellas,
             codigo: c.codigo,
         }
     }

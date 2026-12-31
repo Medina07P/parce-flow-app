@@ -1,7 +1,8 @@
 use utoipa::OpenApi;
 
 use crate::{
-    admin, agenda, catalogo, clientes, enlace, identidad, pagina, permisos, portafolio, publico,
+    admin, agenda, calificaciones, catalogo, clientes, enlace, identidad, pagina, permisos,
+    portafolio, publico,
 };
 
 #[derive(OpenApi)]
@@ -53,6 +54,8 @@ use crate::{
         portafolio::album,
         portafolio::publicar,
         portafolio::quitar,
+        calificaciones::listar,
+        calificaciones::ocultar,
         pagina::ver,
         pagina::guardar,
         pagina::poner_logo,

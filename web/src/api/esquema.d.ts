@@ -276,6 +276,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/calificaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/calificaciones/{cita}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["ocultar"];
+        trace?: never;
+    };
     "/v1/barberias/{id}/citas": {
         parameters: {
             query?: never;
@@ -844,10 +876,32 @@ export interface components {
             /** Format: int32 */
             estrellas: number;
         };
+        CalificacionDelEquipo: {
+            barbero: string;
+            /** Format: uuid */
+            barbero_id: string;
+            /** Format: uuid */
+            cita_id: string;
+            comentario: string;
+            /** Format: int32 */
+            estrellas: number;
+            /** @description `AAAA-MM-DD`. */
+            fecha: string;
+            nombre: string;
+            oculta: boolean;
+        };
         CalificacionPeticion: {
             comentario?: string;
             /** Format: int64 */
             estrellas: number;
+        };
+        CalificacionesRespuesta: {
+            hay_mas: boolean;
+            lista: components["schemas"]["CalificacionDelEquipo"][];
+            /** Format: double */
+            promedio?: number | null;
+            /** Format: int32 */
+            total: number;
         };
         CambioPeticion: {
             estado: components["schemas"]["EstadoCitaCodigo"];
@@ -871,6 +925,11 @@ export interface components {
             /** @description Sigue en pie dentro de un permiso aprobado. Solo lo dicen la agenda y las afectadas. */
             en_permiso: boolean;
             estado: components["schemas"]["EstadoCitaCodigo"];
+            /**
+             * Format: int32
+             * @description Solo en las citas atendidas que se calificaron.
+             */
+            estrellas?: number | null;
             fecha: string;
             hora: string;
             /** Format: uuid */
@@ -1101,6 +1160,9 @@ export interface components {
             paga_hasta?: string | null;
             slug: string;
             zona_horaria: string;
+        };
+        OcultarPeticion: {
+            oculta: boolean;
         };
         OpinionDato: {
             comentario: string;
@@ -1947,6 +2009,54 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AlbumRespuesta"];
                 };
+            };
+        };
+    };
+    listar: {
+        parameters: {
+            query?: {
+                barbero?: string;
+                pagina?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalificacionesRespuesta"];
+                };
+            };
+        };
+    };
+    ocultar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cita: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OcultarPeticion"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
