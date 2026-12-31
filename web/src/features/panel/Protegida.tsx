@@ -1,16 +1,27 @@
 import { LogOut } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Navigate } from 'react-router';
 import { olvidarAvisosEquipo } from '../../api/avisos';
+import { Confirmar } from '../../componentes/Confirmar';
 import { Cargando } from '../../componentes/Estados';
 import { useSesion } from '../../sesion/contexto';
+import { borrarDatos } from '../../sinConexion/almacen';
+import { useCola } from '../../sinConexion/cola';
 import { useSincronizar } from '../../sinConexion/useSincronizar';
 
 export function Protegida({ children }: { children: ReactNode }) {
   const { auth, usuario } = useSesion();
   useSincronizar();
+  const pendientes = useCola().length;
+  const [preguntando, setPreguntando] = useState(false);
   if (usuario === undefined) return <Cargando />;
   if (!usuario?.verificado) return <Navigate to="/entrar" replace />;
+  // Este celular deja de recibir los avisos y olvida la agenda antes de cerrar la sesión.
+  const salir = () =>
+    void olvidarAvisosEquipo(() => auth.token()).finally(() => {
+      borrarDatos();
+      return auth.salir();
+    });
   return (
     <>
       {children}
@@ -18,12 +29,25 @@ export function Protegida({ children }: { children: ReactNode }) {
         type="button"
         data-salir
         className="boton mt-6"
-        // Este celular deja de recibir los avisos antes de cerrar la sesión.
-        onClick={() => void olvidarAvisosEquipo(() => auth.token()).finally(() => auth.salir())}
+        onClick={() => (pendientes ? setPreguntando(true) : salir())}
       >
         <LogOut aria-hidden size={18} />
         Salir
       </button>
+      {preguntando && (
+        <Confirmar
+          titulo="Hay cambios sin subir"
+          detalle={
+            pendientes === 1
+              ? 'Si sales ahora se pierde 1 cambio.'
+              : `Si sales ahora se pierden ${pendientes} cambios.`
+          }
+          si={pendientes === 1 ? 'Salir y perderlo' : 'Salir y perderlos'}
+          no="Quedarme"
+          confirmar={salir}
+          volver={() => setPreguntando(false)}
+        />
+      )}
     </>
   );
 }

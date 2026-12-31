@@ -142,3 +142,45 @@ test('lo que el servidor rechazó se muestra y se puede reintentar o descartar',
   fireEvent.click(screen.getByRole('button', { name: 'Sí, descartar' }));
   expect(leerCola()).toEqual([]);
 });
+
+test('al abrir la agenda se guardan los siete días siguientes', async () => {
+  const fetchFalso = api();
+  montar('/b/el-corte/panel', authFalsa(ANA));
+  await waitFor(() => {
+    const fechas = fetchFalso.mock.calls.map(([url]) => url).filter((u) => u.includes('?fecha='));
+    expect(new Set(fechas).size).toBe(8);
+  });
+});
+
+test('sin red y sin copia de ese día, se puede volver a hoy', async () => {
+  const fetchFalso = api();
+  montar('/b/el-corte/panel', authFalsa(ANA));
+  await screen.findByRole('button', { name: /Julián Rojas/ });
+  fetchFalso.mockImplementation(async () => sinRed());
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+  fireEvent(window, new Event('offline'));
+  expect(screen.getByText(/las citas nuevas y la asistencia suben/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Día siguiente' }));
+  await screen.findByText('Revisa tu internet y vuelve a intentarlo.');
+  fireEvent.click(screen.getByRole('button', { name: 'Volver a hoy' }));
+  await screen.findByRole('button', { name: /Julián Rojas/ });
+});
+
+test('salir con cambios pendientes avisa y, al confirmar, borra lo guardado', async () => {
+  encolar({
+    tipo: 'estado',
+    clave: 'k1',
+    barberia: '1',
+    cita: cita('c2', '10:30', 'Julián', 'confirmada') as never,
+    hacia: 'completada',
+  });
+  const auth = authFalsa(ANA);
+  api();
+  montar('/b/el-corte/mas', auth);
+  fireEvent.click(await screen.findByRole('button', { name: 'Salir' }));
+  expect(screen.getByText(/se pierde 1 cambio/)).toBeTruthy();
+  expect(auth.salir).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Salir y perderlo' }));
+  await waitFor(() => expect(auth.salir).toHaveBeenCalled());
+  expect(leerCola()).toEqual([]);
+});
