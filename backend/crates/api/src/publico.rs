@@ -283,7 +283,10 @@ impl From<Portada> for PortadaRespuesta {
 #[derive(Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
 pub struct Consulta {
-    servicio: Uuid,
+    /// De 1 a 4, separados por comas. Sin ella vale `servicio`.
+    servicios: Option<String>,
+    /// Uno solo, como enviaba la versión anterior.
+    servicio: Option<Uuid>,
     /// Sin él, «Cualquiera».
     barbero: Option<Uuid>,
     fecha: String,
@@ -297,7 +300,11 @@ pub struct HorasRespuesta {
 
 #[derive(Deserialize, ToSchema)]
 pub struct CitaPeticion {
-    servicio: Uuid,
+    /// De 1 a 4. Sin ella vale `servicio`.
+    #[serde(default)]
+    servicios: Vec<Uuid>,
+    /// Uno solo, como enviaba la versión anterior.
+    servicio: Option<Uuid>,
     barbero: Option<Uuid>,
     fecha: String,
     hora: String,
@@ -365,9 +372,17 @@ pub async fn disponibilidad(
 ) -> Result<Json<HorasRespuesta>, ErrorApi> {
     Publico::contar(&p.consultas, &p.ip(&cabeceras, &extensiones))?;
     let Query(c) = consulta.map_err(|_| ErrorAcceso::DatoNoValido("consulta"))?;
+    let servicios = match &c.servicios {
+        Some(lista) => lista
+            .split(',')
+            .map(Uuid::parse_str)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|_| ErrorAcceso::DatoNoValido("servicio"))?,
+        None => c.servicio.into_iter().collect(),
+    };
     let horas = p
         .casos
-        .horas(&slug, c.servicio, c.barbero, &c.fecha)
+        .horas(&slug, &servicios, c.barbero, &c.fecha)
         .await?;
     Ok(Json(HorasRespuesta {
         horas: horas.into_iter().map(texto_hora).collect(),
@@ -390,7 +405,11 @@ pub async fn crear_cita(
     Publico::contar(&p.reservas, &ip)?;
     let solicitud = SolicitudCita {
         clave: clave?.0,
-        servicio: c.servicio,
+        servicios: if c.servicios.is_empty() {
+            c.servicio.into_iter().collect()
+        } else {
+            c.servicios
+        },
         barbero: c.barbero,
         fecha: c.fecha,
         hora: c.hora,

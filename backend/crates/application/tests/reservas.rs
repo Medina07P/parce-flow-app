@@ -206,7 +206,7 @@ impl Mundo {
     }
     async fn horas(&self, barbero: Option<Uuid>, fecha: &str) -> Vec<u16> {
         self.casos
-            .horas("el-corte", SERVICIO, barbero, fecha)
+            .horas("el-corte", &[SERVICIO], barbero, fecha)
             .await
             .unwrap()
     }
@@ -236,7 +236,7 @@ fn mundo(repo: Repo) -> Mundo {
 fn solicitud() -> SolicitudCita {
     SolicitudCita {
         clave: Uuid::from_u128(500),
-        servicio: SERVICIO,
+        servicios: vec![SERVICIO],
         barbero: Some(SANTI),
         fecha: LUNES.into(),
         hora: "09:00".into(),
@@ -284,7 +284,7 @@ async fn suspendida_o_vencida_hace_mas_de_cinco_dias_no_recibe() {
         let portada = m.casos.portada("el-corte").await.unwrap();
         assert_eq!(portada.recibe_reservas, recibe, "{atraso} {suspendida}");
         assert_eq!(portada.oferta.servicios.is_empty(), !recibe);
-        let horas = m.casos.horas("el-corte", SERVICIO, None, LUNES).await;
+        let horas = m.casos.horas("el-corte", &[SERVICIO], None, LUNES).await;
         let reserva = m.reservar(solicitud()).await;
         if recibe {
             assert!(horas.is_ok() && reserva.is_ok());
@@ -304,8 +304,11 @@ async fn solo_ofrece_barberos_con_horario_que_hacen_el_servicio() {
     let ids: Vec<Uuid> = ofrecen.map(|b| b.id).collect();
     assert_eq!(ids, [SANTI, MATEO]);
     let pedir = |servicio, barbero| m.casos.horas("el-corte", servicio, barbero, LUNES);
-    assert_eq!(campo(pedir(SERVICIO, Some(SIN_HORARIO)).await), "barbero");
-    assert_eq!(campo(pedir(OCULTO, None).await), "servicio");
+    assert_eq!(
+        campo(pedir(&[SERVICIO], Some(SIN_HORARIO)).await),
+        "barbero"
+    );
+    assert_eq!(campo(pedir(&[OCULTO], None).await), "servicio");
 }
 
 #[tokio::test]
@@ -398,7 +401,7 @@ async fn valida_los_datos_antes_de_verificar_a_la_persona() {
         (con(|s| s.nota = "a".repeat(201)), "nota"),
         (con(|s| s.fecha = "mañana".into()), "fecha"),
         (con(|s| s.hora = "9".into()), "hora"),
-        (con(|s| s.servicio = OCULTO), "servicio"),
+        (con(|s| s.servicios = vec![OCULTO]), "servicio"),
         (con(|s| s.barbero = Some(SIN_HORARIO)), "barbero"),
     ] {
         assert_eq!(campo(m.reservar(s).await), esperado);
@@ -556,7 +559,7 @@ async fn sin_horario_su_pagina_existe_pero_no_se_reserva_con_el() {
 
     let horas = m
         .casos
-        .horas("el-corte", SERVICIO, Some(SIN_HORARIO), LUNES)
+        .horas("el-corte", &[SERVICIO], Some(SIN_HORARIO), LUNES)
         .await;
     assert!(horas.is_err());
 }
@@ -642,6 +645,7 @@ fn mi_cita() -> CitaEnlace {
         senal: SENAL,
         nombre: "Camila".into(),
         servicio_id: SERVICIO,
+        servicios: vec![SERVICIO],
         servicio: "Corte".into(),
         barbero_id: SANTI,
         barbero: "Santi".into(),

@@ -39,6 +39,9 @@ pub struct CitaEnlace {
     pub senal: Uuid,
     pub nombre: String,
     pub servicio_id: Uuid,
+    /// En orden; `servicio_id` es el primero.
+    pub servicios: Vec<Uuid>,
+    /// Los nombres juntos: «Corte + Barba».
     pub servicio: String,
     pub barbero_id: Uuid,
     pub barbero: String,

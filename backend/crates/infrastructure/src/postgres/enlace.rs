@@ -26,6 +26,8 @@ impl RepositorioEnlace for RepositorioPublico {
             r#"SELECT c.id AS cita_id, n.slug, n.nombre AS barberia, n.whatsapp, n.zona_horaria, n.moneda,
                       n.plazo_cancelacion_h, n.senal, n.logo, n.paleta, n.fondo, n.direccion, n.mapa, c.nombre, servicios_de_cita(c.id) AS "servicio!",
                       b.nombre AS barbero, c.precio, c.duracion_min, c.servicio_id, c.barbero_id,
+                      ARRAY(SELECT v.servicio_id FROM cita_servicio v
+                            WHERE v.cita_id = c.id ORDER BY v.orden) AS "servicios!",
                       to_char(lower(c.periodo) AT TIME ZONE n.zona_horaria, 'YYYY-MM-DD') AS "fecha!",
                       to_char(lower(c.periodo) AT TIME ZONE n.zona_horaria, 'HH24:MI') AS "hora!",
                       to_char(lower(c.periodo) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
@@ -63,6 +65,11 @@ impl RepositorioEnlace for RepositorioPublico {
                     senal: f.senal,
                     nombre: f.nombre,
                     servicio_id: f.servicio_id,
+                    servicios: if f.servicios.is_empty() {
+                        vec![f.servicio_id]
+                    } else {
+                        f.servicios
+                    },
                     servicio: f.servicio,
                     barbero_id: f.barbero_id,
                     barbero: f.barbero,

@@ -42,6 +42,8 @@ pub struct EnlaceRespuesta {
     /// Solo el primer nombre.
     nombre: String,
     servicio_id: Uuid,
+    /// En orden; `servicio_id` es el primero.
+    servicios: Vec<Uuid>,
     servicio: String,
     barbero_id: Uuid,
     barbero: String,
@@ -115,6 +117,7 @@ impl From<VistaEnlace> for EnlaceRespuesta {
             moneda: c.moneda,
             nombre: c.nombre,
             servicio_id: c.servicio_id,
+            servicios: c.servicios,
             servicio: c.servicio,
             barbero_id: c.barbero_id,
             barbero: c.barbero,

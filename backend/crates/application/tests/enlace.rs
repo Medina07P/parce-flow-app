@@ -64,6 +64,7 @@ fn cita() -> CitaEnlace {
         senal: Uuid::from_u128(3),
         nombre: "Camila".into(),
         servicio_id: Uuid::from_u128(4),
+        servicios: vec![Uuid::from_u128(4)],
         servicio: "Corte".into(),
         barbero_id: Uuid::from_u128(5),
         barbero: "Santiago".into(),

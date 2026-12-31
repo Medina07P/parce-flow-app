@@ -2926,9 +2926,19 @@
             }
           },
           {
+            "name": "servicios",
+            "in": "query",
+            "description": "De 1 a 4, separados por comas. Sin ella vale `servicio`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "servicio",
             "in": "query",
-            "required": true,
+            "description": "Uno solo, como enviaba la versión anterior.",
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -4145,7 +4155,6 @@
       "CitaPeticion": {
         "type": "object",
         "required": [
-          "servicio",
           "fecha",
           "hora",
           "nombre",
@@ -4184,8 +4193,20 @@
             "type": "string"
           },
           "servicio": {
-            "type": "string",
-            "format": "uuid"
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Uno solo, como enviaba la versión anterior."
+          },
+          "servicios": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "De 1 a 4. Sin ella vale `servicio`."
           },
           "turnstile": {
             "type": "string",
@@ -4578,6 +4599,7 @@
           "moneda",
           "nombre",
           "servicio_id",
+          "servicios",
           "servicio",
           "barbero_id",
           "barbero",
@@ -4715,6 +4737,14 @@
           "servicio_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "servicios": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "En orden; `servicio_id` es el primero."
           },
           "slug": {
             "type": "string"

@@ -11,6 +11,7 @@ use domain::{Fecha, Jornada, MAX_CITAS_FUTURAS, POR_PAGINA_PUBLICA, Periodo, lee
 use sqlx::PgPool;
 use uuid::Uuid;
 
+use super::agenda::guardar_servicios;
 use super::catalogo::corto;
 use super::portafolio::medio;
 use super::{fallo, fijar};
@@ -460,7 +461,7 @@ impl RepositorioReservas for RepositorioPublico {
              RETURNING id",
             local.id,
             n.barbero,
-            n.servicio,
+            n.servicios.first().map(|l| l.servicio),
             cliente.id,
             dia,
             i32::from(n.inicio),
@@ -496,6 +497,7 @@ impl RepositorioReservas for RepositorioPublico {
             }
             Err(e) => return Err(fallo(e)),
         };
+        guardar_servicios(&mut tx, local.id, cita.id, &n.servicios).await?;
         let detalle = format!(r#"{{"id":"{}"}}"#, cita.id);
         sqlx::query!(
             "INSERT INTO auditoria (barberia_id, accion, detalle)

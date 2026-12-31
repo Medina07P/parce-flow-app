@@ -105,7 +105,11 @@ impl Base {
         NuevaCita {
             clave: Uuid::new_v4(),
             barbero: self.barbero,
-            servicio: self.servicio,
+            servicios: vec![LineaServicio {
+                servicio: self.servicio,
+                duracion_min: 30,
+                precio: 20_000,
+            }],
             fecha: lunes(),
             inicio,
             duracion_min: 30,

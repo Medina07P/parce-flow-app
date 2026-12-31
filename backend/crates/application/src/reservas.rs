@@ -4,14 +4,15 @@ use std::sync::Arc;
 
 use domain::{
     Consulta, EstadoBarberia, Fecha, Libre, candidatos, fecha_reservable, franjas_libres,
-    leer_celular, leer_hora, nombre_valido, nota_valida, union_de_horas,
+    leer_celular, leer_hora, nombre_valido, nota_valida, servicios_elegidos_validos,
+    total_de_servicios, union_de_horas,
 };
 use uuid::Uuid;
 
 use crate::Publicacion;
 use crate::{
-    AltaDeCita, BarberoPublico, Cita, ErrorAcceso, Local, NuevaCita, Ocupacion, Oferta, Opiniones,
-    Reloj, RepositorioReservas, SenalDeCambios, ServicioPublico, SinSenal, VerificadorHumano,
+    AltaDeCita, BarberoPublico, Cita, ErrorAcceso, LineaServicio, Local, NuevaCita, Ocupacion,
+    Oferta, Opiniones, Reloj, RepositorioReservas, SenalDeCambios, SinSenal, VerificadorHumano,
 };
 use crate::{AvisosDeCambios, NovedadDeEquipo, SinAvisos};
 use crate::{DatosPagina, MiPagina};
@@ -33,7 +34,8 @@ pub struct Portada {
 
 pub struct SolicitudCita {
     pub clave: Uuid,
-    pub servicio: Uuid,
+    /// De 1 a 4, sin repetir.
+    pub servicios: Vec<Uuid>,
     /// `None` es «Cualquiera».
     pub barbero: Option<Uuid>,
     pub fecha: String,
@@ -54,9 +56,12 @@ pub struct Reservas {
     avisos: Arc<dyn AvisosDeCambios>,
 }
 
-/// El servicio pedido y quienes pueden hacerlo.
+/// Lo pedido y quienes pueden hacerlo.
 struct Pedido {
-    servicio: ServicioPublico,
+    lineas: Vec<LineaServicio>,
+    /// Sumadas.
+    duracion_min: u16,
+    precio: i64,
     barberos: Vec<BarberoPublico>,
 }
 
@@ -156,7 +161,7 @@ impl Reservas {
     pub async fn horas(
         &self,
         slug: &str,
-        servicio: Uuid,
+        servicios: &[Uuid],
         barbero: Option<Uuid>,
         fecha: &str,
     ) -> Result<Vec<u16>, ErrorAcceso> {
@@ -165,7 +170,7 @@ impl Reservas {
             return Err(ErrorAcceso::NoRecibeReservas);
         }
         let fecha = leer_fecha(fecha)?;
-        let pedido = self.pedido(&local, servicio, barbero).await?;
+        let pedido = self.pedido(&local, servicios, barbero).await?;
         if !fecha_reservable(self.reloj.hoy(&local.zona_horaria), fecha) {
             return Ok(Vec::new());
         }
@@ -201,7 +206,7 @@ impl Reservas {
         let nota = nota_valida(&s.nota).ok_or(ErrorAcceso::DatoNoValido("nota"))?;
         let fecha = leer_fecha(&s.fecha)?;
         let inicio = leer_hora(&s.hora).ok_or(ErrorAcceso::DatoNoValido("hora"))?;
-        let pedido = self.pedido(&local, s.servicio, s.barbero).await?;
+        let pedido = self.pedido(&local, &s.servicios, s.barbero).await?;
         if !self.humano.verificar(&s.comprobante, ip).await {
             return Err(ErrorAcceso::VerificacionFallida);
         }
@@ -215,11 +220,11 @@ impl Reservas {
             let nueva = NuevaCita {
                 clave: s.clave,
                 barbero: pedido.barberos[i].id,
-                servicio: pedido.servicio.id,
+                servicios: pedido.lineas.clone(),
                 fecha,
                 inicio,
-                duracion_min: pedido.servicio.duracion_min,
-                precio: pedido.servicio.precio,
+                duracion_min: pedido.duracion_min.into(),
+                precio: pedido.precio,
                 confirmada: local.confirma_sola,
                 nombre: nombre.to_owned(),
                 apellido: apellido.to_owned(),
@@ -287,25 +292,35 @@ impl Reservas {
     async fn pedido(
         &self,
         local: &Local,
-        servicio: Uuid,
+        servicios: &[Uuid],
         barbero: Option<Uuid>,
     ) -> Result<Pedido, ErrorAcceso> {
-        let oferta = self.oferta(local).await?;
-        let servicio = oferta
-            .servicios
-            .into_iter()
-            .find(|s| s.id == servicio)
-            .ok_or(ErrorAcceso::DatoNoValido("servicio"))?;
-        let barberos: Vec<BarberoPublico> = oferta
-            .barberos
-            .into_iter()
-            .filter(|b| barbero.is_none_or(|id| b.id == id))
-            .filter(|b| b.servicios.contains(&servicio.id))
-            .collect();
-        if barberos.is_empty() && barbero.is_some() {
-            return Err(ErrorAcceso::DatoNoValido("barbero"));
+        let malo = || ErrorAcceso::DatoNoValido("servicio");
+        if !servicios_elegidos_validos(servicios) {
+            return Err(malo());
         }
-        Ok(Pedido { servicio, barberos })
+        let oferta = self.oferta(local).await?;
+        let lineas = servicios
+            .iter()
+            .map(|id| {
+                let s = oferta.servicios.iter().find(|s| s.id == *id)?;
+                Some(LineaServicio {
+                    servicio: s.id,
+                    duracion_min: u16::try_from(s.duracion_min).ok()?,
+                    precio: s.precio,
+                })
+            })
+            .collect::<Option<Vec<_>>>()
+            .ok_or_else(malo)?;
+        let partes: Vec<_> = lineas.iter().map(|l| (l.duracion_min, l.precio)).collect();
+        let (duracion_min, precio) = total_de_servicios(&partes).ok_or_else(malo)?;
+        let barberos = capaces(oferta.barberos, servicios, barbero)?;
+        Ok(Pedido {
+            lineas,
+            duracion_min,
+            precio,
+            barberos,
+        })
     }
 
     async fn ocupaciones(
@@ -348,7 +363,7 @@ impl Reservas {
                     permisos: &ocupacion.permisos,
                     ocupados: &ocupacion.ocupados,
                     // Ambos ya validados al guardarse.
-                    duracion: u16::try_from(pedido.servicio.duracion_min).unwrap_or(0),
+                    duracion: pedido.duracion_min,
                     intervalo: u16::try_from(local.intervalo_min).unwrap_or(0),
                     ahora,
                 }),
@@ -356,6 +371,23 @@ impl Reservas {
             })
             .collect()
     }
+}
+
+/// Quienes hacen todos los servicios; con `barbero`, solo ese.
+fn capaces(
+    barberos: Vec<BarberoPublico>,
+    servicios: &[Uuid],
+    barbero: Option<Uuid>,
+) -> Result<Vec<BarberoPublico>, ErrorAcceso> {
+    let barberos: Vec<BarberoPublico> = barberos
+        .into_iter()
+        .filter(|b| barbero.is_none_or(|id| b.id == id))
+        .filter(|b| servicios.iter().all(|s| b.servicios.contains(s)))
+        .collect();
+    if barberos.is_empty() && barbero.is_some() {
+        return Err(ErrorAcceso::DatoNoValido("barbero"));
+    }
+    Ok(barberos)
 }
 
 fn leer_fecha(texto: &str) -> Result<Fecha, ErrorAcceso> {

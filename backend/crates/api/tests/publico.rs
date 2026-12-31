@@ -784,3 +784,115 @@ async fn de_dos_cambios_a_la_misma_hora_entra_uno(
     assert!(horas.contains(&"12:00".to_owned()), "{horas:?}");
     assert!(horas[0] == "09:00" || horas[0] == "10:00", "{horas:?}");
 }
+
+/// Un segundo servicio de «el-corte», que su barbero hace o no.
+async fn barba(dueno: &PgPool, la_hace: bool) -> Uuid {
+    let barba = id(
+        dueno,
+        "INSERT INTO servicio (barberia_id, nombre, duracion_min, precio)
+         SELECT id, 'Barba', 30, 10000 FROM barberia WHERE slug = 'el-corte' RETURNING id"
+            .into(),
+    )
+    .await;
+    if la_hace {
+        sqlx::query(
+            "INSERT INTO barbero_servicio
+             SELECT s.barberia_id, b.id, s.id FROM servicio s
+             JOIN barbero b ON b.barberia_id = s.barberia_id WHERE s.id = $1",
+        )
+        .bind(barba)
+        .execute(dueno)
+        .await
+        .unwrap();
+    }
+    barba
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn se_reservan_varios_servicios_en_un_bloque(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let p = preparar(opciones).await;
+    let barba = barba(&p.dueno, true).await;
+    let fecha = fecha_futura(&p.app).await;
+    let mut cuerpo = solicitud(p.servicio, &fecha);
+    cuerpo["servicios"] = json!([p.servicio, barba]);
+    let clave = Uuid::new_v4();
+    let (estado, cita) = reservar(&p.app, "el-corte", Some(clave), &cuerpo, None).await;
+    assert_eq!(estado, StatusCode::CREATED, "{cita}");
+    assert_eq!(cita["servicio"], "Corte + Barba");
+    assert_eq!(
+        (&cita["precio"], &cita["duracion_min"]),
+        (&json!(30000), &json!(60))
+    );
+    let (_, repetida) = reservar(&p.app, "el-corte", Some(clave), &cuerpo, None).await;
+    assert_eq!(repetida["servicio"], "Corte + Barba");
+
+    // El bloque entero queda ocupado: a las 09:30 ya no cabe nadie.
+    let ruta = format!(
+        "el-corte/disponibilidad?servicios={},{barba}&fecha={fecha}",
+        p.servicio
+    );
+    let (estado, r) = ver(&p.app, &ruta).await;
+    assert_eq!(
+        (estado, &r["horas"][0]),
+        (StatusCode::OK, &json!("10:00")),
+        "{r}"
+    );
+
+    // Desde el enlace se ven los dos, y al cambiar la hora se conservan.
+    let codigo = cita["codigo"].as_str().unwrap();
+    let (_, antes) = enlace(&p.app, "", codigo, None).await;
+    assert_eq!(antes["servicios"], json!([p.servicio, barba]));
+    let (estado, despues) = cambiar(&p.app, codigo, &antes, "11:00").await;
+    assert_eq!(estado, StatusCode::OK, "{despues}");
+    assert_eq!(
+        (
+            &despues["servicio"],
+            &despues["precio"],
+            &despues["duracion_min"]
+        ),
+        (&json!("Corte + Barba"), &json!(30000), &json!(60))
+    );
+    let filas: i64 = sqlx::query_scalar("SELECT count(*) FROM cita_servicio")
+        .fetch_one(&p.dueno)
+        .await
+        .unwrap();
+    assert_eq!(filas, 2);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn no_se_reserva_una_combinacion_que_nadie_hace(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let p = preparar(opciones).await;
+    let barba = barba(&p.dueno, false).await;
+    let fecha = fecha_futura(&p.app).await;
+    let ruta = format!(
+        "el-corte/disponibilidad?servicios={},{barba}&fecha={fecha}",
+        p.servicio
+    );
+    let (estado, r) = ver(&p.app, &ruta).await;
+    assert_eq!((estado, &r["horas"]), (StatusCode::OK, &json!([])), "{r}");
+    let cinco: Vec<Uuid> = (0..5).map(|_| Uuid::new_v4()).collect();
+    for malos in [
+        json!([p.servicio, p.servicio]),
+        json!(cinco),
+        json!([p.ajeno]),
+    ] {
+        let mut cuerpo = solicitud(p.servicio, &fecha);
+        cuerpo["servicios"] = malos.clone();
+        let (estado, r) = reservar(&p.app, "el-corte", Some(Uuid::new_v4()), &cuerpo, None).await;
+        assert_eq!(
+            (estado, &r["campo"]),
+            (StatusCode::UNPROCESSABLE_ENTITY, &json!("servicio")),
+            "{malos}"
+        );
+    }
+    let mut cuerpo = solicitud(p.servicio, &fecha);
+    cuerpo["servicios"] = json!([p.servicio, barba]);
+    let (estado, _) = reservar(&p.app, "el-corte", Some(Uuid::new_v4()), &cuerpo, None).await;
+    assert_ne!(estado, StatusCode::CREATED);
+}

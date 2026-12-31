@@ -5,7 +5,7 @@ use async_trait::async_trait;
 use domain::{Fecha, Jornada, Periodo};
 use uuid::Uuid;
 
-use crate::{ErrorRepositorio, MiPagina, Publicacion};
+use crate::{ErrorRepositorio, LineaServicio, MiPagina, Publicacion};
 
 #[derive(Debug, Clone)]
 pub struct Local {
@@ -91,9 +91,11 @@ pub struct Ocupacion {
 pub struct NuevaCita {
     pub clave: Uuid,
     pub barbero: Uuid,
-    pub servicio: Uuid,
+    /// En orden y con lo que cuesta cada uno.
+    pub servicios: Vec<LineaServicio>,
     pub fecha: Fecha,
     pub inicio: u16,
+    /// Totales.
     pub duracion_min: i32,
     pub precio: i64,
     pub confirmada: bool,

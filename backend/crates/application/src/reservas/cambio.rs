@@ -6,11 +6,9 @@ use domain::{
 };
 use uuid::Uuid;
 
-use super::{Pedido, Reservas, leer_fecha};
-use crate::{
-    BarberoPublico, CitaEnlace, Enlaces, ErrorAcceso, Local, ServicioPublico, VistaEnlace,
-};
+use super::{Pedido, Reservas, capaces, leer_fecha};
 use crate::{CambioDeHorario, NovedadDeEquipo, NuevoHorario};
+use crate::{CitaEnlace, Enlaces, ErrorAcceso, Local, VistaEnlace};
 
 /// Lo que la pantalla mostraba de la cita.
 pub struct HorarioVisto {
@@ -130,31 +128,21 @@ impl Reservas {
         Err(self.por_que_no(&local, &pedido, fecha, inicio, ocupaciones))
     }
 
-    /// El servicio tal como quedó en la cita, con quienes hoy lo hacen.
+    /// Los servicios tal como quedaron en la cita, con quienes hoy los hacen todos.
     async fn pedido_de(
         &self,
         local: &Local,
         cita: &CitaEnlace,
         barbero: Option<Uuid>,
     ) -> Result<Pedido, ErrorAcceso> {
-        let barberos: Vec<BarberoPublico> = self
-            .oferta(local)
-            .await?
-            .barberos
-            .into_iter()
-            .filter(|b| barbero.is_none_or(|id| b.id == id))
-            .filter(|b| b.servicios.contains(&cita.servicio_id))
-            .collect();
-        if barberos.is_empty() && barbero.is_some() {
-            return Err(ErrorAcceso::DatoNoValido("barbero"));
-        }
-        let servicio = ServicioPublico {
-            id: cita.servicio_id,
-            nombre: cita.servicio.clone(),
-            duracion_min: cita.duracion_min,
+        let oferta = self.oferta(local).await?;
+        Ok(Pedido {
+            // La cita ya guarda sus filas: al cambiar la hora no se escriben.
+            lineas: Vec::new(),
+            duracion_min: u16::try_from(cita.duracion_min).unwrap_or(0),
             precio: cita.precio,
-        };
-        Ok(Pedido { servicio, barberos })
+            barberos: capaces(oferta.barberos, &cita.servicios, barbero)?,
+        })
     }
 }
 
