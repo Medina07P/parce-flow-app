@@ -1,7 +1,7 @@
 import { Contacto, Lista, Seccion } from '../legal/partes';
 
 // La misma versión que la API guarda con cada autorización (AUTORIZACION_VERSION).
-const VERSION = '2026-12-30';
+const VERSION = '2026-12-31';
 
 export function Privacidad() {
   return (
@@ -9,7 +9,7 @@ export function Privacidad() {
       <header className="space-y-2">
         <h1 className="text-3xl">Política de tratamiento de datos</h1>
         <p className="text-sm text-suave">
-          Versión {VERSION}. Rige desde el 30 de diciembre de 2026.
+          Versión {VERSION}. Rige desde el 31 de diciembre de 2026.
         </p>
         <p>
           parce-flow es un servicio para reservar citas en barberías. Aquí se explica qué datos
@@ -26,6 +26,10 @@ export function Privacidad() {
         <p>
           <b>Si tienes una cuenta como dueño o barbero,</b> responde parce-flow.
         </p>
+        <p>
+          <b>Si creas una cuenta de cliente,</b> parce-flow responde por los datos de la cuenta;
+          cada barbería sigue respondiendo por tus citas.
+        </p>
       </Seccion>
 
       <Seccion titulo="Contacto">
@@ -38,6 +42,11 @@ export function Privacidad() {
           <li>
             <b>De quien reserva:</b> nombre, apellido, celular, la nota que escriba y sus citas,
             para agendar, atenderle y contactarle sobre ellas.
+          </li>
+          <li>
+            <b>De tu cuenta de cliente:</b> nombre, correo, celular si lo pones y las citas que
+            guardes, para mostrarte tu historial. Puedes eliminarla desde tu perfil; las citas
+            quedan en cada barbería.
           </li>
           <li>
             <b>De dueños y barberos:</b> nombre y correo, para entrar a la cuenta.

@@ -6,7 +6,7 @@ export function Terminos() {
     <main className="mx-auto max-w-md space-y-6 p-4">
       <header className="space-y-2">
         <h1 className="text-3xl">Términos del servicio</h1>
-        <p className="text-sm text-suave">Versión 2026-12-30. Rigen desde el 30 de diciembre de 2026.</p>
+        <p className="text-sm text-suave">Versión 2026-12-31. Rigen desde el 31 de diciembre de 2026.</p>
         <p>
           Estas son las condiciones para que una barbería use parce-flow. Incluyen, como anexo, el
           contrato de transmisión de datos personales. Quien reserva una cita no paga nada a
@@ -38,6 +38,14 @@ export function Terminos() {
           empezar a usarla, el dueño acepta estos términos y su anexo por escrito, desde su correo
           o por mensaje; parce-flow conserva esa aceptación como prueba. El dueño responde por los
           accesos que da a su equipo y cada persona por cuidar su contraseña.
+        </p>
+      </Seccion>
+
+      <Seccion titulo="Cuenta de cliente">
+        <p>
+          Quien reserva puede crear una cuenta para guardar sus citas. Es opcional, gratuita y
+          personal: no hace falta para reservar. Se puede eliminar en cualquier momento desde el
+          perfil; las citas siguen en la barbería donde se pidieron.
         </p>
       </Seccion>
 
