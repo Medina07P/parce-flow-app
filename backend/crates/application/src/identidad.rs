@@ -57,6 +57,8 @@ pub enum ErrorAcceso {
     PlazoVencido,
     #[error("esa cita no se puede calificar")]
     CitaNoCalificable,
+    #[error("no pudimos programar el aviso, intenta de nuevo")]
+    AvisoNoProgramado,
     #[error("dato no válido: {0}")]
     DatoNoValido(&'static str),
     #[error(transparent)]

@@ -57,6 +57,7 @@ impl IntoResponse for ErrorApi {
             LimiteDeCitas => (StatusCode::TOO_MANY_REQUESTS, "limite_de_citas"),
             DemasiadasPeticiones => (StatusCode::TOO_MANY_REQUESTS, "demasiadas_peticiones"),
             VerificacionFallida => (StatusCode::FORBIDDEN, "verificacion_fallida"),
+            AvisoNoProgramado => (StatusCode::SERVICE_UNAVAILABLE, "aviso_no_programado"),
             DatoNoValido(_) => (StatusCode::UNPROCESSABLE_ENTITY, "dato_no_valido"),
             Repositorio(error) => {
                 eprintln!("{error}");

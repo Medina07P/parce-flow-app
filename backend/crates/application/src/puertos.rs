@@ -62,6 +62,13 @@ pub trait Reloj: Send + Sync {
     fn zona_valida(&self, _zona_horaria: &str) -> bool {
         false
     }
+
+    /// Segundos desde 1970, en UTC.
+    fn segundos(&self) -> i64 {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs() as i64)
+    }
 }
 
 /// Los correos llegan siempre en minúsculas.
