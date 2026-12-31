@@ -9,8 +9,22 @@ const SUGERIDOS = [
   { nombre: 'Corte y barba', duracion_min: 45 },
 ];
 
+/** Lo dice el panel: este formulario se va en cuanto hay un servicio. */
+function confirmacion(hechos: number, total: number) {
+  if (hechos === total) return total === 1 ? 'Servicio creado.' : 'Servicios creados.';
+  const faltan = total - hechos === 1 ? 'el que falta' : 'los que faltan';
+  const creados = hechos === 1 ? 'Se creó' : 'Se crearon';
+  return `${creados} ${hechos} de ${total} servicios. Agrega ${faltan} en Servicios.`;
+}
+
 /** Los servicios de casi toda barbería: el dueño solo pone el precio (spec 20 §11). */
-export function Sugeridos({ barberia, creados }: { barberia: string; creados: () => void }) {
+export function Sugeridos({
+  barberia,
+  creados,
+}: {
+  barberia: string;
+  creados: (aviso: string) => void;
+}) {
   const { enviar, enviando, error } = useEnvio();
   const [quitados, setQuitados] = useState<string[]>([]);
   const [precios, setPrecios] = useState<Record<string, string>>({});
@@ -19,7 +33,7 @@ export function Sugeridos({ barberia, creados }: { barberia: string; creados: ()
 
   async function crear(evento: FormEvent) {
     evento.preventDefault();
-    let alguno = false;
+    let hechos = 0;
     for (const s of quedan) {
       const nuevo = await enviar(`/barberias/${barberia}/servicios`, {
         metodo: 'POST',
@@ -31,10 +45,10 @@ export function Sugeridos({ barberia, creados }: { barberia: string; creados: ()
         },
       });
       if (nuevo === null) break;
-      alguno = true;
+      hechos += 1;
     }
     // Lo que alcanzó a crearse ya se ve.
-    if (alguno) creados();
+    if (hechos) creados(confirmacion(hechos, quedan.length));
   }
 
   return (

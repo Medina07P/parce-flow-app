@@ -9,6 +9,7 @@ import {
   User,
   Users,
 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import type {
   Barbero,
   CitaAgenda,
@@ -21,6 +22,7 @@ import type {
 } from '../../api/tipos';
 import { type Recurso, useRecurso } from '../../api/useRecurso';
 import { AvisoError, Cargando } from '../../componentes/Estados';
+import { Hecho } from '../../componentes/Hecho';
 import { Iniciales } from '../../componentes/Iniciales';
 import { Insignia } from '../../componentes/Insignia';
 import { hoy, turno } from '../horario/horas';
@@ -123,6 +125,12 @@ function DelDueno({ barberia }: { barberia: PanelBarberia }) {
   const [barberos, repetirBarberos] = useRecurso<Barbero[]>(`/barberias/${id}/barberos`);
   const [permisos] = useRecurso<Permiso[]>(`/barberias/${id}/permisos`);
   const [dia] = useRecurso<DiaAgenda>(`/barberias/${id}/agenda`);
+  const [aviso, setAviso] = useState<string>();
+  const confirmacion = useRef<HTMLDivElement>(null);
+  // Al irse el formulario de sugeridos, la pantalla quedaría más abajo que la confirmación.
+  useEffect(() => {
+    if (aviso) confirmacion.current?.scrollIntoView?.({ block: 'center' });
+  }, [aviso]);
   if (servicios.estado === 'error') {
     return <AvisoError codigo={servicios.codigo} reintentar={repetirServicios} />;
   }
@@ -150,6 +158,9 @@ function DelDueno({ barberia }: { barberia: PanelBarberia }) {
     <section data-mas className="space-y-3">
       <Cabecera barberia={barberia} dia={datos && !sinConfigurar ? estadoDelDia(datos) : undefined} />
       <Prueba barberia={barberia} />
+      <div ref={confirmacion} className="empty:hidden">
+        <Hecho aviso={aviso} />
+      </div>
       {sinConfigurar ? (
         <>
           <Pasos
@@ -159,7 +170,15 @@ function DelDueno({ barberia }: { barberia: PanelBarberia }) {
             faltan={faltan}
             sinServicios={sinServicios}
           />
-          {servicios.datos.length === 0 && <Sugeridos barberia={id} creados={recargarServicios} />}
+          {servicios.datos.length === 0 && (
+            <Sugeridos
+              barberia={id}
+              creados={(mensaje) => {
+                setAviso(mensaje);
+                recargarServicios();
+              }}
+            />
+          )}
         </>
       ) : (
         <HoyDelDueno barberia={barberia} dia={dia} />

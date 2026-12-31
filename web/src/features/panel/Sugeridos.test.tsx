@@ -18,7 +18,7 @@ test('crea los que quedan con sus precios', async () => {
     target: { value: '30.000' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Crear estos servicios' }));
-  await waitFor(() => expect(creados).toHaveBeenCalled());
+  await waitFor(() => expect(creados).toHaveBeenCalledWith('Servicios creados.'));
   expect(api.mock.calls.map(([, o]) => JSON.parse(o!.body as string) as unknown)).toEqual([
     { nombre: 'Corte', duracion_min: 30, precio: 20000, visible: true, activo: true },
     { nombre: 'Corte y barba', duracion_min: 45, precio: 30000, visible: true, activo: true },
