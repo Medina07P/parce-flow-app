@@ -328,3 +328,24 @@ test('cada barbero muestra su promedio al elegirlo', async () => {
   fireEvent.click(await screen.findByRole('radio', { name: /Corte/ }));
   await screen.findByText('4,8 (23)');
 });
+
+test('con cuenta, los datos llegan llenos y no pisan lo escrito', async () => {
+  let responder = () => {};
+  const espera = new Promise<void>((listo) => (responder = listo));
+  const falsa = api();
+  const base = falsa.getMockImplementation()!;
+  falsa.mockImplementation(async (url, opciones) => {
+    if (url !== '/v1/mi/cuenta') return base(url, opciones);
+    await espera;
+    return new Response(JSON.stringify({ nombre: 'Leo Díaz Ruiz', celular: '+573001234567' }));
+  });
+  montar('/b/el-corte', authFalsa({ correo: 'leo@b.co', verificado: false }));
+  await elegirHora();
+  escribir(/^Nombre/, 'Camila');
+  responder();
+  await waitFor(() =>
+    expect(screen.getByLabelText<HTMLInputElement>(/Celular/).value).toBe('+573001234567'),
+  );
+  expect(screen.getByLabelText<HTMLInputElement>(/^Nombre/).value).toBe('Camila');
+  expect(screen.getByLabelText<HTMLInputElement>(/Apellido/).value).toBe('Díaz Ruiz');
+});

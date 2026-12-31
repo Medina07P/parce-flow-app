@@ -5,6 +5,7 @@ import * as avisos from '../../api/avisos';
 import { apiFalsa, authFalsa, montar } from '../../pruebas/montar';
 import { Tiquete } from '../reserva/Tiquete';
 import { AvisarCita } from './AvisarCita';
+import { ProveedorSesion } from '../../sesion/contexto';
 
 vi.mock('../../api/avisos', () => ({
   soporte: vi.fn(),
@@ -112,7 +113,8 @@ test.each([
 
 test('se ofrece al terminar la reserva', () => {
   render(
-    <MemoryRouter>
+    <ProveedorSesion auth={authFalsa(null)}>
+      <MemoryRouter>
       <Tiquete
         cita={{ ...CITA, confirmada: true, codigo: 'abc' }}
         barberia="El Corte"
@@ -121,7 +123,8 @@ test('se ofrece al terminar la reserva', () => {
         aNombreDe="Camila"
         otra={() => {}}
       />
-    </MemoryRouter>,
+      </MemoryRouter>
+    </ProveedorSesion>,
   );
   expect(pedir()).not.toBeNull();
 });

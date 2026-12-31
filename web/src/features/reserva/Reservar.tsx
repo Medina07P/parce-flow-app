@@ -6,6 +6,7 @@ import type { CitaCreada, HorasLibres, PortadaPublica } from '../../api/tipos';
 import { AvisoError, Cargando } from '../../componentes/Estados';
 import { Mensaje } from '../../componentes/Mensaje';
 import { hora12 } from '../horario/horas';
+import { useDatosDeMiCuenta } from '../mi/useDatosDeMiCuenta';
 import { DatosLocal } from '../pagina/DatosLocal';
 import { usePaleta } from '../pagina/usePaleta';
 import { Bloqueo } from './Bloqueo';
@@ -85,6 +86,7 @@ function Recorrido({
     ? portada.servicios.filter((s) => fijo.servicios.includes(s.id))
     : portada.servicios;
   const [datos, setDatos] = useState<DatosCliente>(SIN_DATOS);
+  useDatosDeMiCuenta(setDatos);
   const [clave, setClave] = useState(claveNueva);
   const [comprobante, setComprobante] = useState('');
   const [intento, setIntento] = useState(0);

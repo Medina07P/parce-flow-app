@@ -20,6 +20,9 @@ export function Inicio() {
           {correo} no tiene acceso a ninguna barbería. Pide una invitación al dueño o entra con
           otro correo.
         </p>
+        <Link className="boton w-full" to="/mi">
+          Ir a mi perfil de cliente
+        </Link>
       </Aviso>
     );
   }

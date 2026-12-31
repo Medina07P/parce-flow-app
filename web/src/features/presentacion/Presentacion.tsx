@@ -51,6 +51,9 @@ export function Presentacion() {
             <Link className="boton" to="/entrar">
               Entrar
             </Link>
+            <Link className="boton" to="/mi">
+              Mi cuenta de cliente
+            </Link>
           </div>
           <p className="text-sm text-suave">
             ¿Vas a pedir un corte? Usa el enlace que te dio tu barbería.

@@ -10,6 +10,7 @@ import { Estrellas } from '../../componentes/Estrellas';
 import { Hoja } from '../../componentes/Hoja';
 import { Tostada } from '../../componentes/Tostada';
 import { hora12 } from '../horario/horas';
+import { BotonGuardar } from '../mi/BotonGuardar';
 import { ComoLlegar } from '../pagina/DatosLocal';
 import { usePaleta } from '../pagina/usePaleta';
 import { Bloqueo } from '../reserva/Bloqueo';
@@ -212,6 +213,7 @@ function Vista({
           ...(cita.direccion ? [['Dónde', cita.direccion]] : []),
         ]}
       />
+      <BotonGuardar codigo={codigo} />
       {abierta ? (
         <>
           {!cita.asiste && (

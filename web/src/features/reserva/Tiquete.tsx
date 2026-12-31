@@ -6,6 +6,7 @@ import { hora12 } from '../horario/horas';
 import { enlaceWhatsapp } from '../../api/whatsapp';
 import { CopiarEnlace } from '../../componentes/CopiarEnlace';
 import { AvisarCita } from '../cita/AvisarCita';
+import { BotonGuardar } from '../mi/BotonGuardar';
 import { Boleto, BotonCalendario } from './Boleto';
 import { fechaLarga, pesos } from './textos';
 
@@ -61,6 +62,7 @@ export function Tiquete({
           Ver mi cita
         </Link>
       </div>
+      <BotonGuardar codigo={cita.codigo} alReservar />
       <AvisarCita codigo={cita.codigo} />
       <BotonCalendario cita={cita} barberia={barberia} enlace={enlaceCita(cita.codigo)} />
       <p className="text-center text-sm text-suave">
