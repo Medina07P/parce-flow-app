@@ -61,7 +61,7 @@ export function PremioDeCita({
         f.participa && (
           <button
             type="button"
-            className="boton-principal w-full"
+            className="boton w-full"
             disabled={enviando}
             onClick={() => void cambiar('POST')}
           >
