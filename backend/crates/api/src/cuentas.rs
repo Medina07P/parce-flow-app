@@ -249,6 +249,8 @@ pub struct MiBarberiaRespuesta {
     /// `AAAA-MM-DD`.
     ultima_visita: Option<String>,
     favorita: bool,
+    /// Los de la última visita, para volver a marcarlos.
+    servicios: Vec<Uuid>,
 }
 
 impl From<MiBarberia> for MiBarberiaRespuesta {
@@ -261,6 +263,7 @@ impl From<MiBarberia> for MiBarberiaRespuesta {
             promedio: b.promedio,
             ultima_visita: b.ultima_visita.map(|f| f.to_string()),
             favorita: b.favorita,
+            servicios: b.servicios,
         }
     }
 }

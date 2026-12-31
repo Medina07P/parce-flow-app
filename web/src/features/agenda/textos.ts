@@ -113,3 +113,15 @@ export const celularLegible = (celular: string) => {
     ? `${numero.slice(2, 5)} ${numero.slice(5, 8)} ${numero.slice(8)}`
     : `+${numero}`;
 };
+
+/** Los servicios de la cita; una copia guardada antes de la lista solo trae el primero. */
+export function serviciosDe(c: CitaAgenda) {
+  const { servicio_id: id, servicio: nombre, duracion_min, precio } = c;
+  return c.servicios?.length ? c.servicios : [{ id, nombre, duracion_min, precio }];
+}
+
+/** «Corte + 1 más», para la tarjeta. */
+export function serviciosBreves(c: CitaAgenda) {
+  const [primero, ...otros] = serviciosDe(c);
+  return otros.length ? `${primero.nombre} + ${otros.length} más` : c.servicio;
+}

@@ -109,3 +109,21 @@ export function calendario(
     '',
   ].join('\r\n');
 }
+
+/** Los mismos topes del servidor. */
+export const MAX_SERVICIOS = 4;
+const MAX_MINUTOS = 480;
+
+/** Lo que dura y cuesta lo elegido. */
+export function totales(elegidos: { duracion_min: number; precio: number }[]) {
+  return elegidos.reduce(
+    (t, s) => ({ duracion_min: t.duracion_min + s.duracion_min, precio: t.precio + s.precio }),
+    { duracion_min: 0, precio: 0 },
+  );
+}
+
+/** ¿Ya no se puede marcar otro así? */
+export function noCabe(elegidos: { duracion_min: number }[], otro: { duracion_min: number }) {
+  const minutos = elegidos.reduce((t, s) => t + s.duracion_min, otro.duracion_min);
+  return elegidos.length >= MAX_SERVICIOS || minutos > MAX_MINUTOS;
+}

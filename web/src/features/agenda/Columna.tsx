@@ -13,7 +13,7 @@ import {
   InsigniaPorSubir,
 } from './InsigniaCita';
 import { mensaje } from './mensajes';
-import { huecos, minutos, textoHora, type Hueco } from './textos';
+import { huecos, minutos, serviciosBreves, textoHora, type Hueco } from './textos';
 
 export const colorDe = (color: number) => (COLORES[color] ?? COLORES[0])[1];
 
@@ -185,7 +185,7 @@ function Renglon({
             {cita.nombre} {cita.apellido}
           </b>
           <span className="text-sm break-words text-suave">
-            {cita.servicio}
+            {serviciosBreves(cita)}
             {moneda && ` · ${pesos(cita.precio, moneda)}`}
           </span>
           {cancelada && cita.cancelada_por && (

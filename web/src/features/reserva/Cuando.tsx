@@ -19,8 +19,10 @@ export function PasoCuando({
   elegirHora,
   aviso,
   numero = 3,
+  salta,
 }: {
   numero?: number;
+  salta?: boolean;
   hoy: string;
   dia: string | null;
   elegirDia: (fecha: string) => void;
@@ -32,7 +34,7 @@ export function PasoCuando({
 }) {
   const dias = diasDesde(hoy);
   return (
-    <Paso numero={numero} titulo="Día y hora">
+    <Paso numero={numero} titulo="Día y hora" salta={salta}>
       <p className="mb-1.5 font-bold text-suave">{meses(dias)}</p>
       <div className="flex snap-x gap-2 overflow-x-auto p-0.5 pb-2.5">
         {dias.map((d) => (

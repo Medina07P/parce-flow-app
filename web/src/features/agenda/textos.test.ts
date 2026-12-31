@@ -1,6 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import type { CitaAgenda, DiaAgenda, EstadoCita } from '../../api/tipos';
-import { acciones, celularLegible, huecos, otroDia, tituloDia } from './textos';
+import {
+  acciones,
+  celularLegible,
+  huecos,
+  otroDia,
+  serviciosBreves,
+  serviciosDe,
+  tituloDia,
+} from './textos';
 
 const cita = (hora: string, duracion_min: number, estado: EstadoCita = 'confirmada') =>
   ({ hora, duracion_min, estado, fecha: '2026-12-26' }) as CitaAgenda;
@@ -73,4 +81,13 @@ test('el celular se lee igual llegue con o sin el signo', () => {
   expect(celularLegible('+573001234567')).toBe('300 123 4567');
   expect(celularLegible('573001234567')).toBe('300 123 4567');
   expect(celularLegible('+14155552671')).toBe('+14155552671');
+});
+
+test('los servicios de una cita, también de una guardada sin la lista', () => {
+  const vieja = { servicio_id: 's1', servicio: 'Corte', duracion_min: 30, precio: 20000 };
+  const uno = { id: 's1', nombre: 'Corte', duracion_min: 30, precio: 20000 };
+  expect(serviciosDe(vieja as CitaAgenda)).toEqual([uno]);
+  expect(serviciosBreves(vieja as CitaAgenda)).toBe('Corte');
+  const tres = { ...vieja, servicio: 'Corte + Barba + Cejas', servicios: [uno, uno, uno] };
+  expect(serviciosBreves(tres as CitaAgenda)).toBe('Corte + 2 más');
 });

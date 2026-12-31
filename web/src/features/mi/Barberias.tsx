@@ -76,7 +76,10 @@ export function Barberias() {
                   {promedio.format(b.promedio)} que le diste
                 </p>
               )}
-              <Link className="boton" to={`/b/${b.slug}`}>
+              <Link
+                className="boton"
+                to={`/b/${b.slug}${b.servicios?.length ? `?servicios=${b.servicios.join(',')}` : ''}`}
+              >
                 Reservar de nuevo
               </Link>
             </li>

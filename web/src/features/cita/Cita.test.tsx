@@ -186,7 +186,7 @@ const PORTADA = {
     },
   ],
 };
-const CAMBIABLE = { recibe_reservas: true, servicio_id: 's1', barbero_id: 'b1' };
+const CAMBIABLE = { recibe_reservas: true, servicio_id: 's1', servicios: ['s1'], barbero_id: 'b1' };
 const LIBRES = '/v1/publico/cita/disponibilidad?barbero=b1&fecha=2026-12-30';
 
 async function elegirNueva() {

@@ -58,7 +58,9 @@ export function CambiarHora({
   if (portada.estado === 'error') {
     return <AvisoError codigo={portada.codigo} reintentar={recargar} />;
   }
-  const capaces = portada.datos.barberos.filter((b) => b.servicios.includes(cita.servicio_id));
+  const capaces = portada.datos.barberos.filter((b) =>
+    cita.servicios.every((id) => b.servicios.includes(id)),
+  );
   const nuevo = capaces.find((b) => b.id === barbero)?.nombre ?? 'quien esté libre';
 
   async function guardar() {
@@ -108,7 +110,11 @@ export function CambiarHora({
       </p>
       <PasoBarbero
         numero={1}
-        sinNadie="Por ahora nadie ofrece este servicio. Escríbele a la barbería."
+        sinNadie={
+          cita.servicios.length > 1
+            ? 'Por ahora nadie hace esos servicios juntos. Escríbele a la barbería.'
+            : 'Por ahora nadie ofrece este servicio. Escríbele a la barbería.'
+        }
         slug={cita.slug}
         barberos={capaces}
         elegido={barbero}

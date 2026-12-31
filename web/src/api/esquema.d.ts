@@ -1254,9 +1254,12 @@ export interface components {
             nota: string;
             /** Format: int64 */
             precio: number;
+            /** @description Los nombres juntos: «Corte + Barba». */
             servicio: string;
             /** Format: uuid */
             servicio_id: string;
+            /** @description En orden, cada uno con lo que se acordó. */
+            servicios: components["schemas"]["ServicioDeCitaDato"][];
         };
         CitaClienteRespuesta: {
             barbero: string;
@@ -1282,8 +1285,13 @@ export interface components {
             hora: string;
             nombre: string;
             nota?: string;
-            /** Format: uuid */
-            servicio: string;
+            /**
+             * Format: uuid
+             * @description Uno solo, como enviaba la versión anterior.
+             */
+            servicio?: string | null;
+            /** @description De 1 a 4. Sin ella vale `servicio`. */
+            servicios?: string[];
             /** @description Comprobante de Turnstile. */
             turnstile: string;
         };
@@ -1422,6 +1430,8 @@ export interface components {
             servicio: string;
             /** Format: uuid */
             servicio_id: string;
+            /** @description En orden; `servicio_id` es el primero. */
+            servicios: string[];
             slug: string;
             whatsapp?: string | null;
         };
@@ -1486,6 +1496,8 @@ export interface components {
             nombre: string;
             /** Format: double */
             promedio?: number | null;
+            /** @description Los de la última visita, para volver a marcarlos. */
+            servicios: string[];
             slug: string;
             /** @description `AAAA-MM-DD`. */
             ultima_visita?: string | null;
@@ -1511,8 +1523,13 @@ export interface components {
             fecha: string;
             fuera_de_horario?: boolean;
             hora: string;
-            /** Format: uuid */
-            servicio_id: string;
+            /**
+             * Format: uuid
+             * @description Uno solo, como enviaba la versión anterior.
+             */
+            servicio_id?: string | null;
+            /** @description De 1 a 4. Sin ella vale `servicio_id`. */
+            servicios?: string[];
             visto: components["schemas"]["VistoDato"];
         };
         NotaPeticion: {
@@ -1542,8 +1559,13 @@ export interface components {
             hora: string;
             nombre: string;
             nota?: string;
-            /** Format: uuid */
-            servicio_id: string;
+            /**
+             * Format: uuid
+             * @description Uno solo, como enviaba la versión anterior.
+             */
+            servicio_id?: string | null;
+            /** @description De 1 a 4. Sin ella vale `servicio_id`. */
+            servicios?: string[];
             /** @description Se anotó sin conexión: se acepta hasta 7 días después. */
             sin_conexion?: boolean;
         };
@@ -1773,6 +1795,15 @@ export interface components {
              * @description Documento de la señal de cambios.
              */
             senal: string;
+        };
+        ServicioDeCitaDato: {
+            /** Format: int32 */
+            duracion_min: number;
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            /** Format: int64 */
+            precio: number;
         };
         ServicioOfrecido: {
             /** Format: int32 */
@@ -3616,7 +3647,10 @@ export interface operations {
     disponibilidad: {
         parameters: {
             query: {
-                servicio: string;
+                /** @description De 1 a 4, separados por comas. Sin ella vale `servicio`. */
+                servicios?: string;
+                /** @description Uno solo, como enviaba la versión anterior. */
+                servicio?: string;
                 /** @description Sin él, «Cualquiera». */
                 barbero?: string;
                 fecha: string;

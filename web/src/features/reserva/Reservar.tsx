@@ -16,7 +16,7 @@ import { Retrato } from './Retrato';
 import { Encabezado } from './Encabezado';
 import { CUALQUIERA, PasoBarbero, PasoServicio } from './Opciones';
 import { claveNueva } from '../../api/clave';
-import { diaCorto, pesos } from './textos';
+import { diaCorto, MAX_SERVICIOS, pesos, totales } from './textos';
 import { Tiquete } from './Tiquete';
 import { usePublico } from './usePublico';
 
@@ -57,13 +57,14 @@ export function Reservar() {
 }
 
 interface Eleccion {
-  servicio: string | null;
+  /** En el orden en que se marcaron. */
+  servicios: string[];
   barbero: string | null;
   dia: string | null;
   hora: string | null;
 }
 
-const SIN_ELEGIR: Eleccion = { servicio: null, barbero: null, dia: null, hora: null };
+const SIN_ELEGIR: Eleccion = { servicios: [], barbero: null, dia: null, hora: null };
 
 function Recorrido({
   slug,
@@ -81,10 +82,19 @@ function Recorrido({
   const fijo = portada.barberos.find(
     (b) => b.identificador === parametros.get('barbero') && b.servicios.length > 0,
   );
-  const [eleccion, setEleccion] = useState(() => ({ ...SIN_ELEGIR, barbero: fijo?.id ?? null }));
   const servicios = fijo
     ? portada.servicios.filter((s) => fijo.servicios.includes(s.id))
     : portada.servicios;
+  // «Reservar de nuevo» llega con los de la última visita: se marcan los que sigan.
+  const [eleccion, setEleccion] = useState(() => ({
+    ...SIN_ELEGIR,
+    barbero: fijo?.id ?? null,
+    servicios: (parametros.get('servicios')?.split(',') ?? [])
+      .filter((id) => servicios.some((s) => s.id === id))
+      .slice(0, MAX_SERVICIOS),
+  }));
+  // Mientras se marcan servicios, los pasos que aparecen no mueven la pantalla.
+  const [salta, setSalta] = useState(false);
   const [datos, setDatos] = useState<DatosCliente>(SIN_DATOS);
   useDatosDeMiCuenta(setDatos);
   const [clave, setClave] = useState(claveNueva);
@@ -97,11 +107,15 @@ function Recorrido({
   const [lleno, setLleno] = useState(false);
   const [cerrada, setCerrada] = useState(!portada.recibe_reservas);
 
-  const { servicio, barbero, dia, hora } = eleccion;
+  const { barbero, dia, hora } = eleccion;
+  const marcados = eleccion.servicios
+    .map((id) => servicios.find((s) => s.id === id))
+    .filter((s) => s !== undefined);
+  const haySer = marcados.length > 0;
   const consulta =
-    servicio && barbero && dia
+    haySer && barbero && dia
       ? new URLSearchParams({
-          servicio,
+          servicios: eleccion.servicios.join(','),
           ...(barbero === CUALQUIERA ? {} : { barbero }),
           fecha: dia,
         })
@@ -111,8 +125,10 @@ function Recorrido({
   );
   const alTener = useCallback((nuevo: string) => setComprobante(nuevo), []);
 
-  const elegido = portada.servicios.find((s) => s.id === servicio);
-  const capaces = portada.barberos.filter((b) => servicio && b.servicios.includes(servicio));
+  const total = totales(marcados);
+  const hacen = (b: PortadaPublica['barberos'][number], ids: string[]) =>
+    ids.every((id) => b.servicios.includes(id));
+  const capaces = portada.barberos.filter((b) => haySer && hacen(b, eleccion.servicios));
 
   function elegir(cambio: Partial<Eleccion>) {
     setEleccion((e) => ({ ...e, ...cambio }));
@@ -122,10 +138,17 @@ function Recorrido({
     setError(null);
   }
 
-  function elegirServicio(id: string) {
-    const sigue = portada.barberos.some((b) => b.id === barbero && b.servicios.includes(id));
-    const mismo = barbero === CUALQUIERA || sigue;
-    elegir({ servicio: id, barbero: mismo ? barbero : null, hora: null });
+  function marcarServicio(id: string) {
+    const nuevos = eleccion.servicios.includes(id)
+      ? eleccion.servicios.filter((s) => s !== id)
+      : [...eleccion.servicios, id];
+    const sigue = portada.barberos.some((b) => b.id === barbero && hacen(b, nuevos));
+    setSalta(false);
+    elegir({
+      servicios: nuevos,
+      barbero: barbero === CUALQUIERA || sigue ? barbero : null,
+      hora: null,
+    });
   }
 
   async function reservar(evento: FormEvent) {
@@ -141,7 +164,7 @@ function Recorrido({
         metodo: 'POST',
         cabeceras: { 'Idempotency-Key': clave },
         cuerpo: {
-          servicio,
+          servicios: eleccion.servicios,
           barbero: barbero === CUALQUIERA ? null : barbero,
           fecha: dia,
           hora,
@@ -238,19 +261,29 @@ function Recorrido({
       <PasoServicio
         servicios={servicios}
         moneda={portada.moneda}
-        elegido={servicio}
-        elegir={elegirServicio}
+        elegidos={eleccion.servicios}
+        marcar={marcarServicio}
       />
-      {servicio && (
+      {haySer && (
         <PasoBarbero
           slug={slug}
+          salta={salta}
+          sinNadie={
+            marcados.length > 1
+              ? 'Ningún barbero hace esos servicios juntos. Resérvalos por separado.'
+              : undefined
+          }
           barberos={capaces}
           elegido={barbero}
-          elegir={(id) => elegir({ barbero: id, hora: null })}
+          elegir={(id) => {
+            setSalta(true);
+            elegir({ barbero: id, hora: null });
+          }}
         />
       )}
-      {servicio && barbero && (
+      {haySer && barbero && (
         <PasoCuando
+          salta={salta}
           hoy={portada.hoy}
           dia={dia}
           elegirDia={(fecha) => elegir({ dia: fecha, hora: null })}
@@ -275,15 +308,16 @@ function Recorrido({
         />
       )}
       <Mensaje error={error} />
-      {elegido && (
+      {haySer && (
         <div className="sticky bottom-0 -mx-4 border-t-2 border-texto bg-superficie px-4 py-3">
           <p className="flex justify-between gap-3 font-bold">
             <span>
-              {elegido.nombre}
+              {marcados.map((s) => s.nombre).join(' + ')}
               {dia && hora && ` · ${diaCorto(dia)}, ${hora12(hora)}`}
             </span>
             <span className="font-titulo font-extrabold whitespace-nowrap">
-              {pesos(elegido.precio, portada.moneda)}
+              {marcados.length > 1 && `${total.duracion_min} min · `}
+              {pesos(total.precio, portada.moneda)}
             </span>
           </p>
           {hora && (

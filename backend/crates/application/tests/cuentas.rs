@@ -501,6 +501,7 @@ async fn resume_las_barberias_con_las_favoritas_primero() {
         (3, 5, "2027-01-02", EstadoCita::Reservada, None),
     ] {
         let mut c = cita(fecha, 900, estado);
+        c.servicios = vec![Uuid::from_u128(100 + id)];
         c.calificacion = estrellas.map(|estrellas| CalificacionHecha {
             estrellas,
             comentario: String::new(),
@@ -521,6 +522,9 @@ async fn resume_las_barberias_con_las_favoritas_primero() {
     assert_eq!((lista[1].visitas, lista[1].promedio), (2, Some(4.5)));
     assert_eq!(lista[1].ultima_visita, Some(dia("2026-12-20")));
     assert_eq!((lista[2].visitas, lista[2].ultima_visita), (0, None));
+    // Se vuelven a marcar los de la última visita atendida.
+    assert_eq!(lista[1].servicios, [Uuid::from_u128(102)]);
+    assert!(lista[2].servicios.is_empty());
 
     casos
         .marcar_favorita("u1", Uuid::from_u128(3), true)

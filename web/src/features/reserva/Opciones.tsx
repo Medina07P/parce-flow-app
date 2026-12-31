@@ -3,34 +3,45 @@ import type { BarberoOfrecido, ServicioOfrecido } from '../../api/tipos';
 import { nota } from '../../componentes/nota';
 import { Paso, Tarjeta } from './Paso';
 import { Retrato } from './Retrato';
-import { pesos } from './textos';
+import { MAX_SERVICIOS, noCabe, pesos } from './textos';
 
 export const CUALQUIERA = 'cualquiera';
 
 export function PasoServicio({
   servicios,
   moneda,
-  elegido,
-  elegir,
+  elegidos,
+  marcar,
 }: {
   servicios: ServicioOfrecido[];
   moneda: string;
-  elegido: string | null;
-  elegir: (id: string) => void;
+  elegidos: string[];
+  marcar: (id: string) => void;
 }) {
+  const marcados = servicios.filter((s) => elegidos.includes(s.id));
   return (
     <Paso numero={1} titulo="Servicio">
+      {servicios.length > 1 && (
+        <p className="-mt-1 mb-3 text-sm text-suave">
+          Puedes marcar hasta {MAX_SERVICIOS}; te atienden seguido.
+        </p>
+      )}
       <div className="space-y-2">
-        {servicios.map((s) => (
-          <Tarjeta
-            key={s.id}
-            name="servicio"
-            checked={elegido === s.id}
-            onChange={() => elegir(s.id)}
-            titulo={s.nombre}
-            detalle={`${s.duracion_min} min · ${pesos(s.precio, moneda)}`}
-          />
-        ))}
+        {servicios.map((s) => {
+          const marcado = elegidos.includes(s.id);
+          return (
+            <Tarjeta
+              key={s.id}
+              casilla
+              name="servicio"
+              checked={marcado}
+              disabled={!marcado && noCabe(marcados, s)}
+              onChange={() => marcar(s.id)}
+              titulo={s.nombre}
+              detalle={`${s.duracion_min} min · ${pesos(s.precio, moneda)}`}
+            />
+          );
+        })}
       </div>
     </Paso>
   );
@@ -42,9 +53,11 @@ export function PasoBarbero({
   elegido,
   elegir,
   numero = 2,
+  salta,
   sinNadie = 'Por ahora nadie ofrece este servicio. Elige otro.',
 }: {
   numero?: number;
+  salta?: boolean;
   /** Qué hacer si nadie lo ofrece. */
   sinNadie?: string;
   slug: string;
@@ -59,7 +72,7 @@ export function PasoBarbero({
     onChange: () => elegir(id),
   });
   return (
-    <Paso numero={numero} titulo="Barbero">
+    <Paso numero={numero} titulo="Barbero" salta={salta}>
       {barberos.length === 0 ? (
         <p>{sinNadie}</p>
       ) : (

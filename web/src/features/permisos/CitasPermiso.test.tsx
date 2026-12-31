@@ -195,7 +195,7 @@ test('pasar a otro barbero envía el mismo día y hora, lo visto y una clave', a
   const [, opciones] = falsa.mock.calls.find(([, o]) => o?.method === 'PUT')!;
   expect(JSON.parse(opciones!.body as string)).toEqual({
     barbero_id: 'b2',
-    servicio_id: 's1',
+    servicios: ['s1'],
     fecha: '2099-01-09',
     hora: '09:00',
     fuera_de_horario: false,

@@ -139,6 +139,8 @@ pub struct MiBarberia {
     pub promedio: Option<f64>,
     pub ultima_visita: Option<Fecha>,
     pub favorita: bool,
+    /// Los de la última visita, para volver a marcarlos.
+    pub servicios: Vec<Uuid>,
 }
 
 pub struct Cuentas {
@@ -286,6 +288,11 @@ impl Cuentas {
                     .then(|| f64::from(estrellas.iter().sum::<u32>()) / estrellas.len() as f64),
                 ultima_visita: atendidas.iter().map(|c| c.fecha).max(),
                 favorita: favoritas.contains(&barberia),
+                servicios: atendidas
+                    .iter()
+                    .max_by_key(|c| (c.fecha, c.inicio))
+                    .map(|c| c.servicios.clone())
+                    .unwrap_or_default(),
             });
         }
         lista.sort_by(|a, b| {

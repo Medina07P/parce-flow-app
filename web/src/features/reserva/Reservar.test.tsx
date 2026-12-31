@@ -45,7 +45,7 @@ const PORTADA = {
     },
   ],
 };
-const HORAS = `${BASE}/disponibilidad?servicio=s1&barbero=b1&fecha=2026-12-29`;
+const HORAS = `${BASE}/disponibilidad?servicios=s1&barbero=b1&fecha=2026-12-29`;
 const CITA = {
   barbero: 'Santiago',
   servicio: 'Corte',
@@ -68,13 +68,16 @@ function api(extra: Parameters<typeof apiFalsa>[0] = {}) {
 }
 
 const tocar = (nombre: RegExp) => fireEvent.click(screen.getByRole('radio', { name: nombre }));
+const marcar = (nombre: RegExp) =>
+  fireEvent.click(screen.getByRole('checkbox', { name: nombre }));
 const escribir = (etiqueta: RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(etiqueta), { target: { value } });
 const confirmar = () => fireEvent.click(screen.getByRole('button', { name: 'Confirmar reserva' }));
 
 async function elegirHora() {
-  await screen.findByRole('radio', { name: /^Corte/ });
-  tocar(/^Corte/);
+  const corte = await screen.findByRole('checkbox', { name: /^Corte/ });
+  // Es una casilla: tocarla de nuevo la desmarcaría.
+  if (!(corte as HTMLInputElement).checked) fireEvent.click(corte);
   tocar(/Santiago/);
   tocar(/Martes 29 de diciembre/);
   await screen.findByRole('radio', { name: '3:00 p. m.' });
@@ -99,7 +102,7 @@ test('cada paso aparece al completar el anterior', async () => {
 
   await screen.findByRole('heading', { name: 'Servicio' });
   expect(screen.queryByRole('heading', { name: 'Barbero' })).toBeNull();
-  tocar(/^Corte/);
+  marcar(/^Corte/);
   expect(screen.queryByRole('heading', { name: 'Día y hora' })).toBeNull();
   tocar(/Santiago/);
   expect(screen.queryByRole('heading', { name: 'Tus datos' })).toBeNull();
@@ -114,8 +117,8 @@ test('solo muestra a quienes hacen el servicio', async () => {
   api();
   montar('/b/el-corte', authFalsa(null));
 
-  await screen.findByRole('radio', { name: /^Barba/ });
-  tocar(/^Barba/);
+  await screen.findByRole('checkbox', { name: /^Barba/ });
+  marcar(/^Barba/);
   expect(screen.queryByRole('radio', { name: /Santiago/ })).toBeNull();
   screen.getByRole('radio', { name: /Mateo/ });
   screen.getByRole('radio', { name: /Cualquiera/ });
@@ -136,7 +139,7 @@ test('reserva y muestra la cita', async () => {
   const [url, opciones] = envios(falsa)[0];
   expect(url).toBe(`${BASE}/citas`);
   expect(JSON.parse(opciones!.body as string)).toEqual({
-    servicio: 's1',
+    servicios: ['s1'],
     barbero: 'b1',
     fecha: '2026-12-29',
     hora: '15:00',
@@ -188,8 +191,8 @@ test('si toman la hora, avisa, recarga y conserva los datos', async () => {
 test('un día sin horas lo dice', async () => {
   api({ [HORAS]: [200, { horas: [] }] });
   montar('/b/el-corte', authFalsa(null));
-  await screen.findByRole('radio', { name: /^Corte/ });
-  tocar(/^Corte/);
+  await screen.findByRole('checkbox', { name: /^Corte/ });
+  marcar(/^Corte/);
   tocar(/Santiago/);
   tocar(/Martes 29 de diciembre/);
 
@@ -239,7 +242,7 @@ test('con «Reservar con» el barbero llega elegido y solo salen sus servicios',
   await screen.findByText(/Reservas con/);
   expect(screen.queryByRole('radio', { name: /^Barba/ })).toBeNull();
   expect(screen.queryByRole('heading', { name: 'Día y hora' })).toBeNull();
-  tocar(/^Corte/);
+  marcar(/^Corte/);
   expect(screen.getByRole('radio', { name: /Santiago/ })).toHaveProperty('checked', true);
   expect(screen.getByRole('heading', { name: 'Día y hora' })).toBeTruthy();
 });
@@ -299,7 +302,7 @@ test('sin datos de la barbería no aparece nada de eso', async () => {
   api();
   montar('/b/el-corte', authFalsa(null));
 
-  await screen.findByRole('radio', { name: /^Corte/ });
+  await screen.findByRole('checkbox', { name: /^Corte/ });
   expect(document.querySelector('img')).toBeNull();
   expect(screen.queryByRole('link', { name: 'Cómo llegar' })).toBeNull();
   expect(screen.queryByRole('navigation', { name: 'Redes de El Corte' })).toBeNull();
@@ -325,7 +328,7 @@ test('al quedar lista la cita, el encabezado vuelve a decir de quién es', async
 test('cada barbero muestra su promedio al elegirlo', async () => {
   api();
   montar('/b/el-corte', authFalsa(null));
-  fireEvent.click(await screen.findByRole('radio', { name: /Corte/ }));
+  fireEvent.click(await screen.findByRole('checkbox', { name: /Corte/ }));
   await screen.findByText('4,8 (23)');
 });
 
@@ -348,4 +351,57 @@ test('con cuenta, los datos llegan llenos y no pisan lo escrito', async () => {
   );
   expect(screen.getByLabelText<HTMLInputElement>(/^Nombre/).value).toBe('Camila');
   expect(screen.getByLabelText<HTMLInputElement>(/Apellido/).value).toBe('Díaz Ruiz');
+});
+
+test('suma varios servicios y solo ofrece a quien hace todos', async () => {
+  const falsa = api({
+    [`${BASE}/disponibilidad?servicios=s1%2Cs2&barbero=b2&fecha=2026-12-29`]: [
+      200,
+      { horas: ['15:00'] },
+    ],
+  });
+  montar('/b/el-corte', authFalsa(null));
+
+  await screen.findByRole('checkbox', { name: /^Corte/ });
+  marcar(/^Corte/);
+  marcar(/^Barba/);
+  expect(screen.queryByRole('radio', { name: /Santiago/ })).toBeNull();
+  screen.getByText('Corte + Barba');
+  screen.getByText(/32\.000/);
+  tocar(/Mateo/);
+  tocar(/Martes 29 de diciembre/);
+  await screen.findByRole('radio', { name: '3:00 p. m.' });
+  tocar(/3:00 p\. m\./);
+  escribir(/^Nombre/, 'Camila');
+  escribir(/Apellido/, 'Rojas');
+  escribir(/Celular/, '300 000 0000');
+  fireEvent.click(screen.getByRole('checkbox', { name: /Autorizo a El Corte/ }));
+  confirmar();
+
+  await screen.findByRole('heading', { name: 'Tu cita quedó lista' });
+  expect(JSON.parse(envios(falsa)[0][1]!.body as string).servicios).toEqual(['s1', 's2']);
+});
+
+test('si nadie hace la combinación, lo dice', async () => {
+  api({
+    [BASE]: [
+      200,
+      { ...PORTADA, barberos: [PORTADA.barberos[0], { ...PORTADA.barberos[1], servicios: ['s2'] }] },
+    ],
+  });
+  montar('/b/el-corte', authFalsa(null));
+
+  await screen.findByRole('checkbox', { name: /^Corte/ });
+  marcar(/^Corte/);
+  marcar(/^Barba/);
+  screen.getByText('Ningún barbero hace esos servicios juntos. Resérvalos por separado.');
+});
+
+test('«Reservar de nuevo» llega con los servicios marcados', async () => {
+  api();
+  montar('/b/el-corte?servicios=s1,s2,ya-no-existe', authFalsa(null));
+
+  const corte = await screen.findByRole('checkbox', { name: /^Corte/ });
+  expect((corte as HTMLInputElement).checked).toBe(true);
+  expect((screen.getByRole('checkbox', { name: /^Barba/ }) as HTMLInputElement).checked).toBe(true);
 });

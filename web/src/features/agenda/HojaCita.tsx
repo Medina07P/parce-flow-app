@@ -18,6 +18,7 @@ import {
   celularLegible,
   otroDia,
   puedeConfirmar,
+  serviciosDe,
   tituloDia,
   yaEmpezo,
   type Accion,
@@ -87,9 +88,24 @@ export function HojaCita(props: Props) {
       {texto}
     </button>
   );
-  const datos: [string, string][] = [
+  const servicios = serviciosDe(cita);
+  const datos: [string, ReactNode][] = [
     ['Cuándo', `${tituloDia(cita.fecha, dia.hoy)}, ${hora}`],
-    ['Servicio', `${cita.servicio}, ${cita.duracion_min} min`],
+    servicios.length === 1
+      ? ['Servicio', `${cita.servicio}, ${cita.duracion_min} min`]
+      : [
+          'Servicios',
+          <>
+            {servicios.map((s) => (
+              <span key={s.id} className="block">
+                {s.nombre} · {pesos(s.precio, props.moneda)}
+              </span>
+            ))}
+            <span className="block text-sm font-normal text-suave">
+              {cita.duracion_min} min en total
+            </span>
+          </>,
+        ],
     ['Barbero', props.barbero],
     ['Valor', pesos(cita.precio, props.moneda)],
     ...(cita.celular ? ([['Celular', celularLegible(cita.celular)]] as [string, string][]) : []),

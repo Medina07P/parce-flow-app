@@ -4962,7 +4962,8 @@
           "nombre",
           "slug",
           "visitas",
-          "favorita"
+          "favorita",
+          "servicios"
         ],
         "properties": {
           "favorita": {
@@ -4981,6 +4982,14 @@
               "null"
             ],
             "format": "double"
+          },
+          "servicios": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Los de la última visita, para volver a marcarlos."
           },
           "slug": {
             "type": "string"
