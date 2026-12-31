@@ -6,6 +6,7 @@ import type { CitaCreada, HorasLibres, PortadaPublica } from '../../api/tipos';
 import { AvisoError, Cargando } from '../../componentes/Estados';
 import { Mensaje } from '../../componentes/Mensaje';
 import { hora12 } from '../horario/horas';
+import { Anuncio } from '../fidelidad/Anuncio';
 import { useDatosDeMiCuenta } from '../mi/useDatosDeMiCuenta';
 import { DatosLocal } from '../pagina/DatosLocal';
 import { usePaleta } from '../pagina/usePaleta';
@@ -242,6 +243,7 @@ function Recorrido({
 
   return (
     <form noValidate className="space-y-5" onSubmit={(e) => void reservar(e)}>
+      {portada.fidelidad && <Anuncio {...portada.fidelidad} />}
       <DatosLocal barberia={portada} />
       {fijo && (
         <p className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-texto bg-superficie px-3.5 py-2">

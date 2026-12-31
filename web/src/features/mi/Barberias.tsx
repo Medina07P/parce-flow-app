@@ -5,6 +5,7 @@ import { pedir } from '../../api/cliente';
 import type { MiBarberia } from '../../api/tipos';
 import { Estrella } from '../../componentes/Estrellas';
 import { useSesion } from '../../sesion/contexto';
+import { MiTarjeta } from '../fidelidad/MiTarjeta';
 import { fechaLarga } from '../reserva/textos';
 import { NO_SE_PUDO } from './CrearPerfil';
 import { useMio } from './useMio';
@@ -70,6 +71,7 @@ export function Barberias() {
                   : `${b.visitas} ${b.visitas === 1 ? 'visita' : 'visitas'}`}
                 {b.ultima_visita && ` · última el ${fechaLarga(b.ultima_visita).toLowerCase()}`}
               </p>
+              {b.fidelidad && <MiTarjeta avance={b.fidelidad} />}
               {typeof b.promedio === 'number' && (
                 <p className="flex items-center gap-1 text-sm text-suave">
                   <Estrella llena tamano={16} />

@@ -1157,6 +1157,21 @@ export interface components {
         AnonimizadoRespuesta: {
             anonimizado: boolean;
         };
+        AnuncioFidelidadDato: {
+            /** Format: int32 */
+            cortes: number;
+            /** Format: int32 */
+            descuento: number;
+        };
+        AvanceDato: {
+            activo: boolean;
+            /** Format: int32 */
+            cortes: number;
+            /** Format: int32 */
+            premio?: number | null;
+            /** Format: int32 */
+            sellos: number;
+        };
         AvisosRespuesta: {
             /**
              * Format: uuid
@@ -1442,6 +1457,8 @@ export interface components {
             rol: components["schemas"]["RolCodigo"];
         };
         DispositivoPeticion: {
+            /** @description También avisar de los premios. */
+            premios?: boolean;
             /** @description El de Firebase Cloud Messaging. */
             token: string;
         };
@@ -1458,6 +1475,7 @@ export interface components {
             libre: boolean;
         };
         EnlaceRespuesta: {
+            anuncia_premios: boolean;
             asiste: boolean;
             barberia: string;
             barbero: string;
@@ -1474,6 +1492,7 @@ export interface components {
             en_plazo: boolean;
             estado: components["schemas"]["EstadoCitaCodigo"];
             fecha: string;
+            fidelidad?: null | components["schemas"]["AvanceDato"];
             fondo?: string | null;
             hora: string;
             /** @description Hoy en la zona de la barbería. */
@@ -1530,6 +1549,8 @@ export interface components {
             aplicado?: null | components["schemas"]["PremioAplicado"];
             /** Format: int32 */
             cortes: number;
+            /** Format: int32 */
+            ganado?: number | null;
             participa: boolean;
             /** Format: int32 */
             premio?: number | null;
@@ -1574,6 +1595,7 @@ export interface components {
         };
         MiBarberiaRespuesta: {
             favorita: boolean;
+            fidelidad?: null | components["schemas"]["AvanceDato"];
             /** Format: uuid */
             id: string;
             nombre: string;
@@ -1790,6 +1812,7 @@ export interface components {
             descripcion: string;
             direccion: string;
             facebook?: string | null;
+            fidelidad?: null | components["schemas"]["AnuncioFidelidadDato"];
             fondo?: string | null;
             /** @description En la zona de la barbería, `AAAA-MM-DD`. */
             hoy: string;

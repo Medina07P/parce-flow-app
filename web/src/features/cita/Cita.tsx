@@ -10,6 +10,7 @@ import { Estrellas } from '../../componentes/Estrellas';
 import { Hoja } from '../../componentes/Hoja';
 import { Tostada } from '../../componentes/Tostada';
 import { hora12 } from '../horario/horas';
+import { MiTarjeta } from '../fidelidad/MiTarjeta';
 import { BotonGuardar } from '../mi/BotonGuardar';
 import { ComoLlegar } from '../pagina/DatosLocal';
 import { usePaleta } from '../pagina/usePaleta';
@@ -238,6 +239,11 @@ function Vista({
           ...(cita.direccion ? [['Dónde', cita.direccion]] : []),
         ]}
       />
+      {cita.fidelidad && (cita.fidelidad.activo || cita.fidelidad.premio != null) && (
+        <div className="rounded-2xl border-2 border-borde bg-superficie px-4 py-3">
+          <MiTarjeta avance={cita.fidelidad} />
+        </div>
+      )}
       {abierta ? (
         <>
           {!cita.asiste && (
