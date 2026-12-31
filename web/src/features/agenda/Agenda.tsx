@@ -18,6 +18,7 @@ import { pesos } from '../reserva/textos';
 import { AvisarCambio } from './AvisarCambio';
 import { Columna, Punto } from './Columna';
 import { CorteDeCliente } from './CorteDeCliente';
+import { PremioDeCita } from '../fidelidad/PremioDeCita';
 import { HojaCita } from './HojaCita';
 import { mensajeCambio } from './mensajes';
 import { Semana } from './Semana';
@@ -277,6 +278,17 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
           corte={
             esLocal(cita.id) ? undefined : (
               <CorteDeCliente key={`corte-${cita.id}`} barberia={barberia.id} cita={cita.id} />
+            )
+          }
+          premio={
+            esLocal(cita.id) ? undefined : (
+              <PremioDeCita
+                key={`premio-${cita.id}-${cita.estado}-${cita.precio}`}
+                barberia={barberia.id}
+                cita={cita.id}
+                moneda={barberia.moneda}
+                cambiada={recargar}
+              />
             )
           }
           enviando={enviando}

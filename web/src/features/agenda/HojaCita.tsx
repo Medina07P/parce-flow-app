@@ -37,6 +37,8 @@ interface Props {
   gustos?: ReactNode;
   /** La foto y «Mi corte» del cliente, si los comparte. */
   corte?: ReactNode;
+  /** El avance de fidelidad y su premio. */
+  premio?: ReactNode;
   cancelando: boolean;
   enviando: boolean;
   error: ErrorApi | null;
@@ -143,6 +145,7 @@ export function HojaCita(props: Props) {
           </div>
         ))}
       </dl>
+      {props.premio}
       {props.gustos}
       <Mensaje error={error} />
       {cita.estrellas != null && (
