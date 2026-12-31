@@ -1,5 +1,5 @@
 import { LogOut } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate } from 'react-router';
 import { olvidarAvisosEquipo } from '../../api/avisos';
 import { Confirmar } from '../../componentes/Confirmar';
@@ -14,6 +14,10 @@ export function Protegida({ children }: { children: ReactNode }) {
   useSincronizar();
   const pendientes = useCola().length;
   const [preguntando, setPreguntando] = useState(false);
+  useEffect(() => {
+    // Solo compilada: en desarrollo no existe la lista y estorbaría la recarga.
+    if (import.meta.env.PROD) void navigator.serviceWorker?.register('/avisos-sw.js');
+  }, []);
   if (usuario === undefined) return <Cargando />;
   if (!usuario?.verificado) return <Navigate to="/entrar" replace />;
   // Este celular deja de recibir los avisos y olvida la agenda antes de cerrar la sesión.

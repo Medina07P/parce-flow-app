@@ -84,3 +84,57 @@ test('una ruta de fuera de la app se ignora', async () => {
   });
   expect(sw.abrir).toHaveBeenCalledWith('/');
 });
+
+function cargarApp(lista: string[], guardadas: string[]) {
+  const oyentes: Record<string, Oyente> = {};
+  const self = {
+    addEventListener: (tipo: string, oyente: Oyente) => {
+      oyentes[tipo] = oyente;
+    },
+    location: { origin: 'https://parceflow.com' },
+    skipWaiting: vi.fn(),
+    clients: { claim: vi.fn() },
+  };
+  const cache = {
+    keys: async () => guardadas.map((u) => ({ url: `https://parceflow.com${u}` })),
+    addAll: vi.fn(async () => {}),
+    delete: vi.fn(async () => true),
+  };
+  const caches = {
+    open: async () => cache,
+    match: vi.fn(async (p: unknown) => (p === '/' ? new Response('app') : undefined)),
+  };
+  const red = vi.fn(async () => new Response(JSON.stringify(lista)));
+  new Function('self', 'caches', 'fetch', codigo)(self, caches, red);
+  return { oyentes, cache, red };
+}
+
+test('al instalarse guarda lo nuevo y borra lo que ya no se publica', async () => {
+  const { oyentes, cache } = cargarApp(['/', '/assets/b.js'], ['/', '/assets/a.js']);
+  let pendiente: Promise<unknown> = Promise.resolve();
+  oyentes.install({ waitUntil: (p: Promise<unknown>) => (pendiente = p) });
+  await pendiente;
+  expect(cache.addAll).toHaveBeenCalledWith(['/', '/assets/b.js']);
+  expect(cache.delete).toHaveBeenCalledWith('/assets/a.js');
+});
+
+test('sin red, una pantalla se abre con la guardada', async () => {
+  const { oyentes, red } = cargarApp([], []);
+  red.mockRejectedValue(new TypeError('sin red'));
+  let respuesta: Promise<Response> | undefined;
+  oyentes.fetch({
+    request: { method: 'GET', mode: 'navigate', url: 'https://parceflow.com/b/x/panel' },
+    respondWith: (p: Promise<Response>) => (respuesta = p),
+    waitUntil: () => {},
+  });
+  expect(await (await respuesta!).text()).toBe('app');
+});
+
+test('la API y lo ajeno no se tocan', () => {
+  const { oyentes } = cargarApp([], []);
+  for (const url of ['https://parceflow.com/v1/yo', 'https://otro.com/x']) {
+    const respondWith = vi.fn();
+    oyentes.fetch({ request: { method: 'GET', mode: 'cors', url }, respondWith });
+    expect(respondWith).not.toHaveBeenCalled();
+  }
+});
