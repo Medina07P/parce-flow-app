@@ -1,5 +1,6 @@
 /** Los avisos push en este celular (spec 12c). */
 import { pedir } from './cliente';
+import { configFirebase } from '../sesion/configFirebase';
 
 const RUTA = '/publico/cita/avisos';
 const marca = (codigo: string) => `avisos:${codigo}`;
@@ -34,13 +35,7 @@ async function obtenerToken(): Promise<string | null> {
   ]);
   const app =
     getApps()[0] ??
-    initializeApp({
-      apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-      authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-      projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-      appId: import.meta.env.VITE_FIREBASE_APP_ID,
-      messagingSenderId: import.meta.env.VITE_FIREBASE_SENDER_ID,
-    });
+    initializeApp(configFirebase());
   return getToken(getMessaging(app), {
     vapidKey: import.meta.env.VITE_FIREBASE_VAPID_KEY,
     serviceWorkerRegistration: registro,

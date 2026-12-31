@@ -11,15 +11,11 @@ import {
   signOut,
 } from 'firebase/auth';
 import type { Auth, UsuarioSesion } from './auth';
+import { configFirebase } from './configFirebase';
 
 export function crearAuthFirebase(): Auth {
   const auth = getAuth(
-    initializeApp({
-      apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-      authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-      projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-      appId: import.meta.env.VITE_FIREBASE_APP_ID,
-    }),
+    initializeApp(configFirebase()),
   );
   auth.languageCode = 'es';
   const oyentes = new Set<(usuario: UsuarioSesion | null) => void>();
