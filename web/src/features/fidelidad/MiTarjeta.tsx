@@ -12,7 +12,7 @@ export function MiTarjeta({
     <p className="flex items-center gap-2 font-bold">
       <Gift aria-hidden size={18} className="shrink-0" />
       {avance.premio != null
-        ? `Tienes un premio: ${descuento(avance.premio)}`
+        ? `Tienes un premio: ${avance.premio === 100 ? 'un servicio gratis' : descuento(avance.premio)}`
         : `Llevas ${avance.sellos} de ${avance.cortes} visitas`}
     </p>
   );
