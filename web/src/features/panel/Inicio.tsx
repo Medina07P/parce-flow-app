@@ -15,11 +15,13 @@ export function Inicio() {
   if (es_superadmin) return <Navigate to="/admin" replace />;
   if (barberias.length === 0) {
     return (
-      <Aviso titulo="Sin permiso" bloqueado>
+      <Aviso titulo="Aún no tienes barbería">
         <p>
-          {correo} no tiene acceso a ninguna barbería. Pide una invitación al dueño o entra con
-          otro correo.
+          {correo} no tiene ninguna. Créala o pide una invitación al dueño.
         </p>
+        <Link className="boton-principal w-full" to="/crear">
+          Crear mi barbería
+        </Link>
         <Link className="boton w-full" to="/mi">
           Ir a mi perfil de cliente
         </Link>

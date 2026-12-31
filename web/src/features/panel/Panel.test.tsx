@@ -30,10 +30,12 @@ test('con varias barberías deja elegir', async () => {
   await screen.findByRole('link', { name: 'La 45' });
 });
 
-test('sin barberías muestra sin permiso y el superadmin va a administración', async () => {
+test('sin barberías ofrece crearla y el superadmin va a administración', async () => {
   apiFalsa({ '/v1/yo': yo([]) });
   const vista = montar('/', authFalsa(ANA));
-  await screen.findByRole('heading', { name: 'Sin permiso' });
+  await screen.findByRole('heading', { name: 'Aún no tienes barbería' });
+  const crear = screen.getByRole('link', { name: 'Crear mi barbería' });
+  expect(crear.getAttribute('href')).toBe('/crear');
   vista.unmount();
 
   apiFalsa({ '/v1/yo': yo([], true), '/v1/admin/barberias': [200, []] });

@@ -2,6 +2,9 @@ import { CircleAlert } from 'lucide-react';
 import type { ErrorApi } from '../api/cliente';
 
 const CAMPOS: Record<string, string> = {
+  celular_dueno: 'Revisa tu celular: 10 dígitos, empieza por 3.',
+  nombre_barbero: 'Escribe el nombre que verán tus clientes.',
+  terminos: 'Marca la casilla para continuar.',
   enlace:
     'El enlace debe tener de 3 a 40 minúsculas, números o guiones, y no ser una palabra reservada.',
   descripcion_local: 'La descripción admite hasta 200 caracteres.',
@@ -53,6 +56,7 @@ const CAMPOS: Record<string, string> = {
 };
 
 const CODIGOS: Record<string, string> = {
+  prueba_usada: 'Ese correo o ese celular ya usaron la prueba. Escríbenos al 301 451 8350.',
   enlace_no_valido: 'Ese enlace no es de YouTube, TikTok ni Instagram.',
   portafolio_lleno: 'Tienes las 30 publicaciones. Quita una para subir otra.',
   permiso_de_imagen_requerido:

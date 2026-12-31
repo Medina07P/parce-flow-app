@@ -3,6 +3,7 @@ import { AvisoSinConexion } from './componentes/Estados';
 import { Logo } from './componentes/Logo';
 import { PieDeMarca } from './componentes/PieDeMarca';
 import { Entrar } from './features/acceso/Entrar';
+import { Crear } from './features/registro/Crear';
 import { Detalle } from './features/admin/Detalle';
 import { Lista } from './features/admin/Lista';
 import { Ajustes } from './features/ajustes/Ajustes';
@@ -93,6 +94,7 @@ export function Rutas() {
         </Route>
         <Route element={<ConMarca />}>
           <Route path="/entrar" element={<Entrar />} />
+          <Route path="/crear" element={<Crear />} />
           <Route path="/mi" element={<MiPerfil />} />
           <Route path="/mi/guardar" element={<Guardar />} />
           <Route path="/" element={<Raiz />} />
