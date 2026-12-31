@@ -4,7 +4,8 @@ import type { CitaAgenda, ColumnaAgenda } from '../../api/tipos';
 import { COLORES } from '../equipo/colores';
 import { hora12 } from '../horario/horas';
 import { pesos } from '../reserva/textos';
-import { InsigniaAsiste, InsigniaCita, InsigniaPermiso } from './InsigniaCita';
+import type { CitaVista } from '../../sinConexion/cola';
+import { InsigniaAsiste, InsigniaCita, InsigniaPermiso, InsigniaPorSubir } from './InsigniaCita';
 import { mensaje } from './mensajes';
 import { huecos, minutos, textoHora, type Hueco } from './textos';
 
@@ -168,6 +169,7 @@ function Renglon({
           <InsigniaCita estado={cita.estado} />
           <InsigniaAsiste cita={cita} />
           {cita.en_permiso && <InsigniaPermiso />}
+          {(cita as CitaVista).por_subir && <InsigniaPorSubir />}
         </span>
         <span className={`flex flex-col ${whatsapp ? 'pr-14' : ''}`}>
           <b

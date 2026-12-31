@@ -7,10 +7,11 @@ import { CopiarEnlace } from '../../componentes/CopiarEnlace';
 import { Estrellas } from '../../componentes/Estrellas';
 import { Hoja } from '../../componentes/Hoja';
 import { Mensaje } from '../../componentes/Mensaje';
+import { esLocal, type CitaVista } from '../../sinConexion/cola';
 import { hora12 } from '../horario/horas';
 import { pesos } from '../reserva/textos';
 import { ConfirmarCancelar } from './ConfirmarCancelar';
-import { InsigniaAsiste, InsigniaCita } from './InsigniaCita';
+import { InsigniaAsiste, InsigniaCita, InsigniaPorSubir } from './InsigniaCita';
 import { mensaje, mensajeCalificacion } from './mensajes';
 import {
   acciones,
@@ -61,8 +62,10 @@ export function HojaCita(props: Props) {
   const asistencia = disponibles.filter(
     (a) => a.hacia === 'completada' || a.hacia === 'no_asistio',
   );
-  const cancelar = disponibles.find((a) => a.hacia === 'cancelada');
-  const resto = disponibles.filter((a) => !asistencia.includes(a) && a !== cancelar);
+  // Una cita que el servidor aún no conoce solo admite la asistencia.
+  const local = esLocal(cita.id);
+  const cancelar = local ? undefined : disponibles.find((a) => a.hacia === 'cancelada');
+  const resto = disponibles.filter((a) => !asistencia.includes(a) && a.hacia !== 'cancelada');
   const abierta = cita.estado === 'reservada' || cita.estado === 'confirmada';
   const whatsapp = mensaje(cita, props.barberia);
   // Fuera de los 30 días el enlace ya no deja calificar.
@@ -100,6 +103,7 @@ export function HojaCita(props: Props) {
           </h2>
           <InsigniaCita estado={cita.estado} />
           <InsigniaAsiste cita={cita} />
+          {(cita as CitaVista).por_subir && <InsigniaPorSubir />}
         </div>
         <button
           type="button"
@@ -155,7 +159,7 @@ export function HojaCita(props: Props) {
           {cita.fecha !== dia.hoy && ' de ese día'}
         </p>
       )}
-      {abierta && props.reprogramar && (
+      {abierta && !local && props.reprogramar && (
         <Link to={props.reprogramar} className="boton w-full">
           <CalendarDays aria-hidden size={18} />
           Reprogramar

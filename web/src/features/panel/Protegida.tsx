@@ -4,9 +4,11 @@ import { Navigate } from 'react-router';
 import { olvidarAvisosEquipo } from '../../api/avisos';
 import { Cargando } from '../../componentes/Estados';
 import { useSesion } from '../../sesion/contexto';
+import { useSincronizar } from '../../sinConexion/useSincronizar';
 
 export function Protegida({ children }: { children: ReactNode }) {
   const { auth, usuario } = useSesion();
+  useSincronizar();
   if (usuario === undefined) return <Cargando />;
   if (!usuario?.verificado) return <Navigate to="/entrar" replace />;
   return (

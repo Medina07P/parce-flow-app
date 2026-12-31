@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import type { Barbero, CitaAgenda, DiaAgenda, PanelBarberia, Servicio } from '../../api/tipos';
 import { useRecurso } from '../../api/useRecurso';
@@ -8,6 +8,8 @@ import { AvisoError, Cargando } from '../../componentes/Estados';
 import { Insignia } from '../../componentes/Insignia';
 import { Mensaje } from '../../componentes/Mensaje';
 import { Tostada } from '../../componentes/Tostada';
+import { conPendientes, esLocal, useCola } from '../../sinConexion/cola';
+import { COLA_SUBIDA } from '../../sinConexion/useSincronizar';
 import { NotaDeCita } from '../clientes/NotaDeCita';
 import { ConBarberia } from '../panel/ConBarberia';
 import { InicioPanel } from '../panel/Panel';
@@ -87,10 +89,15 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
   const [aviso, setAviso] = useState(llegada?.aviso ?? '');
   const quitarAviso = useCallback(() => setAviso(''), []);
   const sinSenal = useSenal(barberia.id, recargar);
+  const cola = useCola();
+  useEffect(() => {
+    window.addEventListener(COLA_SUBIDA, recargar);
+    return () => window.removeEventListener(COLA_SUBIDA, recargar);
+  }, [recargar]);
 
   if (dia.estado === 'error') return <AvisoError codigo={dia.codigo} reintentar={reintentar} />;
   if (dia.estado === 'cargando') return <Cargando />;
-  const datos = dia.datos;
+  const datos = conPendientes(dia.datos, barberia.id, cola);
   // Mientras llega otro día siguen en la mano los datos del anterior.
   const fecha = pedida ?? datos.hoy;
   const llegando = datos.fecha !== fecha;
@@ -246,7 +253,9 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
           }
           cancelando={abierta.cancelando}
           gustos={
-            <NotaDeCita key={cita.id} barberia={barberia.id} cita={cita.id} nombre={cita.nombre} />
+            esLocal(cita.id) ? undefined : (
+              <NotaDeCita key={cita.id} barberia={barberia.id} cita={cita.id} nombre={cita.nombre} />
+            )
           }
           enviando={enviando}
           error={error}
