@@ -11,7 +11,11 @@ interface Props {
 
 export function Confirmar({ titulo, detalle, si, no = 'No, volver', confirmar, volver }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
-  useEffect(() => dialogo.current?.showModal(), []);
+  useEffect(() => {
+    dialogo.current?.showModal();
+    // El foco va a lo que no hace daño: un Enter de más no borra nada.
+    dialogo.current?.querySelector<HTMLElement>('[data-foco]')?.focus();
+  }, []);
   return (
     <dialog
       ref={dialogo}
@@ -26,7 +30,7 @@ export function Confirmar({ titulo, detalle, si, no = 'No, volver', confirmar, v
       <button type="button" className="boton boton-peligro w-full" onClick={confirmar}>
         {si}
       </button>
-      <button type="button" className="boton w-full" onClick={volver}>
+      <button type="button" className="boton w-full" data-foco onClick={volver}>
         {no}
       </button>
     </dialog>
