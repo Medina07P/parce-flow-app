@@ -200,6 +200,24 @@ const CALIFICACION = {
   oculta: true,
 };
 
+function miCita(cita: string, estado: string, calificable: string) {
+  return {
+    cita,
+    codigo: 'abc',
+    barberia: NOMBRE,
+    barbero: PERSONA,
+    servicio: SERVICIO.nombre,
+    precio: SERVICIO.precio,
+    moneda: 'COP',
+    fecha: '2026-12-29',
+    hora: '15:00',
+    estado,
+    pasada: estado !== 'confirmada',
+    calificable,
+    calificacion: null,
+  };
+}
+
 function respuestas(caso: Caso): Record<string, unknown> {
   const rol = caso === 'barbero' ? 'barbero' : 'dueno';
   const barberia = { id: '1', slug: 'compadres', nombre: NOMBRE, rol };
@@ -286,6 +304,21 @@ function respuestas(caso: Caso): Record<string, unknown> {
     },
     '/v1/barberias/1/pagina': { ...MARCA, logo: '/v1/fotos/l.jpg', portada: '/v1/fotos/p.jpg' },
     '/v1/publico/barberias/compadres/disponibilidad': { horas: ['09:00', '11:30', '15:00'] },
+    // Sin configurar es quien todavía no ha creado su perfil de cliente.
+    ...(vacia
+      ? {}
+      : {
+          '/v1/mi/cuenta': { nombre: PERSONA, celular: '+573001234567' },
+          '/v1/mi/citas': {
+            proximas: [miCita('m1', 'confirmada', 'no')],
+            historial: [
+              miCita('m2', 'completada', 'disponible'),
+              { ...miCita('m3', 'completada', 'hecha'), calificacion: { estrellas: 4 } },
+              miCita('m4', 'cancelada', 'no'),
+            ],
+            hay_mas: true,
+          },
+        }),
     '/v1/publico/cita': {
       slug: 'compadres',
       barberia: NOMBRE,

@@ -213,7 +213,6 @@ function Vista({
           ...(cita.direccion ? [['Dónde', cita.direccion]] : []),
         ]}
       />
-      <BotonGuardar codigo={codigo} />
       {abierta ? (
         <>
           {!cita.asiste && (
@@ -264,6 +263,8 @@ function Vista({
           Reservar otra cita
         </Link>
       )}
+      {/* Al final: no compite con confirmar. Las que ya pasaron entran al historial. */}
+      <BotonGuardar codigo={codigo} />
       {preguntando && (
         <Hoja titulo="¿Cancelar tu cita?" cerrar={() => setPreguntando(false)}>
           <h2 className="text-xl">¿Cancelar tu cita?</h2>

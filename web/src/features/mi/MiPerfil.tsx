@@ -117,7 +117,7 @@ function MiCuenta({ cuenta }: { cuenta: CuentaCliente }) {
       </button>
       <button
         type="button"
-        className="min-h-11 w-full cursor-pointer text-alerta underline"
+        className="min-h-11 w-full cursor-pointer text-peligro underline"
         onClick={() => setPreguntando(true)}
       >
         Eliminar mi cuenta

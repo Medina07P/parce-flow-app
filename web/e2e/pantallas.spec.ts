@@ -195,6 +195,12 @@ const PANTALLAS: Pantalla[] = [
   { ruta: `${B}/calificaciones`, caso: 'barbero' },
   { ruta: `${B}/panel`, antes: abrirAtendida },
   { ruta: '/privacidad', sinSesion: true },
+  { ruta: '/', sinSesion: true },
+  { ruta: '/mi', sinSesion: true },
+  { ruta: '/mi' },
+  { ruta: '/mi', caso: 'sin-configurar' },
+  { ruta: '/mi', antes: tocar('Eliminar mi cuenta') },
+  { ruta: '/mi/guardar#abc', sinSesion: true },
 ];
 
 /** Lo que se sale de la pantalla o quedó muy pequeño para el dedo. */

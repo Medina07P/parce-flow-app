@@ -22,10 +22,10 @@ function estadoDe(c: MiCita) {
 function Tarjeta({ cita, quitar }: { cita: MiCita; quitar: () => void }) {
   return (
     <li className="tarjeta space-y-2 p-4">
-      <p className="font-bold">
+      <h3 className="text-xl font-bold">{cita.barberia}</h3>
+      <p>
         {fechaLarga(cita.fecha)}, {hora12(cita.hora)}
       </p>
-      <h3 className="text-xl">{cita.barberia}</h3>
       <p>
         {cita.servicio} con {cita.barbero}
       </p>
