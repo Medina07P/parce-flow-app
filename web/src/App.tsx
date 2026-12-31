@@ -32,6 +32,7 @@ import { Portafolio } from './features/portafolio/Portafolio';
 import { Panel } from './features/panel/Panel';
 import { PaginaBarbero } from './features/barbero/PaginaBarbero';
 import { Protegida } from './features/panel/Protegida';
+import { Terminos } from './features/legal/Terminos';
 import { Privacidad } from './features/reserva/Privacidad';
 import { Reservar } from './features/reserva/Reservar';
 import type { Auth } from './sesion/auth';
@@ -75,6 +76,7 @@ export function Rutas() {
           <Route path="/b/:slug/con/:barbero" element={<PaginaBarbero />} />
           <Route path="/c" element={<Cita />} />
           <Route path="/privacidad" element={<Privacidad />} />
+          <Route path="/terminos" element={<Terminos />} />
         </Route>
         <Route element={<ConMarca />}>
           <Route path="/entrar" element={<Entrar />} />

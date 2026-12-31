@@ -1,22 +1,7 @@
-import type { ReactNode } from 'react';
-
-const CORREO = 'privacidad@parceflow.com';
+import { Contacto, Lista, Seccion } from '../legal/partes';
 
 // La misma versión que la API guarda con cada autorización (AUTORIZACION_VERSION).
 const VERSION = '2026-12-30';
-
-function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
-  return (
-    <section className="space-y-2">
-      <h2 className="text-xl">{titulo}</h2>
-      {children}
-    </section>
-  );
-}
-
-function Lista({ children }: { children: ReactNode }) {
-  return <ul className="list-disc space-y-1 pl-5">{children}</ul>;
-}
 
 export function Privacidad() {
   return (
@@ -29,7 +14,7 @@ export function Privacidad() {
         <p>
           parce-flow es un servicio para reservar citas en barberías. Aquí se explica qué datos
           personales se guardan, para qué y cómo pedir cambios, según la Ley 1581 de 2012 y el
-          Decreto 1377 de 2013.
+          Decreto 1074 de 2015.
         </p>
       </header>
 
@@ -45,20 +30,7 @@ export function Privacidad() {
 
       <Seccion titulo="Contacto">
         <p>Para consultas, reclamos o solicitudes sobre tus datos:</p>
-        <Lista>
-          <li>
-            Correo:{' '}
-            <a className="font-bold text-acento underline" href={`mailto:${CORREO}`}>
-              {CORREO}
-            </a>
-          </li>
-          <li>
-            Teléfono:{' '}
-            <a className="font-bold text-acento underline" href="tel:+573014518350">
-              301 451 8350
-            </a>
-          </li>
-        </Lista>
+        <Contacto />
       </Seccion>
 
       <Seccion titulo="Qué datos se guardan y para qué">

@@ -19,7 +19,7 @@ El entorno de pruebas ya está publicado; `/v1/salud` y la página responden. En
 | Pendiente | Detalle |
 |---|---|
 | Enviar correos desde la aplicación: clave de API de Resend como secreto y Resend en la política de `/privacidad` | Va con las invitaciones por correo. La recepción en `privacidad@parceflow.com` y `envios.parceflow.com` quedaron probados y verificados el 2026-12-30 |
-| Revisar `/privacidad` con un abogado. Solo publica correo y teléfono (decisión del 2026-12-30); al crear la SAS, añadir razón social, domicilio y dirección, que pide el Decreto 1377 de 2013, y subir la versión (`VERSION` en la web y `AUTORIZACION_VERSION` en la API) | Escrita, versión 2026-12-30 |
+| Añadir a `/privacidad` y `/terminos` nombre o razón social, NIT o documento, ciudad y dirección de notificación (Decreto 1074 de 2015, art. 2.2.2.25.3.1; Ley 1480, art. 50 a) y subir la versión | Bloquea el cumplimiento. El 2026-12-30 solo se publicaron correo y teléfono. Que un abogado revise los dos textos |
 | Verificar pruebas, tanda 1 | Entrar con Google y con correo, sin avisos de CSP; superadministrador; dos barberías que no se vean entre sí |
 | Verificar pruebas, tanda 2 | Reserva desde el celular con Turnstile; la cita llega sola a la agenda; foto que sigue tras publicar otra revisión; anonimizar y ver la marca en R2; registros de Cloud Run sin IP |
 | Confirmar detalles de las cuentas | Regla `mensuales/` de R2 en 365 días (quedó en 368); presupuesto de 1 USD en Google Cloud; revisar un token de API de Cloudflare que no se reconoce |
@@ -37,7 +37,7 @@ Se lanza la aplicación completa, con un solo pull request cuando todo esté int
 | Probar los avisos en Android y en un iPhone instalado: que el icono abra la cita, que llegue el aviso y que al tocarlo abra el enlace. Del equipo, con el dueño y con un barbero: que llegue la reserva y la cancelación, que el toque abra la agenda en ese día y que «Salir» deje de avisar. Comprobar que el service worker propio muestra los mensajes de datos y que la ruta de los recordatorios acepta la llamada de Cloud Tasks a través del Worker | Spec 12c |
 | Probar sin conexión en un Android y en un iPhone instalado, con sesión real: abrir sin red, marcar la asistencia, anotar una cita, que suban al volver y que un choque de hora se pueda resolver. En Chrome del PC ya pasó el 2026-12-30, con la red simulada | Spec 07e: programado |
 | Reportes inteligentes para el dueño y el barbero. El usuario pidió el 2026-12-30 tenerlos presentes; falta que confirme si entran antes de producción | Spec 11, en borrador |
-| Página de presentación en la raíz, favicon y términos del servicio. La vista previa al compartir va en el 12a | Spec 05 y revisión del 2026-12-30 |
+| Página de presentación en la raíz y favicon. La vista previa al compartir va en el 12a | Spec 05 y revisión del 2026-12-30 |
 | Prueba de carga con k6, pruebas en Safari, Firefox y Edge, extremo a extremo más allá de la reserva y accesibilidad automática | Spec 06 §6 |
 | Prueba con un barbero y tres clientes, si aún no se hizo | Spec 05 §9 |
 
@@ -60,7 +60,7 @@ Se lanza la aplicación completa, con un solo pull request cuando todo esté int
 | Pendiente | Origen |
 |---|---|
 | Publicar la política de tratamiento de datos y el aviso de privacidad | Specs 03 y 07c |
-| Contrato de transmisión de datos con cada barbería, y términos del servicio | Spec 03 |
+| Guardar la aceptación escrita de `/terminos` de cada barbería antes de darle acceso, y responder peticiones con número de radicado, fecha y hora | Spec 03 y `/terminos` |
 | Que un abogado confirme que la casilla marcada por el equipo vale como autorización (Ley 1581) | Spec 07d |
 | Historia de despliegue: producción y fotos en R2 | Specs 06 y 07b |
 

@@ -1,6 +1,6 @@
 import { MailCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Navigate } from 'react-router';
+import { Link, Navigate } from 'react-router';
 import { Aviso, Cargando } from '../../componentes/Estados';
 import { useSesion } from '../../sesion/contexto';
 import { CampoClave } from './CampoClave';
@@ -172,6 +172,14 @@ export function Entrar() {
             </button>
           ))}
       </div>
+      <p className="flex flex-wrap gap-4 text-sm">
+        <Link to="/terminos" className="min-h-11 py-3 text-suave underline">
+          Términos del servicio
+        </Link>
+        <Link to="/privacidad" className="min-h-11 py-3 text-suave underline">
+          Política de datos
+        </Link>
+      </p>
     </section>
   );
 }

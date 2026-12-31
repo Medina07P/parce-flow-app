@@ -150,3 +150,12 @@ h2 {
 :root[data-paleta='orquidea'][data-tema='oscuro'] { --acento:#ffa3ce; --sobre-acento:#2e081c; }
 :root[data-paleta='carbon'] { --acento:#2b2f38; --sobre-acento:#ffffff; --chiva-amarillo:#c9a227; }
 :root[data-paleta='carbon'][data-tema='oscuro'] { --acento:#e6e9f0; --sobre-acento:#16181d; }
+
+/* Los textos legales se imprimen en negro sobre blanco, con cualquier tema. */
+@media print {
+  body,
+  main * {
+    color: #000 !important;
+    background: #fff !important;
+  }
+}
