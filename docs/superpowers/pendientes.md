@@ -53,8 +53,7 @@ Se lanza la aplicación completa, con un solo pull request cuando todo esté int
 | Datos de ejemplo y exportación desde la interfaz | Sin spec | Spec 01 §5 |
 | Vista previa de «Mi página» antes de guardar. Aplazado el 2026-12-30 | Spec 14 §8 |
 | Sin foto, las iniciales de un barbero salen distintas en la reserva y en «Mi perfil»: unificarlas. Visto el 2026-12-30 | Spec 14, tanda 4 |
-| Mapa y directorio público: un cliente con la app ve las barberías cercanas que usan parce-flow, sus cortes y calificaciones, y elige a cuál ir. Pedido por el usuario el 2026-12-31. Cada barbería decide si aparece; hacen falta coordenadas y reglas de orden y moderación | Cuando haya varias barberías activas en una misma ciudad. Se propuso dejarlo para después de la 2.0; falta que el usuario confirme | Versión 2.0, después del spec 16 |
-
+| Mapa y directorio público: un cliente con la app ve las barberías cercanas que usan parce-flow, sus cortes y calificaciones, y elige a cuál ir. Pedido por el usuario el 2026-12-31. Cada barbería decide si aparece; hacen falta coordenadas y reglas de orden y moderación | Versión 3.0, cuando haya varias barberías activas en una misma ciudad. Confirmado por el usuario el 2026-12-31 | Versión 3.0 |
 
 ## Antes del piloto (no es para después)
 
