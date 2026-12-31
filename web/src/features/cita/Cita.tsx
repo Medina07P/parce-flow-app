@@ -269,7 +269,7 @@ function Vista({
           )}
           <p className="text-center text-sm text-pretty text-suave">
             {cita.en_plazo
-              ? `Puedes ${cambiable ? 'cambiar o cancelar' : 'cancelar'} hasta ${hasta} ${aLas(cita.cancelar_hasta_hora)}`
+              ? `Puedes ${cambiable ? 'cambiar o cancelar' : 'cancelar'} hasta ${hasta} ${aLas(cita.cancelar_hasta_hora).replaceAll(' ', '\u00a0')}`
               : 'Ya pasó el plazo para cambiar o cancelar por aquí. Si no puedes ir, avísale a la barbería.'}
           </p>
           {whatsapp && !cita.en_plazo && (
