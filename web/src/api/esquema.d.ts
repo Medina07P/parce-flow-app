@@ -132,6 +132,22 @@ export interface paths {
         patch: operations["cambiar_ajustes"];
         trace?: never;
     };
+    "/v1/barberias/{id}/avisos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["activar_del_equipo"];
+        post?: never;
+        delete: operations["quitar_del_equipo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/barberos": {
         parameters: {
             query?: never;
@@ -1697,6 +1713,52 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AjustesRespuesta"];
                 };
+            };
+        };
+    };
+    activar_del_equipo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DispositivoPeticion"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quitar_del_equipo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DispositivoPeticion"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

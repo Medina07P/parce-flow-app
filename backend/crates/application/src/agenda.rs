@@ -11,7 +11,7 @@ use uuid::Uuid;
 use crate::puertos_agenda::*;
 use crate::{
     AvisosDeCambios, CambioDeCita, ErrorAcceso, FirmaDeEnlaces, Identidades, Miembro,
-    SenalDeCambios, SinAvisos, SinSenal,
+    NovedadDeEquipo, SenalDeCambios, SinAvisos, SinSenal,
 };
 
 #[derive(Debug, Clone)]
@@ -73,7 +73,7 @@ pub struct Agenda {
     pub(crate) repositorio: Arc<dyn RepositorioAgenda>,
     senal: Arc<dyn SenalDeCambios>,
     enlaces: Option<Arc<dyn FirmaDeEnlaces>>,
-    /// Para que el cliente se entere de lo que el equipo cambia.
+    /// Para que el cliente y el equipo se enteren.
     pub(crate) avisos: Arc<dyn AvisosDeCambios>,
 }
 
@@ -300,6 +300,10 @@ impl Agenda {
         if matches!(resultado, Resultado::Hecho) && orden.hacia == EstadoCita::Cancelada {
             self.avisos
                 .cambio(m.barberia_id, orden.cita, CambioDeCita::Cancelada)
+                .await;
+            let autor = Some(m.usuario_id);
+            self.avisos
+                .equipo(m.barberia_id, orden.cita, NovedadDeEquipo::Cancelada, autor)
                 .await;
         }
         let cita = self.suya(&m, &actor, orden.cita).await?;

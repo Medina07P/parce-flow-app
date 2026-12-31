@@ -2,10 +2,10 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 
 use application::{
-    Administracion, Agenda, AlmacenDeImagenes, Aviso, Avisos, Calificaciones, Catalogo, Clientes,
-    Enlaces, Entrega, EnviadorDeAvisos, ErrorAviso, FirmaDeEnlaces, Identidades, PaginaLocal,
-    Permisos, Portafolio, ProgramadorDeRecordatorios, RegistroDeBorrados, Reservas, SenalDeCambios,
-    SinSenal, Tarea,
+    Administracion, Agenda, AlmacenDeImagenes, Aviso, Avisos, AvisosEquipo, Calificaciones,
+    Catalogo, Clientes, Enlaces, Entrega, EnviadorDeAvisos, ErrorAviso, FirmaDeEnlaces,
+    Identidades, PaginaLocal, Permisos, Portafolio, ProgramadorDeRecordatorios, RegistroDeBorrados,
+    Reservas, SenalDeCambios, SinSenal, Tarea,
 };
 use async_trait::async_trait;
 use infrastructure::disco::AlmacenEnDisco;
@@ -174,7 +174,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     ));
     let agenda = Agenda::new(
         identidades.clone(),
-        Arc::new(RepositorioPostgres::new(base)),
+        Arc::new(RepositorioPostgres::new(base.clone())),
     )
     .con_senal(senal.clone())
     .con_enlaces(firma.clone())
@@ -184,8 +184,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Arc::new(Turnstile::new(variable("TURNSTILE_SECRET")?)),
         Arc::new(RelojSistema),
     )
-    .con_senal(senal.clone());
-    let enlaces = Enlaces::new(publico, firma, Arc::new(RelojSistema)).con_senal(senal);
+    .con_senal(senal.clone())
+    .con_avisos(avisos.clone());
+    let enlaces = Enlaces::new(publico, firma, Arc::new(RelojSistema))
+        .con_senal(senal)
+        .con_avisos(avisos.clone());
+    let avisos_equipo = AvisosEquipo::new(
+        identidades.clone(),
+        Arc::new(RepositorioPostgres::new(base)),
+    );
     let direccion = SocketAddr::from((Ipv4Addr::UNSPECIFIED, puerto));
     let escucha = tokio::net::TcpListener::bind(direccion).await?;
     let app = api::app(
@@ -199,6 +206,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .merge(api::portafolio(Arc::new(portafolio)))
     .merge(api::pagina(Arc::new(pagina)))
     .merge(api::calificaciones(Arc::new(calificaciones)))
+    .merge(api::avisos_equipo(Arc::new(avisos_equipo)))
     .merge(api::avisos(
         avisos,
         verificador,

@@ -13,6 +13,7 @@ use crate::{
     AltaDeCita, BarberoPublico, Cita, ErrorAcceso, Local, NuevaCita, Ocupacion, Oferta, Opiniones,
     Reloj, RepositorioReservas, SenalDeCambios, ServicioPublico, SinSenal, VerificadorHumano,
 };
+use crate::{AvisosDeCambios, NovedadDeEquipo, SinAvisos};
 use crate::{DatosPagina, MiPagina};
 
 /// Versión del texto de autorización que acepta el cliente.
@@ -47,6 +48,7 @@ pub struct Reservas {
     humano: Arc<dyn VerificadorHumano>,
     reloj: Arc<dyn Reloj>,
     senal: Arc<dyn SenalDeCambios>,
+    avisos: Arc<dyn AvisosDeCambios>,
 }
 
 /// El servicio pedido y quienes pueden hacerlo.
@@ -66,7 +68,14 @@ impl Reservas {
             humano,
             reloj,
             senal: Arc::new(SinSenal),
+            avisos: Arc::new(SinAvisos),
         }
+    }
+
+    /// Para que el equipo se entere.
+    pub fn con_avisos(mut self, avisos: Arc<dyn AvisosDeCambios>) -> Self {
+        self.avisos = avisos;
+        self
     }
 
     pub fn con_senal(mut self, senal: Arc<dyn SenalDeCambios>) -> Self {
@@ -218,6 +227,9 @@ impl Reservas {
             match self.repositorio.crear(&local, &nueva).await? {
                 AltaDeCita::Creada(cita) => {
                     self.senal.avisar(local.senal).await;
+                    self.avisos
+                        .equipo(cita.barberia_id, cita.id, NovedadDeEquipo::Reservada, None)
+                        .await;
                     return Ok(cita);
                 }
                 AltaDeCita::Limite => return Err(ErrorAcceso::LimiteDeCitas),

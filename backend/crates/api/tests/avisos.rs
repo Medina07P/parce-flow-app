@@ -12,7 +12,7 @@ use axum::{
 use domain::Fecha;
 use http_body_util::BodyExt;
 use infrastructure::enlace::FirmaHmac;
-use infrastructure::postgres::RepositorioPublico;
+use infrastructure::postgres::{RepositorioPostgres, RepositorioPublico};
 use infrastructure::reloj::RelojSistema;
 use serde_json::{Value, json};
 use sqlx::AssertSqlSafe;
@@ -28,6 +28,20 @@ struct Humano;
 impl VerificadorHumano for Humano {
     async fn verificar(&self, _: &str, _: &str) -> bool {
         true
+    }
+}
+
+struct Verificador;
+
+#[async_trait]
+impl VerificadorIdentidad for Verificador {
+    async fn verificar(&self, token: &str) -> Result<IdentidadExterna, TokenInvalido> {
+        Ok(IdentidadExterna {
+            uid: token.into(),
+            correo: token.into(),
+            nombre: String::new(),
+            correo_verificado: true,
+        })
     }
 }
 
@@ -118,6 +132,13 @@ async fn sembrar(dueno: &PgPool, slug: &str) -> Uuid {
     .execute(dueno)
     .await
     .unwrap();
+    sqlx::raw_sql(AssertSqlSafe(format!(
+        "INSERT INTO membresia (barberia_id, correo, rol)
+         VALUES ('{barberia}', 'ana@b.co', 'dueno')"
+    )))
+    .execute(dueno)
+    .await
+    .unwrap();
     servicio
 }
 
@@ -128,11 +149,32 @@ struct Prueba {
     fuera: Arc<Fuera>,
     /// El de una cita para dentro de una semana.
     codigo: String,
+    /// La ruta de los avisos del equipo de la barbería.
+    equipo: String,
+    servicio: Uuid,
 }
 
 async fn preparar(opciones: PgConnectOptions) -> Prueba {
     let dueno = PgPool::connect_with(opciones.clone()).await.unwrap();
     let servicio = sembrar(&dueno, "el-corte").await;
+    let barberia = id(&dueno, "SELECT id FROM barberia".into()).await;
+    let miembros = PgPool::connect_with(
+        opciones
+            .clone()
+            .username("parce_app")
+            .password("parce_app_local"),
+    )
+    .await
+    .unwrap();
+    let identidades = Arc::new(Identidades::new(
+        Arc::new(Verificador),
+        Arc::new(RepositorioPostgres::new(miembros.clone())),
+        Arc::new(RelojSistema),
+    ));
+    let del_equipo = Arc::new(AvisosEquipo::new(
+        identidades,
+        Arc::new(RepositorioPostgres::new(miembros)),
+    ));
     let publico = PgPool::connect_with(
         opciones
             .username("parce_publico")
@@ -150,16 +192,22 @@ async fn preparar(opciones: PgConnectOptions) -> Prueba {
         firma.clone(),
         Arc::new(RelojSistema),
     ));
-    let reservas = Arc::new(Reservas::new(
-        repositorio.clone(),
-        Arc::new(Humano),
-        Arc::new(RelojSistema),
-    ));
-    let enlaces = Arc::new(Enlaces::new(repositorio, firma, Arc::new(RelojSistema)));
+    let reservas = Arc::new(
+        Reservas::new(
+            repositorio.clone(),
+            Arc::new(Humano),
+            Arc::new(RelojSistema),
+        )
+        .con_avisos(avisos.clone()),
+    );
+    let enlaces = Arc::new(
+        Enlaces::new(repositorio, firma, Arc::new(RelojSistema)).con_avisos(avisos.clone()),
+    );
     let publicas = api::publico(reservas, enlaces, None);
     let app = publicas
         .clone()
-        .merge(api::avisos(avisos.clone(), Some(Arc::new(Llama)), None));
+        .merge(api::avisos(avisos.clone(), Some(Arc::new(Llama)), None))
+        .merge(api::avisos_equipo(del_equipo));
     let sin_tareas = api::avisos(avisos, None, None);
 
     let (_, portada) = pedir(
@@ -189,6 +237,8 @@ async fn preparar(opciones: PgConnectOptions) -> Prueba {
         sin_tareas,
         fuera,
         codigo: creada["codigo"].as_str().unwrap().into(),
+        equipo: format!("/v1/barberias/{barberia}/avisos"),
+        servicio,
     }
 }
 
@@ -305,4 +355,74 @@ async fn activar_rechaza_y_tiene_limite(_grupo: PgPoolOptions, opciones: PgConne
     }
     let (estado, _) = activar(&p, &p.codigo, TOKEN).await;
     assert_eq!(estado, StatusCode::TOO_MANY_REQUESTS);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_equipo_activa_y_se_entera_de_reservas_y_cancelaciones(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let p = preparar(opciones).await;
+    let ana = [("authorization", "Bearer ana@b.co")];
+    let cuerpo = json!({ "token": "token-del-celular-de-ana" });
+    for (ruta, cabeceras, esperado) in [
+        (p.equipo.clone(), &[][..], StatusCode::UNAUTHORIZED),
+        (
+            format!("/v1/barberias/{}/avisos", Uuid::new_v4()),
+            &ana[..],
+            StatusCode::NOT_FOUND,
+        ),
+        (p.equipo.clone(), &ana[..], StatusCode::NO_CONTENT),
+    ] {
+        let (estado, _) = pedir(&p.app, Method::PUT, &ruta, cabeceras, Some(cuerpo.clone())).await;
+        assert_eq!(estado, esperado, "{ruta}");
+    }
+    let corto = json!({ "token": "corto" });
+    let (estado, _) = pedir(&p.app, Method::PUT, &p.equipo, &ana, Some(corto)).await;
+    assert_eq!(estado, StatusCode::UNPROCESSABLE_ENTITY);
+
+    let (_, portada) = pedir(
+        &p.app,
+        Method::GET,
+        "/v1/publico/barberias/el-corte",
+        &[],
+        None,
+    )
+    .await;
+    let hoy = Fecha::desde_iso(portada["hoy"].as_str().unwrap()).unwrap();
+    let cita = json!({"servicio": p.servicio, "barbero": null,
+                      "fecha": hoy.mas_dias(8).to_string(), "hora": "10:00",
+                      "nombre": "Camila", "apellido": "Rojas", "celular": "300 000 0001",
+                      "autoriza": true, "turnstile": "ok"});
+    let clave = Uuid::new_v4().to_string();
+    let (estado, creada) = pedir(
+        &p.app,
+        Method::POST,
+        "/v1/publico/barberias/el-corte/citas",
+        &[("idempotency-key", &clave)],
+        Some(cita),
+    )
+    .await;
+    assert!(estado.is_success(), "{creada}");
+    assert_eq!(
+        *p.fuera.enviados.lock().unwrap(),
+        ["token-del-celular-de-ana"]
+    );
+
+    // Con el envío caído, el cliente cancela igual.
+    *p.fuera.caido.lock().unwrap() = true;
+    let codigo = [("x-codigo-cita", creada["codigo"].as_str().unwrap())];
+    let (_, vista) = pedir(&p.app, Method::GET, "/v1/publico/cita", &codigo, None).await;
+    let (estado, respuesta) = pedir(
+        &p.app,
+        Method::POST,
+        "/v1/publico/cita/cancelacion",
+        &codigo,
+        Some(json!({ "visto": vista["inicio_utc"] })),
+    )
+    .await;
+    assert!(estado.is_success(), "{respuesta}");
+
+    let (estado, _) = pedir(&p.app, Method::DELETE, &p.equipo, &ana, Some(cuerpo)).await;
+    assert_eq!(estado, StatusCode::NO_CONTENT);
 }

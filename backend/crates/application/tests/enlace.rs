@@ -3,8 +3,8 @@
 use std::sync::{Arc, Mutex};
 
 use application::{
-    AccionEnlace, CalificacionHecha, CitaEnlace, Enlaces, ErrorAcceso, ErrorRepositorio,
-    FirmaDeEnlaces, Reloj, RepositorioEnlace,
+    AccionEnlace, AvisosDeCambios, CalificacionHecha, CambioDeCita, CitaEnlace, Enlaces,
+    ErrorAcceso, ErrorRepositorio, FirmaDeEnlaces, NovedadDeEquipo, Reloj, RepositorioEnlace,
 };
 use async_trait::async_trait;
 use domain::{Calificable, EstadoCita, Fecha, QuienCancela};
@@ -265,4 +265,29 @@ async fn no_entran_datos_fuera_de_rango() {
         Err(ErrorAcceso::CitaNoEncontrada)
     ));
     assert_eq!(*repo.1.lock().unwrap(), 0);
+}
+
+#[derive(Default)]
+struct AlEquipoOido(Mutex<Vec<(Uuid, NovedadDeEquipo, Option<Uuid>)>>);
+
+#[async_trait]
+impl AvisosDeCambios for AlEquipoOido {
+    async fn cambio(&self, _: Uuid, _: Uuid, _: CambioDeCita) {}
+    async fn equipo(&self, _: Uuid, cita: Uuid, que: NovedadDeEquipo, autor: Option<Uuid>) {
+        self.0.lock().unwrap().push((cita, que, autor));
+    }
+}
+
+#[tokio::test]
+async fn al_equipo_se_le_cuenta_solo_la_cancelacion_recien_hecha() {
+    let oido = Arc::new(AlEquipoOido::default());
+    let (enlaces, _) = casos(600, cita());
+    let enlaces = enlaces.con_avisos(oido.clone());
+    enlaces.confirmar("bueno", INICIO).await.unwrap();
+    enlaces.cancelar("bueno", INICIO).await.unwrap();
+    enlaces.cancelar("bueno", INICIO).await.unwrap();
+    assert_eq!(
+        *oido.0.lock().unwrap(),
+        [(CITA, NovedadDeEquipo::Cancelada, None)]
+    );
 }

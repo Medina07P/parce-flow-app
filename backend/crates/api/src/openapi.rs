@@ -73,6 +73,8 @@ use crate::{
         enlace::calificacion,
         avisos::activar,
         avisos::quitar,
+        avisos::activar_del_equipo,
+        avisos::quitar_del_equipo,
     )
 )]
 struct Contrato;

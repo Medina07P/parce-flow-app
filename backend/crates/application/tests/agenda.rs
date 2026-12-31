@@ -1013,3 +1013,60 @@ async fn al_cliente_se_le_avisa_solo_si_cambio_la_hora_o_el_dia() {
         assert_eq!(*oidas.0.lock().unwrap(), esperados, "{turno:?}");
     }
 }
+
+#[derive(Default)]
+struct AlEquipoOido(Mutex<Vec<(Uuid, NovedadDeEquipo, Option<Uuid>)>>);
+
+#[async_trait]
+impl AvisosDeCambios for AlEquipoOido {
+    async fn cambio(&self, _: Uuid, _: Uuid, _: CambioDeCita) {}
+    async fn equipo(&self, _: Uuid, cita: Uuid, que: NovedadDeEquipo, autor: Option<Uuid>) {
+        self.0.lock().unwrap().push((cita, que, autor));
+    }
+}
+
+#[tokio::test]
+async fn al_equipo_se_le_cuenta_lo_que_agenda_o_cancela() {
+    let yo = Some(Uuid::from_u128(99));
+    let cancelar = orden(MIA, EstadoCita::Reservada, EstadoCita::Cancelada);
+    let confirmar = orden(MIA, EstadoCita::Reservada, EstadoCita::Confirmada);
+    for (orden, resultado, esperados) in [
+        (
+            cancelar,
+            Resultado::Hecho,
+            vec![(MIA, NovedadDeEquipo::Cancelada, yo)],
+        ),
+        (cancelar, Resultado::Repetido, vec![]),
+        (confirmar, Resultado::Hecho, vec![]),
+    ] {
+        let (agenda, _) = casos(
+            Rol::Dueno,
+            Repo {
+                resultado,
+                ..Repo::default()
+            },
+        );
+        let oido = Arc::new(AlEquipoOido::default());
+        let _ = agenda.con_avisos(oido.clone()).cambiar("t", B, orden).await;
+        assert_eq!(*oido.0.lock().unwrap(), esperados, "{resultado:?}");
+    }
+    for (alta, esperados) in [
+        (
+            AltaPanel::Creada(MIA),
+            vec![(MIA, NovedadDeEquipo::Reservada, yo)],
+        ),
+        (AltaPanel::FranjaOcupada, vec![]),
+    ] {
+        let repo = Repo {
+            alta,
+            ..Repo::default()
+        };
+        let (agenda, _) = casos(Rol::Dueno, repo);
+        let oido = Arc::new(AlEquipoOido::default());
+        let _ = agenda
+            .con_avisos(oido.clone())
+            .crear("t", B, pedido(MI_FICHA))
+            .await;
+        assert_eq!(*oido.0.lock().unwrap(), esperados);
+    }
+}

@@ -8,7 +8,7 @@ use uuid::Uuid;
 
 use crate::agenda::Actor;
 use crate::puertos_agenda::*;
-use crate::{Agenda, CambioDeCita, ErrorAcceso, Miembro};
+use crate::{Agenda, CambioDeCita, ErrorAcceso, Miembro, NovedadDeEquipo};
 
 /// Lo que se escoge en el formulario.
 #[derive(Debug, Clone, Copy)]
@@ -128,6 +128,10 @@ impl Agenda {
             AltaPanel::FranjaOcupada => return Err(ErrorAcceso::FranjaOcupada),
         };
         self.avisar(&m).await;
+        let autor = Some(m.usuario_id);
+        self.avisos
+            .equipo(m.barberia_id, id, NovedadDeEquipo::Reservada, autor)
+            .await;
         Ok(self.mostrar(&m, &actor, self.suya(&m, &actor, id).await?))
     }
 

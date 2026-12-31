@@ -1,13 +1,14 @@
-//! Rutas de los avisos (spec 12c): las del cliente, con su código, y la de las tareas.
+//! Rutas de los avisos (spec 12c): las del cliente, con su código, las del equipo, con su
+//! sesión, y la de las tareas.
 
 use std::sync::Arc;
 use std::time::Duration;
 
-use application::{Avisos, ErrorAcceso, Tarea};
+use application::{Avisos, AvisosEquipo, ErrorAcceso, Tarea};
 use async_trait::async_trait;
 use axum::{
     Json, Router,
-    extract::State,
+    extract::{Path, State},
     http::{Extensions, HeaderMap, StatusCode, header},
     routing::{post, put},
 };
@@ -19,6 +20,7 @@ use uuid::Uuid;
 use crate::admin::Cuerpo;
 use crate::enlace::codigo;
 use crate::errores::ErrorApi;
+use crate::identidad::Token;
 use crate::limite::Limitador;
 use crate::publico::ip_de;
 
@@ -149,4 +151,41 @@ pub async fn recordar(
             StatusCode::SERVICE_UNAVAILABLE
         }
     }
+}
+
+type Equipo = State<Arc<AvisosEquipo>>;
+
+pub fn avisos_equipo(casos: Arc<AvisosEquipo>) -> Router {
+    Router::new()
+        .route(
+            "/v1/barberias/{id}/avisos",
+            put(activar_del_equipo).delete(quitar_del_equipo),
+        )
+        .with_state(casos)
+}
+
+#[utoipa::path(put, path = "/v1/barberias/{id}/avisos",
+    params(("id" = Uuid, Path)), request_body = DispositivoPeticion,
+    responses((status = 204)))]
+pub async fn activar_del_equipo(
+    State(casos): Equipo,
+    Token(token): Token,
+    Path(id): Path<Uuid>,
+    Cuerpo(c): Cuerpo<DispositivoPeticion>,
+) -> Result<StatusCode, ErrorApi> {
+    casos.activar(&token, id, &c.token).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(delete, path = "/v1/barberias/{id}/avisos",
+    params(("id" = Uuid, Path)), request_body = DispositivoPeticion,
+    responses((status = 204)))]
+pub async fn quitar_del_equipo(
+    State(casos): Equipo,
+    Token(token): Token,
+    Path(id): Path<Uuid>,
+    Cuerpo(c): Cuerpo<DispositivoPeticion>,
+) -> Result<StatusCode, ErrorApi> {
+    casos.quitar(&token, id, &c.token).await?;
+    Ok(StatusCode::NO_CONTENT)
 }

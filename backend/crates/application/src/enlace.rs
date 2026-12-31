@@ -9,7 +9,10 @@ use domain::{
 };
 use uuid::Uuid;
 
-use crate::{ErrorAcceso, ErrorRepositorio, Reloj, SenalDeCambios, SinSenal};
+use crate::{
+    AvisosDeCambios, ErrorAcceso, ErrorRepositorio, NovedadDeEquipo, Reloj, SenalDeCambios,
+    SinAvisos, SinSenal,
+};
 
 pub trait FirmaDeEnlaces: Send + Sync {
     fn codigo(&self, barberia: Uuid, cita: Uuid) -> String;
@@ -107,6 +110,7 @@ pub struct Enlaces {
     firma: Arc<dyn FirmaDeEnlaces>,
     reloj: Arc<dyn Reloj>,
     senal: Arc<dyn SenalDeCambios>,
+    avisos: Arc<dyn AvisosDeCambios>,
 }
 
 impl Enlaces {
@@ -120,7 +124,14 @@ impl Enlaces {
             firma,
             reloj,
             senal: Arc::new(SinSenal),
+            avisos: Arc::new(SinAvisos),
         }
+    }
+
+    /// Para que el equipo se entere.
+    pub fn con_avisos(mut self, avisos: Arc<dyn AvisosDeCambios>) -> Self {
+        self.avisos = avisos;
+        self
     }
 
     pub fn con_senal(mut self, senal: Arc<dyn SenalDeCambios>) -> Self {
@@ -247,6 +258,11 @@ impl Enlaces {
             };
         }
         self.senal.avisar(vista.cita.senal).await;
+        if matches!(accion, AccionEnlace::Cancelar) {
+            self.avisos
+                .equipo(barberia, id, NovedadDeEquipo::Cancelada, None)
+                .await;
+        }
         self.vista(barberia, id).await
     }
 }
