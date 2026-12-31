@@ -423,7 +423,7 @@ desestructurar `espera` y pasar a `fetch`: `signal: espera ? AbortSignal.timeout
 
 - [ ] **Step 6: Prueba de la pantalla**
 
-Agregar a `copias.test.ts` (ya usa `fireEvent` no hace falta):
+Agregar a `copias.test.ts`:
 
 ```ts
 test('la copia llega a la pantalla cuando no hay red', async () => {
@@ -773,6 +773,17 @@ git commit -m "feat: cola de cambios por subir"
 `SinConexion.test.tsx`, con un `api(extra)` igual al de `Agenda.test.tsx` en rol `dueno` (copiar `CORTE`, `cita` y `api` de ese archivo):
 
 ```tsx
+// La API falsa responde con el 26 de diciembre: el celular tiene que estar en ese día,
+// o la copia se daría por vieja.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 11, 26, 11, 0));
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
 const sinRed = () => {
   throw new TypeError('sin red');
 };
