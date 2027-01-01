@@ -50,7 +50,7 @@ Se lanza la aplicación completa, con un solo pull request cuando todo esté int
 | Registro propio, prueba de 7 días y «Pedir premium» | Spec 20 |
 | Cambiar la hora desde el enlace de la cita, varios servicios en una cita e inasistencias visibles en la ficha y al agendar | [Investigación](2026-12-31-investigacion-mejoras.md) |
 | Fidelidad y cumpleaños. Tandas 1 (programa, sellos y premio), 2 (lo que ve el cliente, push y WhatsApp) y 3 (cumpleaños) programadas y probadas en local. Sin probar: el push en Android e iPhone instalado, `/mi` con una cuenta de cliente, aplicar el premio con una cuenta de barbero, en celular (incluida la tanda 3), el cumpleaños con una cuenta de barbero y el descuento parcial en una cita de varios servicios. Que un abogado revise la política y la lectura de la Ley 2300. Quien aceptó avisos de premios no puede quitarlos desde el enlace cuando la cita ya pasó: solo bloqueando las notificaciones | [Spec 17](specs/2026-12-31-17-fidelidad-design.md) |
-| Caja y comisiones por barbero | Spec nuevo, con el spec 11. Conviene preguntar antes a 3 a 5 barberos |
+| Caja y comisiones por barbero | [Spec 22](specs/2026-12-31-22-caja-design.md), texto en revisión. Conviene preguntar a 3 a 5 barberos |
 | Recordatorios para volver | Spec 18 programado (tandas 1 y 2). Falta a mano: push en Android y en iPhone instalado, y el mensaje de WhatsApp desde el celular. Usa la misma cola de tareas: publicar no pide configuración nueva |
 | Abono para reservar, WhatsApp automático, lista de espera y botón «Reservar» de Google. El 2026-12-31 el usuario confirmó que el WhatsApp automático (API de Meta, con costo por mensaje) queda para después: en el spec 17 solo van los avisos gratis | Más adelante, sin fecha |
 
@@ -58,6 +58,7 @@ Se lanza la aplicación completa, con un solo pull request cuando todo esté int
 
 | Pendiente | Cuándo o con qué condición | Origen |
 |---|---|---|
+| Propinas, dos medios de pago en una cita, venta de productos e inventario, apertura y cierre formal de caja, alquiler de silla o sueldo fijo. Aplazado el 2026-12-31 | Si las barberías lo piden | Spec 22 §7 |
 | Confirmar, cancelar y reprogramar sin conexión. Se dejó fuera el 2026-12-30 | Si en el piloto hace falta | Spec 07e |
 | Anonimizar sola la ficha tras 24 meses sin citas, como tarea programada. Reutiliza el borrado manual de la historia 7 y debe alcanzar también las citas sin celular | Antes de que la primera ficha cumpla 24 meses; necesita producción. Decidido el 2026-12-26 | Spec 03 |
 | Bonos prepagados, fidelidad, pedidos de cambio del barbero y accesos temporales | Spec 08 | Spec 01 §5 |
