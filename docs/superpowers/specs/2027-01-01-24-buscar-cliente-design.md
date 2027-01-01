@@ -41,6 +41,8 @@ Es la misma regla de lectura que ya aplica la base de datos.
   ya cambió.
 - Una prueba carga 5.000 clientes en una barbería y exige que la búsqueda responda en menos de
   300 ms, como dueño y como barbero.
+- Las pruebas con datos masivos corren solo en la base local y en la temporal del CI. Nunca en las
+  bases de pruebas ni de producción en la nube, para no agotar el plan gratis.
 - Un índice de texto (`pg_trgm`) queda fuera: la seguridad por filas impide usarlo con estas
   condiciones. Si la prueba no cumple, se revisa el diseño antes de seguir.
 
