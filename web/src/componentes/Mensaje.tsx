@@ -34,6 +34,7 @@ const CAMPOS: Record<string, string> = {
   color: 'Elige un color.',
   servicios: 'Revisa los servicios: alguno ya no existe.',
   descuento: 'El descuento va de 1 a 100.',
+  cumple: 'Revisa el día y el mes de tu cumpleaños.',
   texto: 'El texto admite hasta 80 caracteres.',
   descripcion: 'La descripción admite hasta 160 caracteres.',
   especialidades: 'Hasta 6 especialidades, de máximo 24 caracteres.',

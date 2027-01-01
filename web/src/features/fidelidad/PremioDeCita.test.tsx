@@ -50,3 +50,21 @@ test('al completar la tarjeta ofrece avisar por WhatsApp', async () => {
   const enlace = screen.getByRole('link', { name: 'Avisar por WhatsApp' });
   expect(enlace.getAttribute('href')).toContain('text=100');
 });
+
+test('ofrece el descuento de cumpleaños y lo aplica', async () => {
+  const cumple = { descuento: 20, texto: null, aplicado: false, valor: null };
+  const fetchFalso = apiFalsa({
+    '/v1/barberias/1/citas/c1/fidelidad': [200, { ...CON_PREMIO, premio: null, cumple }],
+    'POST /v1/barberias/1/citas/c1/cortesia': [200, { ...CON_PREMIO, cumple }],
+  });
+  render(
+    <ProveedorSesion auth={authFalsa(ANA)}>
+      <PremioDeCita barberia="1" cita="c1" moneda="COP" cambiada={vi.fn()} />
+    </ProveedorSesion>,
+  );
+  await screen.findByText('Cumple esta semana');
+  fireEvent.click(screen.getByRole('button', { name: 'Aplicar cumpleaños' }));
+  await waitFor(() =>
+    expect(fetchFalso.mock.calls.some(([u]) => String(u).endsWith('/cortesia'))).toBe(true),
+  );
+});

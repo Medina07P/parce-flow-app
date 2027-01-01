@@ -148,6 +148,7 @@ test('reserva y muestra la cita', async () => {
     celular: '300 000 0000',
     nota: '',
     autoriza: true,
+    cumple: null,
     turnstile: 'ok',
   });
   const cabeceras = opciones!.headers as Record<string, string>;

@@ -1,7 +1,7 @@
 import { Contacto, Lista, Seccion } from '../legal/partes';
 
 // La misma versión que la API guarda con cada autorización (AUTORIZACION_VERSION).
-const VERSION = '2026-12-31.3';
+const VERSION = '2026-12-31.4';
 
 export function Privacidad() {
   return (
@@ -41,7 +41,8 @@ export function Privacidad() {
         <Lista>
           <li>
             <b>De quien reserva:</b> nombre, apellido, celular, la nota que escriba y sus citas,
-            para agendar, atenderle y contactarle sobre ellas.
+            para agendar, atenderle y contactarle sobre ellas; y, si lo anota, el día y el mes de su
+            cumpleaños (sin el año), para darle la cortesía de la barbería.
           </li>
           <li>
             <b>De tu cuenta de cliente:</b> nombre, correo, celular si lo pones y las citas que

@@ -7,6 +7,7 @@ import { AvisoError, Cargando } from '../../componentes/Estados';
 import { Mensaje } from '../../componentes/Mensaje';
 import { hora12 } from '../horario/horas';
 import { Anuncio } from '../fidelidad/Anuncio';
+import { cortesiaEnPalabras } from '../fidelidad/textos';
 import { useDatosDeMiCuenta } from '../mi/useDatosDeMiCuenta';
 import { DatosLocal } from '../pagina/DatosLocal';
 import { usePaleta } from '../pagina/usePaleta';
@@ -311,6 +312,7 @@ function Recorrido({
           campo={error?.campo}
           intento={intento}
           alTener={alTener}
+          cortesia={portada.cumple ? cortesiaEnPalabras(portada.cumple) : undefined}
         />
       )}
       <Mensaje error={error} />

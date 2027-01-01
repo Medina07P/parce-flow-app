@@ -61,7 +61,9 @@ function Formulario({
   const [datos, setDatos] = useState(inicial);
   const [aviso, setAviso] = useState('');
   const [intentado, setIntentado] = useState(false);
-  const faltanServicios = datos.activo && datos.servicios.length === 0;
+  const cumple = datos.cumple ?? null;
+  const faltanServicios =
+    (datos.activo || cumple?.descuento != null) && datos.servicios.length === 0;
 
   function cambiar(cambio: Partial<ProgramaFidelidad>) {
     setAviso('');
@@ -91,7 +93,7 @@ function Formulario({
   return (
     <section className="space-y-4">
       <Volver a={`/b/${barberia.slug}/mas`}>Más</Volver>
-      <h1 className="text-3xl">Fidelidad</h1>
+      <h1 className="text-3xl">Fidelidad y cumpleaños</h1>
       <form className="space-y-4" onSubmit={(e) => void guardar(e)}>
         <Interruptor
           titulo="Programa de fidelidad"
@@ -130,7 +132,8 @@ function Formulario({
         <fieldset>
           <legend className="font-bold">Servicios que participan</legend>
           <p className="text-sm text-suave">
-            Solo estos suman, y el descuento se aplica sobre uno de ellos.
+            Solo estos suman, y los descuentos (de premio y de cumpleaños) se aplican sobre uno de
+            ellos.
           </p>
           <div className="mt-1 flex flex-wrap gap-2">
             {servicios.map((s) => (
@@ -168,6 +171,61 @@ function Formulario({
               ))}
           </select>
         </label>
+        <Interruptor
+          titulo="Cortesía de cumpleaños"
+          ayuda="Vale 3 días antes y 3 después, una vez al año."
+          activo={cumple !== null}
+          cambiar={(si) => cambiar({ cumple: si ? { descuento: 10, texto: null } : null })}
+        />
+        {cumple && (
+          <fieldset className="space-y-2">
+            <legend className="font-bold">Qué le das</legend>
+            <div className="flex flex-wrap gap-2">
+              <Opcion
+                type="radio"
+                name="cortesia"
+                checked={cumple.texto == null}
+                onChange={() => cambiar({ cumple: { descuento: 10, texto: null } })}
+              >
+                Descuento
+              </Opcion>
+              <Opcion
+                type="radio"
+                name="cortesia"
+                checked={cumple.texto != null}
+                onChange={() => cambiar({ cumple: { descuento: null, texto: '' } })}
+              >
+                Otra cosa
+              </Opcion>
+            </div>
+            {cumple.texto == null ? (
+              <label className="block font-bold">
+                Descuento de cumpleaños (%)
+                <input
+                  className="campo mt-1"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={100}
+                  required
+                  value={cumple.descuento || ''}
+                  onChange={(e) =>
+                    cambiar({ cumple: { descuento: Number(e.target.value), texto: null } })
+                  }
+                />
+              </label>
+            ) : (
+              <input
+                aria-label="Qué le das"
+                className="campo"
+                maxLength={80}
+                required
+                value={cumple.texto}
+                onChange={(e) => cambiar({ cumple: { descuento: null, texto: e.target.value } })}
+              />
+            )}
+          </fieldset>
+        )}
         <Mensaje error={error} />
         <Hecho aviso={aviso} />
         <button type="submit" className="boton-principal w-full" disabled={enviando}>

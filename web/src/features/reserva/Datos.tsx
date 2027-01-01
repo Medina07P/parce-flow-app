@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { CampoCumple, type Cumple } from '../fidelidad/CampoCumple';
 import { Paso } from './Paso';
 import { Turnstile } from './Turnstile';
 
@@ -8,6 +9,7 @@ export interface DatosCliente {
   celular: string;
   nota: string;
   autoriza: boolean;
+  cumple: Cumple | null;
 }
 
 export const SIN_DATOS: DatosCliente = {
@@ -16,6 +18,7 @@ export const SIN_DATOS: DatosCliente = {
   celular: '',
   nota: '',
   autoriza: false,
+  cumple: null,
 };
 
 export function PasoDatos({
@@ -25,6 +28,7 @@ export function PasoDatos({
   campo,
   intento,
   alTener,
+  cortesia,
 }: {
   barberia: string;
   datos: DatosCliente;
@@ -33,6 +37,8 @@ export function PasoDatos({
   campo?: string;
   intento: number;
   alTener: (comprobante: string) => void;
+  /** Lo que da la barbería por cumpleaños. */
+  cortesia?: string;
 }) {
   const texto = (nombre: 'nombre' | 'apellido' | 'celular') => ({
     className: 'campo mt-1 aria-invalid:border-peligro',
@@ -84,6 +90,15 @@ export function PasoDatos({
             No escribas datos de salud.
           </p>
         </div>
+        {cortesia && (
+          <fieldset>
+            <legend className="font-bold">Cumpleaños (opcional)</legend>
+            <p className="mb-1 text-sm text-suave">
+              {barberia} te da {cortesia} alrededor de tu cumpleaños. Anótalo al menos 7 días antes.
+            </p>
+            <CampoCumple valor={datos.cumple} cambiar={(cumple) => cambiar({ cumple })} />
+          </fieldset>
+        )}
         <label className="flex min-h-11 cursor-pointer items-start gap-3">
           <input
             type="checkbox"

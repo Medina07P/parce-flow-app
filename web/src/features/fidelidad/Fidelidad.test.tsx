@@ -36,3 +36,27 @@ test('el dueño activa el programa con sus servicios', async () => {
     });
   });
 });
+
+test('el dueño enciende la cortesía con un texto', async () => {
+  const fetchFalso = apiFalsa({
+    '/v1/yo': [200, { correo: ANA.correo, es_superadmin: false, barberias: [CORTE] }],
+    '/v1/barberias/1': [200, { ...CORTE, estado: 'al_dia', moneda: 'COP' }],
+    '/v1/barberias/1/servicios': [200, []],
+    '/v1/barberias/1/fidelidad': [200, APAGADO],
+    'PUT /v1/barberias/1/fidelidad': [200, APAGADO],
+  });
+  montar('/b/el-corte/fidelidad', authFalsa(ANA));
+
+  fireEvent.click(await screen.findByRole('switch', { name: /Cortesía de cumpleaños/ }));
+  fireEvent.click(screen.getByRole('radio', { name: 'Otra cosa' }));
+  fireEvent.change(screen.getByLabelText('Qué le das'), { target: { value: 'Una bebida' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar programa' }));
+
+  await waitFor(() => {
+    const envio = fetchFalso.mock.calls.find(([, o]) => o?.method === 'PUT');
+    expect(JSON.parse(String(envio?.[1]?.body)).cumple).toEqual({
+      descuento: null,
+      texto: 'Una bebida',
+    });
+  });
+});

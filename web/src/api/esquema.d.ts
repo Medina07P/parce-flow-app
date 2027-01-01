@@ -404,6 +404,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/citas/{cita}/cortesia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["aplicar_cortesia"];
+        delete: operations["quitar_cortesia"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/citas/{cita}/estado": {
         parameters: {
             query?: never;
@@ -517,6 +533,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/clientes/{cliente}/cumple": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["guardar_cumple"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/clientes/{cliente}/fidelidad": {
         parameters: {
             query?: never;
@@ -542,6 +574,22 @@ export interface paths {
         };
         get?: never;
         put: operations["guardar_nota"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/cumpleanos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["cumpleanos"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1360,6 +1408,7 @@ export interface components {
             /** Format: uuid */
             barbero?: string | null;
             celular: string;
+            cumple?: null | components["schemas"]["CumpleDato"];
             fecha: string;
             hora: string;
             nombre: string;
@@ -1418,6 +1467,11 @@ export interface components {
             /** Format: uuid */
             perfil?: string | null;
         };
+        CortesiaDato: {
+            /** Format: int32 */
+            descuento?: number | null;
+            texto?: string | null;
+        };
         CuentaPeticion: {
             /** @description La política de datos; se exige al crearla. */
             acepta?: boolean;
@@ -1428,6 +1482,35 @@ export interface components {
         CuentaRespuesta: {
             celular?: string | null;
             nombre: string;
+        };
+        CumpleCitaDato: {
+            aplicado: boolean;
+            /** Format: int32 */
+            descuento?: number | null;
+            texto?: string | null;
+            /** Format: int64 */
+            valor?: number | null;
+        };
+        CumpleDato: {
+            /** Format: int32 */
+            dia: number;
+            /** Format: int32 */
+            mes: number;
+        };
+        CumplePeticion: {
+            cumple?: null | components["schemas"]["CumpleDato"];
+        };
+        CumpleaneroDato: {
+            apellido: string;
+            celular: string;
+            /** Format: int32 */
+            descuento?: number | null;
+            entregada: boolean;
+            hasta: string;
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            texto?: string | null;
         };
         DetalleRespuesta: {
             celular?: string | null;
@@ -1549,6 +1632,7 @@ export interface components {
             aplicado?: null | components["schemas"]["PremioAplicado"];
             /** Format: int32 */
             cortes: number;
+            cumple?: null | components["schemas"]["CumpleCitaDato"];
             /** Format: int32 */
             ganado?: number | null;
             participa: boolean;
@@ -1561,6 +1645,8 @@ export interface components {
             activo: boolean;
             /** Format: int32 */
             cortes: number;
+            cumple?: null | components["schemas"]["CumpleDato"];
+            pide_cumple: boolean;
             premios: components["schemas"]["PremioClienteRespuesta"][];
             /** Format: int32 */
             sellos: number;
@@ -1809,6 +1895,7 @@ export interface components {
         };
         PortadaRespuesta: {
             barberos: components["schemas"]["BarberoOfrecido"][];
+            cumple?: null | components["schemas"]["CortesiaDato"];
             descripcion: string;
             direccion: string;
             facebook?: string | null;
@@ -1838,15 +1925,18 @@ export interface components {
             valor: number;
         };
         PremioClienteRespuesta: {
+            cumple: boolean;
             /** Format: int32 */
-            descuento: number;
+            descuento?: number | null;
             ganado: string;
+            texto?: string | null;
             usado?: string | null;
         };
         ProgramaDato: {
             activo: boolean;
             /** Format: int32 */
             cortes: number;
+            cumple?: null | components["schemas"]["CortesiaDato"];
             /** Format: int32 */
             descuento: number;
             /** Format: int32 */
@@ -2818,6 +2908,50 @@ export interface operations {
             };
         };
     };
+    aplicar_cortesia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cita: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FidelidadCitaRespuesta"];
+                };
+            };
+        };
+    };
+    quitar_cortesia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cita: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FidelidadCitaRespuesta"];
+                };
+            };
+        };
+    };
     cambiar_estado: {
         parameters: {
             query?: never;
@@ -3053,6 +3187,32 @@ export interface operations {
             };
         };
     };
+    guardar_cumple: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cliente: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CumplePeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FidelidadClienteRespuesta"];
+                };
+            };
+        };
+    };
     de_cliente: {
         parameters: {
             query?: never;
@@ -3097,6 +3257,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotaRespuesta"];
+                };
+            };
+        };
+    };
+    cumpleanos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CumpleaneroDato"][];
                 };
             };
         };
