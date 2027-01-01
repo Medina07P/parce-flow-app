@@ -1,7 +1,7 @@
 //! Lo que necesitan los casos de uso de la agenda.
 
 use async_trait::async_trait;
-use domain::{EstadoCita, EstadoPermiso, Fecha, Periodo, PermisosBarbero, QuienCancela};
+use domain::{EstadoCita, EstadoPermiso, Fecha, Medio, Periodo, PermisosBarbero, QuienCancela};
 use uuid::Uuid;
 
 use crate::Miembro;
@@ -50,6 +50,9 @@ pub struct CitaAgenda {
     pub asiste: bool,
     /// Las que dio el cliente, si la calificó.
     pub estrellas: Option<u8>,
+    /// Se atendió con la caja encendida.
+    pub en_caja: bool,
+    pub medio_pago: Option<Medio>,
     /// Veces que el cliente no asistió en esta barbería.
     pub inasistencias: u32,
     /// Del enlace de la cita, para escribirle. Lo pone el caso de uso.
@@ -177,6 +180,14 @@ pub trait RepositorioAgenda: Send + Sync {
         permisos: PermisosBarbero,
     ) -> Result<bool, ErrorRepositorio>;
     async fn senal(&self, m: &Miembro) -> Result<Uuid, ErrorRepositorio>;
+    async fn caja_activa(&self, m: &Miembro) -> Result<bool, ErrorRepositorio>;
+    /// `CambioAntes` si la cita ya no está atendida en caja o no tiene valor.
+    async fn anotar_pago(
+        &self,
+        m: &Miembro,
+        cita: Uuid,
+        medio: Medio,
+    ) -> Result<Resultado, ErrorRepositorio>;
     /// En el orden pedido, si el barbero está activo y hace todos esos servicios activos.
     async fn oferta(
         &self,

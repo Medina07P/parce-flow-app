@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use application::*;
 use async_trait::async_trait;
-use domain::{EstadoCita, EstadoPermiso, Fecha, Periodo, PermisosBarbero, Rol};
+use domain::{EstadoCita, EstadoPermiso, Fecha, Medio, Periodo, PermisosBarbero, Rol};
 use uuid::Uuid;
 
 const MI_FICHA: Uuid = Uuid::from_u128(1);
@@ -107,6 +107,8 @@ fn cita(id: Uuid, barbero: Uuid, minuto: u16, estado: EstadoCita) -> CitaAgenda 
         en_permiso: false,
         asiste: false,
         estrellas: None,
+        en_caja: false,
+        medio_pago: None,
         codigo: None,
         inasistencias: 0,
     }
@@ -157,6 +159,17 @@ impl Default for Repo {
 
 #[async_trait]
 impl RepositorioAgenda for Repo {
+    async fn caja_activa(&self, _: &Miembro) -> Result<bool, ErrorRepositorio> {
+        Ok(true)
+    }
+    async fn anotar_pago(
+        &self,
+        _: &Miembro,
+        _: Uuid,
+        _: Medio,
+    ) -> Result<Resultado, ErrorRepositorio> {
+        Ok(Resultado::Hecho)
+    }
     async fn yo(&self, m: &Miembro) -> Result<Option<(Uuid, PermisosBarbero)>, ErrorRepositorio> {
         Ok((m.rol == Rol::Barbero).then_some((MI_FICHA, self.permisos)))
     }
@@ -1211,4 +1224,15 @@ async fn una_pantalla_vieja_no_le_quita_servicios_a_la_cita() {
     };
     agenda.mover("t", B, heredado).await.unwrap();
     assert_eq!(repo.movidas.lock().unwrap()[0].servicios, None);
+}
+
+#[tokio::test]
+async fn el_barbero_anota_el_pago_solo_de_sus_citas() {
+    let (agenda, _) = casos(Rol::Barbero, Repo::default());
+    assert!(matches!(
+        agenda.anotar_pago("t", B, AJENA, Medio::Nequi).await,
+        Err(ErrorAcceso::NoEncontrada)
+    ));
+    let mia = agenda.anotar_pago("t", B, MIA, Medio::Nequi).await.unwrap();
+    assert_eq!(mia.id, MIA);
 }

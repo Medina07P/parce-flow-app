@@ -43,6 +43,7 @@ use crate::{
         agenda::solicitudes,
         agenda::afectadas,
         agenda::cambiar_estado,
+        agenda::anotar_pago,
         agenda::crear,
         agenda::mover,
         agenda::faltas,

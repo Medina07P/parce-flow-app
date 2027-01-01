@@ -4,7 +4,8 @@ use application::{
 };
 use async_trait::async_trait;
 use domain::{
-    EstadoCita, EstadoPermiso, Fecha, Jornada, Periodo, PermisosBarbero, QuienCancela, Rol, turnos,
+    EstadoCita, EstadoPermiso, Fecha, Jornada, Medio, Periodo, PermisosBarbero, QuienCancela, Rol,
+    turnos,
 };
 use uuid::Uuid;
 
@@ -90,7 +91,7 @@ async fn leer_citas(
                   c.estado, c.cancelada_por, cl.celular AS "celular?",
                   (c.asistencia_en IS NOT NULL) AS "asiste!",
                   k.estrellas AS "estrellas?",
-                  faltas_de(c.cliente_id) AS "inasistencias!"
+                  faltas_de(c.cliente_id) AS "inasistencias!", c.en_caja, c.medio_pago
            FROM cita c
            JOIN barberia n ON n.id = c.barberia_id
            JOIN servicio s ON s.id = c.servicio_id
@@ -168,6 +169,12 @@ async fn leer_citas(
                 estrellas: f.estrellas.and_then(|n| u8::try_from(n).ok()),
                 inasistencias: u32::try_from(f.inasistencias)
                     .map_err(|_| ilegible("inasistencias"))?,
+                en_caja: f.en_caja,
+                medio_pago: f
+                    .medio_pago
+                    .as_deref()
+                    .map(|c| Medio::desde_codigo(c).ok_or_else(|| ilegible("medio")))
+                    .transpose()?,
                 codigo: None,
             })
         })
@@ -461,6 +468,41 @@ impl RepositorioAgenda for RepositorioPostgres {
         }
         cerrar(tx, m, "permisos_barbero", barbero).await?;
         Ok(true)
+    }
+
+    async fn caja_activa(&self, m: &Miembro) -> Result<bool, ErrorRepositorio> {
+        let mut tx = abrir(self, m).await?;
+        sqlx::query_scalar!(
+            r#"SELECT EXISTS (SELECT 1 FROM caja WHERE barberia_id = $1 AND activa) AS "activa!""#,
+            m.barberia_id
+        )
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(fallo)
+    }
+
+    async fn anotar_pago(
+        &self,
+        m: &Miembro,
+        cita: Uuid,
+        medio: Medio,
+    ) -> Result<Resultado, ErrorRepositorio> {
+        let mut tx = abrir(self, m).await?;
+        let cambio = sqlx::query!(
+            "UPDATE cita SET medio_pago = $3
+             WHERE barberia_id = $1 AND id = $2 AND en_caja AND precio > 0",
+            m.barberia_id,
+            cita,
+            medio.codigo()
+        )
+        .execute(&mut *tx)
+        .await
+        .map_err(fallo)?;
+        if cambio.rows_affected() == 0 {
+            return Ok(Resultado::CambioAntes);
+        }
+        cerrar(tx, m, "cita_pago", cita).await?;
+        Ok(Resultado::Hecho)
     }
 
     async fn senal(&self, m: &Miembro) -> Result<Uuid, ErrorRepositorio> {

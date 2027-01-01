@@ -1,7 +1,9 @@
 //! Caja (spec 22): las comisiones las calcula la base.
 
-use application::{AjustesCaja, Miembro, Porcentaje, RepositorioCaja};
-use domain::{BaseComision, Fecha, Rol};
+use application::{
+    AjustesCaja, Miembro, Porcentaje, RepositorioAgenda, RepositorioCaja, Resultado,
+};
+use domain::{BaseComision, Fecha, Medio, Rol};
 use infrastructure::postgres::RepositorioPostgres;
 use sqlx::AssertSqlSafe;
 use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions};
@@ -289,4 +291,44 @@ async fn guarda_los_ajustes_y_lista_los_cobros_del_dia(
 
     ajustes.porcentajes[0].servicio = Some(Uuid::new_v4());
     assert!(!repo.guardar_caja(&m, &ajustes, false).await.unwrap());
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_medio_se_anota_solo_en_lo_atendido_en_caja(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let l = local(opciones.clone(), true).await;
+    let usuario: Uuid = valor(
+        &l.pool,
+        "INSERT INTO usuario (correo) VALUES ('ana@b.co') RETURNING id".into(),
+    )
+    .await;
+    let repo = RepositorioPostgres::new(como_api(opciones).await);
+    let m = Miembro {
+        usuario_id: usuario,
+        barberia_id: l.barberia,
+        rol: Rol::Dueno,
+        hoy: Fecha::desde_iso("2026-03-02").unwrap(),
+        minuto: 0,
+    };
+    hacer(
+        &l.pool,
+        format!(
+            "INSERT INTO membresia (barberia_id, correo, usuario_id, rol)
+             VALUES ('{}', 'ana@b.co', '{usuario}', 'dueno')",
+            l.barberia
+        ),
+    )
+    .await;
+    assert!(repo.caja_activa(&m).await.unwrap());
+    let cita = l.cita(9, &[l.corte]).await;
+    let antes = repo.anotar_pago(&m, cita, Medio::Nequi).await.unwrap();
+    assert_eq!(antes, Resultado::CambioAntes);
+    l.estado(cita, "completada").await;
+    let hecho = repo.anotar_pago(&m, cita, Medio::Nequi).await.unwrap();
+    assert_eq!(hecho, Resultado::Hecho);
+    let leida = repo.cita(&m, cita).await.unwrap().unwrap();
+    assert!(leida.en_caja);
+    assert_eq!(leida.medio_pago, Some(Medio::Nequi));
 }

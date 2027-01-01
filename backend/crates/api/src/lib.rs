@@ -81,6 +81,10 @@ pub fn app(
             post(agenda::cambiar_estado),
         )
         .route(
+            "/v1/barberias/{id}/citas/{cita}/pago",
+            put(agenda::anotar_pago),
+        )
+        .route(
             "/v1/barberias/{id}/barberos/{bid}/permisos",
             get(agenda::permisos).put(agenda::guardar_permisos),
         )

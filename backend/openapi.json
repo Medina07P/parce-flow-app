@@ -1800,6 +1800,56 @@
         }
       }
     },
+    "/v1/barberias/{id}/citas/{cita}/pago": {
+      "put": {
+        "tags": [
+          "agenda"
+        ],
+        "operationId": "anotar_pago",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cita",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PagoPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CitaAgendaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/citas/{cita}/premio": {
       "post": {
         "tags": [
@@ -4799,6 +4849,7 @@
           "estado",
           "en_permiso",
           "asiste",
+          "en_caja",
           "inasistencias"
         ],
         "properties": {
@@ -4842,6 +4893,10 @@
             "format": "int32",
             "minimum": 0
           },
+          "en_caja": {
+            "type": "boolean",
+            "description": "Se atendió con la caja encendida."
+          },
           "en_permiso": {
             "type": "boolean",
             "description": "Sigue en pie dentro de un permiso aprobado. Solo lo dicen la agenda y las afectadas."
@@ -4873,6 +4928,16 @@
             "format": "int32",
             "description": "Veces que el cliente no asistió en esta barbería.",
             "minimum": 0
+          },
+          "medio_pago": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MedioCodigo"
+              }
+            ]
           },
           "nombre": {
             "type": "string"
@@ -5543,6 +5608,7 @@
           "ahora",
           "rol",
           "permisos",
+          "caja",
           "barberos",
           "citas",
           "resumen"
@@ -5557,6 +5623,10 @@
             "items": {
               "$ref": "#/components/schemas/ColumnaRespuesta"
             }
+          },
+          "caja": {
+            "type": "boolean",
+            "description": "La barbería tiene la caja encendida."
           },
           "citas": {
             "type": "array",
@@ -6166,6 +6236,15 @@
           }
         }
       },
+      "MedioCodigo": {
+        "type": "string",
+        "enum": [
+          "efectivo",
+          "nequi",
+          "daviplata",
+          "tarjeta"
+        ]
+      },
       "MediosDato": {
         "type": "object",
         "required": [
@@ -6690,24 +6769,11 @@
       "PagoPeticion": {
         "type": "object",
         "required": [
-          "fecha",
-          "valor",
-          "medio",
-          "paga_hasta"
+          "medio"
         ],
         "properties": {
-          "fecha": {
-            "type": "string"
-          },
           "medio": {
-            "type": "string"
-          },
-          "paga_hasta": {
-            "type": "string"
-          },
-          "valor": {
-            "type": "integer",
-            "format": "int64"
+            "$ref": "#/components/schemas/MedioCodigo"
           }
         }
       },
