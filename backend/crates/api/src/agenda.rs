@@ -594,3 +594,41 @@ pub async fn senal(
     let senal = casos.senal(&token, id).await?;
     Ok(Json(SenalRespuesta { senal }))
 }
+
+#[derive(Deserialize, ToSchema)]
+pub struct BuscarClientePeticion {
+    texto: String,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct ClienteSugeridoRespuesta {
+    id: Uuid,
+    nombre: String,
+    apellido: String,
+    celular: String,
+}
+
+/// Es `POST` para que lo escrito no quede en los registros de acceso.
+#[utoipa::path(post, path = "/v1/barberias/{id}/clientes/buscar",
+    params(("id" = Uuid, Path)),
+    request_body = BuscarClientePeticion,
+    responses((status = 200, body = Vec<ClienteSugeridoRespuesta>)))]
+pub async fn buscar_clientes(
+    State(casos): Casos,
+    Token(token): Token,
+    Path(id): Path<Uuid>,
+    Cuerpo(p): Cuerpo<BuscarClientePeticion>,
+) -> Result<Json<Vec<ClienteSugeridoRespuesta>>, ErrorApi> {
+    let lista = casos.buscar_clientes(&token, id, &p.texto).await?;
+    Ok(Json(
+        lista
+            .into_iter()
+            .map(|c| ClienteSugeridoRespuesta {
+                id: c.id,
+                nombre: c.nombre,
+                apellido: c.apellido,
+                celular: c.celular,
+            })
+            .collect(),
+    ))
+}

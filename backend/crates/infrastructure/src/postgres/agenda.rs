@@ -1,6 +1,6 @@
 use application::{
-    AltaPanel, CitaAgenda, Columna, ErrorRepositorio, LineaServicio, Miembro, Movida,
-    NuevaCitaPanel, OrdenCambio, RepositorioAgenda, Resultado, ServicioDeCita,
+    AltaPanel, CitaAgenda, ClienteSugerido, Columna, ErrorRepositorio, LineaServicio, Miembro,
+    Movida, NuevaCitaPanel, OrdenCambio, RepositorioAgenda, Resultado, ServicioDeCita,
 };
 use async_trait::async_trait;
 use domain::{
@@ -664,6 +664,45 @@ impl RepositorioAgenda for RepositorioPostgres {
                 }
             }
         }
+    }
+
+    async fn buscar_clientes(
+        &self,
+        m: &Miembro,
+        texto: &str,
+        digitos: &str,
+    ) -> Result<Vec<ClienteSugerido>, ErrorRepositorio> {
+        let mut tx = abrir(self, m).await?;
+        let filas = sqlx::query!(
+            "SELECT cl.id, cl.nombre, cl.apellido, cl.celular
+             FROM cliente cl
+             CROSS JOIN LATERAL (SELECT
+                 translate(lower(cl.nombre || ' ' || cl.apellido), 'áéíóúüñ', 'aeiouun') AS completo,
+                 translate(lower($2::text), 'áéíóúüñ', 'aeiouun') AS buscado) t
+             WHERE cl.barberia_id = $1
+               AND (($2 <> '' AND strpos(t.completo, t.buscado) > 0)
+                    OR ($3::text <> '' AND strpos(cl.celular, $3) > 0))
+             ORDER BY strpos(' ' || t.completo, ' ' || t.buscado) = 0,
+               (SELECT max(lower(c.periodo)) FROM cita c
+                WHERE c.cliente_id = cl.id AND c.estado = 'completada') DESC NULLS LAST,
+               cl.creado_en DESC, cl.id
+             LIMIT 5",
+            m.barberia_id,
+            texto,
+            digitos
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(fallo)?;
+        Ok(filas
+            .into_iter()
+            .map(|f| ClienteSugerido {
+                id: f.id,
+                nombre: f.nombre,
+                apellido: f.apellido,
+                celular: f.celular,
+            })
+            .collect())
     }
 
     async fn faltas_de_celular(&self, m: &Miembro, celular: &str) -> Result<u32, ErrorRepositorio> {

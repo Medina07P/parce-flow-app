@@ -6,6 +6,7 @@ import type { ErrorApi } from '../../api/cliente';
 import type {
   Barbero,
   CitaAgenda,
+  ClienteSugerido,
   DiaAgenda,
   PanelBarberia,
   PeticionCita,
@@ -34,6 +35,7 @@ import { horasSugeridas, problema as revisarHora } from './agendar';
 import { Boleta } from './Boleta';
 import { colorDe, Punto } from './Columna';
 import type { Llegada } from './Agenda';
+import { Sugeridos } from './Sugeridos';
 import {
   celularLegible,
   celularValido,
@@ -44,6 +46,7 @@ import {
   veces,
 } from './textos';
 import { useFaltas } from './useFaltas';
+import { useSugeridos } from './useSugeridos';
 
 const DIAS_AGENDA = 365;
 /** Las horas que se ven antes de pedir más. */
@@ -254,6 +257,25 @@ function Formulario({
   const claves = useRef(new Map<string, string>());
   const formulario = useRef<HTMLFormElement>(null);
   const faltas = useFaltas(barberia.id, original ? '' : f.celular);
+  // En qué campo se está escribiendo para buscar, y si los datos vienen de un cliente elegido.
+  const [buscando, setBuscando] = useState<'nombre' | 'celular' | null>(null);
+  const [elegido, setElegido] = useState(false);
+  const puedeBuscar = !original && dia.permisos.ver_celular;
+  const sugeridos = useSugeridos(
+    barberia.id,
+    puedeBuscar && buscando ? f[buscando] : '',
+  );
+
+  function elegirCliente(c: ClienteSugerido) {
+    cambiar({
+      nombre: c.nombre,
+      apellido: c.apellido,
+      celular: c.celular.replace(/^\+57(?=\d{10}$)/, ''),
+      autoriza: true,
+    });
+    setBuscando(null);
+    setElegido(true);
+  }
 
   const dueno = barberia.rol === 'dueno';
   const { hoy } = dia;
@@ -646,7 +668,10 @@ function Formulario({
                 id="e-nombre"
                 value={f.nombre}
                 maxLength={80}
-                cambiar={(nombre) => cambiar({ nombre })}
+                cambiar={(nombre) => {
+                  setBuscando('nombre');
+                  cambiar({ nombre });
+                }}
               />
               <Texto
                 etiqueta="Apellido"
@@ -656,6 +681,7 @@ function Formulario({
                 cambiar={(apellido) => cambiar({ apellido })}
               />
             </div>
+            {buscando === 'nombre' && <Sugeridos lista={sugeridos} elegir={elegirCliente} />}
             <Texto
               etiqueta="Celular"
               opcional
@@ -665,8 +691,14 @@ function Formulario({
               id="e-celular"
               value={f.celular}
               maxLength={20}
-              cambiar={(celular) => cambiar({ celular })}
+              cambiar={(celular) => {
+                setBuscando('celular');
+                // Otro número no trae la autorización del cliente elegido.
+                cambiar({ celular, ...(elegido && { autoriza: false }) });
+                setElegido(false);
+              }}
             />
+            {buscando === 'celular' && <Sugeridos lista={sugeridos} elegir={elegirCliente} />}
             {faltas > 0 && (
               <p role="status" className="-mt-3 flex gap-1.5 text-sm font-bold text-peligro">
                 <EyeOff aria-hidden size={16} className="mt-0.5 shrink-0" />

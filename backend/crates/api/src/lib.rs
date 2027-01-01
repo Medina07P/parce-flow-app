@@ -74,6 +74,10 @@ pub fn app(
             "/v1/barberias/{id}/clientes/inasistencias",
             post(agenda::faltas),
         )
+        .route(
+            "/v1/barberias/{id}/clientes/buscar",
+            post(agenda::buscar_clientes),
+        )
         .route("/v1/barberias/{id}/citas", post(agenda::crear))
         .route("/v1/barberias/{id}/citas/{cita}", put(agenda::mover))
         .route(

@@ -47,6 +47,7 @@ use crate::{
         agenda::crear,
         agenda::mover,
         agenda::faltas,
+        agenda::buscar_clientes,
         agenda::permisos,
         agenda::guardar_permisos,
         agenda::senal,

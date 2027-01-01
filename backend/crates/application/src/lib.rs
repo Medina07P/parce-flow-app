@@ -81,8 +81,8 @@ pub use puertos::{
     VerificadorIdentidad,
 };
 pub use puertos_agenda::{
-    AltaPanel, CitaAgenda, Columna, LineaServicio, Movida, NuevaCitaPanel, OrdenCambio,
-    RepositorioAgenda, Resultado, ServicioDeCita, Visto,
+    AltaPanel, CitaAgenda, ClienteSugerido, Columna, LineaServicio, Movida, NuevaCitaPanel,
+    OrdenCambio, RepositorioAgenda, Resultado, ServicioDeCita, Visto,
 };
 pub use puertos_avisos::{
     AlEquipo, Aviso, AvisosDeCambios, CambioDeCita, CitaAviso, Entrega, EnviadorDeAvisos,

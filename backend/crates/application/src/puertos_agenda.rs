@@ -74,6 +74,15 @@ pub struct Columna {
     pub permisos: Vec<(u16, u16)>,
 }
 
+/// Un cliente que se ofrece al anotar una cita.
+#[derive(Debug, Clone)]
+pub struct ClienteSugerido {
+    pub id: Uuid,
+    pub nombre: String,
+    pub apellido: String,
+    pub celular: String,
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct OrdenCambio {
     pub cita: Uuid,
@@ -170,6 +179,13 @@ pub trait RepositorioAgenda: Send + Sync {
     /// Las reservadas de hoy en adelante, por fecha.
     async fn solicitudes(&self, m: &Miembro) -> Result<Vec<CitaAgenda>, ErrorRepositorio>;
     async fn cita(&self, m: &Miembro, id: Uuid) -> Result<Option<CitaAgenda>, ErrorRepositorio>;
+    /// Hasta 5. Uno de los dos textos llega vacío. El barbero solo alcanza los suyos.
+    async fn buscar_clientes(
+        &self,
+        m: &Miembro,
+        texto: &str,
+        digitos: &str,
+    ) -> Result<Vec<ClienteSugerido>, ErrorRepositorio>;
     async fn cambiar_estado(
         &self,
         m: &Miembro,

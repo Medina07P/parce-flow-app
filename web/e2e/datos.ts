@@ -275,6 +275,7 @@ function respuestas(caso: Caso): Record<string, unknown> {
       ? { clientes: [], hay_mas: false, total: 0 }
       : { clientes: CLIENTES, hay_mas: true, total: 128 },
     '/v1/barberias/1/clientes/k1': FICHA,
+    '/v1/barberias/1/clientes/buscar': CLIENTES,
     '/v1/barberias/1/citas/c2/nota': NOTA,
     '/v1/barberias/1/citas/c2/corte': CORTE,
     '/v1/barberias/1/solicitudes': CITAS.filter((c) => c.estado === 'reservada'),
