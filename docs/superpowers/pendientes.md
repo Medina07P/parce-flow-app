@@ -15,6 +15,7 @@ Lo que se decidió dejar para después. Al aplazar algo, se anota aquí con su o
 | Probar en celular la búsqueda de clientes al agendar | Spec 24: con el dueño y con un barbero que vea celulares; nombre, celular y el teclado abierto |
 | Ofrecer en línea el tiempo liberado | Spec 23: por ahora solo lo usa el equipo |
 | Empezar una cita antes de su hora | Spec 23: si el cliente llega temprano, no se adelanta |
+| Responder con HTTP 404 en las direcciones que no existen | Spec 26: la página se muestra, pero el Worker sigue contestando 200 |
 
 ## Operación
 

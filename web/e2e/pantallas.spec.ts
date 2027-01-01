@@ -15,6 +15,8 @@ interface Pantalla {
   ruta: string;
   caso?: Caso;
   sinSesion?: boolean;
+  /** Una pantalla que se rompe al pintarse. */
+  falla?: boolean;
   /** Toques para llegar a lo que no se ve al entrar. */
   antes?: (page: Page) => Promise<void>;
 }
@@ -210,6 +212,9 @@ const PANTALLAS: Pantalla[] = [
   { ruta: '/mi', caso: 'sin-configurar' },
   { ruta: '/mi', antes: tocar('Eliminar mi cuenta') },
   { ruta: '/mi/guardar#abc', sinSesion: true },
+  { ruta: '/no-existe', sinSesion: true },
+  { ruta: '/no-existe' },
+  { ruta: '/', falla: true },
 ];
 
 /** Lo que se sale de la pantalla o quedó muy pequeño para el dedo. */
@@ -240,8 +245,8 @@ function revisar() {
 }
 
 for (const [i, pantalla] of PANTALLAS.entries()) {
-  const { ruta, caso = 'dueno', sinSesion, antes } = pantalla;
-  test(`${i + 1}. ${ruta} (${caso}${antes ? ', completa' : ''}) cabe en todas las pantallas`, async ({
+  const { ruta, caso = 'dueno', sinSesion, antes, falla } = pantalla;
+  test(`${i + 1}. ${ruta} (${caso}${antes ? ', completa' : ''}${falla ? ', falla' : ''}) cabe en todas las pantallas`, async ({
     page,
   }) => {
     test.setTimeout(90_000);
@@ -252,7 +257,7 @@ for (const [i, pantalla] of PANTALLAS.entries()) {
       for (const [width, height] of TAMANOS) {
         await page.setViewportSize({ width, height });
         await page.goto(
-          `/e2e/vitrina.html?ruta=${encodeURIComponent(ruta)}${sinSesion ? '&sin-sesion' : ''}`,
+          `/e2e/vitrina.html?ruta=${encodeURIComponent(ruta)}${sinSesion ? '&sin-sesion' : ''}${falla ? '&falla' : ''}`,
         );
         await page.addStyleTag({ content: `html { font-size: ${letra}px }` });
         await expect(page.locator('#raiz h1, #raiz h2').first()).toBeVisible();
