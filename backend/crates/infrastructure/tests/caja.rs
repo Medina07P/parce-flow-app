@@ -1,7 +1,8 @@
 //! Caja (spec 22): las comisiones las calcula la base.
 
 use application::{
-    AjustesCaja, Miembro, OrdenCambio, Porcentaje, RepositorioAgenda, RepositorioCaja, Resultado,
+    AjustesCaja, FiltroMovimientos, Miembro, NuevaSalida, NuevoPago, OrdenCambio, Porcentaje,
+    RepositorioAgenda, RepositorioCaja, Resultado, ResultadoCaja, TipoMovimiento, TipoSalida,
 };
 use domain::{BaseComision, EstadoCita, Fecha, Medio, Rol};
 use infrastructure::postgres::RepositorioPostgres;
@@ -548,4 +549,94 @@ async fn desmarcar_una_cita_pagada_responde_pagada(
     };
     let resultado = repo.cambiar_estado(&m, &orden).await.unwrap();
     assert_eq!(resultado, Resultado::Pagada);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_repositorio_anota_paga_y_anula(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let l = local(opciones.clone(), true).await;
+    let usuario: Uuid = valor(
+        &l.pool,
+        "INSERT INTO usuario (correo) VALUES ('ana@b.co') RETURNING id".into(),
+    )
+    .await;
+    hacer(
+        &l.pool,
+        format!(
+            "INSERT INTO membresia (barberia_id, correo, usuario_id, rol)
+             VALUES ('{}', 'ana@b.co', '{usuario}', 'dueno')",
+            l.barberia
+        ),
+    )
+    .await;
+    let hoy: String = valor(
+        &l.pool,
+        "SELECT (now() AT TIME ZONE 'America/Bogota')::date::text".into(),
+    )
+    .await;
+    let hoy = Fecha::desde_iso(&hoy).unwrap();
+    let repo = RepositorioPostgres::new(como_api(opciones).await);
+    let m = Miembro {
+        usuario_id: usuario,
+        barberia_id: l.barberia,
+        rol: Rol::Dueno,
+        hoy,
+        minuto: 0,
+    };
+    let cita = l.cita(9, &[l.corte]).await;
+    l.estado(cita, "completada").await;
+
+    let mut vale = NuevaSalida {
+        clave: Uuid::new_v4(),
+        tipo: TipoSalida::Vale,
+        barbero: Some(l.barbero),
+        valor: 3000,
+        medio: Medio::Efectivo,
+        nota: Some("Adelanto".into()),
+    };
+    assert!(repo.anotar_salida(&m, &vale).await.unwrap());
+    assert!(repo.anotar_salida(&m, &vale).await.unwrap(), "reenvío");
+    let pendiente = &repo.pendientes(&m, None).await.unwrap()[0];
+    assert_eq!((pendiente.comision, pendiente.vales), (10000, 3000));
+
+    let pago = NuevoPago {
+        clave: Uuid::new_v4(),
+        barbero: l.barbero,
+        comision: 10000,
+        vales: 3000,
+        medio: Medio::Nequi,
+    };
+    assert_eq!(repo.pagar(&m, &pago).await.unwrap(), ResultadoCaja::Hecho);
+    assert_eq!(repo.pagar(&m, &pago).await.unwrap(), ResultadoCaja::Hecho);
+
+    let del_dia = repo
+        .movimientos(&m, FiltroMovimientos::Dia(hoy))
+        .await
+        .unwrap();
+    assert_eq!(del_dia.len(), 2);
+    let el_pago = del_dia
+        .iter()
+        .find(|x| x.tipo == TipoMovimiento::Pago)
+        .unwrap();
+    assert_eq!((el_pago.valor, el_pago.borrable), (7000, true));
+    let el_vale = del_dia
+        .iter()
+        .find(|x| x.tipo == TipoMovimiento::Vale)
+        .unwrap();
+    assert!(!el_vale.borrable);
+    assert_eq!(
+        repo.borrar_salida(&m, el_vale.id).await.unwrap(),
+        ResultadoCaja::Cambio
+    );
+    assert_eq!(
+        repo.anular_pago(&m, el_pago.id).await.unwrap(),
+        ResultadoCaja::Hecho
+    );
+    assert_eq!(
+        repo.borrar_salida(&m, el_vale.id).await.unwrap(),
+        ResultadoCaja::Hecho
+    );
+
+    vale.clave = Uuid::new_v4();
+    vale.barbero = Some(Uuid::new_v4());
+    assert!(!repo.anotar_salida(&m, &vale).await.unwrap());
 }

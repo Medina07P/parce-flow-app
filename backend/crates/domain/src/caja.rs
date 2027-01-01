@@ -85,6 +85,19 @@ pub fn porcentajes_validos<K: Eq + Hash>(lista: impl IntoIterator<Item = (K, u8)
         .all(|(clave, p)| (1..=100).contains(&p) && vistos.insert(clave))
 }
 
+/// Lo que debería haber en el cajón: lo cobrado en efectivo menos lo que salió en efectivo.
+pub fn efectivo_esperado(cobrado: i64, salidas: impl IntoIterator<Item = (Medio, i64)>) -> i64 {
+    salidas
+        .into_iter()
+        .filter(|(medio, _)| *medio == Medio::Efectivo)
+        .fold(cobrado, |queda, (_, valor)| queda - valor)
+}
+
+/// Un vale o un gasto.
+pub fn valor_de_caja(valor: i64) -> bool {
+    (1..=100_000_000).contains(&valor)
+}
+
 #[cfg(test)]
 mod pruebas {
     use super::*;
@@ -119,5 +132,23 @@ mod pruebas {
         for base in [BaseComision::Completo, BaseComision::Cobrado] {
             assert_eq!(BaseComision::desde_codigo(base.codigo()), Some(base));
         }
+    }
+
+    #[test]
+    fn al_efectivo_esperado_le_restan_las_salidas_en_efectivo() {
+        let salidas = [
+            (Medio::Efectivo, 5000),
+            (Medio::Nequi, 9000),
+            (Medio::Efectivo, 2000),
+        ];
+        assert_eq!(efectivo_esperado(20000, salidas), 13000);
+        assert_eq!(efectivo_esperado(0, salidas), -7000);
+    }
+
+    #[test]
+    fn el_valor_de_una_salida_es_positivo_y_con_tope() {
+        assert!(valor_de_caja(1));
+        assert!(!valor_de_caja(0));
+        assert!(!valor_de_caja(100_000_001));
     }
 }

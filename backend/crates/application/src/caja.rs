@@ -3,7 +3,10 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use domain::{BaseComision, Fecha, Medio, Rol, Totales, porcentajes_validos, totales};
+use domain::{
+    BaseComision, Fecha, Medio, Rol, Totales, efectivo_esperado, porcentajes_validos, totales,
+    valor_de_caja,
+};
 use uuid::Uuid;
 
 use crate::{ErrorAcceso, ErrorRepositorio, Identidades, Miembro};
@@ -52,6 +55,85 @@ pub struct DiaCaja {
     /// Con valor y sin medio de pago.
     pub sin_anotar: Vec<Cobro>,
     pub barberos: Vec<CuentaBarbero>,
+    pub efectivo_esperado: i64,
+    /// Solo en la vista de hoy.
+    pub pendientes: Vec<Pendiente>,
+    pub movimientos: Vec<Movimiento>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TipoSalida {
+    Vale,
+    Gasto,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TipoMovimiento {
+    Vale,
+    Gasto,
+    Pago,
+}
+
+pub struct NuevaSalida {
+    pub clave: Uuid,
+    pub tipo: TipoSalida,
+    /// Solo el vale lleva barbero.
+    pub barbero: Option<Uuid>,
+    pub valor: i64,
+    pub medio: Medio,
+    pub nota: Option<String>,
+}
+
+pub struct NuevoPago {
+    pub clave: Uuid,
+    pub barbero: Uuid,
+    /// Lo que la pantalla mostraba.
+    pub comision: i64,
+    pub vales: i64,
+    pub medio: Medio,
+}
+
+#[derive(Debug, Clone)]
+pub struct Movimiento {
+    pub id: Uuid,
+    pub tipo: TipoMovimiento,
+    pub barbero: Option<String>,
+    pub valor: i64,
+    pub medio: Medio,
+    pub nota: Option<String>,
+    pub fecha: String,
+    pub hora: String,
+    /// Vale sin descontar, cualquier gasto o el último pago del barbero.
+    pub borrable: bool,
+}
+
+/// Lo que se le debe a un barbero hoy.
+pub struct Pendiente {
+    pub barbero: Uuid,
+    pub nombre: String,
+    pub comision: i64,
+    pub vales: i64,
+}
+
+pub enum FiltroMovimientos {
+    Dia(Fecha),
+    ValesPendientes(Uuid),
+    UltimosPagos(Uuid),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ResultadoCaja {
+    Hecho,
+    /// El saldo ya no es el que se veía.
+    Cambio,
+    NoExiste,
+}
+
+pub struct MiCaja {
+    pub comision: i64,
+    pub vales: i64,
+    pub sin_descontar: Vec<Movimiento>,
+    pub pagos: Vec<Movimiento>,
 }
 
 #[async_trait]
@@ -66,6 +148,26 @@ pub trait RepositorioCaja: Send + Sync {
     ) -> Result<bool, ErrorRepositorio>;
     /// Por hora.
     async fn cobros(&self, m: &Miembro, dia: Fecha) -> Result<Vec<Cobro>, ErrorRepositorio>;
+    async fn movimientos(
+        &self,
+        m: &Miembro,
+        filtro: FiltroMovimientos,
+    ) -> Result<Vec<Movimiento>, ErrorRepositorio>;
+    /// Un renglón por barbero, o solo el pedido.
+    async fn pendientes(
+        &self,
+        m: &Miembro,
+        barbero: Option<Uuid>,
+    ) -> Result<Vec<Pendiente>, ErrorRepositorio>;
+    /// `false` si el barbero no es de la barbería. Reenviarlo no crea otro.
+    async fn anotar_salida(&self, m: &Miembro, s: &NuevaSalida) -> Result<bool, ErrorRepositorio>;
+    /// `Cambio` si es un vale que ya se descontó.
+    async fn borrar_salida(&self, m: &Miembro, id: Uuid)
+    -> Result<ResultadoCaja, ErrorRepositorio>;
+    async fn pagar(&self, m: &Miembro, p: &NuevoPago) -> Result<ResultadoCaja, ErrorRepositorio>;
+    async fn anular_pago(&self, m: &Miembro, id: Uuid) -> Result<ResultadoCaja, ErrorRepositorio>;
+    /// La ficha de barbero de quien pregunta.
+    async fn mi_ficha(&self, m: &Miembro) -> Result<Option<Uuid>, ErrorRepositorio>;
 }
 
 pub struct Caja {
@@ -147,15 +249,125 @@ impl Caja {
             barberos[i].comision += c.comision;
         }
         barberos.sort_by(|a, b| a.nombre.cmp(&b.nombre));
+        let movimientos = self
+            .repositorio
+            .movimientos(&m, FiltroMovimientos::Dia(fecha))
+            .await?;
+        let pendientes = if fecha == m.hoy {
+            let mut todos = self.repositorio.pendientes(&m, None).await?;
+            todos.retain(|p| p.comision > 0 || p.vales > 0);
+            todos
+        } else {
+            Vec::new()
+        };
+        let totales = totales(cobros.iter().map(|c| (c.medio, c.precio)));
+        let esperado = efectivo_esperado(
+            totales.de(Medio::Efectivo),
+            movimientos.iter().map(|x| (x.medio, x.valor)),
+        );
         Ok(DiaCaja {
             fecha,
             hoy: m.hoy,
-            totales: totales(cobros.iter().map(|c| (c.medio, c.precio))),
+            totales,
+            efectivo_esperado: esperado,
+            pendientes,
+            movimientos,
             sin_anotar: cobros
                 .into_iter()
                 .filter(|c| c.medio.is_none() && c.precio > 0)
                 .collect(),
             barberos,
+        })
+    }
+
+    pub async fn anotar_salida(
+        &self,
+        token: &str,
+        barberia: Uuid,
+        mut salida: NuevaSalida,
+    ) -> Result<(), ErrorAcceso> {
+        let m = self.del_dueno(token, barberia).await?;
+        if !valor_de_caja(salida.valor) {
+            return Err(ErrorAcceso::DatoNoValido("valor"));
+        }
+        salida.nota = salida
+            .nota
+            .map(|n| n.trim().to_owned())
+            .filter(|n| !n.is_empty());
+        if salida
+            .nota
+            .as_ref()
+            .is_some_and(|n| n.chars().count() > 100)
+        {
+            return Err(ErrorAcceso::DatoNoValido("nota"));
+        }
+        if salida.barbero.is_some() != (salida.tipo == TipoSalida::Vale)
+            || !self.repositorio.anotar_salida(&m, &salida).await?
+        {
+            return Err(ErrorAcceso::DatoNoValido("barbero_id"));
+        }
+        Ok(())
+    }
+
+    fn resuelto(resultado: ResultadoCaja) -> Result<(), ErrorAcceso> {
+        match resultado {
+            ResultadoCaja::Hecho => Ok(()),
+            ResultadoCaja::Cambio => Err(ErrorAcceso::SaldoCambio),
+            ResultadoCaja::NoExiste => Err(ErrorAcceso::NoEncontrada),
+        }
+    }
+
+    pub async fn borrar_salida(
+        &self,
+        token: &str,
+        barberia: Uuid,
+        id: Uuid,
+    ) -> Result<(), ErrorAcceso> {
+        let m = self.del_dueno(token, barberia).await?;
+        Self::resuelto(self.repositorio.borrar_salida(&m, id).await?)
+    }
+
+    pub async fn pagar(
+        &self,
+        token: &str,
+        barberia: Uuid,
+        pago: NuevoPago,
+    ) -> Result<(), ErrorAcceso> {
+        let m = self.del_dueno(token, barberia).await?;
+        Self::resuelto(self.repositorio.pagar(&m, &pago).await?)
+    }
+
+    pub async fn anular_pago(
+        &self,
+        token: &str,
+        barberia: Uuid,
+        id: Uuid,
+    ) -> Result<(), ErrorAcceso> {
+        let m = self.del_dueno(token, barberia).await?;
+        Self::resuelto(self.repositorio.anular_pago(&m, id).await?)
+    }
+
+    /// Lo de quien pregunta; sin ficha de barbero no hay nada que mostrar.
+    pub async fn mia(&self, token: &str, barberia: Uuid) -> Result<MiCaja, ErrorAcceso> {
+        let m = self.identidades.miembro(token, barberia).await?;
+        let ficha = self
+            .repositorio
+            .mi_ficha(&m)
+            .await?
+            .ok_or(ErrorAcceso::NoEncontrada)?;
+        let pendiente = self.repositorio.pendientes(&m, Some(ficha)).await?.pop();
+        let (comision, vales) = pendiente.map_or((0, 0), |p| (p.comision, p.vales));
+        Ok(MiCaja {
+            comision,
+            vales,
+            sin_descontar: self
+                .repositorio
+                .movimientos(&m, FiltroMovimientos::ValesPendientes(ficha))
+                .await?,
+            pagos: self
+                .repositorio
+                .movimientos(&m, FiltroMovimientos::UltimosPagos(ficha))
+                .await?,
         })
     }
 }

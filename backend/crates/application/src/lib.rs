@@ -42,7 +42,11 @@ pub use agenda::{Agenda, DiaAgenda, ResumenDia};
 pub use agendar::{PedidoCita, PedidoMover, Turno};
 pub use avisos::Avisos;
 pub use avisos_equipo::AvisosEquipo;
-pub use caja::{AjustesCaja, Caja, Cobro, CuentaBarbero, DiaCaja, Porcentaje, RepositorioCaja};
+pub use caja::{
+    AjustesCaja, Caja, Cobro, CuentaBarbero, DiaCaja, FiltroMovimientos, MiCaja, Movimiento,
+    NuevaSalida, NuevoPago, Pendiente, Porcentaje, RepositorioCaja, ResultadoCaja, TipoMovimiento,
+    TipoSalida,
+};
 pub use calificaciones::Calificaciones;
 pub use catalogo::Catalogo;
 pub use clientes::{Clientes, PaginaClientes};

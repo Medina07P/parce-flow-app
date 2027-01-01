@@ -1251,6 +1251,171 @@
         }
       }
     },
+    "/v1/barberias/{id}/caja/mia": {
+      "get": {
+        "tags": [
+          "caja"
+        ],
+        "operationId": "mi_caja",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MiCajaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/caja/pagos": {
+      "post": {
+        "tags": [
+          "caja"
+        ],
+        "operationId": "pagar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PagoBarberoPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/caja/pagos/{pago}": {
+      "delete": {
+        "tags": [
+          "caja"
+        ],
+        "operationId": "anular_pago",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pago",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/caja/salidas": {
+      "post": {
+        "tags": [
+          "caja"
+        ],
+        "operationId": "anotar_salida",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalidaPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/caja/salidas/{salida}": {
+      "delete": {
+        "tags": [
+          "caja"
+        ],
+        "operationId": "borrar_salida",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "salida",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/calificaciones": {
       "get": {
         "tags": [
@@ -5570,7 +5735,10 @@
           "total",
           "medios",
           "sin_anotar",
-          "barberos"
+          "barberos",
+          "efectivo_esperado",
+          "pendientes",
+          "movimientos"
         ],
         "properties": {
           "barberos": {
@@ -5578,6 +5746,10 @@
             "items": {
               "$ref": "#/components/schemas/CuentaBarberoDato"
             }
+          },
+          "efectivo_esperado": {
+            "type": "integer",
+            "format": "int64"
           },
           "fecha": {
             "type": "string"
@@ -5587,6 +5759,18 @@
           },
           "medios": {
             "$ref": "#/components/schemas/MediosDato"
+          },
+          "movimientos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MovimientoDato"
+            }
+          },
+          "pendientes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PendienteDato"
+            }
           },
           "sin_anotar": {
             "type": "array",
@@ -6340,6 +6524,37 @@
           }
         }
       },
+      "MiCajaRespuesta": {
+        "type": "object",
+        "required": [
+          "comision",
+          "vales",
+          "sin_descontar",
+          "pagos"
+        ],
+        "properties": {
+          "comision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pagos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MovimientoDato"
+            }
+          },
+          "sin_descontar": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MovimientoDato"
+            }
+          },
+          "vales": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "MiCita": {
         "allOf": [
           {
@@ -6431,6 +6646,63 @@
           },
           "visto": {
             "$ref": "#/components/schemas/VistoDato"
+          }
+        }
+      },
+      "MovimientoCodigo": {
+        "type": "string",
+        "enum": [
+          "vale",
+          "gasto",
+          "pago"
+        ]
+      },
+      "MovimientoDato": {
+        "type": "object",
+        "required": [
+          "id",
+          "tipo",
+          "valor",
+          "medio",
+          "fecha",
+          "hora",
+          "borrable"
+        ],
+        "properties": {
+          "barbero": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "borrable": {
+            "type": "boolean"
+          },
+          "fecha": {
+            "type": "string"
+          },
+          "hora": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "medio": {
+            "$ref": "#/components/schemas/MedioCodigo"
+          },
+          "nota": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/MovimientoCodigo"
+          },
+          "valor": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -6766,6 +7038,37 @@
           }
         }
       },
+      "PagoBarberoPeticion": {
+        "type": "object",
+        "required": [
+          "clave",
+          "barbero_id",
+          "comision",
+          "vales",
+          "medio"
+        ],
+        "properties": {
+          "barbero_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clave": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "comision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "medio": {
+            "$ref": "#/components/schemas/MedioCodigo"
+          },
+          "vales": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "PagoPeticion": {
         "type": "object",
         "required": [
@@ -6850,6 +7153,32 @@
           },
           "slug": {
             "type": "string"
+          }
+        }
+      },
+      "PendienteDato": {
+        "type": "object",
+        "required": [
+          "barbero_id",
+          "nombre",
+          "comision",
+          "vales"
+        ],
+        "properties": {
+          "barbero_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "comision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "vales": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -7545,6 +7874,51 @@
           "dueno",
           "barbero"
         ]
+      },
+      "SalidaCodigo": {
+        "type": "string",
+        "enum": [
+          "vale",
+          "gasto"
+        ]
+      },
+      "SalidaPeticion": {
+        "type": "object",
+        "required": [
+          "clave",
+          "tipo",
+          "valor",
+          "medio"
+        ],
+        "properties": {
+          "barbero_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "clave": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "medio": {
+            "$ref": "#/components/schemas/MedioCodigo"
+          },
+          "nota": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/SalidaCodigo"
+          },
+          "valor": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
       },
       "SenalRespuesta": {
         "type": "object",
