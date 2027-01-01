@@ -510,7 +510,7 @@ Run: `cargo test -p infrastructure --test volver` — Expected: no compila (falt
 **Interfaces:**
 - Consumes: tareas 1 y 2.
 - Produces:
-  - `Volver::new(repositorio, enviador, programador, reloj)`
+  - `Volver::new(repositorio, suscripciones, enviador, programador, reloj)`
   - `Volver::planear(&self, barberia, cliente) -> Result<(), ErrorAviso>`
   - `Volver::ejecutar(&self, barberia, cliente, cuando) -> Result<(), ErrorAviso>`
   - `Avisos::con_volver(Arc<dyn RepositorioVolver>, Arc<Volver>)`, `Avisos::preferencia_volver(codigo) -> Result<Preferencia, ErrorAcceso>`, `Avisos::guardar_volver(codigo, si, semanas: Option<u8>, token: Option<&str>) -> Result<(), ErrorAcceso>`, `Avisos::avisar_volver(barberia, cliente, cuando)`
@@ -685,8 +685,6 @@ impl Volver {
 }
 ```
 
-(`new` recibe también `suscripciones`, para quitar los tokens desaparecidos.)
-
 - [ ] **Step 4: Enganches en `avisos.rs`**
 
 Campo `volver: Option<(Arc<dyn RepositorioVolver>, Arc<Volver>)>` (en `None` en `new`) y:
@@ -837,7 +835,7 @@ pub async fn ver_volver(
 
 #[utoipa::path(put, path = "/v1/publico/cita/volver",
     params(("X-Codigo-Cita" = String, Header)), request_body = VolverPeticion,
-    responses((status = 204)))]
+    responses((status = 200, body = AvisosRespuesta)))]
 pub async fn cambiar_volver(
     State(r): Estado,
     cabeceras: HeaderMap,
@@ -852,7 +850,7 @@ pub async fn cambiar_volver(
 }
 ```
 
-(Responde `200 {cita}`; ajusta el `responses` a `body = AvisosRespuesta` y añade en `Avisos` `pub fn cita_de(&self, codigo) -> Result<Uuid, ErrorAcceso> { Ok(self.leer(codigo)?.1) }`.)
+En `Avisos`, añadir `pub fn cita_de(&self, codigo) -> Result<Uuid, ErrorAcceso> { Ok(self.leer(codigo)?.1) }`.
 
 En `TareaPeticion`, al final:
 
