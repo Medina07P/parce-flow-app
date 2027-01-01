@@ -73,5 +73,6 @@ pub use rol::Rol;
 pub use servicios::{MAX_SERVICIOS, servicios_elegidos_validos, total_de_servicios};
 pub use slug::{Slug, SlugInvalido};
 pub use volver::{
-    Historial, Paso as PasoDeVolver, intervalo_de_volver, semanas_validas, siguiente_paso,
+    Bloqueo, Historial, Invitacion, Paso as PasoDeVolver, bloqueo, intervalo_de_volver, invitacion,
+    semanas_validas, siguiente_paso,
 };

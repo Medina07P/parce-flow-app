@@ -108,6 +108,61 @@ pub fn siguiente_paso(h: &Historial, ahora: i64) -> Option<Paso> {
     Some(Paso::Enviar { numero, cuando })
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Invitacion {
+    pub ultima: Fecha,
+    /// Días.
+    pub intervalo: i32,
+    /// El aviso del ciclo que toca: 1 o 2.
+    pub numero: u8,
+}
+
+/// Si el dueño puede invitarlo hoy (spec 18, §6).
+pub fn invitacion(h: &Historial, hoy: Fecha) -> Option<Invitacion> {
+    if h.proxima_fin.is_some() {
+        return None;
+    }
+    let intervalo = intervalo_de_volver(&h.visitas, h.semanas)?;
+    let ultima = *h.visitas.iter().max()?;
+    let pasados = hoy.dias() - ultima.dias();
+    if pasados < intervalo - 1 || pasados > intervalo * 2 + 7 {
+        return None;
+    }
+    let numero = if pasados >= intervalo * 2 - 1 { 2 } else { 1 };
+    Some(Invitacion {
+        ultima,
+        intervalo,
+        numero,
+    })
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Bloqueo {
+    /// Fuera del horario de la Ley 2300.
+    Horario,
+    /// Hubo un aviso hace menos de 7 días.
+    Reciente,
+    /// Este aviso del ciclo ya se escribió por WhatsApp.
+    Enviado,
+}
+
+pub fn bloqueo(
+    ahora: i64,
+    ultimo_envio: Option<i64>,
+    whatsapp: &[u8],
+    numero: u8,
+) -> Option<Bloqueo> {
+    if whatsapp.contains(&numero) {
+        Some(Bloqueo::Enviado)
+    } else if ultimo_envio.is_some_and(|u| ahora < u + 7 * DIA) {
+        Some(Bloqueo::Reciente)
+    } else if siguiente_hora_de_contacto(ahora) != ahora {
+        Some(Bloqueo::Horario)
+    } else {
+        None
+    }
+}
+
 #[cfg(test)]
 mod pruebas {
     use super::*;
@@ -249,6 +304,45 @@ mod pruebas {
                 numero: 1,
                 cuando: en("2027-02-26", 10)
             })
+        );
+    }
+
+    #[test]
+    fn entra_la_vispera_y_sale_una_semana_despues_del_doble() {
+        let h = historial(&CADA_14);
+        // Última 9 de febrero, cada 14: entra el 22, sale después del 16 de marzo.
+        assert_eq!(invitacion(&h, f("2027-02-21")), None);
+        let i = invitacion(&h, f("2027-02-22")).unwrap();
+        assert_eq!((i.ultima, i.intervalo, i.numero), (f("2027-02-09"), 14, 1));
+        assert_eq!(invitacion(&h, f("2027-03-09")).unwrap().numero, 2);
+        assert!(invitacion(&h, f("2027-03-16")).is_some());
+        assert_eq!(invitacion(&h, f("2027-03-17")), None);
+    }
+
+    #[test]
+    fn con_cita_futura_no_se_invita() {
+        let mut h = historial(&CADA_14);
+        h.proxima_fin = Some(en("2027-02-25", 11));
+        assert_eq!(invitacion(&h, f("2027-02-23")), None);
+    }
+
+    #[test]
+    fn el_boton_se_bloquea_por_enviado_reciente_u_horario() {
+        let lunes = en("2027-02-22", 10);
+        assert_eq!(bloqueo(lunes, None, &[], 1), None);
+        assert_eq!(bloqueo(lunes, Some(lunes - 7 * DIA), &[], 1), None);
+        assert_eq!(
+            bloqueo(lunes, Some(lunes - DIA), &[], 1),
+            Some(Bloqueo::Reciente)
+        );
+        assert_eq!(
+            bloqueo(lunes, Some(lunes - DIA), &[1], 1),
+            Some(Bloqueo::Enviado)
+        );
+        assert_eq!(bloqueo(lunes, Some(lunes - 30 * DIA), &[1], 2), None);
+        assert_eq!(
+            bloqueo(en("2027-02-21", 10), None, &[], 1),
+            Some(Bloqueo::Horario)
         );
     }
 }
