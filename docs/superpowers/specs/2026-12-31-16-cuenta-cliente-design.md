@@ -117,4 +117,4 @@ parce-flow pasa a ser responsable de los datos de la cuenta; cada barbería sigu
 
 ## 13. Fuera de este spec
 
-Fidelidad y cumpleaños (spec 17), recordatorios y promociones ([spec 18](2026-12-31-18-recordatorios-notas.md)), mapa de barberías (3.0), perfil sin conexión y nota privada por cita.
+Fidelidad y cumpleaños (spec 17), recordatorios y promociones ([spec 18](2026-12-31-18-recordatorios-design.md)), mapa de barberías (3.0), perfil sin conexión y nota privada por cita.
