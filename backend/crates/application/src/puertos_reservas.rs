@@ -106,6 +106,7 @@ pub struct NuevaCita {
     pub autorizacion: &'static str,
     /// (día, mes).
     pub cumple: Option<(u8, u8)>,
+    pub volver: bool,
 }
 
 /// Lo que se le muestra a quien reservó. Sin nombre: el rol público no puede leerlo.

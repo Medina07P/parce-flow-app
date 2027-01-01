@@ -175,6 +175,7 @@ impl Agenda {
         self.avisos
             .equipo(m.barberia_id, id, NovedadDeEquipo::Reservada, autor)
             .await;
+        self.avisos.volver(m.barberia_id, id).await;
         Ok(self.mostrar(&m, &actor, self.suya(&m, &actor, id).await?))
     }
 

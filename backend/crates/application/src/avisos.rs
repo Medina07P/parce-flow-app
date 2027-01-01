@@ -4,7 +4,8 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use domain::{
-    Fecha, cuando_en_palabras, programar_recordatorio, siguiente_hora_de_contacto, token_valido,
+    Fecha, cuando_en_palabras, programar_recordatorio, semanas_validas, siguiente_hora_de_contacto,
+    token_valido,
 };
 use uuid::Uuid;
 
@@ -14,6 +15,7 @@ use crate::{
     ProgramadorDePremios, ProgramadorDeRecordatorios, Reloj, RepositorioAvisos, RepositorioPremios,
     Suscrito, Tarea,
 };
+use crate::{Preferencia, RepositorioVolver, Volver};
 
 pub struct Avisos {
     repositorio: Arc<dyn RepositorioAvisos>,
@@ -23,6 +25,7 @@ pub struct Avisos {
     reloj: Arc<dyn Reloj>,
     prueba: Option<Arc<AvisosDeNegocio>>,
     premios: Option<(Arc<dyn RepositorioPremios>, Arc<dyn ProgramadorDePremios>)>,
+    volver: Option<(Arc<dyn RepositorioVolver>, Arc<Volver>)>,
 }
 
 fn del_repositorio(error: ErrorRepositorio) -> ErrorAviso {
@@ -45,6 +48,7 @@ impl Avisos {
             reloj,
             prueba: None,
             premios: None,
+            volver: None,
         }
     }
 
@@ -170,6 +174,90 @@ impl Avisos {
         let (barberia, cita) = self.leer(codigo)?;
         self.repositorio.quitar(barberia, cita, token).await?;
         Ok(())
+    }
+
+    pub fn con_volver(
+        mut self,
+        repositorio: Arc<dyn RepositorioVolver>,
+        volver: Arc<Volver>,
+    ) -> Self {
+        self.volver = Some((repositorio, volver));
+        self
+    }
+
+    pub async fn preferencia_volver(&self, codigo: &str) -> Result<Preferencia, ErrorAcceso> {
+        let (barberia, cita) = self.leer(codigo)?;
+        let Some((repositorio, _)) = &self.volver else {
+            return Err(ErrorAcceso::CitaNoEncontrada);
+        };
+        repositorio
+            .preferencia(barberia, cita)
+            .await?
+            .ok_or(ErrorAcceso::CitaNoEncontrada)
+    }
+
+    pub async fn guardar_volver(
+        &self,
+        codigo: &str,
+        si: bool,
+        semanas: Option<u8>,
+        token: Option<&str>,
+    ) -> Result<(), ErrorAcceso> {
+        if semanas.is_some_and(|s| !semanas_validas(s)) {
+            return Err(ErrorAcceso::DatoNoValido("semanas"));
+        }
+        if token.is_some_and(|t| !token_valido(t)) {
+            return Err(ErrorAcceso::DatoNoValido("token"));
+        }
+        let actual = self.preferencia_volver(codigo).await?;
+        // Apagado en la barbería no se enciende; apagar siempre se puede.
+        if si && !actual.ofrece {
+            return Err(ErrorAcceso::CitaCambio);
+        }
+        let (barberia, cita) = self.leer(codigo)?;
+        let Some((repositorio, _)) = &self.volver else {
+            return Ok(());
+        };
+        repositorio
+            .guardar_permiso(barberia, cita, si, semanas)
+            .await?;
+        if let (true, Some(token)) = (si, token) {
+            self.repositorio.guardar(barberia, cita, token).await?;
+            repositorio.marcar(barberia, cita, token).await?;
+        }
+        // El permiso queda guardado aunque no se pueda programar.
+        AvisosDeCambios::volver(self, barberia, cita).await;
+        Ok(())
+    }
+
+    pub async fn avisar_volver(
+        &self,
+        barberia: Uuid,
+        cliente: Uuid,
+        cuando: i64,
+    ) -> Result<(), ErrorAviso> {
+        match &self.volver {
+            Some((_, volver)) => volver.ejecutar(barberia, cliente, cuando).await,
+            None => Ok(()),
+        }
+    }
+
+    async fn planear_volver(&self, barberia: Uuid, cita: Uuid) -> Result<(), ErrorAviso> {
+        let Some((repositorio, volver)) = &self.volver else {
+            return Ok(());
+        };
+        match repositorio
+            .ficha(barberia, cita)
+            .await
+            .map_err(del_repositorio)?
+        {
+            Some(cliente) => volver.planear(barberia, cliente).await,
+            None => Ok(()),
+        }
+    }
+
+    pub fn cita_de(&self, codigo: &str) -> Result<Uuid, ErrorAcceso> {
+        Ok(self.leer(codigo)?.1)
     }
 
     async fn programar(
@@ -417,6 +505,12 @@ impl AvisosDeCambios for Avisos {
     async fn premio(&self, barberia: Uuid, cita: Uuid) {
         if let Err(e) = self.programar_premio(barberia, cita).await {
             eprintln!("No se pudo programar el aviso del premio: {e}");
+        }
+    }
+
+    async fn volver(&self, barberia: Uuid, cita: Uuid) {
+        if let Err(e) = self.planear_volver(barberia, cita).await {
+            eprintln!("No se pudo programar el recordatorio para volver: {e}");
         }
     }
 

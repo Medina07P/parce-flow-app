@@ -247,6 +247,7 @@ fn solicitud() -> SolicitudCita {
         autoriza: true,
         comprobante: "ok".into(),
         cumple: None,
+        volver: false,
     }
 }
 
@@ -826,4 +827,27 @@ async fn un_cumple_que_no_existe_no_pasa() {
     let mut s = solicitud();
     s.cumple = Some((30, 2));
     assert_eq!(campo(m.reservar(s).await), "cumple");
+}
+
+#[derive(Default)]
+struct VolverOido(Mutex<Vec<Uuid>>);
+
+#[async_trait]
+impl AvisosDeCambios for VolverOido {
+    async fn cambio(&self, _: Uuid, _: Uuid, _: CambioDeCita) {}
+    async fn volver(&self, _: Uuid, cita: Uuid) {
+        self.0.lock().unwrap().push(cita);
+    }
+}
+
+#[tokio::test]
+async fn al_reservar_se_replanea_su_recordatorio_para_volver() {
+    let oido = Arc::new(VolverOido::default());
+    let m = mundo(Repo::default());
+    let casos = m.casos.con_avisos(oido.clone());
+    casos
+        .reservar("el-corte", "1.2.3.4", solicitud())
+        .await
+        .unwrap();
+    assert_eq!(*oido.0.lock().unwrap(), [CITA]);
 }

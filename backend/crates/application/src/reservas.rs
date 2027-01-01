@@ -15,7 +15,7 @@ use crate::{
     NuevaCita, Ocupacion, Oferta, Opiniones, Reloj, RepositorioReservas, SenalDeCambios, SinSenal,
     VerificadorHumano,
 };
-use crate::{AvisosDeCambios, NovedadDeEquipo, SinAvisos};
+use crate::{AvisosDeCambios, NovedadDeEquipo, RepositorioVolver, SinAvisos};
 use crate::{DatosPagina, MiPagina};
 
 mod cambio;
@@ -35,6 +35,8 @@ pub struct Portada {
     pub fidelidad: Option<Anuncio>,
     /// La cortesía de cumpleaños, si la hay y se puede reservar.
     pub cumple: Option<Cortesia>,
+    /// Si se ofrece la casilla «Avísame cuando me toque volver».
+    pub volver: bool,
 }
 
 pub struct SolicitudCita {
@@ -53,6 +55,8 @@ pub struct SolicitudCita {
     pub comprobante: String,
     /// (día, mes).
     pub cumple: Option<(u8, u8)>,
+    /// Quiere que le recuerden volver.
+    pub volver: bool,
 }
 
 pub struct Reservas {
@@ -62,6 +66,7 @@ pub struct Reservas {
     senal: Arc<dyn SenalDeCambios>,
     avisos: Arc<dyn AvisosDeCambios>,
     fidelidad: Option<Arc<dyn FidelidadPublica>>,
+    volver: Option<Arc<dyn RepositorioVolver>>,
 }
 
 /// Lo pedido y quienes pueden hacerlo.
@@ -86,6 +91,7 @@ impl Reservas {
             senal: Arc::new(SinSenal),
             avisos: Arc::new(SinAvisos),
             fidelidad: None,
+            volver: None,
         }
     }
 
@@ -102,6 +108,11 @@ impl Reservas {
 
     pub fn con_fidelidad(mut self, fidelidad: Arc<dyn FidelidadPublica>) -> Self {
         self.fidelidad = Some(fidelidad);
+        self
+    }
+
+    pub fn con_volver(mut self, volver: Arc<dyn RepositorioVolver>) -> Self {
+        self.volver = Some(volver);
         self
     }
 
@@ -131,7 +142,12 @@ impl Reservas {
             Some(f) if recibe_reservas => f.cortesia(local.id).await?,
             _ => None,
         };
+        let volver = match &self.volver {
+            Some(v) if recibe_reservas => v.ofrece(local.id).await?,
+            _ => false,
+        };
         Ok(Portada {
+            volver,
             cumple,
             fidelidad,
             hoy: self.reloj.hoy(&local.zona_horaria),
@@ -259,6 +275,7 @@ impl Reservas {
                 nota: nota.to_owned(),
                 autorizacion: AUTORIZACION_VERSION,
                 cumple: s.cumple,
+                volver: s.volver,
             };
             match self.repositorio.crear(&local, &nueva).await? {
                 AltaDeCita::Creada(cita) => {
@@ -266,6 +283,7 @@ impl Reservas {
                     self.avisos
                         .equipo(cita.barberia_id, cita.id, NovedadDeEquipo::Reservada, None)
                         .await;
+                    self.avisos.volver(cita.barberia_id, cita.id).await;
                     return Ok(cita);
                 }
                 AltaDeCita::Limite => return Err(ErrorAcceso::LimiteDeCitas),

@@ -33,6 +33,7 @@ mod puertos_reservas;
 mod puertos_volver;
 mod registro;
 mod reservas;
+mod volver;
 
 pub use admin::{Administracion, Detalle, Resumen, SolicitudBarberia, SolicitudPago};
 pub use agenda::{Agenda, DiaAgenda, ResumenDia};
@@ -108,3 +109,4 @@ pub use registro::{Registro, SolicitudRegistro, TERMINOS_VERSION};
 pub use reservas::{
     AUTORIZACION_VERSION, HorarioVisto, Portada, Reservas, SolicitudCambio, SolicitudCita,
 };
+pub use volver::Volver;

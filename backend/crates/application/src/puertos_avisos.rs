@@ -162,6 +162,9 @@ pub trait AvisosDeCambios: Send + Sync {
     /// Mueve el recordatorio del cliente sin avisarle: el cambio lo hizo él.
     async fn reprogramar(&self, _barberia: Uuid, _cita: Uuid) {}
 
+    /// La ficha de esa cita cambió: replanear su recordatorio para volver.
+    async fn volver(&self, _barberia: Uuid, _cita: Uuid) {}
+
     /// Esa cita quedó atendida: si completó una tarjeta, se avisa.
     async fn premio(&self, _barberia: Uuid, _cita: Uuid) {}
 

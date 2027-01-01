@@ -498,6 +498,12 @@ impl RepositorioReservas for RepositorioPublico {
             Err(e) => return Err(fallo(e)),
         };
         guardar_servicios(&mut tx, local.id, cita.id, &n.servicios).await?;
+        if n.volver {
+            sqlx::query!(r#"SELECT anotar_volver($1)::text AS "hecho""#, cita.id)
+                .fetch_one(&mut *tx)
+                .await
+                .map_err(fallo)?;
+        }
         if let Some((dia, mes)) = n.cumple {
             sqlx::query!(
                 r#"SELECT anotar_cumple($1, $2, $3)::text AS "hecho""#,
