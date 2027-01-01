@@ -5,8 +5,9 @@ use application::{
     Administracion, Agenda, AlmacenDeImagenes, Aviso, Avisos, AvisosDeNegocio, AvisosEquipo,
     Calificaciones, Catalogo, Clientes, CorteDeCita, Cuentas, Enlaces, Entrega, EnviadorDeAvisos,
     ErrorAviso, Fidelidad, FirmaDeEnlaces, Identidades, PaginaLocal, Permisos, Portafolio,
-    ProgramadorDeFinDePrueba, ProgramadorDePremios, ProgramadorDeRecordatorios, Registro,
-    RegistroDeBorrados, Reservas, SenalDeCambios, SinSenal, Tarea,
+    ProgramadorDeFinDePrueba, ProgramadorDePremios, ProgramadorDeRecordatorios,
+    ProgramadorDeVolver, Registro, RegistroDeBorrados, Reservas, SenalDeCambios, SinSenal, Tarea,
+    Volver,
 };
 use async_trait::async_trait;
 use domain::Fecha;
@@ -57,6 +58,13 @@ impl ProgramadorDeFinDePrueba for SinAvisosConfigurados {
 }
 
 #[async_trait]
+impl ProgramadorDeVolver for SinAvisosConfigurados {
+    async fn programar_volver(&self, _: Uuid, _: Uuid, _: i64) -> Result<(), ErrorAviso> {
+        Err(ErrorAviso("los avisos no están configurados".into()))
+    }
+}
+
+#[async_trait]
 impl ProgramadorDePremios for SinAvisosConfigurados {
     async fn programar_premio(&self, _: Uuid, _: Uuid, _: i64) -> Result<(), ErrorAviso> {
         Err(ErrorAviso("los avisos no están configurados".into()))
@@ -69,6 +77,7 @@ type AdaptadoresDeAvisos = (
     Option<Arc<dyn api::VerificaTareas>>,
     Arc<dyn ProgramadorDeFinDePrueba>,
     Arc<dyn ProgramadorDePremios>,
+    Arc<dyn ProgramadorDeVolver>,
 );
 
 fn adaptadores_de_avisos() -> Result<AdaptadoresDeAvisos, Box<dyn std::error::Error>> {
@@ -78,7 +87,14 @@ fn adaptadores_de_avisos() -> Result<AdaptadoresDeAvisos, Box<dyn std::error::Er
         variable("TAREAS_URL"),
     ) else {
         let sin = Arc::new(SinAvisosConfigurados);
-        return Ok((sin.clone(), sin.clone(), None, sin.clone(), sin));
+        return Ok((
+            sin.clone(),
+            sin.clone(),
+            None,
+            sin.clone(),
+            sin.clone(),
+            sin,
+        ));
     };
     let cuenta = std::fs::read_to_string(ruta)?;
     let tareas = CloudTasks::new(&cuenta, cola, destino.clone())?;
@@ -92,6 +108,7 @@ fn adaptadores_de_avisos() -> Result<AdaptadoresDeAvisos, Box<dyn std::error::Er
         Arc::new(Fcm::new(&cuenta)?),
         tareas.clone(),
         Some(Arc::new(verificador)),
+        tareas.clone(),
         tareas.clone(),
         tareas,
     ))
@@ -191,7 +208,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let publico = Arc::new(RepositorioPublico::new(conectar(&variable(
         "PUBLICO_DATABASE_URL",
     )?)?));
-    let (enviador, programador, verificador, fin_de_prueba, premios) = adaptadores_de_avisos()?;
+    let (enviador, programador, verificador, fin_de_prueba, premios, programador_volver) =
+        adaptadores_de_avisos()?;
+    let volver = Arc::new(Volver::new(
+        publico.clone(),
+        publico.clone(),
+        enviador.clone(),
+        programador_volver,
+        Arc::new(RelojSistema),
+    ));
     let negocio = Arc::new(AvisosDeNegocio::new(
         identidades.clone(),
         Arc::new(RepositorioPostgres::new(base.clone())),
@@ -209,7 +234,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             Arc::new(RelojSistema),
         )
         .con_prueba(negocio.clone())
-        .con_premios(publico.clone(), premios),
+        .con_premios(publico.clone(), premios)
+        .con_volver(publico.clone(), volver),
     );
     let administracion = Administracion::new(
         identidades.clone(),
@@ -231,7 +257,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     )
     .con_senal(senal.clone())
     .con_avisos(avisos.clone())
-    .con_fidelidad(publico.clone());
+    .con_fidelidad(publico.clone())
+    .con_volver(publico.clone());
     let enlaces = Arc::new(
         Enlaces::new(publico.clone(), firma, Arc::new(RelojSistema))
             .con_senal(senal)

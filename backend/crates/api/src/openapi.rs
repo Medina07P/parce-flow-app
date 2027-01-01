@@ -89,6 +89,8 @@ use crate::{
         enlace::calificacion,
         avisos::activar,
         avisos::quitar,
+        avisos::ver_volver,
+        avisos::cambiar_volver,
         avisos::activar_del_equipo,
         avisos::quitar_del_equipo,
         avisos::activar_del_admin,

@@ -143,6 +143,8 @@ pub struct MiBarberia {
     pub servicios: Vec<Uuid>,
     /// La tarjeta, si tiene alguna cita atendida allí.
     pub fidelidad: Option<Avance>,
+    /// El de su cita guardada más reciente, para cambiar sus recordatorios.
+    pub codigo: String,
 }
 
 pub struct Cuentas {
@@ -290,7 +292,15 @@ impl Cuentas {
                 Some(cita) => self.enlaces.avance(barberia, cita).await?,
                 None => None,
             };
+            let Some(reciente) = vistas
+                .iter()
+                .max_by_key(|(_, v)| (v.cita.fecha, v.cita.inicio))
+                .map(|(id, _)| *id)
+            else {
+                continue;
+            };
             lista.push(MiBarberia {
+                codigo: self.enlaces.codigo(barberia, reciente),
                 fidelidad,
                 id: barberia,
                 nombre: primera.cita.barberia.clone(),

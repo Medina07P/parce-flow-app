@@ -253,11 +253,14 @@ pub struct MiBarberiaRespuesta {
     /// Los de la última visita, para volver a marcarlos.
     servicios: Vec<Uuid>,
     fidelidad: Option<AvanceDato>,
+    /// El de su cita guardada más reciente.
+    codigo: String,
 }
 
 impl From<MiBarberia> for MiBarberiaRespuesta {
     fn from(b: MiBarberia) -> Self {
         Self {
+            codigo: b.codigo,
             id: b.id,
             nombre: b.nombre,
             slug: b.slug,

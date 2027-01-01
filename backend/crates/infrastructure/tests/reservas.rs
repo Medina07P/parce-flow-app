@@ -121,6 +121,7 @@ impl Base {
             nota: "puerta azul".into(),
             autorizacion: "v1",
             cumple: None,
+            volver: false,
         }
     }
 

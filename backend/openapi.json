@@ -3676,6 +3676,74 @@
         }
       }
     },
+    "/v1/publico/cita/volver": {
+      "get": {
+        "tags": [
+          "avisos"
+        ],
+        "operationId": "ver_volver",
+        "parameters": [
+          {
+            "name": "X-Codigo-Cita",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VolverRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "avisos"
+        ],
+        "operationId": "cambiar_volver",
+        "parameters": [
+          {
+            "name": "X-Codigo-Cita",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VolverPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvisosRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/registro": {
       "post": {
         "tags": [
@@ -4661,6 +4729,9 @@
           "turnstile": {
             "type": "string",
             "description": "Comprobante de Turnstile."
+          },
+          "volver": {
+            "type": "boolean"
           }
         }
       },
@@ -5670,9 +5741,14 @@
           "slug",
           "visitas",
           "favorita",
-          "servicios"
+          "servicios",
+          "codigo"
         ],
         "properties": {
+          "codigo": {
+            "type": "string",
+            "description": "El de su cita guardada más reciente."
+          },
           "favorita": {
             "type": "boolean"
           },
@@ -6444,6 +6520,7 @@
           "moneda",
           "hoy",
           "recibe_reservas",
+          "volver",
           "servicios",
           "barberos",
           "descripcion",
@@ -6548,6 +6625,10 @@
               "string",
               "null"
             ]
+          },
+          "volver": {
+            "type": "boolean",
+            "description": "Se ofrece «Avísame cuando me toque volver»."
           },
           "whatsapp": {
             "type": [
@@ -7051,6 +7132,57 @@
           },
           "hora": {
             "type": "string"
+          }
+        }
+      },
+      "VolverPeticion": {
+        "type": "object",
+        "required": [
+          "activo"
+        ],
+        "properties": {
+          "activo": {
+            "type": "boolean"
+          },
+          "semanas": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "token": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "El de Firebase, si en este celular dio permiso de notificaciones."
+          }
+        }
+      },
+      "VolverRespuesta": {
+        "type": "object",
+        "required": [
+          "ofrece",
+          "activo"
+        ],
+        "properties": {
+          "activo": {
+            "type": "boolean"
+          },
+          "ofrece": {
+            "type": "boolean",
+            "description": "La barbería tiene los recordatorios encendidos."
+          },
+          "semanas": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Sin valor, en automático.",
+            "minimum": 0
           }
         }
       },

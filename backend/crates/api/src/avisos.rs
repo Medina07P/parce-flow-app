@@ -10,7 +10,7 @@ use axum::{
     Json, Router,
     extract::{Path, State},
     http::{Extensions, HeaderMap, StatusCode, header},
-    routing::{post, put},
+    routing::{get, post, put},
 };
 use domain::Fecha;
 use infrastructure::tareas::VerificadorDeTareas;
@@ -43,6 +43,7 @@ pub struct Rutas {
     tareas: Option<Arc<dyn VerificaTareas>>,
     cabecera_ip: Option<String>,
     acciones: Limitador,
+    consultas: Limitador,
 }
 
 type Estado = State<Arc<Rutas>>;
@@ -65,12 +66,17 @@ pub fn avisos(
 ) -> Router {
     Router::new()
         .route("/v1/publico/cita/avisos", put(activar).delete(quitar))
+        .route(
+            "/v1/publico/cita/volver",
+            get(ver_volver).put(cambiar_volver),
+        )
         .route("/v1/interno/recordatorios", post(recordar))
         .with_state(Arc::new(Rutas {
             casos,
             tareas,
             cabecera_ip,
             acciones: Limitador::new(10, Duration::from_secs(600)),
+            consultas: Limitador::new(120, Duration::from_secs(600)),
         }))
 }
 
@@ -120,6 +126,64 @@ pub async fn quitar(
     Ok(StatusCode::NO_CONTENT)
 }
 
+#[derive(Serialize, ToSchema)]
+pub struct VolverRespuesta {
+    /// La barbería tiene los recordatorios encendidos.
+    ofrece: bool,
+    activo: bool,
+    /// Sin valor, en automático.
+    semanas: Option<u8>,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct VolverPeticion {
+    activo: bool,
+    #[serde(default)]
+    semanas: Option<u8>,
+    /// El de Firebase, si en este celular dio permiso de notificaciones.
+    #[serde(default)]
+    token: Option<String>,
+}
+
+#[utoipa::path(get, path = "/v1/publico/cita/volver",
+    params(("X-Codigo-Cita" = String, Header)),
+    responses((status = 200, body = VolverRespuesta)))]
+pub async fn ver_volver(
+    State(r): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+) -> Result<Json<VolverRespuesta>, ErrorApi> {
+    let ip = ip_de(r.cabecera_ip.as_deref(), &cabeceras, &extensiones);
+    if !r.consultas.permitir(&ip, std::time::Instant::now()) {
+        return Err(ErrorAcceso::DemasiadasPeticiones.into());
+    }
+    let p = r.casos.preferencia_volver(codigo(&cabeceras)?).await?;
+    Ok(Json(VolverRespuesta {
+        ofrece: p.ofrece,
+        activo: p.activo,
+        semanas: p.semanas,
+    }))
+}
+
+#[utoipa::path(put, path = "/v1/publico/cita/volver",
+    params(("X-Codigo-Cita" = String, Header)), request_body = VolverPeticion,
+    responses((status = 200, body = AvisosRespuesta)))]
+pub async fn cambiar_volver(
+    State(r): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Cuerpo(c): Cuerpo<VolverPeticion>,
+) -> Result<Json<AvisosRespuesta>, ErrorApi> {
+    r.contar(&cabeceras, &extensiones)?;
+    let codigo = codigo(&cabeceras)?;
+    r.casos
+        .guardar_volver(codigo, c.activo, c.semanas, c.token.as_deref())
+        .await?;
+    Ok(Json(AvisosRespuesta {
+        cita: r.casos.cita_de(codigo)?,
+    }))
+}
+
 /// Lo que la cola trae: el recordatorio de una cita o el fin de una prueba.
 #[derive(Deserialize)]
 #[serde(untagged)]
@@ -137,6 +201,11 @@ pub enum TareaPeticion {
     Premio {
         barberia: Uuid,
         premio: Uuid,
+    },
+    Volver {
+        barberia: Uuid,
+        volver: Uuid,
+        cuando: i64,
     },
 }
 
@@ -158,6 +227,11 @@ pub async fn recordar(
         return StatusCode::FORBIDDEN;
     }
     let hecho = match c {
+        TareaPeticion::Volver {
+            barberia,
+            volver,
+            cuando,
+        } => r.casos.avisar_volver(barberia, volver, cuando).await,
         TareaPeticion::Premio { barberia, premio } => r.casos.avisar_premio(barberia, premio).await,
         TareaPeticion::Cita {
             barberia,

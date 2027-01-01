@@ -210,6 +210,8 @@ pub struct PortadaRespuesta {
     recibe_reservas: bool,
     fidelidad: Option<AnuncioFidelidadDato>,
     cumple: Option<CortesiaDato>,
+    /// Se ofrece «Avísame cuando me toque volver».
+    volver: bool,
     servicios: Vec<ServicioOfrecido>,
     barberos: Vec<BarberoOfrecido>,
     descripcion: String,
@@ -249,6 +251,7 @@ impl From<Portada> for PortadaRespuesta {
             recibe_reservas: p.recibe_reservas,
             fidelidad: p.fidelidad.map(Into::into),
             cumple: p.cumple.map(Into::into),
+            volver: p.volver,
             servicios: p
                 .oferta
                 .servicios
@@ -323,6 +326,8 @@ pub struct CitaPeticion {
     turnstile: String,
     #[serde(default)]
     cumple: Option<CumpleDato>,
+    #[serde(default)]
+    volver: bool,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -427,6 +432,7 @@ pub async fn crear_cita(
         autoriza: c.autoriza,
         comprobante: c.turnstile,
         cumple: c.cumple.map(|d| (d.dia, d.mes)),
+        volver: c.volver,
     };
     let cita = p.casos.reservar(&slug, &ip, solicitud).await?;
     let codigo = p.enlaces.codigo(cita.barberia_id, cita.id);
