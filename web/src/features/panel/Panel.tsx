@@ -263,6 +263,9 @@ function DelBarbero({ barberia }: { barberia: PanelBarberia }) {
         <Baldosa a={`/b/${slug}/permisos`} Icono={Clock} titulo="Mis permisos" detalle="Pedir y ver respuestas">
           {esperando && <EstadoPermiso estado="pendiente" />}
         </Baldosa>
+        {dia.estado === 'listo' && dia.datos.caja && (
+          <Baldosa a={`/b/${slug}/mi-caja`} Icono={Wallet} titulo="Mi caja" detalle="Por cobrar" />
+        )}
         <Baldosa
           a={`/b/${slug}/calificaciones`}
           Icono={Star}
