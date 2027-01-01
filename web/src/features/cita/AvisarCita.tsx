@@ -1,5 +1,5 @@
 import { Bell, BellRing } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   activarAvisos,
   avisosActivos,
@@ -20,15 +20,6 @@ export function AvisarCita({ codigo, premios }: { codigo: string; premios?: bool
   const [conPremios, setConPremios] = useState(
     () => localStorage.getItem(`premios:${codigo}`) === 'si',
   );
-
-  // Si la instalan desde aquí, el icono abre esta cita y no el inicio.
-  useEffect(() => {
-    const enlace = document.querySelector('link[rel="manifest"]');
-    if (puede === 'no' || !enlace) return;
-    const antes = enlace.getAttribute('href') ?? '';
-    enlace.setAttribute('href', '/manifest-cita.webmanifest');
-    return () => enlace.setAttribute('href', antes);
-  }, [puede]);
 
   async function cambiar(activar: boolean, marcado = conPremios) {
     setEnviando(true);

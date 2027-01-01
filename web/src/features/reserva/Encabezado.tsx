@@ -1,3 +1,4 @@
+import { IconoInstalar } from '../../instalar/BotonInstalar';
 import { ControlTema } from '../../tema/ControlTema';
 import { Marca } from '../pagina/Marca';
 
@@ -21,6 +22,7 @@ export function Encabezado({
           {nombre}
         </span>
       </span>
+      <IconoInstalar />
       {!fondo && <ControlTema />}
     </header>
   );

@@ -14,6 +14,7 @@ import { MiTarjeta } from '../fidelidad/MiTarjeta';
 import { BotonGuardar } from '../mi/BotonGuardar';
 import { ComoLlegar } from '../pagina/DatosLocal';
 import { usePaleta } from '../pagina/usePaleta';
+import { useManifiestoDePagina } from '../../instalar/pagina';
 import { BotonInstalar } from '../../instalar/BotonInstalar';
 import { Bloqueo } from '../reserva/Bloqueo';
 import { Boleto, BotonCalendario } from '../reserva/Boleto';
@@ -36,6 +37,7 @@ const HECHO = { asistencia: 'Asistencia confirmada', cancelacion: 'Cita cancelad
 /** `/c#codigo`: la cita de quien tiene el enlace. Abrirla no cambia nada. */
 export function Cita() {
   const codigo = useLocation().hash.slice(1);
+  useManifiestoDePagina();
   const [vista, recargar] = usePublico<EnlaceDeCita>(
     /^[\w-]+$/.test(codigo) ? '/publico/cita' : null,
     codigo,

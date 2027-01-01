@@ -15,6 +15,7 @@ import { usePublico } from '../reserva/usePublico';
 import { IconoRed } from './IconoRed';
 import { Opiniones } from './Opiniones';
 import { Trabajos, Visor } from './Trabajos';
+import { useManifiestoDePagina } from '../../instalar/pagina';
 
 const REDES = [
   ['instagram', 'Instagram'],
@@ -26,6 +27,7 @@ const REDES = [
 /** La página pública `/b/{slug}/con/{barbero}`. */
 export function PaginaBarbero() {
   const { slug = '', barbero = '' } = useParams();
+  useManifiestoDePagina();
   const [portada, recargar] = usePublico<PortadaPublica>(
     `/publico/barberias/${encodeURIComponent(slug)}`,
   );
