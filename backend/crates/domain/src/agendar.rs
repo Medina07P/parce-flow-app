@@ -29,6 +29,21 @@ pub fn en_horario(turnos: &[(u16, u16)], inicio: u16, duracion: u16) -> bool {
         .any(|&(desde, hasta)| desde <= inicio && fin <= u32::from(hasta))
 }
 
+/// Minutos que la cita ocupa al marcar la asistencia (spec 23, §2). `hace_min` es cuánto hace
+/// del toque: sin conexión, el pedido llega después.
+pub fn minutos_ocupados(
+    cita: (Fecha, u16),
+    duracion: u16,
+    ahora: (Fecha, u16),
+    hace_min: u32,
+) -> u16 {
+    let absoluto =
+        |(fecha, minuto): (Fecha, u16)| i64::from(fecha.dias()) * 1440 + i64::from(minuto);
+    let toque = absoluto(ahora) - i64::from(hace_min);
+    let ocupa = toque - toque.rem_euclid(5) - absoluto(cita);
+    u16::try_from(ocupa.max(5)).map_or(duracion, |o| o.min(duracion))
+}
+
 /// Por confirmar o confirmada, que aún no empieza y se cruza con el permiso.
 pub fn afectada(
     estado: EstadoCita,
@@ -86,6 +101,24 @@ mod tests {
         assert!(!hora_agendable(1420, 30), "23:40 más media hora");
         assert!(hora_agendable(1410, 30), "termina justo a medianoche");
         assert!(!hora_agendable(u16::MAX, 30), "no desborda");
+    }
+
+    #[test]
+    fn al_marcar_ocupa_hasta_el_toque_entre_5_minutos_y_lo_acordado() {
+        let dia = Fecha::desde_dias(HOY);
+        // Cita de 10:00 con 30 minutos acordados.
+        let ocupa = |fecha, minuto, hace| minutos_ocupados((dia, 600), 30, (fecha, minuto), hace);
+        assert_eq!(ocupa(dia, 617, 0), 15, "10:17 libera desde las 10:15");
+        assert_eq!(ocupa(dia, 600, 0), 5, "recién empezada");
+        assert_eq!(ocupa(dia, 700, 0), 30, "después del fin");
+        assert_eq!(ocupa(dia, 700, 85), 15, "se tocó a las 10:15 y subió tarde");
+        assert_eq!(ocupa(dia.mas_dias(1), 300, 0), 30, "al otro día");
+        assert_eq!(
+            ocupa(dia.mas_dias(1), 5, 830),
+            15,
+            "se tocó la víspera a las 10:15"
+        );
+        assert_eq!(ocupa(dia, 617, u32::MAX), 5, "no desborda");
     }
 
     #[test]
