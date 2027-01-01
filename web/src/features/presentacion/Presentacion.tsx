@@ -1,5 +1,6 @@
 import { Ban, Link2, Phone, Star, WifiOff, BellRing } from 'lucide-react';
 import { Link } from 'react-router';
+import { BotonInstalar } from '../../instalar/BotonInstalar';
 
 
 /** Un día de ejemplo: cada barra usa un color de la marca. */
@@ -50,6 +51,7 @@ export function Presentacion() {
               Entrar
             </Link>
           </div>
+          <BotonInstalar />
           <p className="text-sm text-suave">
             ¿Vas a pedir un corte? Usa el enlace que te dio tu barbería.
           </p>
