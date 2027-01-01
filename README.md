@@ -1,33 +1,48 @@
 # parce-flow-app
 
-Plataforma SaaS de reservas y gestión para barberías ([parceflow.com](https://parceflow.com)). Varias barberías independientes comparten el mismo sistema, cada una con sus datos aislados. Funciona en la web; después llegará como aplicación a Google Play y App Store.
+Plataforma SaaS de reservas y gestión para barberías ([parceflow.com](https://parceflow.com)). Varias barberías independientes comparten el mismo sistema, cada una con sus datos aislados. Funciona en la web y se puede instalar en el celular.
 
-> **Estado:** en construcción. Ver el [plan maestro](docs/superpowers/specs/2026-12-25-plan-maestro-design.md).
+> **Estado:** en producción en [parceflow.com](https://parceflow.com). Las versiones están en el [CHANGELOG](CHANGELOG.md) y lo que falta, en [pendientes](docs/superpowers/pendientes.md).
 
 ## Origen
 
 Es la evolución de una primera aplicación de reservas construida para una barbería. De ella se toman las **funcionalidades y reglas de negocio**, no el código: este repositorio parte de cero, con una arquitectura pensada para crecer y mantenerse.
 
-## Alcance funcional de partida
+## Qué hace
 
 | Área | Funcionalidades |
 |---|---|
-| Reservas en línea | Sin cuenta, por enlace o QR; elección de servicio, barbero (o cualquiera disponible), día y hora; confirmación automática o manual; recordatorio en el calendario del cliente |
-| Agenda | Vista por día y por barbero; crear, reprogramar, cancelar y marcar atendida o inasistencia; detección de cruces |
-| Clientes | Ficha, historial, preferencias, bono prepagado y cortesía por fidelidad |
-| Barbería | Servicios (duración y precio), barberos, horarios y descansos, intervalo de agenda |
-| Equipo | Accesos por rol, permanentes o temporales; pedidos de cambio del barbero al dueño |
-| Comunicación | Mensajes de WhatsApp preparados; avisos de reservas nuevas y turnos próximos |
-| Plataforma | Alta, suspensión y reactivación de barberías; asignación de dueños |
+| Reservas en línea | Por enlace o QR, con o sin cuenta; uno o varios servicios, barbero (o cualquiera disponible), día y hora; confirmar, cambiar la hora o cancelar desde el enlace de la cita |
+| Cuenta del cliente | Opcional, con Google o correo: historial, barberías favoritas, «Reservar de nuevo», foto y «Mi corte» |
+| Agenda | Por día y por barbero; agendar, mover, marcar atendida o inasistencia; sin cruces; marcar la asistencia y anotar citas sin conexión |
+| Clientes | Ficha, historial, nota de gustos, inasistencias visibles y anonimización |
+| Barbería | Servicios, barberos, horarios y permisos; página propia con colores, logo y portafolio; calificaciones |
+| Volver | Fidelidad con sellos y premio, cortesía de cumpleaños, recordatorios y lista «Por invitar» |
+| Caja | Medio de pago, comisiones por barbero, vales, gastos y pagos |
+| Avisos | Notificaciones push al cliente y al equipo; mensajes de WhatsApp preparados |
+| Plataforma | Registro propio con prueba de 7 días, «Pedir premium» y administración de barberías y pagos |
 
 ### Roles
 
-- **Superadministrador:** crea y suspende barberías y nombra a sus dueños.
-- **Dueño:** administra todo lo de su barbería.
-- **Barbero:** ve su horario y sus turnos; pide cambios al dueño.
-- **Cliente:** reserva sin crear cuenta y nunca ve datos de otras personas.
+- **Superadministrador:** administra las barberías y registra sus pagos.
+- **Dueño:** crea su barbería y administra todo lo de ella.
+- **Barbero:** ve su agenda, su caja y su perfil; solicita permisos.
+- **Cliente:** reserva con o sin cuenta y nunca ve datos de otras personas.
 
-Este alcance es el inventario heredado. El documento de requisitos decidirá qué se conserva, qué cambia y qué se agrega.
+## Arquitectura
+
+| Parte | Tecnología |
+|---|---|
+| `web/` | React, TypeScript, Vite y Tailwind; un Worker de Cloudflare la sirve y reenvía `/v1` a la API |
+| `backend/` | Rust (Axum), monolito hexagonal: `domain`, `application`, `infrastructure` y `api`; en Cloud Run |
+| Datos | PostgreSQL en Neon, con aislamiento por barbería (RLS); fotos y respaldos en R2 |
+| Firebase | Autenticación, notificaciones push y señal de cambios de la agenda |
+
+Las decisiones están en [`docs/adr/`](docs/adr), las especificaciones en [`docs/superpowers/specs/`](docs/superpowers/specs) y la operación en [`docs/operacion/despliegue.md`](docs/operacion/despliegue.md).
+
+## Origen
+
+Es la evolución de una primera aplicación de reservas construida para una barbería. De ella se tomaron las **funcionalidades y reglas de negocio**, no el código: este repositorio partió de cero.
 
 ## Objetivos de ingeniería
 
@@ -48,16 +63,18 @@ Las normas son una guía de trabajo. El proyecto no cuenta con ninguna certifica
 | 2. Arquitectura | Vistas C4, ADR, modelo de amenazas, elección de tecnologías | Completada |
 | 3. Diseño | Modelo de dominio, diagramas UML, contratos de API, experiencia de usuario | Completada |
 | 4. Construcción | Incrementos con pruebas automatizadas e integración continua | En curso |
-| 5. Verificación | Plan de pruebas y evidencia de los atributos de calidad | Pendiente |
-| 6. Despliegue y operación | Entrega continua, observabilidad, respaldos | Pendiente |
+| 5. Verificación | Plan de pruebas y evidencia de los atributos de calidad | En curso |
+| 6. Despliegue y operación | Entrega continua, observabilidad, respaldos | En producción; faltan la vigilancia y el ensayo de restauración |
 
 ## Ramas
 
 | Rama | Uso |
 |---|---|
-| `main` | Versiones estables |
-| `develop` | Integración del trabajo en curso |
+| `main` | Producción: se publica al etiquetar `vX.Y.Z` |
+| `develop` | Integración; se publica sola en el entorno de pruebas |
 | `feature/*` | Una rama por historia o tarea; se integra en `develop` mediante pull request |
+
+Un cambio que solo toca documentación no corre las pruebas ni publica.
 
 ## Cómo ejecutar
 
