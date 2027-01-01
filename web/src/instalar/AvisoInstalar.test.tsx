@@ -12,6 +12,7 @@ const aviso = () => screen.queryByRole('region', { name: 'Instalar la app' });
 beforeEach(() => escucharInstalacion());
 afterEach(() => {
   olvidarInstalacion();
+  sessionStorage.clear();
 });
 
 describe('el aviso al entrar', () => {
@@ -22,16 +23,21 @@ describe('el aviso al entrar', () => {
     expect(screen.getByRole('dialog').textContent).toContain('Agregar a inicio');
   });
 
-  it('al ocultarlo no vuelve, ni en otra visita', () => {
+  it('al ocultarlo no vuelve en esa visita, y en la siguiente sí', () => {
     en(IPHONE);
     const primero = render(<AvisoInstalar />);
     fireEvent.click(screen.getByRole('button', { name: 'Ocultar' }));
     expect(aviso()).toBeNull();
     primero.unmount();
 
+    const segundo = render(<AvisoInstalar />);
+    expect(aviso()).toBeNull();
+    segundo.unmount();
+
+    // Cerrar la pestaña o la app termina la visita.
     sessionStorage.clear();
     render(<AvisoInstalar />);
-    expect(aviso()).toBeNull();
+    expect(aviso()).toBeTruthy();
   });
 
   it('el icono sigue aunque el aviso esté oculto', () => {
