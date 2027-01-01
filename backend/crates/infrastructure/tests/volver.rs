@@ -1,7 +1,8 @@
 //! Lo que la base sabe de los recordatorios para volver (spec 18).
 
-use application::{RepositorioAvisos, RepositorioVolver};
-use infrastructure::postgres::RepositorioPublico;
+use application::{Miembro, RepositorioAvisos, RepositorioInvitar, RepositorioVolver};
+use domain::{Fecha, Rol};
+use infrastructure::postgres::{RepositorioPostgres, RepositorioPublico};
 use sqlx::AssertSqlSafe;
 use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions};
 use uuid::Uuid;
@@ -210,4 +211,76 @@ async fn los_envios_y_los_dispositivos(_grupo: PgPoolOptions, opciones: PgConnec
     .await;
     assert_eq!(cuantos(&c.dueno, "envio_volver").await, 0);
     assert_eq!(cuantos(&c.dueno, "suscripcion_aviso").await, 0);
+}
+
+fn miembro(c: &Caso) -> Miembro {
+    Miembro {
+        usuario_id: Uuid::nil(),
+        barberia_id: c.barberia,
+        rol: Rol::Dueno,
+        hoy: Fecha::desde_iso("2027-01-04").unwrap(),
+        minuto: 600,
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_dueno_ve_escribe_y_apaga(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let c = preparar(opciones.clone()).await;
+    let app = PgPool::connect_with(opciones.username("parce_app").password("parce_app_local"))
+        .await
+        .unwrap();
+    let panel = RepositorioPostgres::new(app);
+    let m = miembro(&c);
+    c.repo
+        .guardar_permiso(c.barberia, c.cita, true, None)
+        .await
+        .unwrap();
+    let usuario = id(
+        &c.dueno,
+        "INSERT INTO usuario (firebase_uid, correo) VALUES ('u', 'a@b.co') RETURNING id".into(),
+    )
+    .await;
+    let m = Miembro {
+        usuario_id: usuario,
+        ..m
+    };
+    hacer(
+        &c.dueno,
+        format!(
+            "INSERT INTO membresia (barberia_id, correo, usuario_id, rol)
+             VALUES ('{}', 'a@b.co', '{usuario}', 'dueno')",
+            c.barberia
+        ),
+    )
+    .await;
+
+    let d = panel.datos(&m).await.unwrap();
+    assert!(d.activo);
+    assert_eq!(d.clientes.len(), 1);
+    assert_eq!(d.clientes[0].celular, "+573000000001");
+    assert_eq!(d.clientes[0].cita, Some(c.cita));
+    let ultima = *d.clientes[0].historial.visitas.iter().max().unwrap();
+
+    panel
+        .anotar_whatsapp(&m, c.cliente, ultima, 1)
+        .await
+        .unwrap();
+    let d = panel.datos(&m).await.unwrap();
+    assert_eq!(d.clientes[0].whatsapp, vec![1]);
+    assert_eq!((d.avisos_mes, d.reservaron_mes), (1, 0));
+
+    // El barbero no ve nada.
+    let barbero = Miembro {
+        rol: Rol::Barbero,
+        ..m.clone()
+    };
+    assert!(panel.datos(&barbero).await.unwrap().clientes.is_empty());
+
+    panel.encender(&m, false).await.unwrap();
+    let d = panel.datos(&m).await.unwrap();
+    assert!(!d.activo && d.clientes.is_empty());
+    panel.encender(&m, true).await.unwrap();
+
+    assert!(panel.apagar(&m, c.cliente).await.unwrap());
+    assert!(panel.datos(&m).await.unwrap().clientes.is_empty());
 }

@@ -22,6 +22,7 @@ mod cuentas;
 mod enlace;
 mod fidelidad;
 mod fidelidad_publica;
+mod invitar;
 mod negocio;
 mod pagina;
 mod permisos;

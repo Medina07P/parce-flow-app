@@ -14,6 +14,7 @@ mod enlace;
 mod fidelidad;
 mod fidelidad_publica;
 mod identidad;
+mod invitar;
 mod negocio;
 mod pagina;
 mod permisos;
@@ -58,6 +59,7 @@ pub use fidelidad::{
 };
 pub use fidelidad_publica::{Anuncio, Avance, FidelidadPublica};
 pub use identidad::{ErrorAcceso, Identidades, Miembro, Panel, Yo};
+pub use invitar::*;
 pub use negocio::{
     AvisosDeNegocio, DestinoAdmin, DestinoPrueba, Novedades, ProgramadorDeFinDePrueba,
     RepositorioNegocio, RepositorioPrueba, SinNovedades,
