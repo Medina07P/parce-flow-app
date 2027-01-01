@@ -8,6 +8,7 @@ import { Detalle } from './features/admin/Detalle';
 import { Lista } from './features/admin/Lista';
 import { Ajustes } from './features/ajustes/Ajustes';
 import { AjustesCaja } from './features/caja/AjustesCaja';
+import { Caja } from './features/caja/Caja';
 import { Fidelidad } from './features/fidelidad/Fidelidad';
 import { PorInvitar } from './features/invitar/PorInvitar';
 import { MiPagina } from './features/pagina/MiPagina';
@@ -162,6 +163,14 @@ export function Rutas() {
             element={
               <Protegida>
                 <FormServicio />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/caja"
+            element={
+              <Protegida>
+                <Caja />
               </Protegida>
             }
           />
