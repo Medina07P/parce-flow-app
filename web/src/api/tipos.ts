@@ -57,3 +57,6 @@ export type AjustesCajaDatos = Esquemas['AjustesCajaDato'];
 export type DiaCaja = Esquemas['DiaCajaRespuesta'];
 export type Cobro = Esquemas['CobroDato'];
 export type Medio = Esquemas['MedioCodigo'];
+export type Movimiento = Esquemas['MovimientoDato'];
+export type PendienteBarbero = Esquemas['PendienteDato'];
+export type MiCajaDatos = Esquemas['MiCajaRespuesta'];

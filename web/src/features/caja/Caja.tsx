@@ -1,18 +1,23 @@
-import { ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import type { AjustesCajaDatos, DiaCaja, Medio, PanelBarberia } from '../../api/tipos';
 import { useEnvio } from '../../api/useEnvio';
 import { useRecurso } from '../../api/useRecurso';
 import { AvisoError, Cargando } from '../../componentes/Estados';
+import { Hecho } from '../../componentes/Hecho';
 import { Mensaje } from '../../componentes/Mensaje';
 import { Volver } from '../../componentes/Volver';
 import { otroDia, tituloDia } from '../agenda/textos';
 import { hora12 } from '../horario/horas';
 import { ConBarberia } from '../panel/ConBarberia';
 import { pesos } from '../reserva/textos';
+import { Barberos } from './Barberos';
 import { BotonesMedio } from './BotonesMedio';
+import { HojaPagar } from './HojaPagar';
+import { HojaSalida } from './HojaSalida';
 import { MEDIOS } from './medios';
+import { Movimientos } from './Movimientos';
 
 export function Caja() {
   return (
@@ -45,6 +50,8 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
     `/barberias/${barberia.id}/caja/dia${pedida ? `?fecha=${pedida}` : ''}`,
   );
   const { enviar, enviando, error } = useEnvio();
+  const [hoja, setHoja] = useState<'vale' | 'gasto' | { pagar: string } | null>(null);
+  const [aviso, setAviso] = useState('');
 
   if (dia.estado === 'error') {
     return <AvisoError codigo={dia.codigo} reintentar={reintentar} />;
@@ -55,6 +62,15 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
   const ir = (nueva: string) =>
     setBusqueda(nueva === datos.hoy ? {} : { fecha: nueva }, { replace: true });
   const dinero = (valor: number) => pesos(valor, barberia.moneda);
+  const hecho = (texto: string) => {
+    setHoja(null);
+    setAviso(texto);
+    recargar();
+  };
+  const porPagar =
+    typeof hoja === 'object' && hoja
+      ? datos.pendientes.find((p) => p.barbero_id === hoja.pagar)
+      : undefined;
 
   async function anotar(cita: string, medio: Medio) {
     const quedo = await enviar(`/barberias/${barberia.id}/citas/${cita}/pago`, {
@@ -100,7 +116,9 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
         <>
           <div className="tarjeta space-y-2 p-4">
             <p className="text-sm text-suave">Entró</p>
-            <p className="font-titulo text-3xl font-extrabold tabular-nums">{dinero(datos.total)}</p>
+            <p className="font-titulo text-3xl font-extrabold tabular-nums">
+              {dinero(datos.total)}
+            </p>
             <dl className="space-y-1">
               {MEDIOS.map(([medio, nombre]) => (
                 <div key={medio} className="flex justify-between gap-3">
@@ -110,7 +128,25 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
               ))}
             </dl>
           </div>
-          <Efectivo key={datos.fecha} esperado={datos.medios.efectivo} dinero={dinero} />
+          <Efectivo key={datos.fecha} esperado={datos.efectivo_esperado} dinero={dinero} />
+          <Hecho aviso={aviso} />
+          {datos.fecha === datos.hoy && (
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" className="boton" onClick={() => setHoja('vale')}>
+                <Plus aria-hidden size={18} />
+                Vale
+              </button>
+              <button type="button" className="boton" onClick={() => setHoja('gasto')}>
+                <Plus aria-hidden size={18} />
+                Gasto
+              </button>
+            </div>
+          )}
+          <Barberos
+            datos={datos}
+            dinero={dinero}
+            pagar={(barbero) => setHoja({ pagar: barbero })}
+          />
           {datos.sin_anotar.length > 0 && (
             <div className="space-y-2">
               <h2 className="text-xl">Sin anotar cómo pagaron</h2>
@@ -131,28 +167,26 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
               ))}
             </div>
           )}
-          {datos.barberos.length === 0 ? (
-            <p className="text-center text-suave">Todavía no hay citas atendidas este día.</p>
-          ) : (
-            <div className="space-y-2">
-              <h2 className="text-xl">Por barbero</h2>
-              {datos.barberos.map((b) => (
-                <div key={b.id} className="tarjeta flex justify-between gap-3 p-4">
-                  <span className="min-w-0 break-words">
-                    <b>{b.nombre}</b>
-                    <span className="block text-sm text-suave">
-                      {`${b.atendidas} ${b.atendidas === 1 ? 'cita' : 'citas'} · ${dinero(b.cobrado)}`}
-                    </span>
-                  </span>
-                  <span className="text-right">
-                    <span className="block text-sm text-suave">Le toca</span>
-                    <b className="tabular-nums">{dinero(b.comision)}</b>
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
+          <Movimientos
+            barberia={barberia.id}
+            lista={datos.movimientos}
+            dinero={dinero}
+            hecho={hecho}
+          />
         </>
+      )}
+      {(hoja === 'vale' || hoja === 'gasto') && (
+        <HojaSalida barberia={barberia.id} tipo={hoja} cerrar={() => setHoja(null)} hecho={hecho} />
+      )}
+      {porPagar && (
+        <HojaPagar
+          barberia={barberia.id}
+          pendiente={porPagar}
+          dinero={dinero}
+          cerrar={() => setHoja(null)}
+          hecho={hecho}
+          recargar={recargar}
+        />
       )}
     </section>
   );

@@ -340,6 +340,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/caja/mia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mi_caja"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/caja/pagos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pagar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/caja/pagos/{pago}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["anular_pago"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/caja/salidas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["anotar_salida"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/caja/salidas/{salida}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["borrar_salida"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/calificaciones": {
         parameters: {
             query?: never;
@@ -1659,9 +1739,13 @@ export interface components {
         };
         DiaCajaRespuesta: {
             barberos: components["schemas"]["CuentaBarberoDato"][];
+            /** Format: int64 */
+            efectivo_esperado: number;
             fecha: string;
             hoy: string;
             medios: components["schemas"]["MediosDato"];
+            movimientos: components["schemas"]["MovimientoDato"][];
+            pendientes: components["schemas"]["PendienteDato"][];
             sin_anotar: components["schemas"]["CobroDato"][];
             /** Format: int64 */
             total: number;
@@ -1860,6 +1944,14 @@ export interface components {
             /** Format: int32 */
             visitas: number;
         };
+        MiCajaRespuesta: {
+            /** Format: int64 */
+            comision: number;
+            pagos: components["schemas"]["MovimientoDato"][];
+            sin_descontar: components["schemas"]["MovimientoDato"][];
+            /** Format: int64 */
+            vales: number;
+        };
         MiCita: components["schemas"]["EnlaceRespuesta"] & {
             /** Format: uuid */
             cita: string;
@@ -1887,6 +1979,21 @@ export interface components {
             /** @description De 1 a 4. Sin ella vale `servicio_id`. */
             servicios?: string[];
             visto: components["schemas"]["VistoDato"];
+        };
+        /** @enum {string} */
+        MovimientoCodigo: "vale" | "gasto" | "pago";
+        MovimientoDato: {
+            barbero?: string | null;
+            borrable: boolean;
+            fecha: string;
+            hora: string;
+            /** Format: uuid */
+            id: string;
+            medio: components["schemas"]["MedioCodigo"];
+            nota?: string | null;
+            tipo: components["schemas"]["MovimientoCodigo"];
+            /** Format: int64 */
+            valor: number;
         };
         NotaPeticion: {
             nota: string;
@@ -1978,6 +2085,17 @@ export interface components {
             tiktok?: string | null;
             youtube?: string | null;
         };
+        PagoBarberoPeticion: {
+            /** Format: uuid */
+            barbero_id: string;
+            /** Format: uuid */
+            clave: string;
+            /** Format: int64 */
+            comision: number;
+            medio: components["schemas"]["MedioCodigo"];
+            /** Format: int64 */
+            vales: number;
+        };
         PagoPeticion: {
             medio: components["schemas"]["MedioCodigo"];
         };
@@ -2004,6 +2122,15 @@ export interface components {
             pidio_premium: boolean;
             rol: components["schemas"]["RolCodigo"];
             slug: string;
+        };
+        PendienteDato: {
+            /** Format: uuid */
+            barbero_id: string;
+            /** Format: int64 */
+            comision: number;
+            nombre: string;
+            /** Format: int64 */
+            vales: number;
         };
         PerfilPeticion: {
             descripcion: string;
@@ -2193,6 +2320,19 @@ export interface components {
          * @enum {string}
          */
         RolCodigo: "dueno" | "barbero";
+        /** @enum {string} */
+        SalidaCodigo: "vale" | "gasto";
+        SalidaPeticion: {
+            /** Format: uuid */
+            barbero_id?: string | null;
+            /** Format: uuid */
+            clave: string;
+            medio: components["schemas"]["MedioCodigo"];
+            nota?: string | null;
+            tipo: components["schemas"]["SalidaCodigo"];
+            /** Format: int64 */
+            valor: number;
+        };
         SenalRespuesta: {
             /**
              * Format: uuid
@@ -3031,6 +3171,113 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DiaCajaRespuesta"];
                 };
+            };
+        };
+    };
+    mi_caja: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MiCajaRespuesta"];
+                };
+            };
+        };
+    };
+    pagar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PagoBarberoPeticion"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    anular_pago: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                pago: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    anotar_salida: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalidaPeticion"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    borrar_salida: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                salida: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
