@@ -332,3 +332,193 @@ async fn el_medio_se_anota_solo_en_lo_atendido_en_caja(
     assert!(leida.en_caja);
     assert_eq!(leida.medio_pago, Some(Medio::Nequi));
 }
+
+impl Local {
+    async fn vale(&self, valor: i64) {
+        hacer(
+            &self.pool,
+            format!(
+                "INSERT INTO caja_salida (barberia_id, tipo, barbero_id, valor, medio, clave)
+                 VALUES ('{}', 'vale', '{}', {valor}, 'efectivo', gen_random_uuid())",
+                self.barberia, self.barbero
+            ),
+        )
+        .await;
+    }
+
+    async fn pagar(&self, comision: i64, vales: i64, clave: Uuid) -> String {
+        valor(
+            &self.pool,
+            format!(
+                "SELECT pagar_barbero('{}', {comision}, {vales}, 'efectivo', '{clave}')",
+                self.barbero
+            ),
+        )
+        .await
+    }
+
+    async fn anular(&self, clave: Uuid) -> String {
+        let pago: Uuid = valor(
+            &self.pool,
+            format!("SELECT id FROM caja_pago WHERE clave = '{clave}'"),
+        )
+        .await;
+        valor(&self.pool, format!("SELECT anular_pago('{pago}')")).await
+    }
+
+    /// El código SQL con el que falla la sentencia.
+    async fn rechazo(&self, sentencia: String) -> Option<String> {
+        sqlx::raw_sql(AssertSqlSafe(sentencia))
+            .execute(&self.pool)
+            .await
+            .err()
+            .and_then(|e| e.as_database_error().and_then(|d| d.code()).map(|c| c.into_owned()))
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn un_pago_junta_lo_pendiente_y_lo_deja_quieto(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let l = local(opciones, true).await;
+    let cita = l.cita(9, &[l.corte]).await;
+    l.estado(cita, "completada").await;
+    l.vale(3000).await;
+    let clave = Uuid::new_v4();
+    assert_eq!(l.pagar(10000, 3000, clave).await, "hecho");
+    assert_eq!(l.pagar(10000, 3000, clave).await, "repetido");
+    let pagado: i64 = valor(&l.pool, "SELECT sum(valor)::int8 FROM caja_pago".into()).await;
+    assert_eq!(pagado, 7000);
+
+    let pagada = Some("PF001".to_owned());
+    for sentencia in [
+        format!("UPDATE cita SET estado = 'confirmada' WHERE id = '{cita}'"),
+        format!("UPDATE cita SET precio = 1 WHERE id = '{cita}'"),
+        format!("UPDATE cita_servicio SET descuento = 100 WHERE cita_id = '{cita}'"),
+        format!("DELETE FROM cita_servicio WHERE cita_id = '{cita}'"),
+    ] {
+        assert_eq!(l.rechazo(sentencia.clone()).await, pagada, "{sentencia}");
+    }
+    hacer(
+        &l.pool,
+        format!("UPDATE cita SET medio_pago = 'nequi' WHERE id = '{cita}'"),
+    )
+    .await;
+    hacer(
+        &l.pool,
+        "UPDATE caja_porcentaje SET porcentaje = 80; SELECT recalcular_comisiones()".into(),
+    )
+    .await;
+    assert_eq!(l.comision(cita).await, 10000);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn no_paga_si_el_saldo_cambio_o_los_vales_superan(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let l = local(opciones, true).await;
+    let cita = l.cita(9, &[l.corte]).await;
+    l.estado(cita, "completada").await;
+    l.vale(3000).await;
+    assert_eq!(l.pagar(10000, 0, Uuid::new_v4()).await, "cambio");
+    l.vale(8000).await;
+    assert_eq!(l.pagar(10000, 11000, Uuid::new_v4()).await, "cambio");
+    let hechos: i64 = valor(&l.pool, "SELECT count(*) FROM caja_pago".into()).await;
+    assert_eq!(hechos, 0);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn solo_se_anula_el_ultimo_pago(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let l = local(opciones, true).await;
+    let (primero, segundo) = (Uuid::new_v4(), Uuid::new_v4());
+    let uno = l.cita(9, &[l.corte]).await;
+    l.estado(uno, "completada").await;
+    assert_eq!(l.pagar(10000, 0, primero).await, "hecho");
+    let dos = l.cita(10, &[l.corte]).await;
+    l.estado(dos, "completada").await;
+    assert_eq!(l.pagar(10000, 0, segundo).await, "hecho");
+
+    assert_eq!(l.anular(primero).await, "cambio");
+    assert_eq!(l.anular(segundo).await, "hecho");
+    assert_eq!(l.anular(primero).await, "hecho");
+    l.estado(uno, "confirmada").await;
+    assert_eq!(l.pagar(10000, 0, Uuid::new_v4()).await, "hecho");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_barbero_solo_lee_sus_vales_y_pagos(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let l = local(opciones.clone(), true).await;
+    let cita = l.cita(9, &[l.corte]).await;
+    l.estado(cita, "completada").await;
+    l.vale(3000).await;
+    assert_eq!(l.pagar(10000, 3000, Uuid::new_v4()).await, "hecho");
+    hacer(
+        &l.pool,
+        format!(
+            "INSERT INTO caja_salida (barberia_id, tipo, valor, medio, clave)
+             VALUES ('{}', 'gasto', 500, 'efectivo', gen_random_uuid())",
+            l.barberia
+        ),
+    )
+    .await;
+    let usuario: Uuid = valor(
+        &l.pool,
+        "INSERT INTO usuario (correo) VALUES ('julian@b.co') RETURNING id".into(),
+    )
+    .await;
+    let membresia: Uuid = valor(
+        &l.pool,
+        format!(
+            "INSERT INTO membresia (barberia_id, correo, usuario_id, rol)
+             VALUES ('{}', 'julian@b.co', '{usuario}', 'barbero') RETURNING id",
+            l.barberia
+        ),
+    )
+    .await;
+    hacer(
+        &l.pool,
+        format!(
+            "UPDATE barbero SET membresia_id = '{membresia}' WHERE id = '{}'",
+            l.barbero
+        ),
+    )
+    .await;
+
+    let api = como_api(opciones).await;
+    let mut tx = api.begin().await.unwrap();
+    sqlx::query(
+        "SELECT set_config('app.barberia_id', $1, true), set_config('app.usuario_id', $2, true)",
+    )
+    .bind(l.barberia.to_string())
+    .bind(usuario.to_string())
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    let vistos: (i64, i64) = sqlx::query_as(
+        "SELECT (SELECT count(*) FROM caja_salida), (SELECT count(*) FROM caja_pago)",
+    )
+    .fetch_one(&mut *tx)
+    .await
+    .unwrap();
+    assert_eq!(vistos, (1, 1), "su vale y su pago, no el gasto");
+    let pagar: String = sqlx::query_scalar(
+        "SELECT pagar_barbero($1, 1, 0, 'efectivo', gen_random_uuid())",
+    )
+    .bind(l.barbero)
+    .fetch_one(&mut *tx)
+    .await
+    .unwrap();
+    assert_eq!(pagar, "no_existe");
+    let gasto = sqlx::query(
+        "INSERT INTO caja_salida (barberia_id, tipo, valor, medio, clave)
+         VALUES (ctx_barberia(), 'gasto', 1, 'efectivo', gen_random_uuid())",
+    )
+    .execute(&mut *tx)
+    .await;
+    assert!(gasto.is_err());
+}
