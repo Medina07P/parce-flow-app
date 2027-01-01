@@ -24,7 +24,10 @@ pub struct Historial {
 pub enum Paso {
     /// Volver a mirar: hay una cita por venir.
     Revisar(i64),
-    Enviar { numero: u8, cuando: i64 },
+    Enviar {
+        numero: u8,
+        cuando: i64,
+    },
 }
 
 impl Paso {
@@ -45,7 +48,10 @@ pub fn intervalo_de_volver(visitas: &[Fecha], semanas: Option<u8>) -> Option<i32
     orden.sort();
     let mut distintas: Vec<Fecha> = Vec::with_capacity(orden.len());
     for v in orden {
-        if distintas.last().is_none_or(|u| v.dias() - u.dias() >= SEPARACION) {
+        if distintas
+            .last()
+            .is_none_or(|u| v.dias() - u.dias() >= SEPARACION)
+        {
             distintas.push(v);
         }
     }
@@ -126,7 +132,13 @@ mod pruebas {
 
     #[test]
     fn la_mediana_casi_no_la_mueve_un_viaje() {
-        let v = ["2027-01-04", "2027-01-18", "2027-02-03", "2027-02-18", "2027-03-30"];
+        let v = [
+            "2027-01-04",
+            "2027-01-18",
+            "2027-02-03",
+            "2027-02-18",
+            "2027-03-30",
+        ];
         assert_eq!(intervalo_de_volver(&historial(&v).visitas, None), Some(15));
     }
 
@@ -150,7 +162,10 @@ mod pruebas {
     fn el_primero_sale_la_vispera_a_las_diez() {
         assert_eq!(
             siguiente_paso(&historial(&CADA_14), en("2027-02-10", 12)),
-            Some(Paso::Enviar { numero: 1, cuando: en("2027-02-22", 10) })
+            Some(Paso::Enviar {
+                numero: 1,
+                cuando: en("2027-02-22", 10)
+            })
         );
     }
 
@@ -159,7 +174,10 @@ mod pruebas {
         let h = historial(&["2027-01-04", "2027-01-18", "2027-02-01"]);
         assert_eq!(
             siguiente_paso(&h, en("2027-02-02", 12)),
-            Some(Paso::Enviar { numero: 1, cuando: en("2027-02-15", 10) })
+            Some(Paso::Enviar {
+                numero: 1,
+                cuando: en("2027-02-15", 10)
+            })
         );
     }
 
@@ -169,7 +187,10 @@ mod pruebas {
         h.enviados = vec![1];
         assert_eq!(
             siguiente_paso(&h, en("2027-02-23", 12)),
-            Some(Paso::Enviar { numero: 2, cuando: en("2027-03-09", 10) })
+            Some(Paso::Enviar {
+                numero: 2,
+                cuando: en("2027-03-09", 10)
+            })
         );
         h.enviados = vec![1, 2];
         assert_eq!(siguiente_paso(&h, en("2027-03-10", 12)), None);
@@ -181,7 +202,10 @@ mod pruebas {
         let ahora = en("2027-03-10", 11);
         assert_eq!(
             siguiente_paso(&h, ahora),
-            Some(Paso::Enviar { numero: 2, cuando: ahora })
+            Some(Paso::Enviar {
+                numero: 2,
+                cuando: ahora
+            })
         );
         assert_eq!(siguiente_paso(&h, en("2027-03-17", 11)), None);
     }
@@ -191,7 +215,10 @@ mod pruebas {
         let h = historial(&CADA_14);
         assert_eq!(
             siguiente_paso(&h, en("2027-02-23", 22)),
-            Some(Paso::Enviar { numero: 1, cuando: en("2027-02-24", 7) })
+            Some(Paso::Enviar {
+                numero: 1,
+                cuando: en("2027-02-24", 7)
+            })
         );
     }
 
@@ -206,7 +233,10 @@ mod pruebas {
         // Aun sin visitas todavía: es la primera cita.
         let mut primera = historial(&[]);
         primera.proxima_fin = h.proxima_fin;
-        assert!(matches!(siguiente_paso(&primera, en("2027-02-10", 12)), Some(Paso::Revisar(_))));
+        assert!(matches!(
+            siguiente_paso(&primera, en("2027-02-10", 12)),
+            Some(Paso::Revisar(_))
+        ));
     }
 
     #[test]
@@ -215,7 +245,10 @@ mod pruebas {
         h.ultimo_envio = Some(en("2027-02-19", 10));
         assert_eq!(
             siguiente_paso(&h, en("2027-02-20", 10)),
-            Some(Paso::Enviar { numero: 1, cuando: en("2027-02-26", 10) })
+            Some(Paso::Enviar {
+                numero: 1,
+                cuando: en("2027-02-26", 10)
+            })
         );
     }
 }

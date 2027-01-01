@@ -30,6 +30,7 @@ mod puertos_permisos;
 mod puertos_portafolio;
 mod puertos_registro;
 mod puertos_reservas;
+mod puertos_volver;
 mod registro;
 mod reservas;
 
@@ -99,6 +100,9 @@ pub use puertos_registro::{NuevoRegistro, RepositorioRegistro, ResultadoRegistro
 pub use puertos_reservas::{
     AltaDeCita, BarberoPublico, CambioDeHorario, Cita, Local, NuevaCita, NuevoHorario, Ocupacion,
     Oferta, Opinion, Opiniones, RepositorioReservas, ServicioPublico, VerificadorHumano,
+};
+pub use puertos_volver::{
+    DestinoDeVolver, EstadoVolver, Preferencia, ProgramadorDeVolver, RepositorioVolver,
 };
 pub use registro::{Registro, SolicitudRegistro, TERMINOS_VERSION};
 pub use reservas::{

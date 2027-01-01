@@ -29,6 +29,7 @@ mod portafolio;
 mod premios;
 mod publico;
 mod registro;
+mod volver;
 
 pub use borrados::aplicar_borrado;
 pub use publico::RepositorioPublico;

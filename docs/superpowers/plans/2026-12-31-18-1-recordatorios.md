@@ -326,7 +326,7 @@ pub trait RepositorioVolver: Send + Sync {
     async fn ofrece(&self, barberia: Uuid) -> Result<bool, ErrorRepositorio>;
     async fn ficha(&self, barberia: Uuid, cita: Uuid) -> Result<Option<Uuid>, ErrorRepositorio>;
     async fn preferencia(&self, barberia: Uuid, cita: Uuid) -> Result<Option<Preferencia>, ErrorRepositorio>;
-    async fn guardar(&self, barberia: Uuid, cita: Uuid, si: bool, semanas: Option<u8>) -> Result<(), ErrorRepositorio>;
+    async fn guardar_permiso(&self, barberia: Uuid, cita: Uuid, si: bool, semanas: Option<u8>) -> Result<(), ErrorRepositorio>;
     /// Sobre una suscripción que ya existe.
     async fn marcar(&self, barberia: Uuid, cita: Uuid, token: &str) -> Result<(), ErrorRepositorio>;
     async fn estado(&self, barberia: Uuid, cliente: Uuid) -> Result<Option<EstadoVolver>, ErrorRepositorio>;
@@ -728,7 +728,7 @@ Campo `volver: Option<(Arc<dyn RepositorioVolver>, Arc<Volver>)>` (en `None` en 
         let Some((repositorio, _)) = &self.volver else {
             return Ok(());
         };
-        repositorio.guardar(barberia, cita, si, semanas).await?;
+        repositorio.guardar_permiso(barberia, cita, si, semanas).await?;
         if let (true, Some(token)) = (si, token) {
             self.repositorio.guardar(barberia, cita, token).await?;
             repositorio.marcar(barberia, cita, token).await?;
