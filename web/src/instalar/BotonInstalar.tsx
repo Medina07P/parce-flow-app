@@ -92,7 +92,7 @@ export function IconoInstalar() {
 /** Se oculta solo en esta visita: al volver a entrar, sale otra vez. */
 const OCULTO = 'instalar:oculto';
 
-/** La tarjeta que flota al entrar. Va arriba: abajo están «Reservar», el menú y el «+». */
+/** La tarjeta que sale al entrar. Empuja la página en vez de flotar: así no tapa ningún botón. */
 export function AvisoInstalar() {
   const { actual, instalar, hoja } = useInstalar();
   const [oculto, setOculto] = useState(() => sessionStorage.getItem(OCULTO) !== null);
@@ -106,24 +106,28 @@ export function AvisoInstalar() {
   return (
     <>
       {!oculto && (
-        <section
-          aria-label="Instalar la app"
-          className="tarjeta fixed inset-x-3 top-[calc(0.75rem+env(safe-area-inset-top))] z-20 mx-auto flex max-w-md items-center gap-3 border-2 border-borde p-3"
-        >
-          <img src="/icono-192.png" alt="" className="size-11 shrink-0 rounded-xl" />
-          <p className="min-w-0 flex-1 leading-tight font-bold">Ten parce-flow a un toque</p>
-          <button type="button" className="boton-principal" onClick={instalar}>
-            Instalar
-          </button>
-          <button
-            type="button"
-            aria-label="Ocultar"
-            className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-suave"
-            onClick={ocultar}
+        <div className="px-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+          <section
+            aria-label="Instalar la app"
+            className="tarjeta mx-auto flex max-w-md flex-wrap items-center justify-end gap-2 border-2 border-borde p-3"
           >
-            <X aria-hidden size={20} />
-          </button>
-        </section>
+            {/* Con letra grande en un celular angosto, «Instalar» baja a otra línea. */}
+            <p className="min-w-0 flex-[1_1_9rem] leading-tight font-bold">
+              Ten parce-flow a un toque
+            </p>
+            <button type="button" className="boton-principal" onClick={instalar}>
+              Instalar
+            </button>
+            <button
+              type="button"
+              aria-label="Ocultar"
+              className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-suave"
+              onClick={ocultar}
+            >
+              <X aria-hidden size={20} />
+            </button>
+          </section>
+        </div>
       )}
       {hoja}
     </>

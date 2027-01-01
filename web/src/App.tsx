@@ -54,9 +54,9 @@ import { Abrir } from './instalar/pagina';
 function ConMarca() {
   return (
     <div className="group/marco">
-      <header className="mx-auto flex max-w-md items-center justify-between p-4 min-[900px]:group-has-data-ancha/marco:max-w-6xl">
+      <header className="mx-auto flex max-w-md flex-wrap items-center justify-between gap-2 p-4 min-[900px]:group-has-data-ancha/marco:max-w-6xl">
         <Logo />
-        <span className="flex items-center gap-2">
+        <span className="ml-auto flex items-center gap-2">
           <IconoInstalar />
           <ControlTema />
         </span>
