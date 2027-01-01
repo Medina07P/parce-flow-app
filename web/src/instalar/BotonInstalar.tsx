@@ -89,17 +89,17 @@ export function IconoInstalar() {
   );
 }
 
-/** Se oculta solo en esta visita: al volver a entrar, sale otra vez. */
+/** Quien la cierra no la vuelve a ver: le quedan el icono de arriba y el de la página principal. */
 const OCULTO = 'instalar:oculto';
 
 /** La tarjeta que flota al entrar. Va arriba: abajo están «Reservar», el menú y el «+». */
 export function AvisoInstalar() {
   const { actual, instalar, hoja } = useInstalar();
-  const [oculto, setOculto] = useState(() => sessionStorage.getItem(OCULTO) !== null);
+  const [oculto, setOculto] = useState(() => localStorage.getItem(OCULTO) !== null);
   if (!actual) return null;
 
   function ocultar() {
-    sessionStorage.setItem(OCULTO, 'si');
+    localStorage.setItem(OCULTO, 'si');
     setOculto(true);
   }
 
