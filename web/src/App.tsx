@@ -1,6 +1,7 @@
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router';
+import { BrowserRouter, Outlet, Route, Routes } from 'react-router';
 import { AvisoSinConexion } from './componentes/Estados';
 import { Logo } from './componentes/Logo';
+import { NoEncontrada } from './componentes/NoEncontrada';
 import { PieDeMarca } from './componentes/PieDeMarca';
 import { Entrar } from './features/acceso/Entrar';
 import { Crear } from './features/registro/Crear';
@@ -390,7 +391,7 @@ export function Rutas() {
               </Protegida>
             }
           />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NoEncontrada />} />
         </Route>
       </Routes>
     </>
