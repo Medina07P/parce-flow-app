@@ -33,6 +33,8 @@ pub struct CitaAgenda {
     pub fecha: Fecha,
     pub minuto: u16,
     pub duracion_min: u16,
+    /// Lo que ocupa de verdad: menos que la duración si se marcó la asistencia antes del fin.
+    pub ocupa_min: u16,
     pub nombre: String,
     pub apellido: String,
     /// Los nombres juntos: «Corte + Barba».
@@ -80,6 +82,10 @@ pub struct OrdenCambio {
     pub hacia: EstadoCita,
     /// Identificador del dispositivo: se aplica una sola vez.
     pub clave: Uuid,
+    /// Cuántos minutos hace del toque; sin conexión llega tarde.
+    pub hace_min: u32,
+    /// Minutos que queda ocupando; `None`, la duración acordada. Lo pone el caso de uso.
+    pub ocupa: Option<u16>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
