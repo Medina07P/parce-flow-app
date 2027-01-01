@@ -374,3 +374,26 @@ test('con la caja apagada, atender cierra la hoja como siempre', async () => {
   await screen.findByText('Marcada como atendida');
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
+
+test('al apagar la caja no se pregunta el pago ni en las citas que ya entraron', async () => {
+  api('dueno', {
+    '/v1/barberias/1/agenda': [
+      200,
+      {
+        fecha: '2026-12-26',
+        hoy: '2026-12-26',
+        ahora: '12:00',
+        rol: 'dueno',
+        caja: false,
+        permisos: { confirmar: true, ver_celular: true, agendar: true },
+        barberos: [{ id: 'b1', nombre: 'Santiago', color: 0, turnos: [], permisos: [] }],
+        citas: [{ ...cita('c2', '11:30', 'Julián', 'completada'), en_caja: true }],
+        resumen: { citas: 1, por_confirmar: 0, atendidas: 1, ingresos: 0 },
+      },
+    ],
+  });
+  montar('/b/el-corte/panel', authFalsa(ANA));
+
+  const hoja = await abrir(/Julián Rojas/);
+  expect(hoja.queryByText('¿Cómo pagó?')).toBeNull();
+});

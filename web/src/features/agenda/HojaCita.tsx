@@ -93,7 +93,7 @@ export function HojaCita(props: Props) {
       {texto}
     </button>
   );
-  const cobra = cita.estado === 'completada' && cita.en_caja && cita.precio > 0;
+  const cobra = dia.caja && cita.estado === 'completada' && cita.en_caja && cita.precio > 0;
   const servicios = serviciosDe(cita);
   const datos: [string, ReactNode][] = [
     ['Cuándo', `${tituloDia(cita.fecha, dia.hoy)}, ${hora}`],

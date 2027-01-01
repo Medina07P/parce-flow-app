@@ -160,9 +160,9 @@ function Formulario({
               </p>
               {barberos.map((b) => campo(b.nombre, clave(b.id, null)))}
             </fieldset>
-            <details className="tarjeta p-4">
-              <summary className="min-h-11 cursor-pointer font-bold">Más opciones</summary>
-              <div className="space-y-4 pt-2">
+            <details className="tarjeta px-4 py-1">
+              <summary className="cursor-pointer py-3 font-bold">Más opciones</summary>
+              <div className="space-y-4 pt-1 pb-3">
                 <fieldset>
                   <legend className="font-bold">En servicios gratis o con descuento</legend>
                   <div className="mt-1 flex flex-wrap gap-2">
