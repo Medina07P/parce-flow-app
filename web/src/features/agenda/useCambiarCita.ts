@@ -34,7 +34,7 @@ export function useCambiarCita(barberia: string) {
       // Se guarda como se veía, sin la marca de pantalla.
       const vista: CitaVista = { ...cita };
       delete vista.por_subir;
-      encolar({ tipo: 'estado', clave, barberia, cita: vista, hacia });
+      encolar({ tipo: 'estado', clave, barberia, cita: vista, hacia, tocado: Date.now() });
       claves.current.delete(orden);
       return AVISO_GUARDADO;
     };

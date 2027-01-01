@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { ErrorApi, type Opciones } from '../api/cliente';
 import type { CitaAgenda, DiaAgenda, EstadoCita, Medio, PeticionCita } from '../api/tipos';
+import { minutos } from '../features/agenda/textos';
 import { guardar, leer } from './almacen';
 import { ponerEnCopia } from './copias';
 
@@ -16,7 +17,7 @@ export type Pendiente = {
   rechazo?: { codigo: string; campo?: string };
 } & (
   | { tipo: 'crear'; cuerpo: PeticionCita }
-  | { tipo: 'estado'; hacia: EstadoCita }
+  | { tipo: 'estado'; hacia: EstadoCita; tocado?: number }
   | { tipo: 'pago'; medio: Medio }
 );
 
@@ -93,12 +94,12 @@ function peticion(p: Pendiente): [string, Opciones] {
   if (p.tipo === 'pago') {
     return [`${citas}/${p.cita.id}/pago`, { ...comun, metodo: 'PUT', cuerpo: { medio: p.medio } }];
   }
-  return p.tipo === 'crear'
-    ? [citas, { ...comun, cuerpo: { ...p.cuerpo, sin_conexion: true } }]
-    : [
-        `${citas}/${p.cita.id}/estado`,
-        { ...comun, cuerpo: { estado: p.hacia, estado_visto: p.cita.estado } },
-      ];
+  if (p.tipo === 'crear') {
+    return [citas, { ...comun, cuerpo: { ...p.cuerpo, sin_conexion: true } }];
+  }
+  const hace = p.tocado ? Math.floor((Date.now() - p.tocado) / 60000) : 0;
+  const cuerpo = { estado: p.hacia, estado_visto: p.cita.estado, ...(hace > 0 && { hace_min: hace }) };
+  return [`${citas}/${p.cita.id}/estado`, { ...comun, cuerpo }];
 }
 
 /** Con estos se vuelve a intentar; con los demás, el servidor ya decidió. */
@@ -150,12 +151,30 @@ export function sincronizar(enviar: Enviar): Promise<number> {
   return corriendo;
 }
 
+/** Provisional, con el reloj del celular; al subir, el servidor decide. */
+function ocupaAlTocar(c: CitaAgenda, tocado: number) {
+  const d = new Date(tocado);
+  const fecha = [d.getFullYear(), d.getMonth() + 1, d.getDate()]
+    .map((n) => String(n).padStart(2, '0'))
+    .join('-');
+  if (fecha !== c.fecha) return c.duracion_min;
+  const toque = Math.floor((d.getHours() * 60 + d.getMinutes()) / 5) * 5;
+  return Math.min(c.duracion_min, Math.max(5, toque - minutos(c.hora)));
+}
+
 /** Cómo queda la cita con un pendiente aplicado. */
 function despues(base: CitaAgenda, p: Pendiente, caja: boolean): Partial<CitaAgenda> {
   if (p.tipo === 'pago') return { medio_pago: p.medio };
   if (p.tipo === 'crear') return {};
   const en_caja = p.hacia === 'completada' && caja;
-  return { estado: p.hacia, en_caja, medio_pago: en_caja ? base.medio_pago : undefined };
+  const ocupa_min =
+    marcada(p.hacia) && p.tocado ? ocupaAlTocar(base, p.tocado) : base.duracion_min;
+  return {
+    estado: p.hacia,
+    en_caja,
+    medio_pago: en_caja ? base.medio_pago : undefined,
+    ocupa_min,
+  };
 }
 
 /** El día como se ve con lo que falta por subir. */
