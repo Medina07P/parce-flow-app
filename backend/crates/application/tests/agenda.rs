@@ -132,6 +132,8 @@ struct Repo {
     permiso: Option<(Option<Uuid>, Periodo, EstadoPermiso)>,
     /// Los celulares por los que se preguntó.
     consultados: Mutex<Vec<String>>,
+    /// El texto y los dígitos de cada búsqueda.
+    buscados: Mutex<Vec<(String, String)>>,
     /// Lo que cada cambio dejó ocupando la cita.
     ocupa: Mutex<Vec<Option<u16>>>,
 }
@@ -156,6 +158,7 @@ impl Default for Repo {
             bloqueos: Vec::new(),
             permiso: None,
             consultados: Mutex::default(),
+            buscados: Mutex::default(),
             ocupa: Mutex::default(),
         }
     }
@@ -285,6 +288,24 @@ impl RepositorioAgenda for Repo {
         self.creadas.lock().unwrap().push(nueva.clone());
         Ok(self.alta)
     }
+    async fn buscar_clientes(
+        &self,
+        _: &Miembro,
+        texto: &str,
+        digitos: &str,
+    ) -> Result<Vec<ClienteSugerido>, ErrorRepositorio> {
+        self.buscados
+            .lock()
+            .unwrap()
+            .push((texto.to_owned(), digitos.to_owned()));
+        Ok(vec![ClienteSugerido {
+            id: Uuid::from_u128(400),
+            nombre: "Camila".into(),
+            apellido: "Rojas".into(),
+            celular: "+573000000000".into(),
+        }])
+    }
+
     async fn faltas_de_celular(&self, _: &Miembro, celular: &str) -> Result<u32, ErrorRepositorio> {
         self.consultados.lock().unwrap().push(celular.to_owned());
         Ok(2)

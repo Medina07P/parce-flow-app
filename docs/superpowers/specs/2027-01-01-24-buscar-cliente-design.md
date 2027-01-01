@@ -26,7 +26,7 @@ Es la misma regla de lectura que ya aplica la base de datos.
 
 ## 3. La búsqueda
 
-- Por nombre y apellido juntos, sin distinguir mayúsculas ni tildes; por cualquier parte del
+- Por nombre y apellido juntos, sin distinguir mayúsculas, tildes ni la `ñ` de la `n`; por cualquier parte del
   celular.
 - Orden: primero los nombres en los que una palabra empieza por lo escrito; después, la visita más
   reciente.

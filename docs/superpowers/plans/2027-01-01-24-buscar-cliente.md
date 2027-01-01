@@ -291,8 +291,8 @@ En `postgres/agenda.rs`, junto a `faltas_de_celular`:
             "SELECT cl.id, cl.nombre, cl.apellido, cl.celular
              FROM cliente cl
              CROSS JOIN LATERAL (SELECT
-                 translate(lower(cl.nombre || ' ' || cl.apellido), 'áéíóúü', 'aeiouu') AS completo,
-                 translate(lower($2::text), 'áéíóúü', 'aeiouu') AS buscado) t
+                 translate(lower(cl.nombre || ' ' || cl.apellido), 'áéíóúüñ', 'aeiouun') AS completo,
+                 translate(lower($2::text), 'áéíóúüñ', 'aeiouun') AS buscado) t
              WHERE cl.barberia_id = $1
                AND (($2 <> '' AND strpos(t.completo, t.buscado) > 0)
                     OR ($3::text <> '' AND strpos(cl.celular, $3) > 0))
