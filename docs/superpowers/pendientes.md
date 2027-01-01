@@ -70,7 +70,7 @@ Ya está en producción; falta comprobarlo con sesión real, sobre todo en celul
 | Bonos prepagados, pedidos de cambio del barbero y accesos temporales | Spec 08 | Spec 01 §5 |
 | Aplicación en las tiendas (Android y luego iOS) | Spec 09 | Spec 01 §5 |
 | Cobro automático de suscripciones y facturación | Spec 10, en borrador | Spec 10 |
-| Unir fichas repetidas, editar nombre o celular de una ficha, crear clientes a mano y exportarlos | Sin spec. Decidido el 2026-12-26 | Spec 08a §8 |
+| Unir fichas repetidas y crear clientes a mano (editar va en el spec 27 y exportar en el 29) | Sin spec. Decidido el 2027-01-01 | Spec 08a §8 |
 | Datos de ejemplo y exportación desde la interfaz | Sin spec | Spec 01 §5 |
 | Vista previa de «Mi página» antes de guardar | Sin condición. Aplazado el 2026-12-30 | Spec 14 §8 |
 | Sin foto, las iniciales de un barbero salen distintas en la reserva y en «Mi perfil»: unificarlas | Sin condición. Visto el 2026-12-30 | Spec 14, tanda 4 |
