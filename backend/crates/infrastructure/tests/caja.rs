@@ -1,0 +1,237 @@
+//! Caja (spec 22): las comisiones las calcula la base.
+
+use sqlx::AssertSqlSafe;
+use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions};
+use uuid::Uuid;
+
+async fn valor<T>(pool: &PgPool, sentencia: String) -> T
+where
+    T: Send + Unpin + for<'r> sqlx::Decode<'r, sqlx::Postgres> + sqlx::Type<sqlx::Postgres>,
+{
+    sqlx::query_scalar(AssertSqlSafe(sentencia))
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+async fn hacer(pool: &PgPool, sentencia: String) {
+    sqlx::raw_sql(AssertSqlSafe(sentencia))
+        .execute(pool)
+        .await
+        .unwrap();
+}
+
+struct Local {
+    pool: PgPool,
+    barberia: Uuid,
+    barbero: Uuid,
+    corte: Uuid,
+    cejas: Uuid,
+}
+
+/// Una sola conexión: el contexto de la sesión se fija una vez y se queda.
+async fn local(opciones: PgConnectOptions, activa: bool) -> Local {
+    let pool = PgPoolOptions::new()
+        .max_connections(1)
+        .connect_with(opciones)
+        .await
+        .unwrap();
+    let barberia: Uuid = valor(
+        &pool,
+        "INSERT INTO barberia (slug, nombre, zona_horaria, moneda, paga_hasta)
+         VALUES ('el-corte', 'El Corte', 'America/Bogota', 'COP', current_date) RETURNING id"
+            .into(),
+    )
+    .await;
+    let barbero: Uuid = valor(
+        &pool,
+        format!(
+            "WITH s AS (INSERT INTO sede (barberia_id, nombre) VALUES ('{barberia}', 'S') RETURNING id)
+             INSERT INTO barbero (barberia_id, sede_id, nombre, color, identificador)
+             SELECT '{barberia}', s.id, 'Julián', 0, 'julian' FROM s RETURNING id"
+        ),
+    )
+    .await;
+    let mut ids = Vec::new();
+    for (nombre, precio) in [("Corte", 20000), ("Cejas", 5555)] {
+        ids.push(
+            valor::<Uuid>(
+                &pool,
+                format!(
+                    "INSERT INTO servicio (barberia_id, nombre, duracion_min, precio)
+                     VALUES ('{barberia}', '{nombre}', 30, {precio}) RETURNING id"
+                ),
+            )
+            .await,
+        );
+    }
+    hacer(
+        &pool,
+        format!(
+            "INSERT INTO caja (barberia_id, activa) VALUES ('{barberia}', {activa});
+             INSERT INTO caja_porcentaje VALUES ('{barberia}', '{barbero}', NULL, 50);
+             INSERT INTO caja_porcentaje VALUES ('{barberia}', '{barbero}', '{}', 30);
+             SELECT set_config('app.barberia_id', '{barberia}', false);
+             SELECT set_config('app.dueno', 'si', false);",
+            ids[1]
+        ),
+    )
+    .await;
+    Local {
+        pool,
+        barberia,
+        barbero,
+        corte: ids[0],
+        cejas: ids[1],
+    }
+}
+
+impl Local {
+    async fn cita(&self, hora: u8, servicios: &[Uuid]) -> Uuid {
+        let (b, barbero) = (self.barberia, self.barbero);
+        let primero = servicios[0];
+        let id: Uuid = valor(
+            &self.pool,
+            format!(
+                "INSERT INTO cita (barberia_id, barbero_id, servicio_id, periodo, estado,
+                                   precio, duracion_min, nombre, apellido, clave)
+                 VALUES ('{b}', '{barbero}', '{primero}',
+                   tstzrange('2026-03-02 {hora}:00-05', '2026-03-02 {hora}:30-05'),
+                   'reservada', 0, 30, 'Mateo', 'Gómez', gen_random_uuid()) RETURNING id"
+            ),
+        )
+        .await;
+        for (orden, servicio) in servicios.iter().enumerate() {
+            hacer(
+                &self.pool,
+                format!(
+                    "INSERT INTO cita_servicio
+                       (barberia_id, cita_id, servicio_id, orden, precio, duracion_min)
+                     SELECT '{b}', '{id}', id, {orden}, precio, duracion_min
+                     FROM servicio WHERE id = '{servicio}';
+                     UPDATE cita SET precio = (SELECT sum(precio) FROM cita_servicio
+                                               WHERE cita_id = '{id}') WHERE id = '{id}';"
+                ),
+            )
+            .await;
+        }
+        id
+    }
+
+    async fn estado(&self, cita: Uuid, estado: &str) {
+        hacer(
+            &self.pool,
+            format!("UPDATE cita SET estado = '{estado}' WHERE id = '{cita}'"),
+        )
+        .await;
+    }
+
+    async fn comision(&self, cita: Uuid) -> i64 {
+        valor(
+            &self.pool,
+            format!(
+                "SELECT coalesce(sum(comision), 0)::int8 FROM cita_servicio WHERE cita_id = '{cita}'"
+            ),
+        )
+        .await
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn calcula_por_servicio_y_borra_al_desmarcar(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let l = local(opciones, true).await;
+    let cita = l.cita(9, &[l.corte, l.cejas]).await;
+    assert_eq!(l.comision(cita).await, 0);
+    l.estado(cita, "completada").await;
+    // 50 % de 20000 y 30 % de 5555 (1666,5 hacia abajo).
+    assert_eq!(l.comision(cita).await, 11666);
+    hacer(
+        &l.pool,
+        format!("UPDATE cita SET medio_pago = 'nequi' WHERE id = '{cita}'"),
+    )
+    .await;
+    l.estado(cita, "confirmada").await;
+    assert_eq!(l.comision(cita).await, 0);
+    let limpio: bool = valor(
+        &l.pool,
+        format!("SELECT medio_pago IS NULL AND NOT en_caja FROM cita WHERE id = '{cita}'"),
+    )
+    .await;
+    assert!(limpio);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn apagada_no_cuenta_aunque_se_encienda_despues(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let l = local(opciones, false).await;
+    let cita = l.cita(9, &[l.corte]).await;
+    l.estado(cita, "completada").await;
+    hacer(&l.pool, "UPDATE caja SET activa = true".into()).await;
+    hacer(&l.pool, "SELECT recalcular_comisiones()".into()).await;
+    assert_eq!(l.comision(cita).await, 0);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn la_base_puede_ser_lo_cobrado_y_se_recalcula_a_pedido(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let l = local(opciones, true).await;
+    let cita = l.cita(9, &[l.corte]).await;
+    hacer(
+        &l.pool,
+        format!("UPDATE cita_servicio SET descuento = 20000 WHERE cita_id = '{cita}'"),
+    )
+    .await;
+    l.estado(cita, "completada").await;
+    assert_eq!(
+        l.comision(cita).await,
+        10000,
+        "gratis, sobre el precio completo"
+    );
+    hacer(&l.pool, "UPDATE caja SET base = 'cobrado'".into()).await;
+    assert_eq!(
+        l.comision(cita).await,
+        10000,
+        "cambiar la base no toca lo hecho"
+    );
+    hacer(&l.pool, "SELECT recalcular_comisiones()".into()).await;
+    assert_eq!(l.comision(cita).await, 0);
+}
+
+/// La conexión con el rol de la API, para que valgan sus permisos.
+async fn como_api(opciones: PgConnectOptions) -> PgPool {
+    PgPool::connect_with(opciones.username("parce_app").password("parce_app_local"))
+        .await
+        .unwrap()
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_barbero_solo_ve_sus_porcentajes(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let l = local(opciones.clone(), true).await;
+    let api = como_api(opciones).await;
+    let mut tx = api.begin().await.unwrap();
+    sqlx::query(
+        "SELECT set_config('app.barberia_id', $1, true), set_config('app.usuario_id', $2, true)",
+    )
+    .bind(l.barberia.to_string())
+    .bind(Uuid::new_v4().to_string())
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    let vistos: i64 = sqlx::query_scalar("SELECT count(*) FROM caja_porcentaje")
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap();
+    assert_eq!(vistos, 0);
+    let activa: bool = sqlx::query_scalar("SELECT activa FROM caja")
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap();
+    assert!(activa, "todo el equipo sabe si está encendida");
+}

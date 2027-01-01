@@ -384,7 +384,9 @@ async fn los_servicios_de_una_cita(_grupo: PgPoolOptions, opciones: PgConnectOpt
             .unwrap();
     }
     assert_eq!(leer(&dueno).await, "Corte + Barba");
-    let contar = "SELECT * FROM cita_servicio";
+    let contar = "SELECT cita_id FROM cita_servicio";
+    let todo = "SELECT comision FROM cita_servicio";
+    assert!(como(&mut c, &en_a, todo).await.is_err(), "sin comisiones");
     assert_eq!(como(&mut c, &en_a, contar).await.unwrap(), 2);
     let en_b = [("app.barberia_id", b.barberia.to_string())];
     assert_eq!(como(&mut c, &en_b, contar).await.unwrap(), 0, "aislamiento");
