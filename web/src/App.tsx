@@ -8,6 +8,7 @@ import { Detalle } from './features/admin/Detalle';
 import { Lista } from './features/admin/Lista';
 import { Ajustes } from './features/ajustes/Ajustes';
 import { Fidelidad } from './features/fidelidad/Fidelidad';
+import { PorInvitar } from './features/invitar/PorInvitar';
 import { MiPagina } from './features/pagina/MiPagina';
 import { FormServicio } from './features/catalogo/FormServicio';
 import { Servicios } from './features/catalogo/Servicios';
@@ -168,6 +169,14 @@ export function Rutas() {
             element={
               <Protegida>
                 <Fidelidad />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/invitar"
+            element={
+              <Protegida>
+                <PorInvitar />
               </Protegida>
             }
           />

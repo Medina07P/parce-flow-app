@@ -4,6 +4,7 @@ import {
   Contact,
   Gift,
   Scissors,
+  Send,
   SlidersHorizontal,
   Star,
   Store,
@@ -229,6 +230,7 @@ function DelDueno({ barberia }: { barberia: PanelBarberia }) {
         </Baldosa>
         <Baldosa a={`/b/${slug}/mi-pagina`} Icono={Store} titulo="Mi página" detalle="Cómo te ve el cliente" />
         <Baldosa a={`/b/${slug}/fidelidad`} Icono={Gift} titulo="Fidelidad" detalle="Premios y cumpleaños" />
+        <Baldosa a={`/b/${slug}/invitar`} Icono={Send} titulo="Por invitar" detalle="Quién debe volver" />
         <Baldosa a={`/b/${slug}/ajustes`} Icono={SlidersHorizontal} titulo="Ajustes" detalle="WhatsApp y citas" />
       </Mosaico>
     </section>

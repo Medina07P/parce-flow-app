@@ -789,6 +789,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/volver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["lista"];
+        put: operations["encender"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/volver/{cliente}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["escribir"];
+        delete: operations["quitar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/fotos/{nombre}": {
         parameters: {
             query?: never;
@@ -1681,6 +1713,17 @@ export interface components {
             /** @description `HH:MM`. */
             horas: string[];
         };
+        InvitarPeticion: {
+            activo: boolean;
+        };
+        InvitarRespuesta: {
+            activo: boolean;
+            /** Format: int64 */
+            avisos_mes: number;
+            clientes: components["schemas"]["PorInvitarDato"][];
+            /** Format: int64 */
+            reservaron_mes: number;
+        };
         /** @description Turno de un día, de 0 (lunes) a 6 (domingo). Las horas son `HH:MM`. */
         JornadaDato: {
             descanso_desde?: string | null;
@@ -1911,6 +1954,18 @@ export interface components {
             confirmar: boolean;
             /** @description Ver el celular del cliente y escribirle. */
             ver_celular: boolean;
+        };
+        PorInvitarDato: {
+            /** @description `horario`, `reciente` o `enviado`. */
+            bloqueo?: string | null;
+            /** Format: int32 */
+            cada_dias: number;
+            celular: string;
+            codigo?: string | null;
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            ultima_visita: string;
         };
         PortadaRespuesta: {
             barberos: components["schemas"]["BarberoOfrecido"][];
@@ -3727,6 +3782,96 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CitaAgendaRespuesta"][];
+                };
+            };
+        };
+    };
+    lista: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitarRespuesta"];
+                };
+            };
+        };
+    };
+    encender: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitarPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitarRespuesta"];
+                };
+            };
+        };
+    };
+    escribir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cliente: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitarRespuesta"];
+                };
+            };
+        };
+    };
+    quitar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cliente: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitarRespuesta"];
                 };
             };
         };

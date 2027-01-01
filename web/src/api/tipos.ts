@@ -52,3 +52,4 @@ export type ProgramaFidelidad = Esquemas['ProgramaDato'];
 export type FidelidadCita = Esquemas['FidelidadCitaRespuesta'];
 export type FidelidadCliente = Esquemas['FidelidadClienteRespuesta'];
 export type Cumpleanero = Esquemas['CumpleaneroDato'];
+export type Invitar = Esquemas['InvitarRespuesta'];
