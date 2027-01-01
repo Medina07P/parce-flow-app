@@ -53,3 +53,7 @@ export type FidelidadCita = Esquemas['FidelidadCitaRespuesta'];
 export type FidelidadCliente = Esquemas['FidelidadClienteRespuesta'];
 export type Cumpleanero = Esquemas['CumpleaneroDato'];
 export type Invitar = Esquemas['InvitarRespuesta'];
+export type AjustesCajaDatos = Esquemas['AjustesCajaDato'];
+export type DiaCaja = Esquemas['DiaCajaRespuesta'];
+export type Cobro = Esquemas['CobroDato'];
+export type Medio = Esquemas['MedioCodigo'];

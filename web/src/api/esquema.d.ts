@@ -308,6 +308,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/caja": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ajustes"];
+        put: operations["guardar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/caja/dia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["dia_de_caja"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/calificaciones": {
         parameters: {
             query?: never;
@@ -461,6 +493,22 @@ export interface paths {
         };
         get: operations["nota_de_cita"];
         put: operations["guardar_nota_de_cita"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/citas/{cita}/pago": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["anotar_pago"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1223,6 +1271,11 @@ export interface components {
             /** @description El `inicio_utc` que mostraba la página. */
             visto: string;
         };
+        AjustesCajaDato: {
+            activa: boolean;
+            base: components["schemas"]["BaseCodigo"];
+            porcentajes: components["schemas"]["PorcentajeDato"][];
+        };
         AjustesPeticion: {
             /** Format: int32 */
             anticipacion_min: number;
@@ -1345,6 +1398,8 @@ export interface components {
             youtube?: string | null;
         };
         /** @enum {string} */
+        BaseCodigo: "completo" | "cobrado";
+        /** @enum {string} */
         CalificableCodigo: "disponible" | "hecha" | "vencida" | "no";
         CalificacionDato: {
             comentario: string;
@@ -1408,6 +1463,8 @@ export interface components {
             codigo?: string | null;
             /** Format: int32 */
             duracion_min: number;
+            /** @description Se atendió con la caja encendida. */
+            en_caja: boolean;
             /** @description Sigue en pie dentro de un permiso aprobado. Solo lo dicen la agenda y las afectadas. */
             en_permiso: boolean;
             estado: components["schemas"]["EstadoCitaCodigo"];
@@ -1425,6 +1482,7 @@ export interface components {
              * @description Veces que el cliente no asistió en esta barbería.
              */
             inasistencias: number;
+            medio_pago?: null | components["schemas"]["MedioCodigo"];
             nombre: string;
             nota: string;
             /** Format: int64 */
@@ -1494,6 +1552,17 @@ export interface components {
             nombre: string;
             ultima_visita?: string | null;
         };
+        CobroDato: {
+            apellido: string;
+            barbero: string;
+            /** Format: uuid */
+            cita_id: string;
+            hora: string;
+            nombre: string;
+            /** Format: int64 */
+            precio: number;
+            servicio: string;
+        };
         ColumnaRespuesta: {
             /** Format: int32 */
             color: number;
@@ -1520,6 +1589,17 @@ export interface components {
             /** Format: int32 */
             descuento?: number | null;
             texto?: string | null;
+        };
+        CuentaBarberoDato: {
+            /** Format: int32 */
+            atendidas: number;
+            /** Format: int64 */
+            cobrado: number;
+            /** Format: int64 */
+            comision: number;
+            /** Format: uuid */
+            id: string;
+            nombre: string;
         };
         CuentaPeticion: {
             /** @description La política de datos; se exige al crearla. */
@@ -1577,10 +1657,21 @@ export interface components {
             slug: string;
             zona_horaria: string;
         };
+        DiaCajaRespuesta: {
+            barberos: components["schemas"]["CuentaBarberoDato"][];
+            fecha: string;
+            hoy: string;
+            medios: components["schemas"]["MediosDato"];
+            sin_anotar: components["schemas"]["CobroDato"][];
+            /** Format: int64 */
+            total: number;
+        };
         DiaRespuesta: {
             /** @description La hora actual en la barbería. */
             ahora: string;
             barberos: components["schemas"]["ColumnaRespuesta"][];
+            /** @description La barbería tiene la caja encendida. */
+            caja: boolean;
             citas: components["schemas"]["CitaAgendaRespuesta"][];
             fecha: string;
             hoy: string;
@@ -1739,6 +1830,18 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        /** @enum {string} */
+        MedioCodigo: "efectivo" | "nequi" | "daviplata" | "tarjeta";
+        MediosDato: {
+            /** Format: int64 */
+            daviplata: number;
+            /** Format: int64 */
+            efectivo: number;
+            /** Format: int64 */
+            nequi: number;
+            /** Format: int64 */
+            tarjeta: number;
+        };
         MiBarberiaRespuesta: {
             /** @description El de su cita guardada más reciente. */
             codigo: string;
@@ -1876,11 +1979,7 @@ export interface components {
             youtube?: string | null;
         };
         PagoPeticion: {
-            fecha: string;
-            medio: string;
-            paga_hasta: string;
-            /** Format: int64 */
-            valor: number;
+            medio: components["schemas"]["MedioCodigo"];
         };
         PagoRespuesta: {
             fecha: string;
@@ -1966,6 +2065,17 @@ export interface components {
             id: string;
             nombre: string;
             ultima_visita: string;
+        };
+        PorcentajeDato: {
+            /** Format: uuid */
+            barbero_id: string;
+            /** Format: int32 */
+            porcentaje: number;
+            /**
+             * Format: uuid
+             * @description Sin servicio es el general del barbero.
+             */
+            servicio_id?: string | null;
         };
         PortadaRespuesta: {
             barberos: components["schemas"]["BarberoOfrecido"][];
@@ -2854,6 +2964,76 @@ export interface operations {
             };
         };
     };
+    ajustes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AjustesCajaDato"];
+                };
+            };
+        };
+    };
+    guardar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AjustesCajaDato"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AjustesCajaDato"];
+                };
+            };
+        };
+    };
+    dia_de_caja: {
+        parameters: {
+            query?: {
+                /** @description Sin ella, hoy. */
+                fecha?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiaCajaRespuesta"];
+                };
+            };
+        };
+    };
     listar: {
         parameters: {
             query?: {
@@ -3139,6 +3319,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotaRespuesta"];
+                };
+            };
+        };
+    };
+    anotar_pago: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cita: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PagoPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitaAgendaRespuesta"];
                 };
             };
         };
