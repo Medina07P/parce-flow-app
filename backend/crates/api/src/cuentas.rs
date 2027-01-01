@@ -26,7 +26,7 @@ use crate::admin::Cuerpo;
 use crate::corte::{CorteRespuesta, privada};
 use crate::enlace::{self, EnlaceRespuesta};
 use crate::errores::ErrorApi;
-use crate::fidelidad::AvanceDato;
+use crate::fidelidad::{AvanceDato, CortesiaDato, CumpleDato};
 use crate::identidad::Token;
 use crate::limite::Limitador;
 use crate::publico::ip_de;
@@ -76,6 +76,7 @@ pub fn cuentas(casos: Arc<Cuentas>, cabecera_ip: Option<String>) -> Router {
                 .layer(DefaultBodyLimit::max(crate::MAX_CUERPO_FOTO)),
         )
         .route("/v1/mi/barberias", get(barberias))
+        .route("/v1/mi/cumple", get(cumple).put(cambiar_cumple))
         .route(
             "/v1/mi/barberias/{id}/favorita",
             put(marcar).delete(desmarcar),
@@ -344,6 +345,64 @@ pub async fn cambiar_corte(
     r.contar(&r.subidas, &cabeceras, &extensiones)?;
     let corte = r.casos.cambiar_corte(&token, &c.nota, c.mostrar).await?;
     Ok(Json(corte.into()))
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct BarberiaCumple {
+    nombre: String,
+    #[serde(flatten)]
+    regalo: CortesiaDato,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct MiCumpleRespuesta {
+    cumple: Option<CumpleDato>,
+    /// Las suyas que dan cortesía de cumpleaños.
+    barberias: Vec<BarberiaCumple>,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct MiCumplePeticion {
+    /// `null` lo borra.
+    cumple: Option<CumpleDato>,
+}
+
+#[utoipa::path(get, path = "/v1/mi/cumple",
+    responses((status = 200, body = MiCumpleRespuesta)))]
+pub async fn cumple(
+    State(r): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Token(token): Token,
+) -> Result<Json<MiCumpleRespuesta>, ErrorApi> {
+    r.contar(&r.consultas, &cabeceras, &extensiones)?;
+    let mio = r.casos.cumple(&token).await?;
+    Ok(Json(MiCumpleRespuesta {
+        cumple: mio.cumple.map(|(dia, mes)| CumpleDato { dia, mes }),
+        barberias: mio
+            .barberias
+            .into_iter()
+            .map(|(nombre, regalo)| BarberiaCumple {
+                nombre,
+                regalo: regalo.into(),
+            })
+            .collect(),
+    }))
+}
+
+#[utoipa::path(put, path = "/v1/mi/cumple", request_body = MiCumplePeticion,
+    responses((status = 204)))]
+pub async fn cambiar_cumple(
+    State(r): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Token(token): Token,
+    Cuerpo(c): Cuerpo<MiCumplePeticion>,
+) -> Result<StatusCode, ErrorApi> {
+    r.contar(&r.cambios, &cabeceras, &extensiones)?;
+    let cumple = c.cumple.map(|c| (c.dia, c.mes));
+    r.casos.cambiar_cumple(&token, cumple).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 fn id_de(texto: &str) -> Result<Uuid, ErrorApi> {

@@ -52,8 +52,8 @@ pub use catalogo::Catalogo;
 pub use clientes::{Clientes, PaginaClientes};
 pub use corte::{CorteDeCita, RepositorioCorte};
 pub use cuentas::{
-    CitaGuardada, Corte, CuentaCliente, Cuentas, DatosCuenta, FotoCliente, MiBarberia, MisCitas,
-    RepositorioCuentas, TipoFoto,
+    CitaGuardada, Corte, CuentaCliente, Cuentas, DatosCuenta, FotoCliente, MiBarberia, MiCumple,
+    MisCitas, RepositorioCuentas, TipoFoto,
 };
 pub use enlace::{
     AccionEnlace, CalificacionHecha, CitaEnlace, Enlaces, FirmaDeEnlaces, RepositorioEnlace,

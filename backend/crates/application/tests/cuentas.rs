@@ -636,3 +636,28 @@ async fn la_nota_y_el_interruptor() {
         Err(ErrorAcceso::DatoNoValido("nota"))
     ));
 }
+
+#[tokio::test]
+async fn el_cumple_se_valida_y_se_copia_al_guardarlo_y_al_guardar_una_cita() {
+    let (casos, repo, citas, _) = casos();
+    citas.poner(1, 7, cita("2026-12-30", 900, EstadoCita::Confirmada));
+    citas.poner(2, 8, cita("2026-12-31", 900, EstadoCita::Confirmada));
+    con_cuenta(&casos, "u1").await;
+    casos.guardar_cita("u1", "1-7").await.unwrap();
+    repo.copias.lock().unwrap().clear();
+
+    assert!(matches!(
+        casos.cambiar_cumple("u1", Some((31, 2))).await,
+        Err(ErrorAcceso::DatoNoValido("cumple"))
+    ));
+    casos.cambiar_cumple("u1", Some((24, 3))).await.unwrap();
+    assert_eq!(casos.cumple("u1").await.unwrap().cumple, Some((24, 3)));
+    let una = ("u1".to_string(), Uuid::from_u128(1));
+    assert_eq!(*repo.copias.lock().unwrap(), [una.clone()]);
+
+    casos.guardar_cita("u1", "2-8").await.unwrap();
+    let otra = ("u1".to_string(), Uuid::from_u128(2));
+    assert_eq!(*repo.copias.lock().unwrap(), [una, otra]);
+    // Sin fidelidad conectada no hay cortesías que mostrar.
+    assert!(casos.cumple("u1").await.unwrap().barberias.is_empty());
+}

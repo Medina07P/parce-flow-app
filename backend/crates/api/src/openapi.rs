@@ -124,6 +124,8 @@ use crate::{
         cuentas::barberias,
         cuentas::marcar,
         cuentas::desmarcar,
+        cuentas::cumple,
+        cuentas::cambiar_cumple,
     )
 )]
 struct Contrato;

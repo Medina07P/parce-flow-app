@@ -33,8 +33,8 @@ pub struct ProgramaDato {
 
 #[derive(Serialize, Deserialize, ToSchema)]
 pub struct CortesiaDato {
-    descuento: Option<u8>,
-    texto: Option<String>,
+    pub(crate) descuento: Option<u8>,
+    pub(crate) texto: Option<String>,
 }
 
 impl From<Cortesia> for CortesiaDato {

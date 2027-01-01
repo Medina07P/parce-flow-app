@@ -3528,6 +3528,47 @@
         }
       }
     },
+    "/v1/mi/cumple": {
+      "get": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "cumple",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MiCumpleRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "cambiar_cumple",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MiCumplePeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/mi/fotos/{ref}": {
       "get": {
         "tags": [
@@ -4541,6 +4582,24 @@
             "description": "Para que el celular sepa qué enlace abrir al tocar el aviso."
           }
         }
+      },
+      "BarberiaCumple": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CortesiaDato"
+          },
+          {
+            "type": "object",
+            "required": [
+              "nombre"
+            ],
+            "properties": {
+              "nombre": {
+                "type": "string"
+              }
+            }
+          }
+        ]
       },
       "BarberiaFila": {
         "type": "object",
@@ -6591,6 +6650,47 @@
             }
           }
         ]
+      },
+      "MiCumplePeticion": {
+        "type": "object",
+        "properties": {
+          "cumple": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CumpleDato",
+                "description": "`null` lo borra."
+              }
+            ]
+          }
+        }
+      },
+      "MiCumpleRespuesta": {
+        "type": "object",
+        "required": [
+          "barberias"
+        ],
+        "properties": {
+          "barberias": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BarberiaCumple"
+            },
+            "description": "Las suyas que dan cortesía de cumpleaños."
+          },
+          "cumple": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CumpleDato"
+              }
+            ]
+          }
+        }
       },
       "MisCitasRespuesta": {
         "type": "object",
