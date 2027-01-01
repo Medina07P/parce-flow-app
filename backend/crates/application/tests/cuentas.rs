@@ -653,7 +653,7 @@ async fn el_cumple_se_valida_y_se_copia_al_guardarlo_y_al_guardar_una_cita() {
     casos.cambiar_cumple("u1", Some((24, 3))).await.unwrap();
     assert_eq!(casos.cumple("u1").await.unwrap().cumple, Some((24, 3)));
     let una = ("u1".to_string(), Uuid::from_u128(1));
-    assert_eq!(*repo.copias.lock().unwrap(), [una.clone()]);
+    assert_eq!(*repo.copias.lock().unwrap(), std::slice::from_ref(&una));
 
     casos.guardar_cita("u1", "2-8").await.unwrap();
     let otra = ("u1".to_string(), Uuid::from_u128(2));

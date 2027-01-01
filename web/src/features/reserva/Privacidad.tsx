@@ -1,7 +1,7 @@
 import { Contacto, Lista, Seccion } from '../legal/partes';
 
 // La misma versión que la API guarda con cada autorización (AUTORIZACION_VERSION).
-const VERSION = '2026-12-31.5';
+const VERSION = '2027-01-01';
 
 export function Privacidad() {
   return (
@@ -9,7 +9,7 @@ export function Privacidad() {
       <header className="space-y-2">
         <h1 className="text-3xl">Política de tratamiento de datos</h1>
         <p className="text-sm text-suave">
-          Versión {VERSION}. Rige desde el 31 de diciembre de 2026.
+          Versión {VERSION}. Rige desde el 1 de enero de 2027.
         </p>
         <p>
           parce-flow es un servicio para reservar citas en barberías. Aquí se explica qué datos
@@ -54,8 +54,11 @@ export function Privacidad() {
             guardes y tus barberías favoritas, para mostrarte tu historial. Si quieres, también tu foto,
             hasta 3 fotos de cómo te gusta el corte y una nota. Si «Mostrar a mi barbería» está
             encendido, las ven el barbero de tu cita y el dueño desde que reservas hasta que
-            termina ese día. Puedes borrarlas cuando quieras. Puedes eliminar la cuenta desde tu
-            perfil, con sus fotos; las citas quedan en cada barbería.
+            termina ese día. Puedes borrarlas cuando quieras. Si anotas tu cumpleaños en tu cuenta
+            (día y mes, sin el año), se guarda allí y se copia a tu ficha en tus barberías que dan
+            cortesía de cumpleaños; al eliminar la cuenta se borra de ella y las fichas conservan la
+            suya. Puedes eliminar la cuenta desde tu perfil, con sus fotos; las citas quedan en cada
+            barbería.
           </li>
           <li>
             <b>De dueños y barberos:</b> nombre y correo, para entrar a la cuenta. Del dueño,
