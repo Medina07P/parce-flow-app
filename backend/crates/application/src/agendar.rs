@@ -85,6 +85,36 @@ impl Agenda {
         Ok(self.repositorio.faltas_de_celular(&m, &celular).await?)
     }
 
+    /// Desde 3 letras o 3 números. El barbero necesita además ver celulares.
+    pub async fn buscar_clientes(
+        &self,
+        token: &str,
+        barberia: Uuid,
+        escrito: &str,
+    ) -> Result<Vec<ClienteSugerido>, ErrorAcceso> {
+        let m = self.identidades.miembro(token, barberia).await?;
+        if !self.quien_agenda(&m).await?.permisos.ver_celular {
+            return Err(ErrorAcceso::SinPermiso);
+        }
+        let escrito = escrito.trim();
+        if escrito.chars().count() > 80 {
+            return Err(ErrorAcceso::DatoNoValido("buscar"));
+        }
+        // Con letras se busca un nombre; si no, un pedazo de celular.
+        let (texto, digitos) = if escrito.chars().any(char::is_alphabetic) {
+            (escrito, String::new())
+        } else {
+            ("", escrito.chars().filter(char::is_ascii_digit).collect())
+        };
+        if texto.chars().count().max(digitos.len()) < 3 {
+            return Ok(Vec::new());
+        }
+        Ok(self
+            .repositorio
+            .buscar_clientes(&m, texto, &digitos)
+            .await?)
+    }
+
     /// Fuera del horario solo pasa con la advertencia aceptada.
     async fn revisar_hora(
         &self,

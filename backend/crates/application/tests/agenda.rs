@@ -1286,3 +1286,53 @@ async fn el_barbero_anota_el_pago_solo_de_sus_citas() {
     let mia = agenda.anotar_pago("t", B, MIA, Medio::Nequi).await.unwrap();
     assert_eq!(mia.id, MIA);
 }
+
+#[tokio::test]
+async fn buscar_clientes_pide_agendar_y_ver_celulares() {
+    let barbero = |agendar, ver_celular| {
+        con(PermisosBarbero {
+            confirmar: false,
+            ver_celular,
+            agendar,
+        })
+    };
+    for (rol, repo, puede) in [
+        (Rol::Dueno, Repo::default(), true),
+        (Rol::Barbero, barbero(true, true), true),
+        (Rol::Barbero, barbero(true, false), false),
+        (Rol::Barbero, barbero(false, true), false),
+    ] {
+        let (agenda, _) = casos(rol, repo);
+        let respuesta = agenda.buscar_clientes("t", B, "cam").await;
+        assert_eq!(respuesta.is_ok(), puede, "{rol:?}");
+    }
+}
+
+#[tokio::test]
+async fn se_busca_desde_tres_letras_o_numeros() {
+    let (agenda, repo) = casos(Rol::Dueno, Repo::default());
+    for corto in ["", "  ", "ca", "30", "+5 "] {
+        assert!(
+            agenda
+                .buscar_clientes("t", B, corto)
+                .await
+                .unwrap()
+                .is_empty()
+        );
+    }
+    agenda.buscar_clientes("t", B, " Cam ").await.unwrap();
+    agenda.buscar_clientes("t", B, "300 111").await.unwrap();
+    assert_eq!(
+        *repo.buscados.lock().unwrap(),
+        [
+            ("Cam".into(), String::new()),
+            (String::new(), "300111".into())
+        ]
+    );
+    assert!(
+        agenda
+            .buscar_clientes("t", B, &"a".repeat(81))
+            .await
+            .is_err()
+    );
+}

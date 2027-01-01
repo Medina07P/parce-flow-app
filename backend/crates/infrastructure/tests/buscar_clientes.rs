@@ -48,7 +48,9 @@ impl Base {
         .await;
         let sede = id(
             &dueno,
-            format!("INSERT INTO sede (barberia_id, nombre) VALUES ('{barberia}', 'P') RETURNING id"),
+            format!(
+                "INSERT INTO sede (barberia_id, nombre) VALUES ('{barberia}', 'P') RETURNING id"
+            ),
         )
         .await;
         let servicio = id(
@@ -73,9 +75,12 @@ impl Base {
         )
         .await;
         let mut fichas = Vec::new();
-        for (i, (nombre, cuenta)) in [("Santiago", format!("'{cuenta}'")), ("Mateo", "NULL".into())]
-            .into_iter()
-            .enumerate()
+        for (i, (nombre, cuenta)) in [
+            ("Santiago", format!("'{cuenta}'")),
+            ("Mateo", "NULL".into()),
+        ]
+        .into_iter()
+        .enumerate()
         {
             fichas.push(
                 id(
@@ -156,16 +161,22 @@ async fn encuentra_sin_tildes_ordena_y_cada_quien_ve_lo_suyo(
     opciones: PgConnectOptions,
 ) {
     let base = Base::nueva(opciones).await;
-    base.cliente("Andrés", "Peña", "+573001110001", base.suya, 2).await;
-    base.cliente("Leandro", "Ruiz", "+573001110002", base.suya, 9).await;
-    base.cliente("Andrea", "Gil", "+573002220003", base.ajena, 5).await;
+    base.cliente("Andrés", "Peña", "+573001110001", base.suya, 2)
+        .await;
+    base.cliente("Leandro", "Ruiz", "+573001110002", base.suya, 9)
+        .await;
+    base.cliente("Andrea", "Gil", "+573002220003", base.ajena, 5)
+        .await;
 
     // Primero las palabras que empiezan así, la visita más reciente antes; después el resto.
     assert_eq!(
         base.nombres(&base.ana, "AND", "").await,
         ["Andrea Gil", "Andrés Peña", "Leandro Ruiz"]
     );
-    assert_eq!(base.nombres(&base.ana, "andres pen", "").await, ["Andrés Peña"]);
+    assert_eq!(
+        base.nombres(&base.ana, "andres pen", "").await,
+        ["Andrés Peña"]
+    );
     assert_eq!(base.nombres(&base.ana, "", "222").await, ["Andrea Gil"]);
     assert_eq!(
         base.nombres(&base.santi, "and", "").await,

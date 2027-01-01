@@ -2142,6 +2142,51 @@
         }
       }
     },
+    "/v1/barberias/{id}/clientes/buscar": {
+      "post": {
+        "tags": [
+          "agenda"
+        ],
+        "summary": "Es `POST` para que lo escrito no quede en los registros de acceso.",
+        "operationId": "buscar_clientes",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuscarClientePeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClienteSugeridoRespuesta"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/clientes/inasistencias": {
       "post": {
         "tags": [
@@ -4835,6 +4880,17 @@
           "cobrado"
         ]
       },
+      "BuscarClientePeticion": {
+        "type": "object",
+        "required": [
+          "texto"
+        ],
+        "properties": {
+          "texto": {
+            "type": "string"
+          }
+        }
+      },
       "CalificableCodigo": {
         "type": "string",
         "enum": [
@@ -5338,6 +5394,30 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "ClienteSugeridoRespuesta": {
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "apellido",
+          "celular"
+        ],
+        "properties": {
+          "apellido": {
+            "type": "string"
+          },
+          "celular": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
           }
         }
       },
