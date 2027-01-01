@@ -33,16 +33,17 @@ cambio se rechaza con «franja ocupada» y se explica que primero hay que mover 
 
 ## 4. Sin conexión
 
-El pedido de cambio de estado lleva un dato opcional con el momento del toque. El servidor usa ese
-momento para calcular el fin; no acepta uno posterior a su propia hora. Si el dato no llega (una
-pantalla anterior), usa la hora en que recibe el pedido.
+El pedido de cambio de estado lleva un dato opcional: cuántos minutos hace del toque. Así no
+depende del reloj ni de la zona del celular, y no puede quedar en el futuro. Si el dato no llega
+(el toque fue con señal, o es una pantalla anterior), cuenta la hora en que llega el pedido.
 
 ## 5. Cómo se construye
 
 - Sin migración: se recorta el fin de `cita.periodo`. La restricción `cita_sin_cruce` no cambia.
 - La regla del nuevo fin es una función pura en `domain`.
 - La agenda recibe, además de `duracion_min`, los minutos que la cita ocupa de verdad. La pantalla
-  usa ese dato para la hora de fin, los huecos y el aviso de cruce. Una copia guardada sin el dato
+  usa ese dato para la hora de fin, los huecos y el aviso de cruce. El hueco que sale de terminar
+  antes se muestra desde 10 minutos; los demás, desde 20. Una copia guardada sin el dato
   usa `duracion_min`.
 - La disponibilidad en línea calcula el fin de una cita atendida o sin asistencia con la duración acordada, no con
   el fin recortado.
@@ -55,7 +56,7 @@ Una versión anterior de la API funciona con los datos nuevos: ve el hueco como 
 - Dominio, para los dos estados: antes del fin, después del fin, recién empezada y redondeo.
 - Base de datos: anotar en el hueco, cruce con la siguiente, deshacer con y sin cita encima.
 - Reserva en línea: el hueco liberado no se ofrece.
-- Web: la agenda muestra el fin real y el hueco; el envío sin conexión lleva el momento del toque.
+- Web: la agenda muestra el fin real y el hueco; el envío sin conexión dice cuánto hace del toque.
 - `e2e/pantallas.spec.ts`, porque cambia la agenda.
 
 ## 7. Fuera de alcance
