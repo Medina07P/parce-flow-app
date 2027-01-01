@@ -32,7 +32,7 @@ export function Cumpleanos({ barberia }: { barberia: PanelBarberia }) {
                 c.celular,
                 c.entregada
                   ? `Hola ${c.nombre}, ¡feliz cumpleaños!`
-                  : `Hola ${c.nombre}, ¡feliz cumpleaños! En ${barberia.nombre} tienes ${cortesiaEnPalabras(c)} hasta el ${diaLargo(c.hasta)}.`,
+                  : `Hola ${c.nombre}, ¡feliz cumpleaños! En ${barberia.nombre} tienes un regalo: ${cortesiaEnPalabras(c)}. Vale hasta el ${diaLargo(c.hasta)}.`,
               )}
             >
               Escribir por WhatsApp

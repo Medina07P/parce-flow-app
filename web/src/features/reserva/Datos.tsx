@@ -94,7 +94,7 @@ export function PasoDatos({
           <fieldset>
             <legend className="font-bold">Cumpleaños (opcional)</legend>
             <p className="mb-1 text-sm text-suave">
-              {barberia} te da {cortesia} alrededor de tu cumpleaños. Anótalo al menos 7 días antes.
+              Regalo de {barberia} por tu cumpleaños: {cortesia}. Anótalo al menos 7 días antes.
             </p>
             <CampoCumple valor={datos.cumple} cambiar={(cumple) => cambiar({ cumple })} />
           </fieldset>

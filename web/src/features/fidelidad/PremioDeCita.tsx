@@ -100,7 +100,7 @@ export function PremioDeCita({
                 ? `Cortesía entregada: ${c.texto}`
                 : `Cumpleaños: −${pesos(c.valor ?? 0, moneda)}`}
           </p>
-          {!c.aplicado && <p className="text-sm text-suave">Le toca {cortesiaEnPalabras(c)}.</p>}
+          {!c.aplicado && <p className="text-sm text-suave">Le toca: {cortesiaEnPalabras(c)}.</p>}
           {c.aplicado ? (
             <button
               type="button"
