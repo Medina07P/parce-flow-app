@@ -2,13 +2,14 @@ import { CalendarDays, Check, EyeOff, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { ErrorApi } from '../../api/cliente';
-import type { CitaAgenda, DiaAgenda, EstadoCita } from '../../api/tipos';
+import type { CitaAgenda, DiaAgenda, EstadoCita, Medio } from '../../api/tipos';
 import { CopiarEnlace } from '../../componentes/CopiarEnlace';
 import { Estrellas } from '../../componentes/Estrellas';
 import { Hoja } from '../../componentes/Hoja';
 import { Mensaje } from '../../componentes/Mensaje';
 import { esLocal, type CitaVista } from '../../sinConexion/cola';
 import { hora12 } from '../horario/horas';
+import { BotonesMedio } from '../caja/BotonesMedio';
 import { pesos } from '../reserva/textos';
 import { ConfirmarCancelar } from './ConfirmarCancelar';
 import { InsigniaAsiste, InsigniaCita, InsigniaFaltas, InsigniaPorSubir } from './InsigniaCita';
@@ -43,6 +44,8 @@ interface Props {
   enviando: boolean;
   error: ErrorApi | null;
   cambiar: (hacia: EstadoCita) => void;
+  /** Anota el medio de pago. */
+  pagar: (medio: Medio) => void;
   pedirCancelar: () => void;
   cerrar: () => void;
 }
@@ -90,6 +93,7 @@ export function HojaCita(props: Props) {
       {texto}
     </button>
   );
+  const cobra = cita.estado === 'completada' && cita.en_caja && cita.precio > 0;
   const servicios = serviciosDe(cita);
   const datos: [string, ReactNode][] = [
     ['Cuándo', `${tituloDia(cita.fecha, dia.hoy)}, ${hora}`],
@@ -146,6 +150,12 @@ export function HojaCita(props: Props) {
         ))}
       </dl>
       {props.premio}
+      {cobra && (
+        <div className="space-y-2">
+          <p className="font-bold">¿Cómo pagó?</p>
+          <BotonesMedio elegido={cita.medio_pago} ocupado={enviando} elegir={props.pagar} />
+        </div>
+      )}
       {props.gustos}
       <Mensaje error={error} />
       {cita.estrellas != null && (

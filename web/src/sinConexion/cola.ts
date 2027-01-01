@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { ErrorApi, type Opciones } from '../api/cliente';
-import type { CitaAgenda, DiaAgenda, EstadoCita, PeticionCita } from '../api/tipos';
+import type { CitaAgenda, DiaAgenda, EstadoCita, Medio, PeticionCita } from '../api/tipos';
 import { guardar, leer } from './almacen';
 import { ponerEnCopia } from './copias';
 
@@ -14,7 +14,11 @@ export type Pendiente = {
   cita: CitaAgenda;
   /** El servidor no lo aceptó: espera a que la persona decida. */
   rechazo?: { codigo: string; campo?: string };
-} & ({ tipo: 'crear'; cuerpo: PeticionCita } | { tipo: 'estado'; hacia: EstadoCita });
+} & (
+  | { tipo: 'crear'; cuerpo: PeticionCita }
+  | { tipo: 'estado'; hacia: EstadoCita }
+  | { tipo: 'pago'; medio: Medio }
+);
 
 export type CitaVista = CitaAgenda & { por_subir?: boolean };
 
@@ -82,10 +86,13 @@ export function resolver(clave: string, subida: CitaAgenda) {
 function peticion(p: Pendiente): [string, Opciones] {
   const citas = `/barberias/${p.barberia}/citas`;
   const comun = {
-    metodo: 'POST' as const,
+    metodo: 'POST' as 'POST' | 'PUT',
     cabeceras: { 'Idempotency-Key': p.clave },
     espera: 15000,
   };
+  if (p.tipo === 'pago') {
+    return [`${citas}/${p.cita.id}/pago`, { ...comun, metodo: 'PUT', cuerpo: { medio: p.medio } }];
+  }
   return p.tipo === 'crear'
     ? [citas, { ...comun, cuerpo: { ...p.cuerpo, sin_conexion: true } }]
     : [
@@ -143,6 +150,14 @@ export function sincronizar(enviar: Enviar): Promise<number> {
   return corriendo;
 }
 
+/** Cómo queda la cita con un pendiente aplicado. */
+function despues(base: CitaAgenda, p: Pendiente, caja: boolean): Partial<CitaAgenda> {
+  if (p.tipo === 'pago') return { medio_pago: p.medio };
+  if (p.tipo === 'crear') return {};
+  const en_caja = p.hacia === 'completada' && caja;
+  return { estado: p.hacia, en_caja, medio_pago: en_caja ? base.medio_pago : undefined };
+}
+
 /** El día como se ve con lo que falta por subir. */
 export function conPendientes(dia: DiaAgenda, barberia: string, cola: Pendiente[]): DiaAgenda {
   const citas = new Map<string, CitaVista>(dia.citas.map((c) => [c.id, c]));
@@ -151,8 +166,7 @@ export function conPendientes(dia: DiaAgenda, barberia: string, cola: Pendiente[
     if (p.barberia !== barberia || p.rechazo) continue;
     const base = p.tipo === 'crear' ? p.cita : citas.get(p.cita.id);
     if (!base || base.fecha !== dia.fecha) continue;
-    const estado = p.tipo === 'crear' ? base.estado : p.hacia;
-    citas.set(base.id, { ...base, estado, por_subir: true });
+    citas.set(base.id, { ...base, ...despues(base, p, dia.caja), por_subir: true });
     cambio = true;
   }
   if (!cambio) return dia;

@@ -11,6 +11,7 @@ import { Tostada } from '../../componentes/Tostada';
 import { conPendientes, esLocal, useCola } from '../../sinConexion/cola';
 import { PorSubir } from '../../sinConexion/PorSubir';
 import { COLA_SUBIDA, useGuardarSemana } from '../../sinConexion/useSincronizar';
+import { useAnotarPago } from '../caja/useAnotarPago';
 import { NotaDeCita } from '../clientes/NotaDeCita';
 import { ConBarberia } from '../panel/ConBarberia';
 import { InicioPanel } from '../panel/Panel';
@@ -83,6 +84,7 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
     `/barberias/${barberia.id}/agenda${pedida ? `?fecha=${pedida}` : ''}`,
   );
   const { cambiar, enviando, error, olvidar } = useCambiarCita(barberia.id);
+  const pago = useAnotarPago(barberia.id);
   // Lo que se acaba de guardar en otra pantalla se avisa aquí, en la columna de su barbero.
   const llegada = useLocation().state as Llegada | null;
   const [abierta, setAbierta] = useState<Abierta | null>(
@@ -140,10 +142,12 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
   const cita = abierta && datos.citas.find((c) => c.id === abierta.id);
   const cerrar = () => {
     olvidar();
+    pago.olvidar();
     setAbierta(null);
   };
   const abrir = ({ id }: CitaAgenda) => {
     olvidar();
+    pago.olvidar();
     setAbierta({ id, cancelando: false });
     // La hora de la barbería decide qué se puede marcar: se pone al día al abrir.
     recargar();
@@ -294,9 +298,18 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
               />
             )
           }
-          enviando={enviando}
-          error={error}
+          enviando={enviando || pago.enviando}
+          error={error ?? pago.error}
           cerrar={cerrar}
+          pagar={(medio) =>
+            void pago.anotar(cita, medio).then(async (hecho) => {
+              if (!hecho) return;
+              // Si completó la tarjeta, la hoja se queda para avisarle.
+              if (!(await ganoPremio(cita.id))) setAbierta(null);
+              setAviso(hecho);
+              recargar();
+            })
+          }
           pedirCancelar={() => {
             olvidar();
             setAbierta({ id: cita.id, cancelando: true });
@@ -309,8 +322,10 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
               recargar();
             }).then(async (hecho) => {
               if (!hecho) return;
-              // Si completó la tarjeta, la hoja se queda para avisarle.
-              if (!(hacia === 'completada' && (await ganoPremio(cita.id)))) setAbierta(null);
+              // Queda abierta para anotar el pago o para avisar del premio.
+              const cobra = hacia === 'completada' && datos.caja && cita.precio > 0;
+              const gano = hacia === 'completada' && (await ganoPremio(cita.id));
+              if (!cobra && !gano) setAbierta(null);
               setAviso(hecho);
               recargar();
             })
