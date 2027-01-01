@@ -119,6 +119,8 @@ const abrirAtendida = async (page: Page) => {
 const PANTALLAS: Pantalla[] = [
   { ruta: '/entrar', sinSesion: true },
   { ruta: '/' },
+  { ruta: '/', caso: 'sin-barberia' },
+  { ruta: '/crear', caso: 'sin-barberia' },
   { ruta: `${B}/panel` },
   { ruta: `${B}/panel`, caso: 'sin-configurar' },
   { ruta: `${B}/panel`, caso: 'barbero' },

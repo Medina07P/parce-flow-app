@@ -68,6 +68,9 @@ function Datos() {
     <section className="space-y-4">
       <h1 className="text-3xl">Crea tu barbería</h1>
       <p className="text-suave">7 días gratis, sin pedir tarjeta.</p>
+      <Link className="boton w-full" to="/mi">
+        Soy cliente, ir a mi perfil
+      </Link>
       <form className="space-y-4" onSubmit={(e) => void crear(e)}>
         <label className="block font-bold">
           Nombre de tu barbería

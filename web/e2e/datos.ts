@@ -174,7 +174,7 @@ function agenda(rol: 'dueno' | 'barbero') {
   };
 }
 
-export type Caso = 'dueno' | 'barbero' | 'sin-configurar';
+export type Caso = 'dueno' | 'barbero' | 'sin-configurar' | 'sin-barberia';
 
 /** La marca con todo al máximo: descripción sin un solo espacio y las cuatro redes. */
 const MARCA = {
@@ -237,7 +237,10 @@ function respuestas(caso: Caso): Record<string, unknown> {
     paga_hasta: '2026-12-31',
   };
   return {
-    '/v1/yo': { correo: CORREO, es_superadmin: true, barberias: [barberia] },
+    '/v1/yo':
+      caso === 'sin-barberia'
+        ? { correo: CORREO, es_superadmin: false, barberias: [] }
+        : { correo: CORREO, es_superadmin: true, barberias: [barberia] },
     '/v1/barberias/1': { ...barberia, estado: 'en_gracia', moneda: 'COP' },
     '/v1/barberias/1/servicios': vacia ? [] : [SERVICIO, { ...SERVICIO, id: 's2', activo: false }],
     // Dos, para que una cita tenga a quién pasar.

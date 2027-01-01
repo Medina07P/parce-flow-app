@@ -17,7 +17,7 @@ export function Inicio() {
     return (
       <Aviso titulo="Aún no tienes barbería">
         <p>
-          {correo} no tiene ninguna. Créala o pide una invitación al dueño.
+          <span className="break-all">{correo}</span> no tiene ninguna. Créala o pide una invitación al dueño.
         </p>
         <Link className="boton-principal w-full" to="/crear">
           Crear mi barbería
