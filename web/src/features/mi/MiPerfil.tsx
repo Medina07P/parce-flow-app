@@ -3,6 +3,7 @@ import { pedir } from '../../api/cliente';
 import type { CuentaCliente, Yo } from '../../api/tipos';
 import { Confirmar } from '../../componentes/Confirmar';
 import { AvisoError, Cargando } from '../../componentes/Estados';
+import { BotonInstalar } from '../../instalar/BotonInstalar';
 import { useSesion } from '../../sesion/contexto';
 import { Formulario } from '../acceso/Formulario';
 import { Citas } from './Citas';
@@ -33,6 +34,7 @@ function Perfil() {
   return (
     <div className="space-y-8">
       <h1 className="text-3xl">Mi perfil</h1>
+      <BotonInstalar />
       <Citas />
       <MiCorte />
       <MiCuenta cuenta={cuenta.datos} />

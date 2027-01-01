@@ -14,6 +14,7 @@ import { MiTarjeta } from '../fidelidad/MiTarjeta';
 import { BotonGuardar } from '../mi/BotonGuardar';
 import { ComoLlegar } from '../pagina/DatosLocal';
 import { usePaleta } from '../pagina/usePaleta';
+import { BotonInstalar } from '../../instalar/BotonInstalar';
 import { Bloqueo } from '../reserva/Bloqueo';
 import { Boleto, BotonCalendario } from '../reserva/Boleto';
 import { Encabezado } from '../reserva/Encabezado';
@@ -285,6 +286,7 @@ function Vista({
             </a>
           )}
           <AvisarCita codigo={codigo} premios={cita.anuncia_premios} />
+          <BotonInstalar />
           {cita.mapa && <ComoLlegar mapa={cita.mapa} ancho />}
           <BotonCalendario cita={cita} barberia={cita.barberia} enlace={enlaceCita(codigo)} />
           {whatsapp && cita.en_plazo && (
