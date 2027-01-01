@@ -4992,6 +4992,12 @@
           "estado_visto": {
             "$ref": "#/components/schemas/EstadoCitaCodigo",
             "description": "El estado que mostraba la pantalla."
+          },
+          "hace_min": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Cuántos minutos hace del toque, si el pedido esperó sin conexión.",
+            "minimum": 0
           }
         }
       },
@@ -5005,6 +5011,7 @@
           "fecha",
           "hora",
           "duracion_min",
+          "ocupa_min",
           "nombre",
           "apellido",
           "servicio",
@@ -5109,6 +5116,12 @@
           },
           "nota": {
             "type": "string"
+          },
+          "ocupa_min": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Lo que ocupa de verdad en la agenda.",
+            "minimum": 0
           },
           "precio": {
             "type": "integer",

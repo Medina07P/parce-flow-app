@@ -129,3 +129,28 @@ test('el medio de pago se ve pendiente y sube después del estado', async () => 
     expect.objectContaining({ metodo: 'PUT', cuerpo: { medio: 'nequi' } }),
   ]);
 });
+
+test('lo marcado sin conexión dice cuántos minutos hace del toque', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 11, 31, 10, 47));
+  const tocado = new Date(2026, 11, 31, 10, 17).getTime();
+  encolar({ ...marca('k1', cita('c1')), tocado } as Pendiente);
+  const enviar = vi.fn<(ruta: string, opciones: Opciones) => Promise<CitaAgenda>>(async () =>
+    cita('c1', 'completada'),
+  );
+  await sincronizar(enviar);
+  expect(enviar.mock.calls[0][1].cuerpo).toEqual({
+    estado: 'completada',
+    estado_visto: 'confirmada',
+    hace_min: 30,
+  });
+  vi.useRealTimers();
+});
+
+test('mientras sube, la agenda ya muestra el fin real', () => {
+  const tocado = new Date(2026, 11, 31, 10, 17).getTime();
+  const base = { ...cita('c1'), duracion_min: 30, ocupa_min: 30 };
+  const dia = { fecha: '2026-12-31', citas: [base], resumen: {}, caja: false } as never;
+  const vista = conPendientes(dia, '1', [{ ...marca('k1', base), tocado } as Pendiente]);
+  expect(vista.citas[0].ocupa_min).toBe(15);
+});

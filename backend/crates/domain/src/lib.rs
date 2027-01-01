@@ -30,6 +30,7 @@ mod volver;
 pub use admin::{DIAS_DE_PRUEBA, Hechos, MedioPago, Paso, fin_de_prueba, siguiente_paga_hasta};
 pub use agendar::{
     DIAS_AGENDA, afectada, en_horario, fecha_agendable, fecha_atrasada_agendable, hora_agendable,
+    minutos_ocupados,
 };
 pub use aviso::{
     MAX_DIAS_TAREA, Programado, cuando_en_palabras, programar_recordatorio, token_valido,

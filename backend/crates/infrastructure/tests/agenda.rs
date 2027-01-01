@@ -181,6 +181,8 @@ fn orden(cita: Uuid, visto: EstadoCita, hacia: EstadoCita) -> OrdenCambio {
         visto,
         hacia,
         clave: Uuid::new_v4(),
+        hace_min: 0,
+        ocupa: None,
     }
 }
 
@@ -309,6 +311,59 @@ async fn de_dos_cambios_a_la_vez_gana_uno(_: PgPoolOptions, opciones: PgConnectO
     let mut resultados = [a.unwrap(), b.unwrap()];
     resultados.sort_by_key(|r| *r != Resultado::Hecho);
     assert_eq!(resultados, [Resultado::Hecho, Resultado::CambioAntes]);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn atendida_libera_el_resto_y_deshacer_lo_recupera(
+    _: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let base = Base::nueva(opciones).await;
+    ejecutar(&base.dueno, "UPDATE cita SET estado = 'confirmada'".into()).await;
+    // La de Santiago va de 10:00 a 10:30 y termina a las 10:15.
+    let atendida = OrdenCambio {
+        ocupa: Some(15),
+        ..orden(base.cita, EstadoCita::Confirmada, EstadoCita::Completada)
+    };
+    base.repo
+        .cambiar_estado(&base.ana, &atendida)
+        .await
+        .unwrap();
+    let cita = base.repo.cita(&base.ana, base.cita).await.unwrap().unwrap();
+    assert_eq!((cita.duracion_min, cita.ocupa_min), (30, 15));
+
+    // En el hueco cabe un servicio de 15.
+    let mut corta = base.nueva_cita(base.ficha, 615, None);
+    corta.duracion_min = 15;
+    corta.servicios[0].duracion_min = 15;
+    let alta = base.repo.agendar(&base.ana, &corta).await.unwrap();
+    assert!(matches!(alta, AltaPanel::Creada(_)));
+
+    let deshacer = orden(base.cita, EstadoCita::Completada, EstadoCita::Confirmada);
+    assert_eq!(
+        base.repo
+            .cambiar_estado(&base.ana, &deshacer)
+            .await
+            .unwrap(),
+        Resultado::FranjaOcupada
+    );
+    ejecutar(
+        &base.dueno,
+        format!(
+            "UPDATE cita SET estado = 'cancelada' WHERE id = '{}'",
+            creada(alta)
+        ),
+    )
+    .await;
+    assert_eq!(
+        base.repo
+            .cambiar_estado(&base.ana, &deshacer)
+            .await
+            .unwrap(),
+        Resultado::Hecho
+    );
+    let cita = base.repo.cita(&base.ana, base.cita).await.unwrap().unwrap();
+    assert_eq!(cita.ocupa_min, 30);
 }
 
 #[sqlx::test(migrations = "../../migrations")]

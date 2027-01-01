@@ -1528,6 +1528,11 @@ export interface components {
             estado: components["schemas"]["EstadoCitaCodigo"];
             /** @description El estado que mostraba la pantalla. */
             estado_visto: components["schemas"]["EstadoCitaCodigo"];
+            /**
+             * Format: int32
+             * @description Cuántos minutos hace del toque, si el pedido esperó sin conexión.
+             */
+            hace_min?: number;
         };
         /** @description La fecha es `AAAA-MM-DD` y la hora `HH:MM`, en la zona de la barbería. */
         CitaAgendaRespuesta: {
@@ -1565,6 +1570,11 @@ export interface components {
             medio_pago?: null | components["schemas"]["MedioCodigo"];
             nombre: string;
             nota: string;
+            /**
+             * Format: int32
+             * @description Lo que ocupa de verdad en la agenda.
+             */
+            ocupa_min: number;
             /** Format: int64 */
             precio: number;
             /** @description Los nombres juntos: «Corte + Barba». */

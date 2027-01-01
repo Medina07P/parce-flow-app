@@ -90,6 +90,7 @@ fn cita(id: Uuid, barbero: Uuid, minuto: u16, estado: EstadoCita) -> CitaAgenda 
         fecha: Fecha::desde_dias(HOY),
         minuto,
         duracion_min: 30,
+        ocupa_min: 30,
         nombre: "Camila".into(),
         apellido: "Rojas".into(),
         servicio: "Corte".into(),
@@ -131,6 +132,8 @@ struct Repo {
     permiso: Option<(Option<Uuid>, Periodo, EstadoPermiso)>,
     /// Los celulares por los que se preguntó.
     consultados: Mutex<Vec<String>>,
+    /// Lo que cada cambio dejó ocupando la cita.
+    ocupa: Mutex<Vec<Option<u16>>>,
 }
 
 impl Default for Repo {
@@ -153,6 +156,7 @@ impl Default for Repo {
             bloqueos: Vec::new(),
             permiso: None,
             consultados: Mutex::default(),
+            ocupa: Mutex::default(),
         }
     }
 }
@@ -222,8 +226,9 @@ impl RepositorioAgenda for Repo {
     async fn cambiar_estado(
         &self,
         _: &Miembro,
-        _: &OrdenCambio,
+        orden: &OrdenCambio,
     ) -> Result<Resultado, ErrorRepositorio> {
+        self.ocupa.lock().unwrap().push(orden.ocupa);
         *self.cambios.lock().unwrap() += 1;
         Ok(self.resultado)
     }
@@ -319,6 +324,8 @@ fn orden(cita: Uuid, visto: EstadoCita, hacia: EstadoCita) -> OrdenCambio {
         visto,
         hacia,
         clave: Uuid::from_u128(500),
+        hace_min: 0,
+        ocupa: None,
     }
 }
 
@@ -447,6 +454,28 @@ async fn antes_de_la_hora_no_se_marca_la_asistencia() {
         agenda.cambiar("t", B, temprano).await,
         Err(ErrorAcceso::CitaCambio)
     ));
+}
+
+#[tokio::test]
+async fn al_marcar_la_asistencia_se_libera_lo_que_sobro() {
+    // La cita empezó a las 10:45 y son las 11:00.
+    let repo = || Repo {
+        citas: vec![cita(MIA, MI_FICHA, 645, EstadoCita::Confirmada)],
+        ..Repo::default()
+    };
+    for (hacia, hace_min, esperado) in [
+        (EstadoCita::Completada, 0, Some(15)),
+        (EstadoCita::NoAsistio, 5, Some(10)),
+        (EstadoCita::Cancelada, 0, None),
+    ] {
+        let (agenda, repo) = casos(Rol::Dueno, repo());
+        let marcar = OrdenCambio {
+            hace_min,
+            ..orden(MIA, EstadoCita::Confirmada, hacia)
+        };
+        agenda.cambiar("t", B, marcar).await.unwrap();
+        assert_eq!(*repo.ocupa.lock().unwrap(), [esperado], "{hacia:?}");
+    }
 }
 
 #[tokio::test]

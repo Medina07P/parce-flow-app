@@ -89,6 +89,8 @@ pub struct CitaAgendaRespuesta {
     fecha: String,
     hora: String,
     duracion_min: u16,
+    /// Lo que ocupa de verdad en la agenda.
+    ocupa_min: u16,
     nombre: String,
     apellido: String,
     /// Los nombres juntos: «Corte + Barba».
@@ -130,6 +132,7 @@ impl From<CitaAgenda> for CitaAgendaRespuesta {
             fecha: c.fecha.to_string(),
             hora: texto_hora(c.minuto),
             duracion_min: c.duracion_min,
+            ocupa_min: c.ocupa_min,
             nombre: c.nombre,
             apellido: c.apellido,
             servicio: c.servicio,
@@ -270,6 +273,9 @@ pub struct CambioPeticion {
     estado: EstadoCitaCodigo,
     /// El estado que mostraba la pantalla.
     estado_visto: EstadoCitaCodigo,
+    /// Cuántos minutos hace del toque, si el pedido esperó sin conexión.
+    #[serde(default)]
+    hace_min: u32,
 }
 
 /// La fecha es `AAAA-MM-DD` y la hora `HH:MM`, en la zona de la barbería.
@@ -456,6 +462,8 @@ pub async fn cambiar_estado(
         visto: p.estado_visto.into(),
         hacia: p.estado.into(),
         clave,
+        hace_min: p.hace_min,
+        ocupa: None,
     };
     Ok(Json(casos.cambiar(&token, id, orden).await?.into()))
 }
