@@ -88,3 +88,9 @@ test('avisa del descanso y de lo que queda fuera del horario', () => {
     aviso: 'Santiago no trabaja este día.',
   });
 });
+
+test('el tiempo liberado admite otra cita', () => {
+  const citas = [{ ...cita('c1', '10:00', 30, 'completada'), ocupa_min: 15 }];
+  expect(problema(santiago, citas, minutos('10:15'), 15)).toBeNull();
+  expect(problema(santiago, citas, minutos('10:10'), 15)).not.toBeNull();
+});

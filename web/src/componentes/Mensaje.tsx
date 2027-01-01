@@ -80,7 +80,7 @@ const CODIGOS: Record<string, string> = {
   cita_pagada:
     'Esta cita ya se le pagó al barbero. Para cambiarla hay que anular el pago en la caja.',
   saldo_cambio: 'El saldo cambió. Revisa cómo quedó.',
-  franja_ocupada: 'Esa hora ya está ocupada, así que no se puede reactivar.',
+  franja_ocupada: 'Esa hora ya está ocupada. Mueve primero la otra cita.',
 };
 
 export function Mensaje({ error, id }: { error: ErrorApi | null; id?: string }) {

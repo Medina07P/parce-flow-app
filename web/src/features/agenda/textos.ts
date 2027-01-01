@@ -12,6 +12,13 @@ export const textoHora = (m: number) =>
 /** Menos que esto no alcanza para atender a nadie. */
 const HUECO_MINIMO = 20;
 
+/** Lo que salió de terminar antes se muestra aunque sea corto. */
+const HUECO_LIBERADO = 10;
+
+/** Lo que la cita ocupa de verdad; una copia guardada antes del dato trae solo la duración. */
+export const ocupa = (c: Pick<CitaAgenda, 'duracion_min' | 'ocupa_min'>) =>
+  c.ocupa_min ?? c.duracion_min;
+
 export interface Hueco {
   desde: number;
   hasta: number;
@@ -20,22 +27,27 @@ export interface Hueco {
 /** Los tramos libres de cada turno. Una cancelada no ocupa, pero parte el tramo en su hora. */
 export function huecos(
   turnos: { desde: string; hasta: string }[],
-  citas: Pick<CitaAgenda, 'hora' | 'duracion_min' | 'estado'>[],
+  citas: Pick<CitaAgenda, 'hora' | 'duracion_min' | 'ocupa_min' | 'estado'>[],
 ): Hueco[] {
   const ordenadas = [...citas].sort((a, b) => a.hora.localeCompare(b.hora));
   return turnos.flatMap((turno) => {
     const fin = minutos(turno.hasta);
     let desde = minutos(turno.desde);
     const libres: Hueco[] = [];
+    let minimo = HUECO_MINIMO;
     const cortar = (hasta: number) => {
-      if (hasta - desde >= HUECO_MINIMO) libres.push({ desde, hasta });
+      if (hasta - desde >= minimo) libres.push({ desde, hasta });
     };
     for (const cita of ordenadas) {
       const inicio = minutos(cita.hora);
-      const ocupa = cita.estado === 'cancelada' ? 0 : cita.duracion_min;
-      if (inicio >= fin || inicio + ocupa < desde) continue;
+      const dura = cita.estado === 'cancelada' ? 0 : ocupa(cita);
+      if (inicio >= fin || inicio + dura < desde) continue;
       cortar(inicio);
-      desde = Math.max(desde, inicio + ocupa);
+      if (inicio + dura >= desde) {
+        const liberada = cita.estado !== 'cancelada' && dura < cita.duracion_min;
+        minimo = liberada ? HUECO_LIBERADO : HUECO_MINIMO;
+      }
+      desde = Math.max(desde, inicio + dura);
     }
     cortar(fin);
     return libres;

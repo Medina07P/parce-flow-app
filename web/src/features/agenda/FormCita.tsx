@@ -439,6 +439,7 @@ function Formulario({
         fecha: cuerpo.fecha,
         hora: cuerpo.hora,
         duracion_min: total.duracion_min,
+        ocupa_min: total.duracion_min,
         servicio: nombres,
         precio: total.precio,
         nombre: cuerpo.nombre,

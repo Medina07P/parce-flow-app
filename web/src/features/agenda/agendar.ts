@@ -1,6 +1,6 @@
 import type { CitaAgenda, ColumnaAgenda } from '../../api/tipos';
 import { hora12 } from '../horario/horas';
-import { minutos, textoHora } from './textos';
+import { minutos, ocupa, textoHora } from './textos';
 
 /** Cada cuánto se sugiere una hora. */
 const SEPARACION = 30;
@@ -37,13 +37,13 @@ export function problema(
       c.id !== sin &&
       c.barbero_id === barbero.id &&
       c.estado !== 'cancelada' &&
-      inicio < minutos(c.hora) + c.duracion_min &&
+      inicio < minutos(c.hora) + ocupa(c) &&
       fin > minutos(c.hora),
   );
   if (cruce) {
     const desde = minutos(cruce.hora);
     return {
-      grave: `Se cruza con ${cruce.nombre}, ${reloj(desde)} a ${reloj(desde + cruce.duracion_min)}`,
+      grave: `Se cruza con ${cruce.nombre}, ${reloj(desde)} a ${reloj(desde + ocupa(cruce))}`,
     };
   }
   const permiso = barbero.permisos.find((p) => pisa(inicio, fin, p));
