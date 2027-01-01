@@ -68,15 +68,6 @@ test('si falla lo dice y deja reintentar', async () => {
   expect(pedir()).not.toBeNull();
 });
 
-test('mientras está, la web instalada abre en esta cita', () => {
-  document.head.innerHTML = '<link rel="manifest" href="/manifest.webmanifest">';
-  const manifiesto = () => document.querySelector('link[rel="manifest"]')?.getAttribute('href');
-  const { unmount } = render(<AvisarCita codigo="abc" />);
-  expect(manifiesto()).toBe('/manifest-cita.webmanifest');
-  unmount();
-  expect(manifiesto()).toBe('/manifest.webmanifest');
-});
-
 const CITA = {
   slug: 'el-corte',
   barberia: 'El Corte',

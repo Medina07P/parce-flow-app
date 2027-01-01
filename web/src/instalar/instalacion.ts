@@ -18,7 +18,20 @@ function guardar(evento: Event) {
   avisar();
 }
 
+/** Dónde abre el icono de la app instalada desde una barbería o una cita. */
+export const INICIO = 'instalar:inicio';
+export const vuelveA = (ruta: string) => /^\/(b\/|c#)/.test(ruta);
+
+export function esIPhone() {
+  const agente = navigator.userAgent;
+  // El iPad se presenta como un Mac con pantalla táctil.
+  return /iPhone|iPad|iPod/.test(agente) || (/Macintosh/.test(agente) && navigator.maxTouchPoints > 1);
+}
+
 function yaInstalada() {
+  const ruta = window.location.pathname + window.location.hash;
+  if (vuelveA(ruta)) localStorage.setItem(INICIO, ruta);
+  else localStorage.removeItem(INICIO);
   permiso = null;
   instalada = true;
   avisar();
@@ -52,9 +65,7 @@ export function modo(): Modo {
   // Los navegadores de dentro de otra app no instalan.
   if (/FBAN|FBAV|Instagram|WhatsApp|TikTok|musical_ly|Line\/|; wv\)/.test(agente)) return 'dentro';
   if (permiso) return 'cuadro';
-  // El iPad se presenta como un Mac con pantalla táctil.
-  if (/iPhone|iPad|iPod/.test(agente) || (/Macintosh/.test(agente) && navigator.maxTouchPoints > 1))
-    return 'iphone';
+  if (esIPhone()) return 'iphone';
   return /Android/.test(agente) ? 'android' : null;
 }
 

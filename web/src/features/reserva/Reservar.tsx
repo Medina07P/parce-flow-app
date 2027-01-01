@@ -21,10 +21,13 @@ import { claveNueva } from '../../api/clave';
 import { diaCorto, MAX_SERVICIOS, pesos, totales } from './textos';
 import { Tiquete } from './Tiquete';
 import { usePublico } from './usePublico';
+import { useManifiestoDePagina } from '../../instalar/pagina';
 
 /** La página pública `/b/{slug}`: sin sesión y con el nombre de la barbería, no la marca. */
 export function Reservar() {
   const { slug = '' } = useParams();
+  // Instalada desde aquí, abre las reservas de esta barbería.
+  useManifiestoDePagina();
   const ruta = `/publico/barberias/${encodeURIComponent(slug)}`;
   const [portada, recargar] = usePublico<PortadaPublica>(ruta);
   const datos = portada.estado === 'listo' ? portada.datos : null;

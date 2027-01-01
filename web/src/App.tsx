@@ -47,14 +47,19 @@ import { Reservar } from './features/reserva/Reservar';
 import type { Auth } from './sesion/auth';
 import { ProveedorSesion, useSesion } from './sesion/contexto';
 import { ControlTema } from './tema/ControlTema';
+import { AvisoInstalar, IconoInstalar } from './instalar/BotonInstalar';
+import { Abrir } from './instalar/pagina';
 
 /** El encabezado con la marca, para todo lo que no es la página de reservas. */
 function ConMarca() {
   return (
     <div className="group/marco">
-      <header className="mx-auto flex max-w-md items-center justify-between p-4 min-[900px]:group-has-data-ancha/marco:max-w-6xl">
+      <header className="mx-auto flex max-w-md flex-wrap items-center justify-between gap-2 p-4 min-[900px]:group-has-data-ancha/marco:max-w-6xl">
         <Logo />
-        <ControlTema />
+        <span className="ml-auto flex items-center gap-2">
+          <IconoInstalar />
+          <ControlTema />
+        </span>
       </header>
       {/* La agenda pide más ancho y el menú del panel, espacio abajo. Con menú, «Salir» está solo
           en «Más». */}
@@ -89,7 +94,9 @@ export function Rutas() {
   return (
     <>
       <AvisoSinConexion />
+      <AvisoInstalar />
       <Routes>
+        <Route path="/abrir" element={<Abrir />} />
         <Route element={<DeCliente />}>
           <Route path="/b/:slug" element={<Reservar />} />
           <Route path="/b/:slug/con/:barbero" element={<PaginaBarbero />} />
