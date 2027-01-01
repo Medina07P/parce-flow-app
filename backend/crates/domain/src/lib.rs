@@ -3,6 +3,7 @@
 mod admin;
 mod agendar;
 mod aviso;
+mod caja;
 mod calificacion;
 mod catalogo;
 mod cita;
@@ -33,6 +34,7 @@ pub use agendar::{
 pub use aviso::{
     MAX_DIAS_TAREA, Programado, cuando_en_palabras, programar_recordatorio, token_valido,
 };
+pub use caja::{BaseComision, Medio, Totales, porcentajes_validos, totales};
 pub use calificacion::{
     Calificable, MAX_COMENTARIO, PLAZO_CALIFICAR_DIAS, POR_PAGINA_PANEL, POR_PAGINA_PUBLICA,
     calificable, estrellas_validas, leer_comentario,

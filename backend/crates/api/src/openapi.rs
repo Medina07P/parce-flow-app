@@ -1,8 +1,8 @@
 use utoipa::OpenApi;
 
 use crate::{
-    admin, agenda, avisos, calificaciones, catalogo, clientes, corte, cuentas, enlace, fidelidad,
-    identidad, invitar, pagina, permisos, portafolio, publico, registro,
+    admin, agenda, avisos, caja, calificaciones, catalogo, clientes, corte, cuentas, enlace,
+    fidelidad, identidad, invitar, pagina, permisos, portafolio, publico, registro,
 };
 
 #[derive(OpenApi)]
@@ -55,6 +55,9 @@ use crate::{
         clientes::nota_de_cita,
         clientes::guardar_nota_de_cita,
         clientes::anonimizar,
+        caja::ajustes,
+        caja::guardar,
+        caja::dia_de_caja,
         fidelidad::programa,
         fidelidad::guardar_programa,
         fidelidad::de_cita,

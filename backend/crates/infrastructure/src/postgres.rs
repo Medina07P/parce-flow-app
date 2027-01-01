@@ -14,6 +14,7 @@ mod agenda;
 mod avisos;
 mod avisos_equipo;
 mod borrados;
+mod caja;
 mod calificaciones;
 mod catalogo;
 mod clientes;

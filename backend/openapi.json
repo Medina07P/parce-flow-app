@@ -1141,6 +1141,116 @@
         }
       }
     },
+    "/v1/barberias/{id}/caja": {
+      "get": {
+        "tags": [
+          "caja"
+        ],
+        "operationId": "ajustes",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AjustesCajaDato"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "caja"
+        ],
+        "operationId": "guardar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AjustesCajaDato"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AjustesCajaDato"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/caja/dia": {
+      "get": {
+        "tags": [
+          "caja"
+        ],
+        "operationId": "dia_de_caja",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fecha",
+            "in": "query",
+            "description": "Sin ella, hoy.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiaCajaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/calificaciones": {
       "get": {
         "tags": [
@@ -4026,6 +4136,28 @@
           }
         }
       },
+      "AjustesCajaDato": {
+        "type": "object",
+        "required": [
+          "activa",
+          "base",
+          "porcentajes"
+        ],
+        "properties": {
+          "activa": {
+            "type": "boolean"
+          },
+          "base": {
+            "$ref": "#/components/schemas/BaseCodigo"
+          },
+          "porcentajes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PorcentajeDato"
+            }
+          }
+        }
+      },
       "AjustesPeticion": {
         "type": "object",
         "required": [
@@ -4480,6 +4612,13 @@
             ]
           }
         }
+      },
+      "BaseCodigo": {
+        "type": "string",
+        "enum": [
+          "completo",
+          "cobrado"
+        ]
       },
       "CalificableCodigo": {
         "type": "string",
@@ -4959,6 +5098,43 @@
           }
         }
       },
+      "CobroDato": {
+        "type": "object",
+        "required": [
+          "cita_id",
+          "hora",
+          "nombre",
+          "apellido",
+          "servicio",
+          "barbero",
+          "precio"
+        ],
+        "properties": {
+          "apellido": {
+            "type": "string"
+          },
+          "barbero": {
+            "type": "string"
+          },
+          "cita_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "hora": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "precio": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "servicio": {
+            "type": "string"
+          }
+        }
+      },
       "ColumnaRespuesta": {
         "type": "object",
         "required": [
@@ -5068,6 +5244,38 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "CuentaBarberoDato": {
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "atendidas",
+          "cobrado",
+          "comision"
+        ],
+        "properties": {
+          "atendidas": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "cobrado": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "comision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
           }
         }
       },
@@ -5286,6 +5494,44 @@
           },
           "zona_horaria": {
             "type": "string"
+          }
+        }
+      },
+      "DiaCajaRespuesta": {
+        "type": "object",
+        "required": [
+          "fecha",
+          "hoy",
+          "total",
+          "medios",
+          "sin_anotar",
+          "barberos"
+        ],
+        "properties": {
+          "barberos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CuentaBarberoDato"
+            }
+          },
+          "fecha": {
+            "type": "string"
+          },
+          "hoy": {
+            "type": "string"
+          },
+          "medios": {
+            "$ref": "#/components/schemas/MediosDato"
+          },
+          "sin_anotar": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CobroDato"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -5915,6 +6161,33 @@
             "type": "boolean"
           },
           "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "MediosDato": {
+        "type": "object",
+        "required": [
+          "efectivo",
+          "nequi",
+          "daviplata",
+          "tarjeta"
+        ],
+        "properties": {
+          "daviplata": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "efectivo": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nequi": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tarjeta": {
             "type": "integer",
             "format": "int64"
           }
@@ -6739,6 +7012,32 @@
           },
           "ultima_visita": {
             "type": "string"
+          }
+        }
+      },
+      "PorcentajeDato": {
+        "type": "object",
+        "required": [
+          "barbero_id",
+          "porcentaje"
+        ],
+        "properties": {
+          "barbero_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "porcentaje": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "servicio_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Sin servicio es el general del barbero."
           }
         }
       },

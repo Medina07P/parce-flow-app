@@ -2,7 +2,7 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 
 use application::{
-    Administracion, Agenda, AlmacenDeImagenes, Aviso, Avisos, AvisosDeNegocio, AvisosEquipo,
+    Administracion, Agenda, AlmacenDeImagenes, Aviso, Avisos, AvisosDeNegocio, AvisosEquipo, Caja,
     Calificaciones, Catalogo, Clientes, CorteDeCita, Cuentas, Enlaces, Entrega, EnviadorDeAvisos,
     ErrorAviso, Fidelidad, FirmaDeEnlaces, Identidades, Invitar, PaginaLocal, Permisos, Portafolio,
     ProgramadorDeFinDePrueba, ProgramadorDePremios, ProgramadorDeRecordatorios,
@@ -286,6 +286,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         identidades.clone(),
         Arc::new(RepositorioPostgres::new(base.clone())),
     );
+    let caja = Caja::new(
+        identidades.clone(),
+        Arc::new(RepositorioPostgres::new(base.clone())),
+    );
     let avisos_equipo = AvisosEquipo::new(
         identidades.clone(),
         Arc::new(RepositorioPostgres::new(base)),
@@ -302,6 +306,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     )
     .merge(api::clientes(Arc::new(clientes)))
     .merge(api::fidelidad(Arc::new(fidelidad)))
+    .merge(api::caja(Arc::new(caja)))
     .merge(api::invitar(Arc::new(invitar)))
     .merge(api::portafolio(Arc::new(portafolio)))
     .merge(api::pagina(Arc::new(pagina)))

@@ -4,6 +4,7 @@ mod admin;
 mod agenda;
 mod avisos;
 mod borde;
+mod caja;
 mod calificaciones;
 mod catalogo;
 mod clientes;
@@ -39,6 +40,7 @@ struct Salud {
 
 pub use avisos::{VerificaTareas, avisos, avisos_admin, avisos_equipo};
 pub use borde::{Salida, borde, borde_con};
+pub use caja::caja;
 pub use calificaciones::calificaciones;
 pub use clientes::clientes;
 pub use corte::corte;

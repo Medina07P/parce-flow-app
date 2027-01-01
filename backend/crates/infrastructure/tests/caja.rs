@@ -1,5 +1,8 @@
 //! Caja (spec 22): las comisiones las calcula la base.
 
+use application::{AjustesCaja, Miembro, Porcentaje, RepositorioCaja};
+use domain::{BaseComision, Fecha, Rol};
+use infrastructure::postgres::RepositorioPostgres;
 use sqlx::AssertSqlSafe;
 use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions};
 use uuid::Uuid;
@@ -234,4 +237,56 @@ async fn el_barbero_solo_ve_sus_porcentajes(_grupo: PgPoolOptions, opciones: PgC
         .await
         .unwrap();
     assert!(activa, "todo el equipo sabe si está encendida");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn guarda_los_ajustes_y_lista_los_cobros_del_dia(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let l = local(opciones.clone(), false).await;
+    let usuario: Uuid = valor(
+        &l.pool,
+        "INSERT INTO usuario (correo) VALUES ('ana@b.co') RETURNING id".into(),
+    )
+    .await;
+    hacer(
+        &l.pool,
+        format!(
+            "INSERT INTO membresia (barberia_id, correo, usuario_id, rol)
+             VALUES ('{}', 'ana@b.co', '{usuario}', 'dueno')",
+            l.barberia
+        ),
+    )
+    .await;
+    let repo = RepositorioPostgres::new(como_api(opciones).await);
+    let dia = Fecha::desde_iso("2026-03-02").unwrap();
+    let m = Miembro {
+        usuario_id: usuario,
+        barberia_id: l.barberia,
+        rol: Rol::Dueno,
+        hoy: dia,
+        minuto: 0,
+    };
+    let mut ajustes = AjustesCaja {
+        activa: true,
+        base: BaseComision::Cobrado,
+        porcentajes: vec![Porcentaje {
+            barbero: l.barbero,
+            servicio: None,
+            porcentaje: 40,
+        }],
+    };
+    assert!(repo.guardar_caja(&m, &ajustes, false).await.unwrap());
+    let leidos = repo.ajustes_de_caja(&m).await.unwrap();
+    assert_eq!((leidos.activa, leidos.porcentajes.len()), (true, 1));
+
+    let cita = l.cita(9, &[l.corte]).await;
+    l.estado(cita, "completada").await;
+    let cobros = repo.cobros(&m, dia).await.unwrap();
+    assert_eq!(cobros.len(), 1);
+    assert_eq!((cobros[0].precio, cobros[0].comision), (20000, 8000));
+
+    ajustes.porcentajes[0].servicio = Some(Uuid::new_v4());
+    assert!(!repo.guardar_caja(&m, &ajustes, false).await.unwrap());
 }
