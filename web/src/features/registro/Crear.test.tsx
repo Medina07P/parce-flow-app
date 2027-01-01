@@ -41,6 +41,14 @@ test('crea la barbería con el enlace sugerido', async () => {
   });
 });
 
+test('quien entró por error puede irse a su perfil de cliente', async () => {
+  apiFalsa({ '/v1/yo': [200, NADIE] });
+  montar('/crear', authFalsa(ANA));
+
+  const enlace = await screen.findByRole('link', { name: 'Soy cliente, ir a mi perfil' });
+  expect(enlace.getAttribute('href')).toBe('/mi');
+});
+
 test('sin sesión ofrece entrar o crear la cuenta', async () => {
   montar('/crear', authFalsa(null));
   await screen.findByText(/Crea tu cuenta para abrir tu barbería/);
