@@ -2779,6 +2779,154 @@
         }
       }
     },
+    "/v1/barberias/{id}/volver": {
+      "get": {
+        "tags": [
+          "invitar"
+        ],
+        "operationId": "lista",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitarRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "invitar"
+        ],
+        "operationId": "encender",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitarPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitarRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/volver/{cliente}": {
+      "post": {
+        "tags": [
+          "invitar"
+        ],
+        "operationId": "escribir",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cliente",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitarRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "invitar"
+        ],
+        "operationId": "quitar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cliente",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitarRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/fotos/{nombre}": {
       "get": {
         "tags": [
@@ -5676,6 +5824,45 @@
           }
         }
       },
+      "InvitarPeticion": {
+        "type": "object",
+        "required": [
+          "activo"
+        ],
+        "properties": {
+          "activo": {
+            "type": "boolean"
+          }
+        }
+      },
+      "InvitarRespuesta": {
+        "type": "object",
+        "required": [
+          "activo",
+          "avisos_mes",
+          "reservaron_mes",
+          "clientes"
+        ],
+        "properties": {
+          "activo": {
+            "type": "boolean"
+          },
+          "avisos_mes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "clientes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PorInvitarDato"
+            }
+          },
+          "reservaron_mes": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "JornadaDato": {
         "type": "object",
         "description": "Turno de un día, de 0 (lunes) a 6 (domingo). Las horas son `HH:MM`.",
@@ -6510,6 +6697,48 @@
           "ver_celular": {
             "type": "boolean",
             "description": "Ver el celular del cliente y escribirle."
+          }
+        }
+      },
+      "PorInvitarDato": {
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "celular",
+          "ultima_visita",
+          "cada_dias"
+        ],
+        "properties": {
+          "bloqueo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`horario`, `reciente` o `enviado`."
+          },
+          "cada_dias": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "celular": {
+            "type": "string"
+          },
+          "codigo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "ultima_visita": {
+            "type": "string"
           }
         }
       },

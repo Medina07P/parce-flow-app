@@ -272,7 +272,7 @@ async fn el_dueno_ve_escribe_y_apaga(_grupo: PgPoolOptions, opciones: PgConnectO
     // El barbero no ve nada.
     let barbero = Miembro {
         rol: Rol::Barbero,
-        ..m.clone()
+        ..m
     };
     assert!(panel.datos(&barbero).await.unwrap().clientes.is_empty());
 

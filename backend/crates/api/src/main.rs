@@ -4,7 +4,7 @@ use std::sync::Arc;
 use application::{
     Administracion, Agenda, AlmacenDeImagenes, Aviso, Avisos, AvisosDeNegocio, AvisosEquipo,
     Calificaciones, Catalogo, Clientes, CorteDeCita, Cuentas, Enlaces, Entrega, EnviadorDeAvisos,
-    ErrorAviso, Fidelidad, FirmaDeEnlaces, Identidades, PaginaLocal, Permisos, Portafolio,
+    ErrorAviso, Fidelidad, FirmaDeEnlaces, Identidades, Invitar, PaginaLocal, Permisos, Portafolio,
     ProgramadorDeFinDePrueba, ProgramadorDePremios, ProgramadorDeRecordatorios,
     ProgramadorDeVolver, Registro, RegistroDeBorrados, Reservas, SenalDeCambios, SinSenal, Tarea,
     Volver,
@@ -235,7 +235,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         )
         .con_prueba(negocio.clone())
         .con_premios(publico.clone(), premios)
-        .con_volver(publico.clone(), volver),
+        .con_volver(publico.clone(), volver.clone()),
+    );
+    let invitar = Invitar::new(
+        identidades.clone(),
+        Arc::new(RepositorioPostgres::new(base.clone())),
+        volver,
+        firma.clone(),
+        Arc::new(RelojSistema),
     );
     let administracion = Administracion::new(
         identidades.clone(),
@@ -295,6 +302,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     )
     .merge(api::clientes(Arc::new(clientes)))
     .merge(api::fidelidad(Arc::new(fidelidad)))
+    .merge(api::invitar(Arc::new(invitar)))
     .merge(api::portafolio(Arc::new(portafolio)))
     .merge(api::pagina(Arc::new(pagina)))
     .merge(api::calificaciones(Arc::new(calificaciones)))
