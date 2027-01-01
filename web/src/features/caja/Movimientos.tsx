@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react';
+import { Trash2, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import type { Movimiento } from '../../api/tipos';
 import { useEnvio } from '../../api/useEnvio';
@@ -56,7 +56,11 @@ export function Movimientos({
                 }
                 onClick={() => setQuitando(m)}
               >
-                <Trash2 aria-hidden size={18} />
+                {m.tipo === 'pago' ? (
+                  <Undo2 aria-hidden size={18} />
+                ) : (
+                  <Trash2 aria-hidden size={18} />
+                )}
               </button>
             )}
           </span>

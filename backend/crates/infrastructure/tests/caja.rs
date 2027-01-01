@@ -491,6 +491,23 @@ async fn el_barbero_solo_lee_sus_vales_y_pagos(_grupo: PgPoolOptions, opciones: 
     )
     .await;
 
+    let repo = RepositorioPostgres::new(como_api(opciones.clone()).await);
+    let barbero = Miembro {
+        usuario_id: usuario,
+        barberia_id: l.barberia,
+        rol: Rol::Barbero,
+        hoy: Fecha::desde_iso("2026-03-02").unwrap(),
+        minuto: 0,
+    };
+    assert_eq!(repo.mi_ficha(&barbero).await.unwrap(), Some(l.barbero));
+    let mio = &repo.pendientes(&barbero, Some(l.barbero)).await.unwrap()[0];
+    assert_eq!((mio.comision, mio.vales), (0, 0), "ya se le pagó");
+    let pagos = repo
+        .movimientos(&barbero, FiltroMovimientos::UltimosPagos(l.barbero))
+        .await
+        .unwrap();
+    assert_eq!((pagos.len(), pagos[0].valor), (1, 7000));
+
     let api = como_api(opciones).await;
     let mut tx = api.begin().await.unwrap();
     sqlx::query(
