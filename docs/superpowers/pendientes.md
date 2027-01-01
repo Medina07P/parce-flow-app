@@ -10,6 +10,9 @@ Lo que se decidió dejar para después. Al aplazar algo, se anota aquí con su o
 | Probar en celular «Atendida» y «No asistió» antes del fin, con y sin señal | Spec 23: ver la hora de fin, el hueco, anotar con «Ahora» y «Deshacer» |
 | Decidir el APK para Android | Se recomendó TWA en vez del Capacitor del [ADR 003](../adr/003-capacitor.md); sin decidir. Lo que se decida se registra en un ADR |
 
+| Sugerir el servicio que suele pedir el cliente | Spec 24: al elegirlo en «Nueva cita» |
+| Buscar un cliente sin conexión | Spec 24: sin señal no se sugiere nada |
+| Probar en celular la búsqueda de clientes al agendar | Spec 24: con el dueño y con un barbero que vea celulares; nombre, celular y el teclado abierto |
 | Ofrecer en línea el tiempo liberado | Spec 23: por ahora solo lo usa el equipo |
 | Empezar una cita antes de su hora | Spec 23: si el cliente llega temprano, no se adelanta |
 
