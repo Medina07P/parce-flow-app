@@ -6,6 +6,7 @@ use async_trait::async_trait;
 use domain::{Cortesia, Fecha, Programa};
 use uuid::Uuid;
 
+use super::agenda::es_pagada;
 use super::catalogo::{abrir, cerrar};
 use super::{RepositorioPostgres, fallo};
 
@@ -36,6 +37,14 @@ fn resultado(codigo: &str) -> ResultadoPremio {
         "hecho" => ResultadoPremio::Hecho,
         "no_existe" => ResultadoPremio::NoExiste,
         _ => ResultadoPremio::NoDisponible,
+    }
+}
+
+fn o_pagada(r: Result<String, sqlx::Error>) -> Result<ResultadoPremio, ErrorRepositorio> {
+    match r {
+        Ok(codigo) => Ok(resultado(&codigo)),
+        Err(e) if es_pagada(&e) => Ok(ResultadoPremio::Pagada),
+        Err(e) => Err(fallo(e)),
     }
 }
 
@@ -202,11 +211,11 @@ impl RepositorioFidelidad for RepositorioPostgres {
         cita: Uuid,
     ) -> Result<ResultadoPremio, ErrorRepositorio> {
         let mut tx = abrir(self, m).await?;
-        let codigo = sqlx::query_scalar!(r#"SELECT aplicar_premio($1) AS "r!""#, cita)
-            .fetch_one(&mut *tx)
-            .await
-            .map_err(fallo)?;
-        let r = resultado(&codigo);
+        let r = o_pagada(
+            sqlx::query_scalar!(r#"SELECT aplicar_premio($1) AS "r!""#, cita)
+                .fetch_one(&mut *tx)
+                .await,
+        )?;
         if r == ResultadoPremio::Hecho {
             cerrar(tx, m, "premio_aplicado", cita).await?;
         }
@@ -219,11 +228,11 @@ impl RepositorioFidelidad for RepositorioPostgres {
         cita: Uuid,
     ) -> Result<ResultadoPremio, ErrorRepositorio> {
         let mut tx = abrir(self, m).await?;
-        let codigo = sqlx::query_scalar!(r#"SELECT quitar_premio($1) AS "r!""#, cita)
-            .fetch_one(&mut *tx)
-            .await
-            .map_err(fallo)?;
-        let r = resultado(&codigo);
+        let r = o_pagada(
+            sqlx::query_scalar!(r#"SELECT quitar_premio($1) AS "r!""#, cita)
+                .fetch_one(&mut *tx)
+                .await,
+        )?;
         if r == ResultadoPremio::Hecho {
             cerrar(tx, m, "premio_quitado", cita).await?;
         }
@@ -299,11 +308,11 @@ impl RepositorioFidelidad for RepositorioPostgres {
         cita: Uuid,
     ) -> Result<ResultadoPremio, ErrorRepositorio> {
         let mut tx = abrir(self, m).await?;
-        let codigo = sqlx::query_scalar!(r#"SELECT aplicar_cortesia($1) AS "r!""#, cita)
-            .fetch_one(&mut *tx)
-            .await
-            .map_err(fallo)?;
-        let r = resultado(&codigo);
+        let r = o_pagada(
+            sqlx::query_scalar!(r#"SELECT aplicar_cortesia($1) AS "r!""#, cita)
+                .fetch_one(&mut *tx)
+                .await,
+        )?;
         if r == ResultadoPremio::Hecho {
             cerrar(tx, m, "cortesia_aplicada", cita).await?;
         }
@@ -316,11 +325,11 @@ impl RepositorioFidelidad for RepositorioPostgres {
         cita: Uuid,
     ) -> Result<ResultadoPremio, ErrorRepositorio> {
         let mut tx = abrir(self, m).await?;
-        let codigo = sqlx::query_scalar!(r#"SELECT quitar_cortesia($1) AS "r!""#, cita)
-            .fetch_one(&mut *tx)
-            .await
-            .map_err(fallo)?;
-        let r = resultado(&codigo);
+        let r = o_pagada(
+            sqlx::query_scalar!(r#"SELECT quitar_cortesia($1) AS "r!""#, cita)
+                .fetch_one(&mut *tx)
+                .await,
+        )?;
         if r == ResultadoPremio::Hecho {
             cerrar(tx, m, "cortesia_quitada", cita).await?;
         }

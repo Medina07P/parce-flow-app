@@ -88,6 +88,8 @@ pub enum Resultado {
     Repetido,
     CambioAntes,
     FranjaOcupada,
+    /// Ya se le pagó al barbero.
+    Pagada,
 }
 
 /// Lo que la pantalla mostraba de la cita.

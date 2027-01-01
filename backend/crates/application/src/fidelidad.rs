@@ -78,6 +78,7 @@ pub enum ResultadoPremio {
     Hecho,
     NoExiste,
     NoDisponible,
+    Pagada,
 }
 
 #[async_trait]
@@ -212,6 +213,7 @@ impl Fidelidad {
             ResultadoPremio::Hecho => {}
             ResultadoPremio::NoExiste => return Err(ErrorAcceso::NoEncontrada),
             ResultadoPremio::NoDisponible => return Err(ErrorAcceso::CitaCambio),
+            ResultadoPremio::Pagada => return Err(ErrorAcceso::CitaPagada),
         }
         let estado = r.de_cita(&m, cita).await?;
         estado.ok_or(ErrorAcceso::NoEncontrada)

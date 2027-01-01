@@ -299,6 +299,7 @@ impl Agenda {
             Resultado::Hecho | Resultado::Repetido => {}
             Resultado::CambioAntes => return Err(ErrorAcceso::CitaCambio),
             Resultado::FranjaOcupada => return Err(ErrorAcceso::FranjaOcupada),
+            Resultado::Pagada => return Err(ErrorAcceso::CitaPagada),
         }
         self.avisar(&m).await;
         if matches!(resultado, Resultado::Hecho) && orden.hacia == EstadoCita::Cancelada {

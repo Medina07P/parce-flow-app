@@ -1,9 +1,9 @@
 //! Caja (spec 22): las comisiones las calcula la base.
 
 use application::{
-    AjustesCaja, Miembro, Porcentaje, RepositorioAgenda, RepositorioCaja, Resultado,
+    AjustesCaja, Miembro, OrdenCambio, Porcentaje, RepositorioAgenda, RepositorioCaja, Resultado,
 };
-use domain::{BaseComision, Fecha, Medio, Rol};
+use domain::{BaseComision, EstadoCita, Fecha, Medio, Rol};
 use infrastructure::postgres::RepositorioPostgres;
 use sqlx::AssertSqlSafe;
 use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions};
@@ -372,7 +372,11 @@ impl Local {
             .execute(&self.pool)
             .await
             .err()
-            .and_then(|e| e.as_database_error().and_then(|d| d.code()).map(|c| c.into_owned()))
+            .and_then(|e| {
+                e.as_database_error()
+                    .and_then(|d| d.code())
+                    .map(|c| c.into_owned())
+            })
     }
 }
 
@@ -448,10 +452,7 @@ async fn solo_se_anula_el_ultimo_pago(_grupo: PgPoolOptions, opciones: PgConnect
 }
 
 #[sqlx::test(migrations = "../../migrations")]
-async fn el_barbero_solo_lee_sus_vales_y_pagos(
-    _grupo: PgPoolOptions,
-    opciones: PgConnectOptions,
-) {
+async fn el_barbero_solo_lee_sus_vales_y_pagos(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
     let l = local(opciones.clone(), true).await;
     let cita = l.cita(9, &[l.corte]).await;
     l.estado(cita, "completada").await;
@@ -506,13 +507,12 @@ async fn el_barbero_solo_lee_sus_vales_y_pagos(
     .await
     .unwrap();
     assert_eq!(vistos, (1, 1), "su vale y su pago, no el gasto");
-    let pagar: String = sqlx::query_scalar(
-        "SELECT pagar_barbero($1, 1, 0, 'efectivo', gen_random_uuid())",
-    )
-    .bind(l.barbero)
-    .fetch_one(&mut *tx)
-    .await
-    .unwrap();
+    let pagar: String =
+        sqlx::query_scalar("SELECT pagar_barbero($1, 1, 0, 'efectivo', gen_random_uuid())")
+            .bind(l.barbero)
+            .fetch_one(&mut *tx)
+            .await
+            .unwrap();
     assert_eq!(pagar, "no_existe");
     let gasto = sqlx::query(
         "INSERT INTO caja_salida (barberia_id, tipo, valor, medio, clave)
@@ -521,4 +521,31 @@ async fn el_barbero_solo_lee_sus_vales_y_pagos(
     .execute(&mut *tx)
     .await;
     assert!(gasto.is_err());
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn desmarcar_una_cita_pagada_responde_pagada(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let l = local(opciones.clone(), true).await;
+    let cita = l.cita(9, &[l.corte]).await;
+    l.estado(cita, "completada").await;
+    assert_eq!(l.pagar(10000, 0, Uuid::new_v4()).await, "hecho");
+    let repo = RepositorioPostgres::new(como_api(opciones).await);
+    let m = Miembro {
+        usuario_id: Uuid::new_v4(),
+        barberia_id: l.barberia,
+        rol: Rol::Dueno,
+        hoy: Fecha::desde_iso("2026-03-02").unwrap(),
+        minuto: 600,
+    };
+    let orden = OrdenCambio {
+        cita,
+        visto: EstadoCita::Completada,
+        hacia: EstadoCita::Confirmada,
+        clave: Uuid::new_v4(),
+    };
+    let resultado = repo.cambiar_estado(&m, &orden).await.unwrap();
+    assert_eq!(resultado, Resultado::Pagada);
 }

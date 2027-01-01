@@ -77,6 +77,9 @@ const CODIGOS: Record<string, string> = {
   nota_cambio:
     'Alguien cambió la nota mientras escribías. Esta es la nueva; vuelve a hacer tu cambio.',
   cliente_con_citas: 'Tiene citas por venir. Cancélalas o espera a que pasen.',
+  cita_pagada:
+    'Esta cita ya se le pagó al barbero. Para cambiarla hay que anular el pago en la caja.',
+  saldo_cambio: 'El saldo cambió. Revisa cómo quedó.',
   franja_ocupada: 'Esa hora ya está ocupada, así que no se puede reactivar.',
 };
 

@@ -265,6 +265,7 @@ impl Agenda {
             Resultado::Hecho | Resultado::Repetido => {}
             Resultado::CambioAntes => return Err(ErrorAcceso::CitaCambio),
             Resultado::FranjaOcupada => return Err(ErrorAcceso::FranjaOcupada),
+            Resultado::Pagada => return Err(ErrorAcceso::CitaPagada),
         }
         self.avisar(&m).await;
         // Solo si cambió cuándo es: otro barbero o servicio no mueve la hora.

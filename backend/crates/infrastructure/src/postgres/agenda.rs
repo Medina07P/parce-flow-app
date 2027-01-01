@@ -191,6 +191,11 @@ fn codigo_sql(error: &sqlx::Error) -> Option<String> {
         .map(|c| c.into_owned())
 }
 
+/// La base no deja tocar lo que ya se le pagó al barbero (migración 0032).
+pub(super) fn es_pagada(error: &sqlx::Error) -> bool {
+    codigo_sql(error).as_deref() == Some("PF001")
+}
+
 /// Solape, o el interbloqueo de dos escrituras que se cruzan a la vez.
 fn es_cruce(codigo: Option<&str>) -> bool {
     matches!(codigo, Some("23P01" | "40P01"))
@@ -416,6 +421,7 @@ impl RepositorioAgenda for RepositorioPostgres {
             {
                 Ok(Resultado::FranjaOcupada)
             }
+            Err(e) if es_pagada(&e) => Ok(Resultado::Pagada),
             Err(e) => Err(fallo(e)),
         }
     }
@@ -722,6 +728,7 @@ impl RepositorioAgenda for RepositorioPostgres {
                 Ok(Resultado::Hecho)
             }
             Err(e) if es_cruce(codigo_sql(&e).as_deref()) => Ok(Resultado::FranjaOcupada),
+            Err(e) if es_pagada(&e) => Ok(Resultado::Pagada),
             Err(e) => Err(fallo(e)),
         }
     }
