@@ -563,6 +563,8 @@ async fn desmarcar_una_cita_pagada_responde_pagada(
         visto: EstadoCita::Completada,
         hacia: EstadoCita::Confirmada,
         clave: Uuid::new_v4(),
+        hace_min: 0,
+        ocupa: None,
     };
     let resultado = repo.cambiar_estado(&m, &orden).await.unwrap();
     assert_eq!(resultado, Resultado::Pagada);

@@ -35,6 +35,17 @@ test('una cancelada no ocupa y parte el hueco en su hora', () => {
   ]);
 });
 
+test('lo liberado al terminar antes se muestra desde 10 minutos', () => {
+  const atendida = { ...cita('10:00', 30, 'completada'), ocupa_min: 15 };
+  // De 10:15 a 10:30 hay un hueco corto, pero salió de terminar antes.
+  expect(tramos([atendida, cita('10:30', 30)])).toEqual([
+    [540, 600],
+    [615, 630],
+    [660, 720],
+    [840, 1140],
+  ]);
+});
+
 const dia = (cambios: Partial<DiaAgenda> = {}) =>
   ({
     fecha: '2026-12-26',

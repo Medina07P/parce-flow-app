@@ -77,7 +77,9 @@ async fn leer_citas(
                   (extract(hour FROM lower(c.periodo) AT TIME ZONE n.zona_horaria) * 60
                    + extract(minute FROM lower(c.periodo) AT TIME ZONE n.zona_horaria))::int
                     AS "minuto!",
-                  c.duracion_min, c.nombre, c.apellido, servicios_de_cita(c.id) AS "servicio!",
+                  c.duracion_min,
+                  (extract(epoch FROM upper(c.periodo) - lower(c.periodo)) / 60)::int AS "ocupa!",
+                  c.nombre, c.apellido, servicios_de_cita(c.id) AS "servicio!",
                   c.precio, c.nota, s.nombre AS primero,
                   ARRAY(SELECT v.servicio_id FROM cita_servicio v
                         WHERE v.cita_id = c.id ORDER BY v.orden) AS "ids!",
@@ -152,6 +154,7 @@ async fn leer_citas(
                 fecha: fecha(&f.fecha)?,
                 minuto: minuto(f.minuto)?,
                 duracion_min: minuto(f.duracion_min)?,
+                ocupa_min: minuto(f.ocupa)?,
                 nombre: f.nombre,
                 apellido: f.apellido,
                 servicio: f.servicio,
@@ -397,13 +400,16 @@ impl RepositorioAgenda for RepositorioPostgres {
         }
         let quien = (orden.hacia == EstadoCita::Cancelada).then(|| Rol::codigo(m.rol));
         let cambio = sqlx::query!(
-            "UPDATE cita SET estado = $4, cancelada_por = $5
+            "UPDATE cita SET estado = $4, cancelada_por = $5,
+                 periodo = tstzrange(lower(periodo),
+                   lower(periodo) + make_interval(mins => coalesce($6::int, duracion_min::int)))
              WHERE barberia_id = $1 AND id = $2 AND estado = $3",
             m.barberia_id,
             orden.cita,
             orden.visto.codigo(),
             orden.hacia.codigo(),
-            quien
+            quien,
+            orden.ocupa.map(i32::from)
         )
         .execute(&mut *tx)
         .await;

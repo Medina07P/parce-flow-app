@@ -2,6 +2,12 @@
 
 Cada versión es una etiqueta en `main` que se publicó en [parceflow.com](https://parceflow.com).
 
+## v2.2.0 · 2027-01-01
+
+### Agregado
+
+- «Atendida» y «No asistió» dejan libre para el equipo el tiempo que sobró de la cita, sin mover las demás. La reserva en línea no cambia.
+
 ## v2.1.1 · 2027-01-01
 
 ### Corregido

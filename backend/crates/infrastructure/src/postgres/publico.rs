@@ -340,7 +340,10 @@ impl RepositorioReservas for RepositorioPublico {
                         (lower(periodo) AT TIME ZONE $4) - $3::text::date::timestamp) / 60)::int
                         AS "desde!",
                       least(1440, extract(epoch FROM
-                        (upper(periodo) AT TIME ZONE $4) - $3::text::date::timestamp) / 60)::int
+                        (CASE WHEN estado IN ('completada', 'no_asistio')
+                              THEN lower(periodo) + make_interval(mins => duracion_min::int)
+                              ELSE upper(periodo) END
+                         AT TIME ZONE $4) - $3::text::date::timestamp) / 60)::int
                         AS "hasta!"
                FROM cita
                WHERE barberia_id = $1 AND barbero_id = $2 AND estado <> 'cancelada'

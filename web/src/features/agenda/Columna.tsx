@@ -13,7 +13,7 @@ import {
   InsigniaPorSubir,
 } from './InsigniaCita';
 import { mensaje } from './mensajes';
-import { huecos, minutos, serviciosBreves, textoHora, type Hueco } from './textos';
+import { huecos, minutos, serviciosBreves, textoHora, type Hueco, ocupa } from './textos';
 
 export const colorDe = (color: number) => (COLORES[color] ?? COLORES[0])[1];
 
@@ -148,7 +148,7 @@ function Renglon({
 }) {
   const cancelada = cita.estado === 'cancelada';
   const inicio = minutos(cita.hora);
-  const fin = inicio + cita.duracion_min;
+  const fin = inicio + ocupa(cita);
   const enCurso =
     !!ahora &&
     (cita.estado === 'reservada' || cita.estado === 'confirmada') &&

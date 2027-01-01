@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use domain::{
     Cambio, EstadoCita, EstadoPermiso, Fecha, Medio, Momento, Periodo, PermisosBarbero, Rol,
-    afectada, cambiar_cita,
+    afectada, cambiar_cita, minutos_ocupados,
 };
 use uuid::Uuid;
 
@@ -294,6 +294,16 @@ impl Agenda {
             Cambio::SinPermiso => return Err(ErrorAcceso::SinPermiso),
             Cambio::NoValido => return Err(ErrorAcceso::CitaCambio),
         }
+        let marca = matches!(orden.hacia, EstadoCita::Completada | EstadoCita::NoAsistio);
+        let ocupa = marca.then(|| {
+            minutos_ocupados(
+                (cita.fecha, cita.minuto),
+                cita.duracion_min,
+                (m.hoy, m.minuto),
+                orden.hace_min,
+            )
+        });
+        let orden = OrdenCambio { ocupa, ..orden };
         let resultado = self.repositorio.cambiar_estado(&m, &orden).await?;
         match resultado {
             Resultado::Hecho | Resultado::Repetido => {}
