@@ -1,8 +1,6 @@
 import { Ban, Link2, Phone, Star, WifiOff, BellRing } from 'lucide-react';
 import { Link } from 'react-router';
 
-const CORREO = 'hola@parceflow.com';
-const PRUEBA = `mailto:${CORREO}?subject=${encodeURIComponent('Quiero probar parce-flow')}`;
 
 /** Un día de ejemplo: cada barra usa un color de la marca. */
 const DIA = [
@@ -45,9 +43,9 @@ export function Presentacion() {
             contestas mensajes con las tijeras en la mano.
           </p>
           <div className="flex flex-wrap gap-3">
-            <a className="boton-principal" href={PRUEBA}>
-              Pide tu prueba
-            </a>
+            <Link className="boton-principal" to="/crear">
+              Crea tu barbería gratis
+            </Link>
             <Link className="boton" to="/entrar">
               Entrar
             </Link>
@@ -55,6 +53,9 @@ export function Presentacion() {
           <p className="text-sm text-suave">
             ¿Vas a pedir un corte? Usa el enlace que te dio tu barbería.
           </p>
+          <Link className="-mt-4 flex min-h-11 items-center text-sm font-bold text-acento underline" to="/mi">
+            Mi cuenta de cliente
+          </Link>
         </section>
 
         <figure className="space-y-2">

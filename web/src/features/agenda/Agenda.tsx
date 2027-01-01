@@ -11,14 +11,18 @@ import { Tostada } from '../../componentes/Tostada';
 import { conPendientes, esLocal, useCola } from '../../sinConexion/cola';
 import { PorSubir } from '../../sinConexion/PorSubir';
 import { COLA_SUBIDA, useGuardarSemana } from '../../sinConexion/useSincronizar';
+import { useAnotarPago } from '../caja/useAnotarPago';
 import { NotaDeCita } from '../clientes/NotaDeCita';
 import { ConBarberia } from '../panel/ConBarberia';
 import { InicioPanel } from '../panel/Panel';
 import { pesos } from '../reserva/textos';
 import { AvisarCambio } from './AvisarCambio';
 import { Columna, Punto } from './Columna';
+import { CorteDeCliente } from './CorteDeCliente';
+import { PremioDeCita } from '../fidelidad/PremioDeCita';
+import { useGanoPremio } from '../fidelidad/useGanoPremio';
 import { HojaCita } from './HojaCita';
-import { mensajeCambio } from './mensajes';
+import { mensajeCambio, mensajePremio } from './mensajes';
 import { Semana } from './Semana';
 import { SinSenal } from './SinSenal';
 import { minutos, otroDia, textoHora, tituloDia } from './textos';
@@ -80,6 +84,7 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
     `/barberias/${barberia.id}/agenda${pedida ? `?fecha=${pedida}` : ''}`,
   );
   const { cambiar, enviando, error, olvidar } = useCambiarCita(barberia.id);
+  const pago = useAnotarPago(barberia.id);
   // Lo que se acaba de guardar en otra pantalla se avisa aquí, en la columna de su barbero.
   const llegada = useLocation().state as Llegada | null;
   const [abierta, setAbierta] = useState<Abierta | null>(
@@ -91,6 +96,7 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
   const quitarAviso = useCallback(() => setAviso(''), []);
   const sinSenal = useSenal(barberia.id, recargar);
   const cola = useCola();
+  const ganoPremio = useGanoPremio(barberia.id);
   useGuardarSemana(barberia.id);
   const conectado = useConectado();
   useEffect(() => {
@@ -136,10 +142,12 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
   const cita = abierta && datos.citas.find((c) => c.id === abierta.id);
   const cerrar = () => {
     olvidar();
+    pago.olvidar();
     setAbierta(null);
   };
   const abrir = ({ id }: CitaAgenda) => {
     olvidar();
+    pago.olvidar();
     setAbierta({ id, cancelando: false });
     // La hora de la barbería decide qué se puede marcar: se pone al día al abrir.
     recargar();
@@ -273,9 +281,35 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
               <NotaDeCita key={cita.id} barberia={barberia.id} cita={cita.id} nombre={cita.nombre} />
             )
           }
-          enviando={enviando}
-          error={error}
+          corte={
+            esLocal(cita.id) ? undefined : (
+              <CorteDeCliente key={`corte-${cita.id}`} barberia={barberia.id} cita={cita.id} />
+            )
+          }
+          premio={
+            esLocal(cita.id) ? undefined : (
+              <PremioDeCita
+                key={`premio-${cita.id}-${cita.estado}-${cita.precio}`}
+                barberia={barberia.id}
+                cita={cita.id}
+                moneda={barberia.moneda}
+                cambiada={recargar}
+                avisar={(p) => mensajePremio(cita, barberia.nombre, p)}
+              />
+            )
+          }
+          enviando={enviando || pago.enviando}
+          error={error ?? pago.error}
           cerrar={cerrar}
+          pagar={(medio) =>
+            void pago.anotar(cita, medio).then(async (hecho) => {
+              if (!hecho) return;
+              // Si completó la tarjeta, la hoja se queda para avisarle.
+              if (!(await ganoPremio(cita.id))) setAbierta(null);
+              setAviso(hecho);
+              recargar();
+            })
+          }
           pedirCancelar={() => {
             olvidar();
             setAbierta({ id: cita.id, cancelando: true });
@@ -286,9 +320,12 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
               if (fallo.codigo !== 'cita_cambio') return;
               setAbierta(null);
               recargar();
-            }).then((hecho) => {
+            }).then(async (hecho) => {
               if (!hecho) return;
-              setAbierta(null);
+              // Queda abierta para anotar el pago o para avisar del premio.
+              const cobra = hacia === 'completada' && datos.caja && cita.precio > 0;
+              const gano = hacia === 'completada' && (await ganoPremio(cita.id));
+              if (!cobra && !gano) setAbierta(null);
               setAviso(hecho);
               recargar();
             })

@@ -27,7 +27,7 @@ function api(rol: 'dueno' | 'barbero', extra: Record<string, [number, unknown]> 
     '/v1/barberias/1/servicios': [200, [{ id: 's1', activo: true }]],
     '/v1/barberias/1/barberos': [
       200,
-      [{ id: 'b1', nombre: 'Santiago', activo: true, horario: [{}] }],
+      [{ id: 'b1', nombre: 'Santiago', activo: true, servicios: ['s1'], horario: [{}] }],
     ],
     '/v1/barberias/1/solicitudes': dueno ? [200, [{}, {}]] : [403, { codigo: 'sin_permiso' }],
     '/v1/barberias/1/agenda': [
@@ -323,4 +323,77 @@ test('una atendida ya calificada muestra sus estrellas', async () => {
   const hoja = await abrir(/Camila/);
   hoja.getByRole('img', { name: '4 de 5 estrellas' });
   expect(hoja.queryByRole('link', { name: 'Pedir calificación' })).toBeNull();
+});
+
+const conCaja = (caja: boolean) =>
+  api('dueno', {
+    '/v1/barberias/1/agenda': [
+      200,
+      {
+        fecha: '2026-12-26',
+        hoy: '2026-12-26',
+        ahora: '12:00',
+        rol: 'dueno',
+        caja,
+        permisos: { confirmar: true, ver_celular: true, agendar: true },
+        barberos: [{ id: 'b1', nombre: 'Santiago', color: 0, turnos: [], permisos: [] }],
+        citas: [
+          {
+            ...cita('c2', '11:30', 'Julián', caja ? 'completada' : 'confirmada'),
+            en_caja: caja,
+          },
+        ],
+        resumen: { citas: 1, por_confirmar: 0, atendidas: 0, ingresos: 0 },
+      },
+    ],
+    'PUT /v1/barberias/1/citas/c2/pago': [200, cita('c2', '11:30', 'Julián', 'completada')],
+    'POST /v1/barberias/1/citas/c2/estado': [200, cita('c2', '11:30', 'Julián', 'completada')],
+  });
+
+test('con la caja encendida se anota cómo pagó', async () => {
+  const fetchFalso = conCaja(true);
+  montar('/b/el-corte/panel', authFalsa(ANA));
+
+  const hoja = await abrir(/Julián Rojas/);
+  expect(hoja.getByText('¿Cómo pagó?')).toBeTruthy();
+  fireEvent.click(hoja.getByRole('button', { name: 'Nequi' }));
+
+  await screen.findByText('Pago en Nequi anotado.');
+  const [, opciones] = fetchFalso.mock.calls.find(([, o]) => o?.method === 'PUT')!;
+  expect(JSON.parse(opciones!.body as string)).toEqual({ medio: 'nequi' });
+});
+
+test('con la caja apagada, atender cierra la hoja como siempre', async () => {
+  conCaja(false);
+  montar('/b/el-corte/panel', authFalsa(ANA));
+
+  const hoja = await abrir(/Julián Rojas/);
+  expect(hoja.queryByText('¿Cómo pagó?')).toBeNull();
+  fireEvent.click(hoja.getByRole('button', { name: 'Atendida' }));
+
+  await screen.findByText('Marcada como atendida');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+});
+
+test('al apagar la caja no se pregunta el pago ni en las citas que ya entraron', async () => {
+  api('dueno', {
+    '/v1/barberias/1/agenda': [
+      200,
+      {
+        fecha: '2026-12-26',
+        hoy: '2026-12-26',
+        ahora: '12:00',
+        rol: 'dueno',
+        caja: false,
+        permisos: { confirmar: true, ver_celular: true, agendar: true },
+        barberos: [{ id: 'b1', nombre: 'Santiago', color: 0, turnos: [], permisos: [] }],
+        citas: [{ ...cita('c2', '11:30', 'Julián', 'completada'), en_caja: true }],
+        resumen: { citas: 1, por_confirmar: 0, atendidas: 1, ingresos: 0 },
+      },
+    ],
+  });
+  montar('/b/el-corte/panel', authFalsa(ANA));
+
+  const hoja = await abrir(/Julián Rojas/);
+  expect(hoja.queryByText('¿Cómo pagó?')).toBeNull();
 });

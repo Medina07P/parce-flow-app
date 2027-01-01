@@ -105,7 +105,11 @@ impl Base {
         NuevaCita {
             clave: Uuid::new_v4(),
             barbero: self.barbero,
-            servicio: self.servicio,
+            servicios: vec![LineaServicio {
+                servicio: self.servicio,
+                duracion_min: 30,
+                precio: 20_000,
+            }],
             fecha: lunes(),
             inicio,
             duracion_min: 30,
@@ -116,6 +120,8 @@ impl Base {
             celular: celular.into(),
             nota: "puerta azul".into(),
             autorizacion: "v1",
+            cumple: None,
+            volver: false,
         }
     }
 
@@ -132,7 +138,7 @@ impl Base {
 
     async fn ocupacion(&self) -> Ocupacion {
         self.repo
-            .ocupacion(self.local.id, self.barbero, lunes(), "America/Bogota")
+            .ocupacion(self.local.id, self.barbero, lunes(), "America/Bogota", None)
             .await
             .unwrap()
     }

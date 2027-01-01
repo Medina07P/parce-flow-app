@@ -79,6 +79,8 @@ fn barberia(atraso: i32, suspendida: bool) -> BarberiaDeUsuario {
         moneda: "COP".into(),
         paga_hasta: Fecha::desde_dias(HOY - atraso),
         suspendida,
+        en_prueba: false,
+        pidio_premium: false,
         rol: Rol::Dueno,
     }
 }
@@ -138,4 +140,28 @@ async fn el_panel_muestra_el_estado_y_bloquea_la_suspendida() {
         Err(ErrorAcceso::BarberiaSuspendida)
     ));
     assert!(matches!(abrir(None).await, Err(ErrorAcceso::NoEncontrada)));
+}
+
+#[tokio::test]
+async fn el_panel_cuenta_los_dias_de_prueba() {
+    let abrir = |atraso| async move {
+        let repo = Arc::new(Repositorio {
+            conocido: true,
+            barberia: Some(BarberiaDeUsuario {
+                en_prueba: true,
+                ..barberia(atraso, false)
+            }),
+            ..Default::default()
+        });
+        casos(repo, true)
+            .panel("bueno", Uuid::new_v4())
+            .await
+            .unwrap()
+    };
+    let quedan = abrir(-2).await;
+    assert!(quedan.en_prueba);
+    assert_eq!(quedan.dias_prueba, Some(3));
+    let vencida = abrir(1).await;
+    assert_eq!(vencida.dias_prueba, None);
+    assert_eq!(vencida.estado, EstadoBarberia::Vencida);
 }

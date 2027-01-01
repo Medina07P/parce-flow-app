@@ -44,13 +44,13 @@ async function obtenerToken(): Promise<string | null> {
 
 export const avisosActivos = (codigo: string) => localStorage.getItem(marca(codigo)) !== null;
 
-export async function activarAvisos(codigo: string): Promise<boolean> {
+export async function activarAvisos(codigo: string, premios = false): Promise<boolean> {
   const token = await obtenerToken();
   if (!token) return false;
   const { cita } = await pedir<{ cita: string }>(RUTA, null, {
     metodo: 'PUT',
     cabeceras: { 'X-Codigo-Cita': codigo },
-    cuerpo: { token },
+    cuerpo: { token, premios },
   });
   // El aviso solo trae la cita: aquí queda qué enlace abrir al tocarlo.
   const cache = await caches.open('avisos');
@@ -66,11 +66,48 @@ export async function quitarAvisos(codigo: string): Promise<void> {
     cuerpo: { token: localStorage.getItem(marca(codigo)) ?? '' },
   });
   localStorage.removeItem(marca(codigo));
+  // El servidor borra la suscripción entera: el recordatorio para volver se vuelve a ofrecer.
+  localStorage.removeItem(`volver:${codigo}`);
+}
+
+const VOLVER = '/publico/cita/volver';
+const marcaVolver = (codigo: string) => `volver:${codigo}`;
+
+export type Volver = { ofrece: boolean; activo: boolean; semanas: number | null };
+
+export const verVolver = (codigo: string) =>
+  pedir<Volver>(VOLVER, null, { cabeceras: { 'X-Codigo-Cita': codigo } });
+
+export const volverEnEsteCelular = (codigo: string) =>
+  localStorage.getItem(marcaVolver(codigo)) !== null;
+
+/** Con `conNotificacion` pide el permiso del celular; sin él solo guarda la autorización. */
+export async function guardarVolver(
+  codigo: string,
+  activo: boolean,
+  semanas: number | null,
+  conNotificacion = false,
+): Promise<void> {
+  // El permiso va primero tras el toque.
+  const token = conNotificacion ? await obtenerToken() : null;
+  const { cita } = await pedir<{ cita: string }>(VOLVER, null, {
+    metodo: 'PUT',
+    cabeceras: { 'X-Codigo-Cita': codigo },
+    cuerpo: { activo, semanas, token },
+  });
+  if (token) {
+    const cache = await caches.open('avisos');
+    await cache.put(`/aviso/${cita}`, new Response(`/c#${codigo}`));
+    localStorage.setItem(marcaVolver(codigo), token);
+  }
+  if (!activo) localStorage.removeItem(marcaVolver(codigo));
 }
 
 /* Los del equipo: por barbería y en este celular (spec 12c §3). */
 const EQUIPO = 'avisos-equipo:';
-const rutaEquipo = (barberia: string) => `/barberias/${barberia}/avisos`;
+/** `admin` no es una barbería: son los avisos del superadministrador. */
+const rutaEquipo = (barberia: string) =>
+  barberia === 'admin' ? '/admin/avisos' : `/barberias/${barberia}/avisos`;
 
 export const avisosEquipoActivos = (barberia: string) =>
   localStorage.getItem(EQUIPO + barberia) !== null;

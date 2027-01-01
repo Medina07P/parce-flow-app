@@ -75,6 +75,10 @@ pub struct PanelRespuesta {
     #[schema(value_type = EstadoCodigo)]
     estado: &'static str,
     moneda: String,
+    en_prueba: bool,
+    /// Contando hoy.
+    dias_prueba: Option<i32>,
+    pidio_premium: bool,
 }
 
 #[utoipa::path(get, path = "/v1/yo", responses((status = 200, body = YoRespuesta)))]
@@ -115,5 +119,8 @@ pub async fn panel(
         rol: p.rol.codigo(),
         estado: p.estado.codigo(),
         moneda: p.moneda,
+        en_prueba: p.en_prueba,
+        dias_prueba: p.dias_prueba,
+        pidio_premium: p.pidio_premium,
     }))
 }

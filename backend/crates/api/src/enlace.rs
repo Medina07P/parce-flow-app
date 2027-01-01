@@ -9,10 +9,12 @@ use axum::{
 use domain::{Calificable, texto_hora};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
+use uuid::Uuid;
 
 use crate::admin::Cuerpo;
 use crate::agenda::{EstadoCitaCodigo, QuienCancelaCodigo};
 use crate::errores::ErrorApi;
+use crate::fidelidad::AvanceDato;
 use crate::publico::Publico;
 
 type Estado = State<std::sync::Arc<Publico>>;
@@ -40,7 +42,11 @@ pub struct EnlaceRespuesta {
     moneda: String,
     /// Solo el primer nombre.
     nombre: String,
+    servicio_id: Uuid,
+    /// En orden; `servicio_id` es el primero.
+    servicios: Vec<Uuid>,
     servicio: String,
+    barbero_id: Uuid,
     barbero: String,
     precio: i64,
     duracion_min: i32,
@@ -55,6 +61,10 @@ pub struct EnlaceRespuesta {
     movida: bool,
     pasada: bool,
     en_plazo: bool,
+    recibe_reservas: bool,
+    /// Solo en una cita atendida.
+    fidelidad: Option<AvanceDato>,
+    anuncia_premios: bool,
     cancelar_hasta_fecha: String,
     cancelar_hasta_hora: String,
     calificable: CalificableCodigo,
@@ -110,7 +120,10 @@ impl From<VistaEnlace> for EnlaceRespuesta {
             whatsapp: c.whatsapp,
             moneda: c.moneda,
             nombre: c.nombre,
+            servicio_id: c.servicio_id,
+            servicios: c.servicios,
             servicio: c.servicio,
+            barbero_id: c.barbero_id,
             barbero: c.barbero,
             precio: c.precio,
             duracion_min: c.duracion_min,
@@ -124,6 +137,9 @@ impl From<VistaEnlace> for EnlaceRespuesta {
             movida: c.movida,
             pasada: v.pasada,
             en_plazo: v.en_plazo,
+            recibe_reservas: v.recibe_reservas,
+            fidelidad: v.fidelidad.map(Into::into),
+            anuncia_premios: v.anuncia_premios,
             cancelar_hasta_fecha: v.cancelar_hasta.0.to_string(),
             cancelar_hasta_hora: texto_hora(v.cancelar_hasta.1),
         }

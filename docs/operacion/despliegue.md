@@ -81,6 +81,11 @@ Luego, en las variables de GitHub, `PRUEBAS_FIREBASE_SENDER_ID` (el número del 
 Si la clave de la API web de Firebase tiene restricción de API, permitir también Firebase
 Installations y FCM Registration.
 
+La misma cola lleva el aviso de fin de prueba (spec 20): se programa al crear la barbería, para las
+10:00 de Colombia del penúltimo día, y llega a la misma dirección. No hay variables nuevas. El
+superadministrador activa sus avisos de registros y solicitudes en «Administración», en cada
+celular.
+
 ## Vigilancia
 
 - Google Cloud avisa por correo si `/v1/salud` no responde, si hay errores 5xx o si el gasto

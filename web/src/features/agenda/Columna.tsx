@@ -5,9 +5,15 @@ import { COLORES } from '../equipo/colores';
 import { hora12 } from '../horario/horas';
 import { pesos } from '../reserva/textos';
 import type { CitaVista } from '../../sinConexion/cola';
-import { InsigniaAsiste, InsigniaCita, InsigniaPermiso, InsigniaPorSubir } from './InsigniaCita';
+import {
+  InsigniaAsiste,
+  InsigniaCita,
+  InsigniaFaltas,
+  InsigniaPermiso,
+  InsigniaPorSubir,
+} from './InsigniaCita';
 import { mensaje } from './mensajes';
-import { huecos, minutos, textoHora, type Hueco } from './textos';
+import { huecos, minutos, serviciosBreves, textoHora, type Hueco } from './textos';
 
 export const colorDe = (color: number) => (COLORES[color] ?? COLORES[0])[1];
 
@@ -168,6 +174,7 @@ function Renglon({
           {enCurso && <span className="sr-only">En curso</span>}
           <InsigniaCita estado={cita.estado} />
           <InsigniaAsiste cita={cita} />
+          <InsigniaFaltas cita={cita} />
           {cita.en_permiso && <InsigniaPermiso />}
           {(cita as CitaVista).por_subir && <InsigniaPorSubir />}
         </span>
@@ -178,7 +185,7 @@ function Renglon({
             {cita.nombre} {cita.apellido}
           </b>
           <span className="text-sm break-words text-suave">
-            {cita.servicio}
+            {serviciosBreves(cita)}
             {moneda && ` · ${pesos(cita.precio, moneda)}`}
           </span>
           {cancelada && cita.cancelada_por && (

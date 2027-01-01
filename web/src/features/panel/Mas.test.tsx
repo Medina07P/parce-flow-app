@@ -4,7 +4,7 @@ import { ANA, apiFalsa, authFalsa, montar } from '../../pruebas/montar';
 
 const CORTE = { id: '1', slug: 'el-corte', nombre: 'El Corte', rol: 'dueno' };
 const JORNADA = { dia: 0, entrada: '09:00', salida: '19:00' };
-const SANTI = { id: 'b1', nombre: 'Santi', activo: true, es_mio: false, horario: [JORNADA] };
+const SANTI = { id: 'b1', nombre: 'Santi', activo: true, es_mio: false, horario: [JORNADA], servicios: ['s1'] };
 const DIA = {
   fecha: '2026-12-30',
   hoy: '2026-12-30',

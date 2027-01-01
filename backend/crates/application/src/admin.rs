@@ -1,10 +1,11 @@
+use std::collections::HashMap;
 use std::sync::Arc;
 
-use domain::{DIAS_DE_PRUEBA, EstadoBarberia, Fecha, MedioPago, Slug, siguiente_paga_hasta};
+use domain::{EstadoBarberia, Fecha, MedioPago, Paso, Slug, fin_de_prueba, siguiente_paga_hasta};
 use uuid::Uuid;
 
 use crate::puertos::*;
-use crate::{ErrorAcceso, Identidades};
+use crate::{ErrorAcceso, Identidades, Novedades, SinNovedades};
 
 const MONEDAS: [&str; 3] = ["COP", "MXN", "PEN"];
 
@@ -29,6 +30,8 @@ pub struct SolicitudPago {
 pub struct Resumen {
     pub barberia: DatosBarberia,
     pub estado: EstadoBarberia,
+    pub paso: Option<Paso>,
+    pub pidio_premium: bool,
 }
 
 pub struct Detalle {
@@ -37,6 +40,15 @@ pub struct Detalle {
     pub duenos: Vec<Dueno>,
     pub pagos: Vec<Pago>,
     pub siguiente_paga_hasta: Fecha,
+    pub paso: Option<Paso>,
+    pub pidio_premium: bool,
+    pub celular: Option<String>,
+}
+
+/// El paso solo interesa en prueba, o si se registró sola y ya pagó.
+fn paso_de(b: &DatosBarberia, e: Option<&EnEmbudo>) -> Option<Paso> {
+    let e = e?;
+    (b.en_prueba || (e.celular.is_some() && e.hechos.con_pago)).then(|| e.hechos.paso())
 }
 
 fn leer_fecha(campo: &'static str, texto: &str) -> Result<Fecha, ErrorAcceso> {
@@ -60,6 +72,7 @@ pub struct Administracion {
     identidades: Arc<Identidades>,
     repositorio: Arc<dyn RepositorioAdmin>,
     reloj: Arc<dyn Reloj>,
+    novedades: Arc<dyn Novedades>,
 }
 
 impl Administracion {
@@ -72,24 +85,37 @@ impl Administracion {
             identidades,
             repositorio,
             reloj,
+            novedades: Arc::new(SinNovedades),
         }
     }
 
+    pub fn con_novedades(mut self, novedades: Arc<dyn Novedades>) -> Self {
+        self.novedades = novedades;
+        self
+    }
+
     fn estado(&self, b: &DatosBarberia) -> EstadoBarberia {
-        EstadoBarberia::calcular(self.reloj.hoy(&b.zona_horaria), b.paga_hasta, b.suspendida)
+        let hoy = self.reloj.hoy(&b.zona_horaria);
+        EstadoBarberia::calcular(hoy, b.paga_hasta, b.suspendida, b.en_prueba)
     }
 
     /// Primero las vencidas; dentro de cada grupo, la fecha más antigua.
     pub async fn listar(&self, token: &str) -> Result<Vec<Resumen>, ErrorAcceso> {
         self.identidades.superadmin(token).await?;
+        let embudo: HashMap<Uuid, EnEmbudo> = self.embudo().await?;
         let mut lista: Vec<Resumen> = self
             .repositorio
             .listar()
             .await?
             .into_iter()
-            .map(|barberia| Resumen {
-                estado: self.estado(&barberia),
-                barberia,
+            .map(|barberia| {
+                let e = embudo.get(&barberia.id);
+                Resumen {
+                    estado: self.estado(&barberia),
+                    paso: paso_de(&barberia, e),
+                    pidio_premium: e.is_some_and(|e| e.hechos.pidio),
+                    barberia,
+                }
             })
             .collect();
         lista.sort_by_key(|r| {
@@ -125,7 +151,7 @@ impl Administracion {
         }
         let paga_hasta = match &s.paga_hasta {
             Some(texto) => leer_fecha("paga_hasta", texto)?,
-            None => self.reloj.hoy(&s.zona_horaria).mas_dias(DIAS_DE_PRUEBA),
+            None => fin_de_prueba(self.reloj.hoy(&s.zona_horaria)),
         };
         let nueva = NuevaBarberia {
             slug,
@@ -136,7 +162,10 @@ impl Administracion {
             paga_hasta,
         };
         match self.repositorio.crear(actor.id, &nueva).await? {
-            Alta::Creada(id) => self.detalle(id).await,
+            Alta::Creada(id) => {
+                self.novedades.creada(id, nueva.paga_hasta).await;
+                self.detalle(id).await
+            }
             Alta::EnlaceOcupado => Err(ErrorAcceso::EnlaceOcupado),
         }
     }
@@ -215,6 +244,11 @@ impl Administracion {
         self.si_existe(existe, id).await
     }
 
+    async fn embudo(&self) -> Result<HashMap<Uuid, EnEmbudo>, ErrorAcceso> {
+        let filas = self.repositorio.embudo().await?;
+        Ok(filas.into_iter().map(|e| (e.barberia, e)).collect())
+    }
+
     async fn si_existe(&self, existe: bool, id: Uuid) -> Result<Detalle, ErrorAcceso> {
         if !existe {
             return Err(ErrorAcceso::NoEncontrada);
@@ -229,7 +263,12 @@ impl Administracion {
             .await?
             .ok_or(ErrorAcceso::NoEncontrada)?;
         let hoy = self.reloj.hoy(&e.barberia.zona_horaria);
+        let mut embudo = self.embudo().await?;
+        let extra = embudo.remove(&id);
         Ok(Detalle {
+            paso: paso_de(&e.barberia, extra.as_ref()),
+            pidio_premium: extra.as_ref().is_some_and(|x| x.hechos.pidio),
+            celular: extra.and_then(|x| x.celular),
             estado: self.estado(&e.barberia),
             siguiente_paga_hasta: siguiente_paga_hasta(e.barberia.paga_hasta, hoy),
             barberia: e.barberia,

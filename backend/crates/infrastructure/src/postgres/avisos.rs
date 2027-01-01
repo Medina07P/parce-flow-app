@@ -154,13 +154,15 @@ impl RepositorioAvisos for RepositorioPublico {
         barberia: Uuid,
         cita: Uuid,
         excepto: Option<Uuid>,
+        tambien: Option<Uuid>,
     ) -> Result<Vec<AlEquipo>, ErrorRepositorio> {
         let mut tx = self.abrir_cita(barberia, cita).await?;
         let filas = sqlx::query!(
             r#"SELECT token AS "token!", nombre AS "nombre!", servicio AS "servicio!",
                       fecha AS "fecha!", hora AS "hora!", slug AS "slug!"
-               FROM avisos_de_equipo($1)"#,
-            excepto
+               FROM avisos_de_equipo($1, $2)"#,
+            excepto,
+            tambien
         )
         .fetch_all(&mut *tx)
         .await

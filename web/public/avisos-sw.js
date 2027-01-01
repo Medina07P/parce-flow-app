@@ -19,7 +19,7 @@ self.addEventListener('notificationclick', (evento) => {
   const { cita, ruta } = evento.notification.data;
   evento.waitUntil(
     (async () => {
-      if (ruta?.startsWith('/b/')) return self.clients.openWindow(ruta);
+      if (ruta?.startsWith('/b/') || ruta === '/admin') return self.clients.openWindow(ruta);
       const cache = await caches.open('avisos');
       const guardada = await cache.match(`/aviso/${cita}`);
       await self.clients.openWindow(guardada ? await guardada.text() : '/');

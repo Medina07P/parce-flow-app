@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import {
   createUserWithEmailAndPassword,
+  deleteUser,
   getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
@@ -62,6 +63,17 @@ export function crearAuthFirebase(): Auth {
       avisar();
     },
     token: () => conUsuario().getIdToken(),
+    fotoDeGoogle: () =>
+      auth.currentUser?.providerData.find((p) => p.providerId === 'google.com')?.photoURL ?? null,
+    async borrarUsuario() {
+      try {
+        await deleteUser(conUsuario());
+      } catch (error) {
+        // Firebase pide haber entrado hace poco; la cuenta de parce-flow ya se borró.
+        if ((error as { code?: string }).code !== 'auth/requires-recent-login') throw error;
+        await signOut(auth);
+      }
+    },
     salir: () => signOut(auth),
   };
 }

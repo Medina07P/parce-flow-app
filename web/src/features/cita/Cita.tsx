@@ -1,4 +1,4 @@
-import { Check, CircleX, Clock, SearchX } from 'lucide-react';
+import { CalendarClock, Check, CircleX, Clock, SearchX } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { ErrorApi, pedir } from '../../api/cliente';
@@ -10,6 +10,8 @@ import { Estrellas } from '../../componentes/Estrellas';
 import { Hoja } from '../../componentes/Hoja';
 import { Tostada } from '../../componentes/Tostada';
 import { hora12 } from '../horario/horas';
+import { MiTarjeta } from '../fidelidad/MiTarjeta';
+import { BotonGuardar } from '../mi/BotonGuardar';
 import { ComoLlegar } from '../pagina/DatosLocal';
 import { usePaleta } from '../pagina/usePaleta';
 import { Bloqueo } from '../reserva/Bloqueo';
@@ -18,11 +20,14 @@ import { Encabezado } from '../reserva/Encabezado';
 import { fechaLarga, pesos } from '../reserva/textos';
 import { usePublico } from '../reserva/usePublico';
 import { AvisarCita } from './AvisarCita';
+import { RecordarVolver } from './RecordarVolver';
+import { CambiarHora } from './CambiarHora';
 import { Calificar } from './Calificar';
 
 const AVISOS: Record<string, string> = {
   cita_cambio: 'La cita cambió. Revisa los datos y vuelve a intentarlo.',
-  plazo_vencido: 'Ya pasó el plazo para cancelar por aquí.',
+  plazo_vencido: 'Ya pasó el plazo para cambiar o cancelar por aquí.',
+  no_recibe_reservas: 'La barbería no está agendando por aquí en este momento.',
 };
 const NO_SE_PUDO = 'No se pudo guardar. Intenta de nuevo en un momento.';
 const HECHO = { asistencia: 'Asistencia confirmada', cancelacion: 'Cita cancelada' };
@@ -115,6 +120,7 @@ function Vista({
   const [cita, setCita] = useState(inicial);
   const [enviando, setEnviando] = useState(false);
   const [preguntando, setPreguntando] = useState(false);
+  const [cambiando, setCambiando] = useState(false);
   const [hecho, setHecho] = useState('');
   const quitarHecho = useCallback(() => setHecho(''), []);
   const estado = estadoDe(cita);
@@ -138,6 +144,8 @@ function Vista({
       `Hola, te escribo por mi cita de ${cita.servicio} del ${dia} ${aLas(cita.hora)} Soy ${cita.nombre}.`,
     );
 
+  const cambiable = abierta && cita.en_plazo && cita.recibe_reservas;
+
   async function mandar(accion: 'asistencia' | 'cancelacion') {
     setPreguntando(false);
     setEnviando(true);
@@ -158,6 +166,26 @@ function Vista({
     } finally {
       setEnviando(false);
     }
+  }
+
+  if (cambiando) {
+    return (
+      <CambiarHora
+        codigo={codigo}
+        cita={cita}
+        cerrar={() => setCambiando(false)}
+        hecha={(nueva) => {
+          setCita(nueva);
+          setCambiando(false);
+          avisar('');
+          setHecho('Hora cambiada');
+        }}
+        cambio={(causa) => {
+          avisar(AVISOS[causa] ?? NO_SE_PUDO);
+          recargar();
+        }}
+      />
+    );
   }
 
   return (
@@ -212,6 +240,11 @@ function Vista({
           ...(cita.direccion ? [['Dónde', cita.direccion]] : []),
         ]}
       />
+      {cita.fidelidad && (cita.fidelidad.activo || cita.fidelidad.premio != null) && (
+        <div className="rounded-2xl border-2 border-borde bg-superficie px-4 py-3">
+          <MiTarjeta avance={cita.fidelidad} />
+        </div>
+      )}
       {abierta ? (
         <>
           {!cita.asiste && (
@@ -225,6 +258,12 @@ function Vista({
               Confirmar que asisto
             </button>
           )}
+          {cambiable && (
+            <button type="button" className="boton w-full" onClick={() => setCambiando(true)}>
+              <CalendarClock aria-hidden size={18} />
+              Cambiar hora
+            </button>
+          )}
           {cita.en_plazo && (
             <button
               type="button"
@@ -235,17 +274,17 @@ function Vista({
               Cancelar mi cita
             </button>
           )}
-          <p className="text-center text-sm text-suave">
+          <p className="text-center text-sm text-pretty text-suave">
             {cita.en_plazo
-              ? `Puedes cancelar hasta ${hasta} ${aLas(cita.cancelar_hasta_hora)}`
-              : 'Ya pasó el plazo para cancelar por aquí. Si no puedes ir, avísale a la barbería.'}
+              ? `Puedes ${cambiable ? 'cambiar o cancelar' : 'cancelar'} hasta ${hasta} ${aLas(cita.cancelar_hasta_hora).replaceAll(' ', '\u00a0')}`
+              : 'Ya pasó el plazo para cambiar o cancelar por aquí. Si no puedes ir, avísale a la barbería.'}
           </p>
           {whatsapp && !cita.en_plazo && (
             <a className="boton w-full" href={whatsapp}>
               Escribir por WhatsApp
             </a>
           )}
-          <AvisarCita codigo={codigo} />
+          <AvisarCita codigo={codigo} premios={cita.anuncia_premios} />
           {cita.mapa && <ComoLlegar mapa={cita.mapa} ancho />}
           <BotonCalendario cita={cita} barberia={cita.barberia} enlace={enlaceCita(codigo)} />
           {whatsapp && cita.en_plazo && (
@@ -262,6 +301,9 @@ function Vista({
           Reservar otra cita
         </Link>
       )}
+      <RecordarVolver codigo={codigo} />
+      {/* Al final: no compite con confirmar. Las que ya pasaron entran al historial. */}
+      <BotonGuardar codigo={codigo} />
       {preguntando && (
         <Hoja titulo="¿Cancelar tu cita?" cerrar={() => setPreguntando(false)}>
           <h2 className="text-xl">¿Cancelar tu cita?</h2>

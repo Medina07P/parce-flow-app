@@ -14,8 +14,10 @@ import { Tostada } from '../../componentes/Tostada';
 import { Volver } from '../../componentes/Volver';
 import { useSesion } from '../../sesion/contexto';
 import { InsigniaCita } from '../agenda/InsigniaCita';
+import { veces } from '../agenda/textos';
 import { celularLegible } from '../agenda/textos';
 import { hora12 } from '../horario/horas';
+import { TarjetaDeCliente } from '../fidelidad/TarjetaDeCliente';
 import { ConBarberia } from '../panel/ConBarberia';
 import { fechaLarga, pesos } from '../reserva/textos';
 import { NotaGustos } from './NotaGustos';
@@ -90,7 +92,7 @@ function DeCliente({ barberia }: { barberia: PanelBarberia }) {
     ['Suele ir con', barbero],
     ['Suele pedir', servicio],
     ['Última visita', ultima_visita && diaLargo(ultima_visita)],
-    ['No asistió', inasistencias && `${inasistencias} ${inasistencias === 1 ? 'vez' : 'veces'}`],
+    ['No asistió', inasistencias && veces(inasistencias)],
   ].filter(([, valor]) => valor);
 
   const cerrar = () => {
@@ -150,6 +152,7 @@ function DeCliente({ barberia }: { barberia: PanelBarberia }) {
           </dl>
         )}
       </section>
+      <TarjetaDeCliente barberia={barberia.id} cliente={c.id} />
       {porVenir.length > 0 && (
         <section className="space-y-2 border-t border-borde pt-4">
           <h2 className="text-xl">Citas por venir</h2>
@@ -191,8 +194,8 @@ function DeCliente({ barberia }: { barberia: PanelBarberia }) {
         <Hoja titulo={`¿Anonimizar a ${nombre}?`} cerrar={cerrar}>
           <h2 className="text-xl">¿Anonimizar a {nombre}?</h2>
           <p>
-            Se borran su nombre, su celular, su nota y los comentarios de sus citas. Las citas
-            quedan sin nombre, con fecha, servicio y valor.
+            Se borran su nombre, su celular, su nota, los comentarios de sus citas y sus premios.
+            Las citas quedan sin nombre, con fecha, servicio y valor.
           </p>
           <p className="font-bold">No se puede deshacer.</p>
           <Mensaje error={error} />

@@ -10,13 +10,16 @@ import {
 import { motivo } from '../../componentes/motivo';
 
 /** El botón para recibir el recordatorio de esta cita en este celular. */
-export function AvisarCita({ codigo }: { codigo: string }) {
+export function AvisarCita({ codigo, premios }: { codigo: string; premios?: boolean }) {
   const [puede] = useState(soporte);
   const [activo, setActivo] = useState(() => avisosActivos(codigo));
   const [bloqueado, setBloqueado] = useState(permisoBloqueado);
   const [enviando, setEnviando] = useState(false);
   const [fallo, setFallo] = useState('');
   const [detalle, setDetalle] = useState('');
+  const [conPremios, setConPremios] = useState(
+    () => localStorage.getItem(`premios:${codigo}`) === 'si',
+  );
 
   // Si la instalan desde aquí, el icono abre esta cita y no el inicio.
   useEffect(() => {
@@ -27,13 +30,15 @@ export function AvisarCita({ codigo }: { codigo: string }) {
     return () => enlace.setAttribute('href', antes);
   }, [puede]);
 
-  async function cambiar(activar: boolean) {
+  async function cambiar(activar: boolean, marcado = conPremios) {
     setEnviando(true);
     setFallo('');
     setDetalle('');
     try {
       if (activar) {
-        setActivo(await activarAvisos(codigo));
+        setActivo(
+          await (marcado ? activarAvisos(codigo, true) : activarAvisos(codigo)),
+        );
         setBloqueado(permisoBloqueado());
       } else {
         await quitarAvisos(codigo);
@@ -45,6 +50,13 @@ export function AvisarCita({ codigo }: { codigo: string }) {
     } finally {
       setEnviando(false);
     }
+  }
+
+  async function marcar(si: boolean) {
+    setConPremios(si);
+    localStorage.setItem(`premios:${codigo}`, si ? 'si' : 'no');
+    // Con los avisos ya activos, se guarda de una vez.
+    if (activo) await cambiar(true, si);
   }
 
   if (puede === 'no') return null;
@@ -89,6 +101,18 @@ export function AvisarCita({ codigo }: { codigo: string }) {
           <Bell aria-hidden size={18} />
           Avisarme antes de mi cita
         </button>
+      )}
+      {premios && (
+        <label className="flex min-h-11 cursor-pointer items-center gap-3">
+          <input
+            type="checkbox"
+            className="size-5 accent-acento"
+            checked={conPremios}
+            disabled={enviando}
+            onChange={(e) => void marcar(e.target.checked)}
+          />
+          Avisarme también de mis premios
+        </label>
       )}
       <p role="alert" className="text-center font-bold text-alerta empty:hidden">
         {fallo}

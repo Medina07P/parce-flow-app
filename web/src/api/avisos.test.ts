@@ -71,7 +71,7 @@ test('activar registra el celular y recuerda a qué enlace abrir', async () => {
   expect(registrar).toHaveBeenCalledWith('/avisos-sw.js');
   const [, opciones] = falsa.mock.calls[0];
   expect(opciones?.headers).toMatchObject({ 'X-Codigo-Cita': 'abc' });
-  expect(JSON.parse(String(opciones?.body))).toEqual({ token: 'token-del-celular' });
+  expect(JSON.parse(String(opciones?.body))).toEqual({ token: 'token-del-celular', premios: false });
   expect(await guardado.get('/aviso/u1')?.text()).toBe('/c#abc');
   expect(avisosActivos('abc')).toBe(true);
 

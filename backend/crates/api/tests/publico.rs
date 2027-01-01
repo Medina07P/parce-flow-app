@@ -630,3 +630,269 @@ async fn el_publico_ve_promedio_y_comentarios(_grupo: PgPoolOptions, opciones: P
     let (estado, _) = ver(&p.app, "el-corte/barberos/nadie/calificaciones").await;
     assert_eq!(estado, StatusCode::NOT_FOUND);
 }
+
+async fn horas_de_cita(app: &Router, codigo: &str, consulta: &str) -> (StatusCode, Value) {
+    let peticion = Request::get(format!("/v1/publico/cita/disponibilidad?{consulta}"))
+        .header("x-codigo-cita", codigo)
+        .body(Body::empty())
+        .unwrap();
+    enviar(app, peticion).await
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn las_horas_para_cambiar_no_cuentan_la_propia_cita(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let p = preparar(opciones).await;
+    sqlx::query("UPDATE servicio SET duracion_min = 60")
+        .execute(&p.dueno)
+        .await
+        .unwrap();
+    let (codigo, fecha) = con_enlace(&p).await;
+    let (_, vista) = enlace(&p.app, "", &codigo, None).await;
+    assert_eq!(vista["servicio_id"], json!(p.servicio));
+    assert_eq!(vista["recibe_reservas"], true);
+
+    // Sin la cita propia, 09:00 y 09:30 siguen libres.
+    let (estado, r) = horas_de_cita(&p.app, &codigo, &format!("fecha={fecha}")).await;
+    assert_eq!(estado, StatusCode::OK, "{r}");
+    assert_eq!(
+        (&r["horas"][0], &r["horas"][1]),
+        (&json!("09:00"), &json!("09:30"))
+    );
+
+    let ajeno: Uuid = sqlx::query_scalar(
+        "SELECT b.id FROM barbero b JOIN barberia n ON n.id = b.barberia_id WHERE n.slug = 'otra'",
+    )
+    .fetch_one(&p.dueno)
+    .await
+    .unwrap();
+    let consulta = format!("barbero={ajeno}&fecha={fecha}");
+    let (estado, r) = horas_de_cita(&p.app, &codigo, &consulta).await;
+    assert_eq!(
+        (estado, &r["campo"]),
+        (StatusCode::UNPROCESSABLE_ENTITY, &json!("barbero"))
+    );
+    let (estado, _) = horas_de_cita(&p.app, "cualquiera", &format!("fecha={fecha}")).await;
+    assert_eq!(estado, StatusCode::NOT_FOUND);
+    sqlx::query("UPDATE barberia SET suspendida_en = now()")
+        .execute(&p.dueno)
+        .await
+        .unwrap();
+    let (estado, r) = horas_de_cita(&p.app, &codigo, &format!("fecha={fecha}")).await;
+    assert_eq!(
+        (estado, &r["codigo"]),
+        (StatusCode::CONFLICT, &json!("no_recibe_reservas"))
+    );
+}
+
+async fn cambiar(app: &Router, codigo: &str, vista: &Value, hora: &str) -> (StatusCode, Value) {
+    let cuerpo = json!({"barbero": null, "fecha": vista["fecha"], "hora": hora,
+        "visto": {"barbero": vista["barbero_id"], "fecha": vista["fecha"], "hora": vista["hora"]}});
+    let peticion = Request::put("/v1/publico/cita/horario")
+        .header(header::CONTENT_TYPE, "application/json")
+        .header("x-codigo-cita", codigo)
+        .body(Body::from(cuerpo.to_string()))
+        .unwrap();
+    enviar(app, peticion).await
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn desde_el_enlace_se_cambia_la_hora(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let p = preparar(opciones).await;
+    sqlx::query("UPDATE servicio SET duracion_min = 60")
+        .execute(&p.dueno)
+        .await
+        .unwrap();
+    let (codigo, _) = con_enlace(&p).await;
+    let (_, antes) = enlace(&p.app, "", &codigo, None).await;
+    let visto = json!({"visto": antes["inicio_utc"]});
+    enlace(&p.app, "/asistencia", &codigo, Some(&visto)).await;
+    // El catálogo cambió y la barbería ya no confirma sola.
+    sqlx::raw_sql(
+        "UPDATE servicio SET precio = 99000, duracion_min = 30;
+         UPDATE barberia SET confirma_sola = false;",
+    )
+    .execute(&p.dueno)
+    .await
+    .unwrap();
+
+    // Media hora después: se cruza con la propia cita y aun así entra.
+    for _ in 0..2 {
+        let (estado, vista) = cambiar(&p.app, &codigo, &antes, "09:30").await;
+        assert_eq!(estado, StatusCode::OK, "{vista}");
+        assert_eq!(vista["hora"], "09:30");
+        assert_eq!(vista["estado"], "reservada");
+        assert_eq!(vista["asiste"], false);
+        assert_eq!(vista["movida"], false);
+        assert_eq!(
+            (&vista["precio"], &vista["duracion_min"]),
+            (&json!(20000), &json!(60))
+        );
+    }
+    let (estado, error) = cambiar(&p.app, &codigo, &antes, "11:00").await;
+    assert_eq!(
+        (estado, &error["codigo"]),
+        (StatusCode::CONFLICT, &json!("cita_cambio"))
+    );
+    let auditadas: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM auditoria
+         WHERE accion = 'cita_hora_cambiada' AND usuario_id IS NULL",
+    )
+    .fetch_one(&p.dueno)
+    .await
+    .unwrap();
+    assert_eq!(auditadas, 1);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn de_dos_cambios_a_la_misma_hora_entra_uno(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let p = preparar(opciones).await;
+    let (uno, fecha) = con_enlace(&p).await;
+    let mut otra = solicitud(p.servicio, &fecha);
+    otra["hora"] = json!("10:00");
+    otra["celular"] = json!("300 000 0001");
+    let (_, creada) = reservar(&p.app, "el-corte", Some(Uuid::new_v4()), &otra, None).await;
+    let dos = creada["codigo"].as_str().unwrap().to_owned();
+    let (_, vista_uno) = enlace(&p.app, "", &uno, None).await;
+    let (_, vista_dos) = enlace(&p.app, "", &dos, None).await;
+
+    let (a, b) = tokio::join!(
+        cambiar(&p.app, &uno, &vista_uno, "12:00"),
+        cambiar(&p.app, &dos, &vista_dos, "12:00")
+    );
+
+    let (ganada, perdida) = if a.0 == StatusCode::OK {
+        (a, b)
+    } else {
+        (b, a)
+    };
+    assert_eq!(ganada.0, StatusCode::OK, "{}", ganada.1);
+    assert_eq!(perdida.1["codigo"], "franja_ocupada");
+    let horas: Vec<String> = sqlx::query_scalar(
+        "SELECT to_char(lower(periodo) AT TIME ZONE 'America/Bogota', 'HH24:MI')
+         FROM cita WHERE estado = 'confirmada' ORDER BY 1",
+    )
+    .fetch_all(&p.dueno)
+    .await
+    .unwrap();
+    assert_eq!(horas.len(), 2);
+    assert!(horas.contains(&"12:00".to_owned()), "{horas:?}");
+    assert!(horas[0] == "09:00" || horas[0] == "10:00", "{horas:?}");
+}
+
+/// Un segundo servicio de «el-corte», que su barbero hace o no.
+async fn barba(dueno: &PgPool, la_hace: bool) -> Uuid {
+    let barba = id(
+        dueno,
+        "INSERT INTO servicio (barberia_id, nombre, duracion_min, precio)
+         SELECT id, 'Barba', 30, 10000 FROM barberia WHERE slug = 'el-corte' RETURNING id"
+            .into(),
+    )
+    .await;
+    if la_hace {
+        sqlx::query(
+            "INSERT INTO barbero_servicio
+             SELECT s.barberia_id, b.id, s.id FROM servicio s
+             JOIN barbero b ON b.barberia_id = s.barberia_id WHERE s.id = $1",
+        )
+        .bind(barba)
+        .execute(dueno)
+        .await
+        .unwrap();
+    }
+    barba
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn se_reservan_varios_servicios_en_un_bloque(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let p = preparar(opciones).await;
+    let barba = barba(&p.dueno, true).await;
+    let fecha = fecha_futura(&p.app).await;
+    let mut cuerpo = solicitud(p.servicio, &fecha);
+    cuerpo["servicios"] = json!([p.servicio, barba]);
+    let clave = Uuid::new_v4();
+    let (estado, cita) = reservar(&p.app, "el-corte", Some(clave), &cuerpo, None).await;
+    assert_eq!(estado, StatusCode::CREATED, "{cita}");
+    assert_eq!(cita["servicio"], "Corte + Barba");
+    assert_eq!(
+        (&cita["precio"], &cita["duracion_min"]),
+        (&json!(30000), &json!(60))
+    );
+    let (_, repetida) = reservar(&p.app, "el-corte", Some(clave), &cuerpo, None).await;
+    assert_eq!(repetida["servicio"], "Corte + Barba");
+
+    // El bloque entero queda ocupado: a las 09:30 ya no cabe nadie.
+    let ruta = format!(
+        "el-corte/disponibilidad?servicios={},{barba}&fecha={fecha}",
+        p.servicio
+    );
+    let (estado, r) = ver(&p.app, &ruta).await;
+    assert_eq!(
+        (estado, &r["horas"][0]),
+        (StatusCode::OK, &json!("10:00")),
+        "{r}"
+    );
+
+    // Desde el enlace se ven los dos, y al cambiar la hora se conservan.
+    let codigo = cita["codigo"].as_str().unwrap();
+    let (_, antes) = enlace(&p.app, "", codigo, None).await;
+    assert_eq!(antes["servicios"], json!([p.servicio, barba]));
+    let (estado, despues) = cambiar(&p.app, codigo, &antes, "11:00").await;
+    assert_eq!(estado, StatusCode::OK, "{despues}");
+    assert_eq!(
+        (
+            &despues["servicio"],
+            &despues["precio"],
+            &despues["duracion_min"]
+        ),
+        (&json!("Corte + Barba"), &json!(30000), &json!(60))
+    );
+    let filas: i64 = sqlx::query_scalar("SELECT count(*) FROM cita_servicio")
+        .fetch_one(&p.dueno)
+        .await
+        .unwrap();
+    assert_eq!(filas, 2);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn no_se_reserva_una_combinacion_que_nadie_hace(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let p = preparar(opciones).await;
+    let barba = barba(&p.dueno, false).await;
+    let fecha = fecha_futura(&p.app).await;
+    let ruta = format!(
+        "el-corte/disponibilidad?servicios={},{barba}&fecha={fecha}",
+        p.servicio
+    );
+    let (estado, r) = ver(&p.app, &ruta).await;
+    assert_eq!((estado, &r["horas"]), (StatusCode::OK, &json!([])), "{r}");
+    let cinco: Vec<Uuid> = (0..5).map(|_| Uuid::new_v4()).collect();
+    for malos in [
+        json!([p.servicio, p.servicio]),
+        json!(cinco),
+        json!([p.ajeno]),
+    ] {
+        let mut cuerpo = solicitud(p.servicio, &fecha);
+        cuerpo["servicios"] = malos.clone();
+        let (estado, r) = reservar(&p.app, "el-corte", Some(Uuid::new_v4()), &cuerpo, None).await;
+        assert_eq!(
+            (estado, &r["campo"]),
+            (StatusCode::UNPROCESSABLE_ENTITY, &json!("servicio")),
+            "{malos}"
+        );
+    }
+    let mut cuerpo = solicitud(p.servicio, &fecha);
+    cuerpo["servicios"] = json!([p.servicio, barba]);
+    let (estado, _) = reservar(&p.app, "el-corte", Some(Uuid::new_v4()), &cuerpo, None).await;
+    assert_ne!(estado, StatusCode::CREATED);
+}

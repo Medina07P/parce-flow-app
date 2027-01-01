@@ -37,6 +37,24 @@ pub fn cancelar_desde_enlace(estado: EstadoCita, pasada: bool, en_plazo: bool) -
     }
 }
 
+/// `misma` es que ya está en la hora y con el barbero pedidos.
+pub fn cambiar_desde_enlace(
+    estado: EstadoCita,
+    pasada: bool,
+    en_plazo: bool,
+    misma: bool,
+) -> Respuesta {
+    if !en_pie(estado) || pasada {
+        Respuesta::NoValida
+    } else if misma {
+        Respuesta::Repetida
+    } else if en_plazo {
+        Respuesta::Aplicar
+    } else {
+        Respuesta::PlazoVencido
+    }
+}
+
 /// El momento que queda `minutos` antes de ese. Sirve para decirlo, no para decidir.
 pub fn antes_de(fecha: Fecha, minuto: u16, minutos: u32) -> (Fecha, u16) {
     let total = i64::from(fecha.dias()) * 1440 + i64::from(minuto) - i64::from(minutos);
@@ -74,6 +92,22 @@ mod tests {
         assert_eq!(cancelar_desde_enlace(Cancelada, true, false), Repetida);
         for estado in [Completada, NoAsistio] {
             assert_eq!(cancelar_desde_enlace(estado, false, true), NoValida);
+        }
+    }
+
+    #[test]
+    fn se_cambia_la_hora_en_pie_y_dentro_del_plazo() {
+        for estado in [Reservada, Confirmada] {
+            assert_eq!(cambiar_desde_enlace(estado, false, true, false), Aplicar);
+            assert_eq!(
+                cambiar_desde_enlace(estado, false, false, false),
+                PlazoVencido
+            );
+            assert_eq!(cambiar_desde_enlace(estado, false, false, true), Repetida);
+            assert_eq!(cambiar_desde_enlace(estado, true, true, false), NoValida);
+        }
+        for estado in [Cancelada, Completada, NoAsistio] {
+            assert_eq!(cambiar_desde_enlace(estado, false, true, true), NoValida);
         }
     }
 

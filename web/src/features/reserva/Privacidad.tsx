@@ -1,7 +1,7 @@
 import { Contacto, Lista, Seccion } from '../legal/partes';
 
 // La misma versión que la API guarda con cada autorización (AUTORIZACION_VERSION).
-const VERSION = '2026-12-30';
+const VERSION = '2026-12-31.5';
 
 export function Privacidad() {
   return (
@@ -9,7 +9,7 @@ export function Privacidad() {
       <header className="space-y-2">
         <h1 className="text-3xl">Política de tratamiento de datos</h1>
         <p className="text-sm text-suave">
-          Versión {VERSION}. Rige desde el 30 de diciembre de 2026.
+          Versión {VERSION}. Rige desde el 31 de diciembre de 2026.
         </p>
         <p>
           parce-flow es un servicio para reservar citas en barberías. Aquí se explica qué datos
@@ -26,6 +26,10 @@ export function Privacidad() {
         <p>
           <b>Si tienes una cuenta como dueño o barbero,</b> responde parce-flow.
         </p>
+        <p>
+          <b>Si creas una cuenta de cliente,</b> parce-flow responde por los datos de la cuenta;
+          cada barbería sigue respondiendo por tus citas.
+        </p>
       </Seccion>
 
       <Seccion titulo="Contacto">
@@ -37,10 +41,25 @@ export function Privacidad() {
         <Lista>
           <li>
             <b>De quien reserva:</b> nombre, apellido, celular, la nota que escriba y sus citas,
-            para agendar, atenderle y contactarle sobre ellas.
+            para agendar, atenderle y contactarle sobre ellas; y, si lo anota, el día y el mes de su
+            cumpleaños (sin el año), para darle la cortesía de la barbería.
           </li>
           <li>
-            <b>De dueños y barberos:</b> nombre y correo, para entrar a la cuenta.
+            <b>Si autorizas que te recuerden volver:</b> se calcula cada cuánto vas a partir de tus
+            citas en esa barbería, o se usa la frecuencia que elijas, para avisarte por
+            notificación o WhatsApp. Puedes apagarlo cuando quieras en el enlace de tu cita.
+          </li>
+          <li>
+            <b>De tu cuenta de cliente:</b> nombre, correo, celular si lo pones y las citas que
+            guardes y tus barberías favoritas, para mostrarte tu historial. Si quieres, también tu foto,
+            hasta 3 fotos de cómo te gusta el corte y una nota. Si «Mostrar a mi barbería» está
+            encendido, las ven el barbero de tu cita y el dueño desde que reservas hasta que
+            termina ese día. Puedes borrarlas cuando quieras. Puedes eliminar la cuenta desde tu
+            perfil, con sus fotos; las citas quedan en cada barbería.
+          </li>
+          <li>
+            <b>De dueños y barberos:</b> nombre y correo, para entrar a la cuenta. Del dueño,
+            además, su celular, para contactarlo sobre la cuenta, la prueba y los pagos.
           </li>
           <li>
             <b>Del perfil de cada barbero:</b> foto, especialidades, redes y trabajos, para que el
@@ -48,7 +67,8 @@ export function Privacidad() {
           </li>
           <li>
             <b>Si activas los avisos:</b> un identificador de tu dispositivo, para avisarte. Los
-            avisos pasan por los servidores de Google.
+            avisos pasan por los servidores de Google. Si además aceptas los avisos de premios o el
+            recordatorio para volver, se conserva hasta un año después de la cita.
           </li>
           <li>
             <b>Datos técnicos,</b> como la dirección IP, para proteger el servicio de abusos. Se
@@ -57,7 +77,8 @@ export function Privacidad() {
         </Lista>
         <p>
           No pedimos documentos de identidad, datos de salud ni datos de tarjetas, así que no los
-          escribas en las notas. No vendemos tus datos ni los usamos para publicidad. Las reservas
+          escribas en las notas. No vendemos tus datos ni los usamos para publicidad de terceros; solo te invitamos a
+          volver si lo autorizas. Las reservas
           de menores de edad las debe hacer su madre, padre o acudiente.
         </p>
       </Seccion>

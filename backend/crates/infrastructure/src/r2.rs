@@ -17,6 +17,8 @@ pub struct R2 {
     base: String,
     id: String,
     secreto: String,
+    /// Delante del nombre de cada foto.
+    prefijo: &'static str,
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -90,7 +92,18 @@ impl R2 {
             base,
             id,
             secreto,
+            prefijo: "",
         })
+    }
+
+    /// El mismo bucket, bajo `privadas/`: la ruta pública solo conoce nombres sin carpeta.
+    pub fn privado(mut self) -> Self {
+        self.prefijo = "privadas/";
+        self
+    }
+
+    fn clave(&self, nombre: &str) -> String {
+        format!("{}{nombre}", self.prefijo)
     }
 
     async fn pedir(
@@ -148,7 +161,7 @@ impl R2 {
 impl AlmacenDeImagenes for R2 {
     async fn guardar(&self, tipo: TipoImagen, bytes: &[u8]) -> Result<String, ErrorRepositorio> {
         let nombre = format!("{}.{}", Uuid::new_v4(), tipo.extension());
-        self.poner(&nombre, bytes.to_vec()).await?;
+        self.poner(&self.clave(&nombre), bytes.to_vec()).await?;
         Ok(nombre)
     }
 
@@ -156,7 +169,9 @@ impl AlmacenDeImagenes for R2 {
         let Some(tipo) = tipo_de(nombre) else {
             return Ok(None);
         };
-        let respuesta = self.pedir(Method::GET, nombre, Vec::new()).await?;
+        let respuesta = self
+            .pedir(Method::GET, &self.clave(nombre), Vec::new())
+            .await?;
         if respuesta.status() == StatusCode::NOT_FOUND {
             return Ok(None);
         }
@@ -173,7 +188,7 @@ impl AlmacenDeImagenes for R2 {
         if tipo_de(nombre).is_none() {
             return Ok(());
         }
-        self.pedir(Method::DELETE, nombre, Vec::new())
+        self.pedir(Method::DELETE, &self.clave(nombre), Vec::new())
             .await?
             .error_for_status()
             .map_err(sin_direccion)?;

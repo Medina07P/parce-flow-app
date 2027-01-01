@@ -352,3 +352,20 @@ async fn guarda_los_ajustes(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
     let filas = "auditoria WHERE accion = 'ajustes_cambiados'";
     assert_eq!(base.contar(filas).await, 1);
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_barbero_unico_recibe_cada_servicio_nuevo(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let base = Base::nueva(opciones).await;
+    let ana = base.ana;
+    let santi = base.barbero(&ana, "Santiago", false).await;
+    let corte = base.servicio(&ana, "Corte").await;
+    assert_eq!(base.ver(&ana, santi).await.servicios, [corte]);
+
+    let mateo = base.barbero(&ana, "Mateo", false).await;
+    base.servicio(&ana, "Barba").await;
+    assert_eq!(base.ver(&ana, santi).await.servicios, [corte]);
+    assert!(base.ver(&ana, mateo).await.servicios.is_empty());
+}

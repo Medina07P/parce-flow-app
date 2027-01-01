@@ -23,7 +23,7 @@ export function Nueva() {
   const [correo, setCorreo] = useState('');
   const [zona, setZona] = useState('America/Bogota');
   const [moneda, setMoneda] = useState('COP');
-  const [pagaHasta, setPagaHasta] = useState(() => masDias(hoy(), 7));
+  const [pagaHasta, setPagaHasta] = useState(() => masDias(hoy(), 6));
   const slug = enlace ?? enlaceDesde(nombre);
   const malEnlace = error?.codigo === 'enlace_ocupado' || error?.campo === 'enlace';
 
@@ -116,7 +116,7 @@ export function Nueva() {
               onChange={(e) => setPagaHasta(e.target.value)}
             />
           </label>
-          <p className="mt-1 text-sm text-suave">7 días de prueba. Luego hay 5 de gracia.</p>
+          <p className="mt-1 text-sm text-suave">7 días de prueba, sin días de gracia.</p>
         </div>
         <Mensaje error={error} />
         <button type="submit" className="boton-principal w-full" disabled={enviando}>

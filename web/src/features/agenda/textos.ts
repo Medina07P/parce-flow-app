@@ -80,6 +80,12 @@ export function acciones(cita: CitaAgenda, dia: DiaAgenda): Accion[] {
 const SEMANA = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
+export const veces = (n: number) => `${n} ${n === 1 ? 'vez' : 'veces'}`;
+
+/** El mismo criterio del servidor: diez dígitos de Colombia, o `+` y el número completo. */
+export const celularValido = (texto: string) =>
+  /^(3\d{9}|\+[1-9]\d{7,14})$/.test(texto.replace(/[\s()-]/g, ''));
+
 /** Se cuenta en UTC para que la zona del celular no corra los días. */
 const leer = (fecha: string) => new Date(`${fecha}T00:00:00Z`);
 
@@ -107,3 +113,15 @@ export const celularLegible = (celular: string) => {
     ? `${numero.slice(2, 5)} ${numero.slice(5, 8)} ${numero.slice(8)}`
     : `+${numero}`;
 };
+
+/** Los servicios de la cita; una copia guardada antes de la lista solo trae el primero. */
+export function serviciosDe(c: CitaAgenda) {
+  const { servicio_id: id, servicio: nombre, duracion_min, precio } = c;
+  return c.servicios?.length ? c.servicios : [{ id, nombre, duracion_min, precio }];
+}
+
+/** «Corte + 1 más», para la tarjeta. */
+export function serviciosBreves(c: CitaAgenda) {
+  const [primero, ...otros] = serviciosDe(c);
+  return otros.length ? `${primero.nombre} + ${otros.length} más` : c.servicio;
+}

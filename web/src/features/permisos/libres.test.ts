@@ -58,3 +58,11 @@ test.each([
 test('no sale quien no tiene columna ese día', () => {
   expect(quienes([barbero('b2')], [])).toEqual([]);
 });
+
+test('con varios servicios tiene que hacerlos todos', () => {
+  const servicios = [{ id: 's1' }, { id: 's2' }];
+  const dos = [barbero('b2'), barbero('b3', { servicios: ['s1', 's2'] })];
+  const dia = { barberos: dos.map((b) => columna(b.id)), citas: [] as CitaAgenda[] };
+  const con = libres({ ...CITA, servicios } as CitaAgenda, dos, dia as unknown as DiaAgenda);
+  expect(con.map((b) => b.id)).toEqual(['b3']);
+});

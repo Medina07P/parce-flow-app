@@ -1,9 +1,9 @@
 use application::{
-    Alta, Cambios, DatosBarberia, Dueno, ErrorRepositorio, Expediente, NuevaBarberia, Pago,
-    PagoNuevo, RepositorioAdmin, Retiro,
+    Alta, Cambios, DatosBarberia, Dueno, EnEmbudo, ErrorRepositorio, Expediente, NuevaBarberia,
+    Pago, PagoNuevo, RepositorioAdmin, Retiro,
 };
 use async_trait::async_trait;
-use domain::{Fecha, MedioPago};
+use domain::{Fecha, Hechos, MedioPago};
 use sqlx::{Postgres, Transaction};
 use uuid::Uuid;
 
@@ -55,7 +55,7 @@ impl RepositorioAdmin for RepositorioPostgres {
         let filas = sqlx::query!(
             r#"SELECT id, slug, nombre, zona_horaria, moneda,
                       (paga_hasta - DATE '1970-01-01') AS "paga_hasta!",
-                      (suspendida_en IS NOT NULL) AS "suspendida!"
+                      (suspendida_en IS NOT NULL) AS "suspendida!", en_prueba
                FROM barberia ORDER BY nombre"#
         )
         .fetch_all(&mut *tx)
@@ -71,6 +71,33 @@ impl RepositorioAdmin for RepositorioPostgres {
                 moneda: f.moneda,
                 paga_hasta: Fecha::desde_dias(f.paga_hasta),
                 suspendida: f.suspendida,
+                en_prueba: f.en_prueba,
+            })
+            .collect())
+    }
+
+    async fn embudo(&self) -> Result<Vec<EnEmbudo>, ErrorRepositorio> {
+        let mut tx = abrir(self).await?;
+        let filas = sqlx::query!(
+            r#"SELECT barberia_id AS "barberia!", lista AS "lista!",
+                      con_reserva AS "con_reserva!", con_pago AS "con_pago!",
+                      pidio AS "pidio!", celular AS "celular?"
+               FROM embudo()"#
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(fallo)?;
+        Ok(filas
+            .into_iter()
+            .map(|f| EnEmbudo {
+                barberia: f.barberia,
+                hechos: Hechos {
+                    lista: f.lista,
+                    con_reserva: f.con_reserva,
+                    con_pago: f.con_pago,
+                    pidio: f.pidio,
+                },
+                celular: f.celular,
             })
             .collect())
     }
@@ -80,7 +107,7 @@ impl RepositorioAdmin for RepositorioPostgres {
         let Some(f) = sqlx::query!(
             r#"SELECT id, slug, nombre, zona_horaria, moneda,
                       (paga_hasta - DATE '1970-01-01') AS "paga_hasta!",
-                      (suspendida_en IS NOT NULL) AS "suspendida!"
+                      (suspendida_en IS NOT NULL) AS "suspendida!", en_prueba
                FROM barberia WHERE id = $1"#,
             id
         )
@@ -137,6 +164,7 @@ impl RepositorioAdmin for RepositorioPostgres {
                 moneda: f.moneda,
                 paga_hasta: Fecha::desde_dias(f.paga_hasta),
                 suspendida: f.suspendida,
+                en_prueba: f.en_prueba,
             },
             duenos,
             pagos,
@@ -146,8 +174,8 @@ impl RepositorioAdmin for RepositorioPostgres {
     async fn crear(&self, actor: Uuid, n: &NuevaBarberia) -> Result<Alta, ErrorRepositorio> {
         let mut tx = abrir(self).await?;
         let Some(fila) = sqlx::query!(
-            "INSERT INTO barberia (slug, nombre, zona_horaria, moneda, paga_hasta)
-             VALUES ($1, $2, $3, $4, DATE '1970-01-01' + $5::int)
+            "INSERT INTO barberia (slug, nombre, zona_horaria, moneda, paga_hasta, en_prueba)
+             VALUES ($1, $2, $3, $4, DATE '1970-01-01' + $5::int, true)
              ON CONFLICT (slug) DO NOTHING
              RETURNING id",
             n.slug.as_str(),
@@ -318,8 +346,12 @@ impl RepositorioAdmin for RepositorioPostgres {
         .await
         .map_err(fallo)?;
         if let Some(pago) = nuevo {
+            // El primer pago termina la prueba y atiende la solicitud.
             sqlx::query!(
-                "UPDATE barberia SET paga_hasta = DATE '1970-01-01' + $2::int WHERE id = $1",
+                "UPDATE barberia
+                 SET paga_hasta = DATE '1970-01-01' + $2::int, en_prueba = false,
+                     pidio_premium_en = NULL
+                 WHERE id = $1",
                 id,
                 p.paga_hasta.dias()
             )

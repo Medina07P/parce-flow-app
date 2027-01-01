@@ -51,9 +51,39 @@ pub fn leer_whatsapp(texto: &str) -> Result<Option<String>, WhatsappInvalido> {
     valido.then_some(Some(digitos)).ok_or(WhatsappInvalido)
 }
 
+/// Celular de Colombia: 10 dígitos que empiezan por 3, con o sin +57.
+pub fn celular_colombiano(texto: &str) -> Option<String> {
+    let digitos: String = texto
+        .trim()
+        .chars()
+        .filter(|c| !matches!(c, ' ' | '-' | '+'))
+        .collect();
+    let digitos = match digitos.strip_prefix("57") {
+        Some(resto) if resto.len() == 10 => resto,
+        _ => &digitos,
+    };
+    (digitos.len() == 10 && digitos.starts_with('3') && digitos.bytes().all(|b| b.is_ascii_digit()))
+        .then(|| digitos.to_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn el_celular_del_dueno_es_colombiano() {
+        assert_eq!(
+            celular_colombiano(" 300 111-2233 "),
+            Some("3001112233".into())
+        );
+        assert_eq!(
+            celular_colombiano("+57 300 111 2233"),
+            Some("3001112233".into())
+        );
+        for malo in ["6011112233", "300111223", "30011122334", "abc"] {
+            assert_eq!(celular_colombiano(malo), None, "{malo}");
+        }
+    }
 
     #[test]
     fn el_nombre_va_recortado_y_de_1_a_80() {

@@ -11,7 +11,13 @@ import { motivo } from '../../componentes/motivo';
 import { useSesion } from '../../sesion/contexto';
 
 /** El botón para enterarse en este celular de las reservas y cancelaciones. */
-export function AvisosDelEquipo({ barberia }: { barberia: string }) {
+export function AvisosDelEquipo({
+  barberia,
+  llamado = 'Avisarme de las reservas',
+}: {
+  barberia: string;
+  llamado?: string;
+}) {
   const { auth } = useSesion();
   const [puede] = useState(soporte);
   const [activo, setActivo] = useState(() => avisosEquipoActivos(barberia));
@@ -80,7 +86,7 @@ export function AvisosDelEquipo({ barberia }: { barberia: string }) {
           onClick={() => void cambiar(true)}
         >
           <Bell aria-hidden size={18} />
-          Avisarme de las reservas
+          {llamado}
         </button>
       )}
       <p role="alert" className="text-center font-bold text-alerta empty:hidden">

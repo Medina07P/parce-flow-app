@@ -63,7 +63,10 @@ fn cita() -> CitaEnlace {
         plazo_h: 2,
         senal: Uuid::from_u128(3),
         nombre: "Camila".into(),
+        servicio_id: Uuid::from_u128(4),
+        servicios: vec![Uuid::from_u128(4)],
         servicio: "Corte".into(),
+        barbero_id: Uuid::from_u128(5),
         barbero: "Santiago".into(),
         precio: 20_000,
         duracion_min: 30,
@@ -76,6 +79,7 @@ fn cita() -> CitaEnlace {
         movida: false,
         paga_hasta: dia("2027-01-31"),
         suspendida: false,
+        en_prueba: false,
         calificacion: None,
     }
 }
@@ -84,8 +88,16 @@ struct Repo(Mutex<CitaEnlace>, Mutex<u32>);
 
 #[async_trait]
 impl RepositorioEnlace for Repo {
-    async fn cita(&self, _: Uuid, id: Uuid) -> Result<Option<CitaEnlace>, ErrorRepositorio> {
-        Ok((id == CITA).then(|| self.0.lock().unwrap().clone()))
+    async fn citas(
+        &self,
+        _: Uuid,
+        citas: &[Uuid],
+    ) -> Result<Vec<(Uuid, CitaEnlace)>, ErrorRepositorio> {
+        Ok(citas
+            .iter()
+            .filter(|id| **id == CITA)
+            .map(|id| (*id, self.0.lock().unwrap().clone()))
+            .collect())
     }
     async fn aplicar(
         &self,
@@ -229,6 +241,7 @@ async fn no_se_califica_lo_que_no_toca() {
     let no_atendida = cita();
     let suspendida = CitaEnlace {
         suspendida: true,
+        en_prueba: false,
         ..atendida(1)
     };
     for (caso, esperado) in [

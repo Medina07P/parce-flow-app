@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/v1/admin/avisos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["activar_del_admin"];
+        post?: never;
+        delete: operations["quitar_del_admin"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/barberias": {
         parameters: {
             query?: never;
@@ -292,6 +308,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/caja": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ajustes"];
+        put: operations["guardar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/caja/dia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["dia_de_caja"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/caja/mia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mi_caja"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/caja/pagos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pagar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/caja/pagos/{pago}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["anular_pago"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/caja/salidas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["anotar_salida"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/caja/salidas/{salida}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["borrar_salida"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/calificaciones": {
         parameters: {
             query?: never;
@@ -356,6 +484,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/citas/{cita}/corte": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ver"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/citas/{cita}/corte/fotos/{foto}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["foto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/citas/{cita}/cortesia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["aplicar_cortesia"];
+        delete: operations["quitar_cortesia"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/citas/{cita}/estado": {
         parameters: {
             query?: never;
@@ -366,6 +542,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["cambiar_estado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/citas/{cita}/fidelidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["de_cita"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -388,6 +580,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/citas/{cita}/pago": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["anotar_pago"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/citas/{cita}/premio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["aplicar_premio"];
+        delete: operations["quitar_premio"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/clientes": {
         parameters: {
             query?: never;
@@ -398,6 +622,23 @@ export interface paths {
         get: operations["lista"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/clientes/inasistencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Es `POST` para que el celular no quede en los registros de acceso. */
+        post: operations["faltas"];
         delete?: never;
         options?: never;
         head?: never;
@@ -420,6 +661,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/clientes/{cliente}/cumple": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["guardar_cumple"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/clientes/{cliente}/fidelidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["de_cliente"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/clientes/{cliente}/nota": {
         parameters: {
             query?: never;
@@ -429,6 +702,38 @@ export interface paths {
         };
         get?: never;
         put: operations["guardar_nota"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/cumpleanos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["cumpleanos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/fidelidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["programa"];
+        put: operations["guardar_programa"];
         post?: never;
         delete?: never;
         options?: never;
@@ -532,6 +837,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/premium": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["premium"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/senal": {
         parameters: {
             query?: never;
@@ -596,6 +917,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/volver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["lista"];
+        put: operations["encender"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/volver/{cliente}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["escribir"];
+        delete: operations["quitar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/fotos/{nombre}": {
         parameters: {
             query?: never;
@@ -607,6 +960,118 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mi/barberias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["barberias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mi/barberias/{id}/favorita": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["marcar"];
+        post?: never;
+        delete: operations["desmarcar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mi/citas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["citas"];
+        put?: never;
+        post: operations["guardar_cita"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mi/citas/{cita}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["quitar_cita"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mi/corte": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["corte"];
+        put: operations["cambiar_corte"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mi/cuenta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ver"];
+        put: operations["guardar"];
+        post?: never;
+        delete: operations["eliminar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mi/fotos/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["foto"];
+        put?: never;
+        post: operations["subir_foto"];
+        delete: operations["quitar_foto"];
         options?: never;
         head?: never;
         patch?: never;
@@ -772,6 +1237,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/publico/cita/disponibilidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["horas_de_cita"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/publico/cita/horario": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["cambiar_hora"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/publico/cita/volver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ver_volver"];
+        put: operations["cambiar_volver"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/registro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["crear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/registro/enlace/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["enlace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/yo": {
         parameters: {
             query?: never;
@@ -806,6 +1351,11 @@ export interface components {
             /** @description El `inicio_utc` que mostraba la página. */
             visto: string;
         };
+        AjustesCajaDato: {
+            activa: boolean;
+            base: components["schemas"]["BaseCodigo"];
+            porcentajes: components["schemas"]["PorcentajeDato"][];
+        };
         AjustesPeticion: {
             /** Format: int32 */
             anticipacion_min: number;
@@ -836,6 +1386,21 @@ export interface components {
         AnonimizadoRespuesta: {
             anonimizado: boolean;
         };
+        AnuncioFidelidadDato: {
+            /** Format: int32 */
+            cortes: number;
+            /** Format: int32 */
+            descuento: number;
+        };
+        AvanceDato: {
+            activo: boolean;
+            /** Format: int32 */
+            cortes: number;
+            /** Format: int32 */
+            premio?: number | null;
+            /** Format: int32 */
+            sellos: number;
+        };
         AvisosRespuesta: {
             /**
              * Format: uuid
@@ -844,11 +1409,15 @@ export interface components {
             cita: string;
         };
         BarberiaFila: {
+            en_prueba: boolean;
             estado: components["schemas"]["EstadoCodigo"];
             /** Format: uuid */
             id: string;
             nombre: string;
             paga_hasta: string;
+            /** @description `registrada`, `lista`, `primera_reserva`, `pidio_premium` o `pago`. */
+            paso?: string | null;
+            pidio_premium: boolean;
             slug: string;
         };
         BarberiaResumen: {
@@ -909,6 +1478,8 @@ export interface components {
             youtube?: string | null;
         };
         /** @enum {string} */
+        BaseCodigo: "completo" | "cobrado";
+        /** @enum {string} */
         CalificableCodigo: "disponible" | "hecha" | "vencida" | "no";
         CalificacionDato: {
             comentario: string;
@@ -942,6 +1513,17 @@ export interface components {
             /** Format: int32 */
             total: number;
         };
+        CambioHoraPeticion: {
+            /**
+             * Format: uuid
+             * @description Sin él, «Cualquiera».
+             */
+            barbero?: string | null;
+            fecha: string;
+            hora: string;
+            /** @description Lo que mostraba la página. */
+            visto: components["schemas"]["HoraVistaDato"];
+        };
         CambioPeticion: {
             estado: components["schemas"]["EstadoCitaCodigo"];
             /** @description El estado que mostraba la pantalla. */
@@ -961,6 +1543,8 @@ export interface components {
             codigo?: string | null;
             /** Format: int32 */
             duracion_min: number;
+            /** @description Se atendió con la caja encendida. */
+            en_caja: boolean;
             /** @description Sigue en pie dentro de un permiso aprobado. Solo lo dicen la agenda y las afectadas. */
             en_permiso: boolean;
             estado: components["schemas"]["EstadoCitaCodigo"];
@@ -973,13 +1557,22 @@ export interface components {
             hora: string;
             /** Format: uuid */
             id: string;
+            /**
+             * Format: int32
+             * @description Veces que el cliente no asistió en esta barbería.
+             */
+            inasistencias: number;
+            medio_pago?: null | components["schemas"]["MedioCodigo"];
             nombre: string;
             nota: string;
             /** Format: int64 */
             precio: number;
+            /** @description Los nombres juntos: «Corte + Barba». */
             servicio: string;
             /** Format: uuid */
             servicio_id: string;
+            /** @description En orden, cada uno con lo que se acordó. */
+            servicios: components["schemas"]["ServicioDeCitaDato"][];
         };
         CitaClienteRespuesta: {
             barbero: string;
@@ -1001,14 +1594,21 @@ export interface components {
             /** Format: uuid */
             barbero?: string | null;
             celular: string;
+            cumple?: null | components["schemas"]["CumpleDato"];
             fecha: string;
             hora: string;
             nombre: string;
             nota?: string;
-            /** Format: uuid */
-            servicio: string;
+            /**
+             * Format: uuid
+             * @description Uno solo, como enviaba la versión anterior.
+             */
+            servicio?: string | null;
+            /** @description De 1 a 4. Sin ella vale `servicio`. */
+            servicios?: string[];
             /** @description Comprobante de Turnstile. */
             turnstile: string;
+            volver?: boolean;
         };
         CitaRespuesta: {
             barbero: string;
@@ -1032,6 +1632,17 @@ export interface components {
             nombre: string;
             ultima_visita?: string | null;
         };
+        CobroDato: {
+            apellido: string;
+            barbero: string;
+            /** Format: uuid */
+            cita_id: string;
+            hora: string;
+            nombre: string;
+            /** Format: int64 */
+            precio: number;
+            servicio: string;
+        };
         ColumnaRespuesta: {
             /** Format: int32 */
             color: number;
@@ -1043,7 +1654,75 @@ export interface components {
             permisos: components["schemas"]["TurnoDato"][];
             turnos: components["schemas"]["TurnoDato"][];
         };
+        CortePeticion: {
+            mostrar: boolean;
+            nota: string;
+        };
+        CorteRespuesta: {
+            fotos: string[];
+            mostrar: boolean;
+            nota: string;
+            /** Format: uuid */
+            perfil?: string | null;
+        };
+        CortesiaDato: {
+            /** Format: int32 */
+            descuento?: number | null;
+            texto?: string | null;
+        };
+        CuentaBarberoDato: {
+            /** Format: int32 */
+            atendidas: number;
+            /** Format: int64 */
+            cobrado: number;
+            /** Format: int64 */
+            comision: number;
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+        };
+        CuentaPeticion: {
+            /** @description La política de datos; se exige al crearla. */
+            acepta?: boolean;
+            /** @description Vacío lo quita. */
+            celular?: string;
+            nombre: string;
+        };
+        CuentaRespuesta: {
+            celular?: string | null;
+            nombre: string;
+        };
+        CumpleCitaDato: {
+            aplicado: boolean;
+            /** Format: int32 */
+            descuento?: number | null;
+            texto?: string | null;
+            /** Format: int64 */
+            valor?: number | null;
+        };
+        CumpleDato: {
+            /** Format: int32 */
+            dia: number;
+            /** Format: int32 */
+            mes: number;
+        };
+        CumplePeticion: {
+            cumple?: null | components["schemas"]["CumpleDato"];
+        };
+        CumpleaneroDato: {
+            apellido: string;
+            celular: string;
+            /** Format: int32 */
+            descuento?: number | null;
+            entregada: boolean;
+            hasta: string;
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            texto?: string | null;
+        };
         DetalleRespuesta: {
+            celular?: string | null;
             duenos: components["schemas"]["DuenoRespuesta"][];
             estado: components["schemas"]["EstadoCodigo"];
             /** Format: uuid */
@@ -1052,14 +1731,31 @@ export interface components {
             nombre: string;
             paga_hasta: string;
             pagos: components["schemas"]["PagoRespuesta"][];
+            paso?: string | null;
+            pidio_premium: boolean;
             siguiente_paga_hasta: string;
             slug: string;
             zona_horaria: string;
+        };
+        DiaCajaRespuesta: {
+            barberos: components["schemas"]["CuentaBarberoDato"][];
+            /** Format: int64 */
+            efectivo_esperado: number;
+            fecha: string;
+            hoy: string;
+            medios: components["schemas"]["MediosDato"];
+            movimientos: components["schemas"]["MovimientoDato"][];
+            pendientes: components["schemas"]["PendienteDato"][];
+            sin_anotar: components["schemas"]["CobroDato"][];
+            /** Format: int64 */
+            total: number;
         };
         DiaRespuesta: {
             /** @description La hora actual en la barbería. */
             ahora: string;
             barberos: components["schemas"]["ColumnaRespuesta"][];
+            /** @description La barbería tiene la caja encendida. */
+            caja: boolean;
             citas: components["schemas"]["CitaAgendaRespuesta"][];
             fecha: string;
             hoy: string;
@@ -1068,6 +1764,8 @@ export interface components {
             rol: components["schemas"]["RolCodigo"];
         };
         DispositivoPeticion: {
+            /** @description También avisar de los premios. */
+            premios?: boolean;
             /** @description El de Firebase Cloud Messaging. */
             token: string;
         };
@@ -1080,10 +1778,16 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        EnlaceLibre: {
+            libre: boolean;
+        };
         EnlaceRespuesta: {
+            anuncia_premios: boolean;
             asiste: boolean;
             barberia: string;
             barbero: string;
+            /** Format: uuid */
+            barbero_id: string;
             calificable: components["schemas"]["CalificableCodigo"];
             calificacion?: null | components["schemas"]["CalificacionDato"];
             cancelada_por?: null | components["schemas"]["QuienCancelaCodigo"];
@@ -1095,6 +1799,7 @@ export interface components {
             en_plazo: boolean;
             estado: components["schemas"]["EstadoCitaCodigo"];
             fecha: string;
+            fidelidad?: null | components["schemas"]["AvanceDato"];
             fondo?: string | null;
             hora: string;
             /** @description Hoy en la zona de la barbería. */
@@ -1111,7 +1816,12 @@ export interface components {
             pasada: boolean;
             /** Format: int64 */
             precio: number;
+            recibe_reservas: boolean;
             servicio: string;
+            /** Format: uuid */
+            servicio_id: string;
+            /** @description En orden; `servicio_id` es el primero. */
+            servicios: string[];
             slug: string;
             whatsapp?: string | null;
         };
@@ -1124,6 +1834,13 @@ export interface components {
         EstadoCodigo: "al_dia" | "en_gracia" | "vencida" | "suspendida";
         /** @enum {string} */
         EstadoPermisoCodigo: "pendiente" | "aprobado" | "rechazado" | "anulado";
+        FaltasPeticion: {
+            celular: string;
+        };
+        FaltasRespuesta: {
+            /** Format: int32 */
+            inasistencias: number;
+        };
         FichaRespuesta: {
             apellido: string;
             celular: string;
@@ -1134,12 +1851,53 @@ export interface components {
             nota: components["schemas"]["NotaRespuesta"];
             resumen: components["schemas"]["ResumenClienteRespuesta"];
         };
+        FidelidadCitaRespuesta: {
+            activo: boolean;
+            aplicado?: null | components["schemas"]["PremioAplicado"];
+            /** Format: int32 */
+            cortes: number;
+            cumple?: null | components["schemas"]["CumpleCitaDato"];
+            /** Format: int32 */
+            ganado?: number | null;
+            participa: boolean;
+            /** Format: int32 */
+            premio?: number | null;
+            /** Format: int32 */
+            sellos: number;
+        };
+        FidelidadClienteRespuesta: {
+            activo: boolean;
+            /** Format: int32 */
+            cortes: number;
+            cumple?: null | components["schemas"]["CumpleDato"];
+            pide_cumple: boolean;
+            premios: components["schemas"]["PremioClienteRespuesta"][];
+            /** Format: int32 */
+            sellos: number;
+        };
+        HoraVistaDato: {
+            /** Format: uuid */
+            barbero: string;
+            fecha: string;
+            hora: string;
+        };
         HorarioPeticion: {
             jornadas: components["schemas"]["JornadaDato"][];
         };
         HorasRespuesta: {
             /** @description `HH:MM`. */
             horas: string[];
+        };
+        InvitarPeticion: {
+            activo: boolean;
+        };
+        InvitarRespuesta: {
+            activo: boolean;
+            /** Format: int64 */
+            avisos_mes: number;
+            clientes: components["schemas"]["PorInvitarDato"][];
+            /** Format: int64 */
+            reservaron_mes: number;
         };
         /** @description Turno de un día, de 0 (lunes) a 6 (domingo). Las horas son `HH:MM`. */
         JornadaDato: {
@@ -1156,15 +1914,86 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        /** @enum {string} */
+        MedioCodigo: "efectivo" | "nequi" | "daviplata" | "tarjeta";
+        MediosDato: {
+            /** Format: int64 */
+            daviplata: number;
+            /** Format: int64 */
+            efectivo: number;
+            /** Format: int64 */
+            nequi: number;
+            /** Format: int64 */
+            tarjeta: number;
+        };
+        MiBarberiaRespuesta: {
+            /** @description El de su cita guardada más reciente. */
+            codigo: string;
+            favorita: boolean;
+            fidelidad?: null | components["schemas"]["AvanceDato"];
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            /** Format: double */
+            promedio?: number | null;
+            /** @description Los de la última visita, para volver a marcarlos. */
+            servicios: string[];
+            slug: string;
+            /** @description `AAAA-MM-DD`. */
+            ultima_visita?: string | null;
+            /** Format: int32 */
+            visitas: number;
+        };
+        MiCajaRespuesta: {
+            /** Format: int64 */
+            comision: number;
+            pagos: components["schemas"]["MovimientoDato"][];
+            sin_descontar: components["schemas"]["MovimientoDato"][];
+            /** Format: int64 */
+            vales: number;
+        };
+        MiCita: components["schemas"]["EnlaceRespuesta"] & {
+            /** Format: uuid */
+            cita: string;
+            /** @description El de su enlace. */
+            codigo: string;
+        };
+        MisCitasRespuesta: {
+            hay_mas: boolean;
+            /** @description De la más reciente a la más antigua. */
+            historial: components["schemas"]["MiCita"][];
+            /** @description Todas, de la más cercana a la más lejana. */
+            proximas: components["schemas"]["MiCita"][];
+        };
         MoverPeticion: {
             /** Format: uuid */
             barbero_id: string;
             fecha: string;
             fuera_de_horario?: boolean;
             hora: string;
-            /** Format: uuid */
-            servicio_id: string;
+            /**
+             * Format: uuid
+             * @description Uno solo, como enviaba la versión anterior.
+             */
+            servicio_id?: string | null;
+            /** @description De 1 a 4. Sin ella vale `servicio_id`. */
+            servicios?: string[];
             visto: components["schemas"]["VistoDato"];
+        };
+        /** @enum {string} */
+        MovimientoCodigo: "vale" | "gasto" | "pago";
+        MovimientoDato: {
+            barbero?: string | null;
+            borrable: boolean;
+            fecha: string;
+            hora: string;
+            /** Format: uuid */
+            id: string;
+            medio: components["schemas"]["MedioCodigo"];
+            nota?: string | null;
+            tipo: components["schemas"]["MovimientoCodigo"];
+            /** Format: int64 */
+            valor: number;
         };
         NotaPeticion: {
             nota: string;
@@ -1193,8 +2022,13 @@ export interface components {
             hora: string;
             nombre: string;
             nota?: string;
-            /** Format: uuid */
-            servicio_id: string;
+            /**
+             * Format: uuid
+             * @description Uno solo, como enviaba la versión anterior.
+             */
+            servicio_id?: string | null;
+            /** @description De 1 a 4. Sin ella vale `servicio_id`. */
+            servicios?: string[];
             /** @description Se anotó sin conexión: se acepta hasta 7 días después. */
             sin_conexion?: boolean;
         };
@@ -1251,12 +2085,19 @@ export interface components {
             tiktok?: string | null;
             youtube?: string | null;
         };
-        PagoPeticion: {
-            fecha: string;
-            medio: string;
-            paga_hasta: string;
+        PagoBarberoPeticion: {
+            /** Format: uuid */
+            barbero_id: string;
+            /** Format: uuid */
+            clave: string;
             /** Format: int64 */
-            valor: number;
+            comision: number;
+            medio: components["schemas"]["MedioCodigo"];
+            /** Format: int64 */
+            vales: number;
+        };
+        PagoPeticion: {
+            medio: components["schemas"]["MedioCodigo"];
         };
         PagoRespuesta: {
             fecha: string;
@@ -1267,13 +2108,29 @@ export interface components {
             valor: number;
         };
         PanelRespuesta: {
+            /**
+             * Format: int32
+             * @description Contando hoy.
+             */
+            dias_prueba?: number | null;
+            en_prueba: boolean;
             estado: components["schemas"]["EstadoCodigo"];
             /** Format: uuid */
             id: string;
             moneda: string;
             nombre: string;
+            pidio_premium: boolean;
             rol: components["schemas"]["RolCodigo"];
             slug: string;
+        };
+        PendienteDato: {
+            /** Format: uuid */
+            barbero_id: string;
+            /** Format: int64 */
+            comision: number;
+            nombre: string;
+            /** Format: int64 */
+            vales: number;
         };
         PerfilPeticion: {
             descripcion: string;
@@ -1324,11 +2181,36 @@ export interface components {
             /** @description Ver el celular del cliente y escribirle. */
             ver_celular: boolean;
         };
+        PorInvitarDato: {
+            /** @description `horario`, `reciente` o `enviado`. */
+            bloqueo?: string | null;
+            /** Format: int32 */
+            cada_dias: number;
+            celular: string;
+            codigo?: string | null;
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            ultima_visita: string;
+        };
+        PorcentajeDato: {
+            /** Format: uuid */
+            barbero_id: string;
+            /** Format: int32 */
+            porcentaje: number;
+            /**
+             * Format: uuid
+             * @description Sin servicio es el general del barbero.
+             */
+            servicio_id?: string | null;
+        };
         PortadaRespuesta: {
             barberos: components["schemas"]["BarberoOfrecido"][];
+            cumple?: null | components["schemas"]["CortesiaDato"];
             descripcion: string;
             direccion: string;
             facebook?: string | null;
+            fidelidad?: null | components["schemas"]["AnuncioFidelidadDato"];
             fondo?: string | null;
             /** @description En la zona de la barbería, `AAAA-MM-DD`. */
             hoy: string;
@@ -1344,8 +2226,35 @@ export interface components {
             recibe_reservas: boolean;
             servicios: components["schemas"]["ServicioOfrecido"][];
             tiktok?: string | null;
+            /** @description Se ofrece «Avísame cuando me toque volver». */
+            volver: boolean;
             whatsapp?: string | null;
             youtube?: string | null;
+        };
+        PremioAplicado: {
+            /** Format: int32 */
+            descuento: number;
+            /** Format: int64 */
+            valor: number;
+        };
+        PremioClienteRespuesta: {
+            cumple: boolean;
+            /** Format: int32 */
+            descuento?: number | null;
+            ganado: string;
+            texto?: string | null;
+            usado?: string | null;
+        };
+        ProgramaDato: {
+            activo: boolean;
+            /** Format: int32 */
+            cortes: number;
+            cumple?: null | components["schemas"]["CortesiaDato"];
+            /** Format: int32 */
+            descuento: number;
+            /** Format: int32 */
+            reinicio_meses?: number | null;
+            servicios: string[];
         };
         PublicacionDato: {
             enlace?: string | null;
@@ -1371,6 +2280,17 @@ export interface components {
         };
         /** @enum {string} */
         QuienCancelaCodigo: "dueno" | "barbero" | "cliente";
+        RegistroPeticion: {
+            acepta: boolean;
+            barbero?: string | null;
+            celular: string;
+            nombre: string;
+            slug: string;
+            turnstile: string;
+        };
+        RegistroRespuesta: {
+            slug: string;
+        };
         RespuestaPeticion: {
             accion: components["schemas"]["Accion"];
             respuesta?: string;
@@ -1400,12 +2320,34 @@ export interface components {
          * @enum {string}
          */
         RolCodigo: "dueno" | "barbero";
+        /** @enum {string} */
+        SalidaCodigo: "vale" | "gasto";
+        SalidaPeticion: {
+            /** Format: uuid */
+            barbero_id?: string | null;
+            /** Format: uuid */
+            clave: string;
+            medio: components["schemas"]["MedioCodigo"];
+            nota?: string | null;
+            tipo: components["schemas"]["SalidaCodigo"];
+            /** Format: int64 */
+            valor: number;
+        };
         SenalRespuesta: {
             /**
              * Format: uuid
              * @description Documento de la señal de cambios.
              */
             senal: string;
+        };
+        ServicioDeCitaDato: {
+            /** Format: int32 */
+            duracion_min: number;
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            /** Format: int64 */
+            precio: number;
         };
         ServicioOfrecido: {
             /** Format: int32 */
@@ -1451,6 +2393,23 @@ export interface components {
             fecha: string;
             hora: string;
         };
+        VolverPeticion: {
+            activo: boolean;
+            /** Format: int32 */
+            semanas?: number | null;
+            /** @description El de Firebase, si en este celular dio permiso de notificaciones. */
+            token?: string | null;
+        };
+        VolverRespuesta: {
+            activo: boolean;
+            /** @description La barbería tiene los recordatorios encendidos. */
+            ofrece: boolean;
+            /**
+             * Format: int32
+             * @description Sin valor, en automático.
+             */
+            semanas?: number | null;
+        };
         YoRespuesta: {
             barberias: components["schemas"]["BarberiaResumen"][];
             correo: string;
@@ -1465,6 +2424,48 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    activar_del_admin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DispositivoPeticion"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quitar_del_admin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DispositivoPeticion"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listar: {
         parameters: {
             query?: never;
@@ -2103,6 +3104,183 @@ export interface operations {
             };
         };
     };
+    ajustes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AjustesCajaDato"];
+                };
+            };
+        };
+    };
+    guardar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AjustesCajaDato"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AjustesCajaDato"];
+                };
+            };
+        };
+    };
+    dia_de_caja: {
+        parameters: {
+            query?: {
+                /** @description Sin ella, hoy. */
+                fecha?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiaCajaRespuesta"];
+                };
+            };
+        };
+    };
+    mi_caja: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MiCajaRespuesta"];
+                };
+            };
+        };
+    };
+    pagar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PagoBarberoPeticion"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    anular_pago: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                pago: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    anotar_salida: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalidaPeticion"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    borrar_salida: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                salida: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listar: {
         parameters: {
             query?: {
@@ -2206,6 +3384,94 @@ export interface operations {
             };
         };
     };
+    ver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cita: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorteRespuesta"];
+                };
+            };
+        };
+    };
+    foto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cita: string;
+                foto: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La imagen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    aplicar_cortesia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cita: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FidelidadCitaRespuesta"];
+                };
+            };
+        };
+    };
+    quitar_cortesia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cita: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FidelidadCitaRespuesta"];
+                };
+            };
+        };
+    };
     cambiar_estado: {
         parameters: {
             query?: never;
@@ -2230,6 +3496,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CitaAgendaRespuesta"];
+                };
+            };
+        };
+    };
+    de_cita: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cita: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FidelidadCitaRespuesta"];
                 };
             };
         };
@@ -2282,6 +3570,76 @@ export interface operations {
             };
         };
     };
+    anotar_pago: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cita: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PagoPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitaAgendaRespuesta"];
+                };
+            };
+        };
+    };
+    aplicar_premio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cita: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FidelidadCitaRespuesta"];
+                };
+            };
+        };
+    };
+    quitar_premio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cita: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FidelidadCitaRespuesta"];
+                };
+            };
+        };
+    };
     lista: {
         parameters: {
             query?: {
@@ -2302,6 +3660,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ListaClientesRespuesta"];
+                };
+            };
+        };
+    };
+    faltas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FaltasPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaltasRespuesta"];
                 };
             };
         };
@@ -2350,6 +3733,54 @@ export interface operations {
             };
         };
     };
+    guardar_cumple: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cliente: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CumplePeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FidelidadClienteRespuesta"];
+                };
+            };
+        };
+    };
+    de_cliente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cliente: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FidelidadClienteRespuesta"];
+                };
+            };
+        };
+    };
     guardar_nota: {
         parameters: {
             query?: never;
@@ -2372,6 +3803,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotaRespuesta"];
+                };
+            };
+        };
+    };
+    cumpleanos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CumpleaneroDato"][];
+                };
+            };
+        };
+    };
+    programa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramaDato"];
+                };
+            };
+        };
+    };
+    guardar_programa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgramaDato"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramaDato"];
                 };
             };
         };
@@ -2608,6 +4106,25 @@ export interface operations {
             };
         };
     };
+    premium: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     senal: {
         parameters: {
             query?: never;
@@ -2722,6 +4239,96 @@ export interface operations {
             };
         };
     };
+    lista: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitarRespuesta"];
+                };
+            };
+        };
+    };
+    encender: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitarPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitarRespuesta"];
+                };
+            };
+        };
+    };
+    escribir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cliente: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitarRespuesta"];
+                };
+            };
+        };
+    };
+    quitar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cliente: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitarRespuesta"];
+                };
+            };
+        };
+    };
     foto: {
         parameters: {
             query?: never;
@@ -2739,6 +4346,286 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    barberias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MiBarberiaRespuesta"][];
+                };
+            };
+        };
+    };
+    marcar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    desmarcar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    citas: {
+        parameters: {
+            query?: {
+                pagina?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MisCitasRespuesta"];
+                };
+            };
+        };
+    };
+    guardar_cita: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Codigo-Cita": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quitar_cita: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cita: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    corte: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorteRespuesta"];
+                };
+            };
+        };
+    };
+    cambiar_corte: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CortePeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorteRespuesta"];
+                };
+            };
+        };
+    };
+    ver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuentaRespuesta"];
+                };
+            };
+        };
+    };
+    guardar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CuentaPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuentaRespuesta"];
+                };
+            };
+        };
+    };
+    eliminar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    foto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La imagen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    subir_foto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `perfil` o `corte` */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorteRespuesta"];
+                };
+            };
+        };
+    };
+    quitar_foto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorteRespuesta"];
+                };
             };
         };
     };
@@ -2839,7 +4726,10 @@ export interface operations {
     disponibilidad: {
         parameters: {
             query: {
-                servicio: string;
+                /** @description De 1 a 4, separados por comas. Sin ella vale `servicio`. */
+                servicios?: string;
+                /** @description Uno solo, como enviaba la versión anterior. */
+                servicio?: string;
                 /** @description Sin él, «Cualquiera». */
                 barbero?: string;
                 fecha: string;
@@ -3002,6 +4892,146 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EnlaceRespuesta"];
+                };
+            };
+        };
+    };
+    horas_de_cita: {
+        parameters: {
+            query: {
+                /** @description Sin él, «Cualquiera». */
+                barbero?: string;
+                fecha: string;
+            };
+            header: {
+                "X-Codigo-Cita": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HorasRespuesta"];
+                };
+            };
+        };
+    };
+    cambiar_hora: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Codigo-Cita": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CambioHoraPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnlaceRespuesta"];
+                };
+            };
+        };
+    };
+    ver_volver: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Codigo-Cita": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VolverRespuesta"];
+                };
+            };
+        };
+    };
+    cambiar_volver: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Codigo-Cita": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VolverPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvisosRespuesta"];
+                };
+            };
+        };
+    };
+    crear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistroPeticion"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistroRespuesta"];
+                };
+            };
+        };
+    };
+    enlace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnlaceLibre"];
                 };
             };
         };

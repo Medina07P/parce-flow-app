@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use domain::{
-    Cambio, EstadoCita, EstadoPermiso, Fecha, Momento, Periodo, PermisosBarbero, Rol, afectada,
-    cambiar_cita,
+    Cambio, EstadoCita, EstadoPermiso, Fecha, Medio, Momento, Periodo, PermisosBarbero, Rol,
+    afectada, cambiar_cita,
 };
 use uuid::Uuid;
 
@@ -32,6 +32,8 @@ pub struct DiaAgenda {
     pub minuto: u16,
     pub rol: Rol,
     pub permisos: PermisosBarbero,
+    /// La barbería tiene la caja encendida.
+    pub caja: bool,
     pub barberos: Vec<Columna>,
     pub citas: Vec<CitaAgenda>,
     pub resumen: ResumenDia,
@@ -178,7 +180,9 @@ impl Agenda {
                     .sum()
             }),
         };
+        let caja = self.repositorio.caja_activa(&m).await?;
         Ok(DiaAgenda {
+            caja,
             fecha,
             hoy: m.hoy,
             minuto: m.minuto,
@@ -295,6 +299,7 @@ impl Agenda {
             Resultado::Hecho | Resultado::Repetido => {}
             Resultado::CambioAntes => return Err(ErrorAcceso::CitaCambio),
             Resultado::FranjaOcupada => return Err(ErrorAcceso::FranjaOcupada),
+            Resultado::Pagada => return Err(ErrorAcceso::CitaPagada),
         }
         self.avisar(&m).await;
         if matches!(resultado, Resultado::Hecho) && orden.hacia == EstadoCita::Cancelada {
@@ -306,7 +311,30 @@ impl Agenda {
                 .equipo(m.barberia_id, orden.cita, NovedadDeEquipo::Cancelada, autor)
                 .await;
         }
+        if matches!(resultado, Resultado::Hecho) && orden.hacia == EstadoCita::Completada {
+            self.avisos.premio(m.barberia_id, orden.cita).await;
+        }
         let cita = self.suya(&m, &actor, orden.cita).await?;
+        Ok(self.mostrar(&m, &actor, cita))
+    }
+
+    /// Anotar o corregir con qué se pagó. Repetirlo da lo mismo.
+    pub async fn anotar_pago(
+        &self,
+        token: &str,
+        barberia: Uuid,
+        cita: Uuid,
+        medio: Medio,
+    ) -> Result<CitaAgenda, ErrorAcceso> {
+        let m = self.identidades.miembro(token, barberia).await?;
+        let actor = self.actor(&m).await?;
+        self.suya(&m, &actor, cita).await?;
+        match self.repositorio.anotar_pago(&m, cita, medio).await? {
+            Resultado::Hecho => {}
+            _ => return Err(ErrorAcceso::CitaCambio),
+        }
+        self.avisar(&m).await;
+        let cita = self.suya(&m, &actor, cita).await?;
         Ok(self.mostrar(&m, &actor, cita))
     }
 

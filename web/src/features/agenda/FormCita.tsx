@@ -1,4 +1,4 @@
-import { CircleAlert, Clock } from 'lucide-react';
+import { CircleAlert, Clock, EyeOff } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { claveNueva } from '../../api/clave';
@@ -29,12 +29,21 @@ import { hora12 } from '../horario/horas';
 import { ConBarberia } from '../panel/ConBarberia';
 import type { Resuelta } from '../permisos/libres';
 import { diaCerca } from '../permisos/textos';
-import { fechaLarga, pesos } from '../reserva/textos';
+import { fechaLarga, noCabe, pesos, totales } from '../reserva/textos';
 import { horasSugeridas, problema as revisarHora } from './agendar';
 import { Boleta } from './Boleta';
 import { colorDe, Punto } from './Columna';
 import type { Llegada } from './Agenda';
-import { celularLegible, minutos, otroDia, textoHora } from './textos';
+import {
+  celularLegible,
+  celularValido,
+  minutos,
+  otroDia,
+  serviciosDe,
+  textoHora,
+  veces,
+} from './textos';
+import { useFaltas } from './useFaltas';
 
 const DIAS_AGENDA = 365;
 /** Las horas que se ven antes de pedir más. */
@@ -118,14 +127,14 @@ function Cargada({ barberia, cid, choque, volverACargar }: PropsCargada) {
   }
   if (original === null) return <YaCambio slug={barberia.slug} />;
 
-  // La cita conserva su servicio, con su duración y precio, aunque ya no se ofrezca.
+  // La cita conserva sus servicios, con su duración y precio, aunque ya no se ofrezcan.
+  const suyos = original ? serviciosDe(original) : [];
   const catalogo = servicios.datos
-    .filter((s) => s.activo || s.id === original?.servicio_id)
-    .map((s) =>
-      s.id === original?.servicio_id
-        ? { ...s, duracion_min: original.duracion_min, precio: original.precio }
-        : s,
-    );
+    .filter((s) => s.activo || suyos.some((suyo) => suyo.id === s.id))
+    .map((s) => {
+      const suyo = suyos.find((x) => x.id === s.id);
+      return suyo ? { ...s, duracion_min: suyo.duracion_min, precio: suyo.precio } : s;
+    });
 
   return (
     <Formulario
@@ -172,7 +181,8 @@ interface Props {
 }
 
 interface Campos {
-  servicio: string;
+  /** En el orden en que se marcaron. */
+  servicios: string[];
   barbero: string;
   minuto: number | null;
   nombre: string;
@@ -183,12 +193,8 @@ interface Campos {
 }
 
 type Errores = Partial<
-  Record<'servicio' | 'barbero' | 'minuto' | 'nombre' | 'celular' | 'autoriza', string>
+  Record<'servicios' | 'barbero' | 'minuto' | 'nombre' | 'celular' | 'autoriza', string>
 >;
-
-/** El mismo criterio del servidor: diez dígitos de Colombia, o `+` y el número completo. */
-const celularValido = (texto: string) =>
-  /^(3\d{9}|\+[1-9]\d{7,14})$/.test(texto.replace(/[\s()-]/g, ''));
 
 function inicial(
   busqueda: URLSearchParams,
@@ -198,7 +204,7 @@ function inicial(
   if (pendiente?.tipo === 'crear') {
     const c = pendiente.cuerpo;
     return {
-      servicio: c.servicio_id,
+      servicios: c.servicios?.length ? c.servicios : c.servicio_id ? [c.servicio_id] : [],
       barbero: c.barbero_id,
       minuto: null,
       nombre: c.nombre,
@@ -210,7 +216,7 @@ function inicial(
   }
   const hora = original?.hora ?? busqueda.get('hora');
   return {
-    servicio: original?.servicio_id ?? '',
+    servicios: original ? serviciosDe(original).map((s) => s.id) : [],
     barbero: original?.barbero_id ?? busqueda.get('barbero') ?? '',
     minuto: hora && /^\d\d:\d\d$/.test(hora) ? minutos(hora) : null,
     nombre: '',
@@ -247,25 +253,33 @@ function Formulario({
   const { enviar, enviando, error, olvidar } = useEnvio();
   const claves = useRef(new Map<string, string>());
   const formulario = useRef<HTMLFormElement>(null);
+  const faltas = useFaltas(barberia.id, original ? '' : f.celular);
 
   const dueno = barberia.rol === 'dueno';
   const { hoy } = dia;
   const llegando = dia.fecha !== fecha;
-  // Su barbero lo atiende con su servicio, aunque ya no lo tenga en la ficha.
+  // Su barbero lo atiende con sus servicios, aunque ya no los tenga en la ficha.
+  const suyos = original ? serviciosDe(original).map((s) => s.id) : [];
   const loAtiende = (b: Barbero, id: string) =>
-    b.servicios.includes(id) || (b.id === original?.barbero_id && id === original.servicio_id);
+    b.servicios.includes(id) || (b.id === original?.barbero_id && suyos.includes(id));
+  const atiendeTodos = (b: Barbero, ids: string[]) => ids.every((id) => loAtiende(b, id));
   // El barbero solo agenda en su agenda: la única ficha que le llega.
   const idBarbero = dueno ? f.barbero : (catalogo.barberos[0]?.id ?? '');
   const servicios = catalogo.servicios.filter((s) =>
     catalogo.barberos.some((b) => loAtiende(b, s.id)),
   );
-  const servicio = servicios.find((s) => s.id === f.servicio);
-  const quienes = catalogo.barberos.filter((b) => !servicio || loAtiende(b, servicio.id));
+  const marcados = f.servicios
+    .map((id) => servicios.find((s) => s.id === id))
+    .filter((s) => s !== undefined);
+  const haySer = marcados.length > 0;
+  const total = totales(marcados);
+  const nombres = marcados.map((s) => s.nombre).join(' + ');
+  const quienes = catalogo.barberos.filter((b) => atiendeTodos(b, f.servicios));
   const barbero = quienes.find((b) => b.id === idBarbero);
   const columna = llegando ? undefined : dia.barberos.find((c) => c.id === barbero?.id);
   const problema =
-    columna && servicio && f.minuto !== null
-      ? revisarHora(columna, dia.citas, f.minuto, servicio.duracion_min, original?.id)
+    columna && haySer && f.minuto !== null
+      ? revisarHora(columna, dia.citas, f.minuto, total.duracion_min, original?.id)
       : null;
 
   function cambiar(cambio: Partial<Campos>) {
@@ -298,7 +312,7 @@ function Formulario({
 
   function revisar(): Errores {
     const e: Errores = {};
-    if (!servicio) e.servicio = 'Elige un servicio.';
+    if (!haySer) e.servicios = 'Elige un servicio.';
     if (!barbero) e.barbero = 'Elige quién atiende.';
     if (f.minuto === null) e.minuto = 'Elige una hora.';
     if (original) return e;
@@ -322,7 +336,7 @@ function Formulario({
     }
     const turno = {
       barbero_id: barbero!.id,
-      servicio_id: servicio!.id,
+      servicios: marcados.map((s) => s.id),
       fecha,
       hora: textoHora(f.minuto!),
       fuera_de_horario: problema !== null,
@@ -415,12 +429,18 @@ function Formulario({
       cita: {
         id: idLocal(clave),
         barbero_id: cuerpo.barbero_id,
-        servicio_id: cuerpo.servicio_id,
+        servicio_id: marcados[0].id,
+        servicios: marcados.map(({ id, nombre, duracion_min, precio }) => ({
+          id,
+          nombre,
+          duracion_min,
+          precio,
+        })),
         fecha: cuerpo.fecha,
         hora: cuerpo.hora,
-        duracion_min: servicio!.duracion_min,
-        servicio: servicio!.nombre,
-        precio: servicio!.precio,
+        duracion_min: total.duracion_min,
+        servicio: nombres,
+        precio: total.precio,
         nombre: cuerpo.nombre,
         apellido: cuerpo.apellido ?? '',
         nota: cuerpo.nota ?? '',
@@ -428,6 +448,8 @@ function Formulario({
         estado: 'confirmada',
         en_permiso: false,
         asiste: false,
+        en_caja: false,
+        inasistencias: 0,
       },
     };
   }
@@ -470,29 +492,36 @@ function Formulario({
               </span>
             </p>
           )}
-          <Grupo titulo="Servicio" error={errores.servicio} id="e-servicio">
+          <Grupo titulo="Servicio" error={errores.servicios} id="e-servicio">
             <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))] gap-2">
-              {servicios.map((s) => (
-                <Opcion
-                  key={s.id}
-                  type="radio"
-                  name="servicio"
-                  checked={f.servicio === s.id}
-                  onChange={() => {
-                    const loHace = catalogo.barberos.some(
-                      (b) => b.id === f.barbero && loAtiende(b, s.id),
-                    );
-                    cambiar({ servicio: s.id, barbero: loHace ? f.barbero : '' });
-                  }}
-                >
-                  <span className="min-w-0 py-1.5 leading-tight break-words">
-                    {s.nombre}
-                    <span className="block text-sm font-normal">
-                      {s.duracion_min} min · {pesos(s.precio, barberia.moneda)}
+              {servicios.map((s) => {
+                const marcado = f.servicios.includes(s.id);
+                return (
+                  <Opcion
+                    key={s.id}
+                    type="checkbox"
+                    name="servicio"
+                    checked={marcado}
+                    disabled={!marcado && noCabe(marcados, s)}
+                    onChange={() => {
+                      const nuevos = marcado
+                        ? f.servicios.filter((id) => id !== s.id)
+                        : [...f.servicios, s.id];
+                      const sigue = catalogo.barberos.some(
+                        (b) => b.id === f.barbero && atiendeTodos(b, nuevos),
+                      );
+                      cambiar({ servicios: nuevos, barbero: sigue ? f.barbero : '' });
+                    }}
+                  >
+                    <span className="min-w-0 py-1.5 leading-tight break-words">
+                      {s.nombre}
+                      <span className="block text-sm font-normal">
+                        {s.duracion_min} min · {pesos(s.precio, barberia.moneda)}
+                      </span>
                     </span>
-                  </span>
-                </Opcion>
-              ))}
+                  </Opcion>
+                );
+              })}
             </div>
             {!servicios.length && (
               <p className="text-sm text-suave">No hay servicios para agendar.</p>
@@ -515,10 +544,17 @@ function Formulario({
                   </Opcion>
                 ))}
               </div>
-              {servicio && quienes.length < catalogo.barberos.length && (
-                <p className="mt-1 text-sm text-suave">
-                  Solo quienes hacen {servicio.nombre.toLowerCase()}.
+              {marcados.length > 1 && !quienes.length ? (
+                <p className="text-sm text-suave">
+                  Ningún barbero hace esos servicios juntos. Agéndalos por separado.
                 </p>
+              ) : (
+                haySer &&
+                quienes.length < catalogo.barberos.length && (
+                  <p className="mt-1 text-sm text-suave">
+                    Solo quienes hacen {nombres.toLowerCase()}.
+                  </p>
+                )
               )}
             </Grupo>
           )}
@@ -552,7 +588,7 @@ function Formulario({
           </Grupo>
 
           <Grupo titulo="Hora" error={errores.minuto} id="e-minuto">
-            {!servicio || !barbero ? (
+            {!haySer || !barbero ? (
               <p className="text-sm text-suave">
                 Elige el servicio y el barbero para ver las horas libres.
               </p>
@@ -563,7 +599,7 @@ function Formulario({
                 libres={horasSugeridas(
                   columna,
                   dia.citas,
-                  servicio.duracion_min,
+                  total.duracion_min,
                   fecha === hoy ? alCinco(dia.ahora) : 0,
                   original?.id,
                 )}
@@ -630,6 +666,12 @@ function Formulario({
               maxLength={20}
               cambiar={(celular) => cambiar({ celular })}
             />
+            {faltas > 0 && (
+              <p role="status" className="-mt-3 flex gap-1.5 text-sm font-bold text-peligro">
+                <EyeOff aria-hidden size={16} className="mt-0.5 shrink-0" />
+                {`Este cliente no asistió ${veces(faltas)}.`}
+              </p>
+            )}
             {f.celular.trim() && (
               <div data-mal={errores.autoriza ? '' : undefined}>
                 <label className="flex min-h-11 cursor-pointer items-start gap-3 font-medium">
@@ -668,8 +710,8 @@ function Formulario({
           }
           ancha={!original}
           detalle={
-            servicio
-              ? `${servicio.nombre}, ${servicio.duracion_min} min · ${pesos(servicio.precio, barberia.moneda)}`
+            haySer
+              ? `${nombres}, ${total.duracion_min} min · ${pesos(total.precio, barberia.moneda)}`
               : 'Sin servicio'
           }
           cuando={barbero ? `${cuando} con ${barbero.nombre}` : cuando}

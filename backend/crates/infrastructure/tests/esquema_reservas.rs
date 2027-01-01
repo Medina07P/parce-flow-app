@@ -189,8 +189,11 @@ async fn el_publico_no_lee_datos_privados_ni_modifica(
         "SELECT nombre FROM cliente",
         "SELECT apellido FROM cita",
         "SELECT nota FROM cita",
-        "UPDATE cita SET periodo = periodo",
         "UPDATE cita SET precio = 0",
+        "UPDATE cita SET duracion_min = 60",
+        "UPDATE cita SET servicio_id = servicio_id",
+        "UPDATE cita SET cliente_id = cliente_id",
+        "UPDATE cita SET movida = false",
         "DELETE FROM cita",
         "UPDATE cliente SET celular = '+573111111111'",
         "UPDATE barberia SET nombre = 'x'",
@@ -283,6 +286,10 @@ async fn el_publico_solo_cambia_la_cita_de_su_enlace(
     assert_eq!(como(&mut c, &con_cita, cancelar).await.unwrap(), 1);
     let asistir = "UPDATE cita SET asistencia_en = now()";
     assert_eq!(como(&mut c, &con_cita, asistir).await.unwrap(), 1);
+    // La hora y el barbero, solo de la cita del código (spec 21, §3).
+    let mover = "UPDATE cita SET periodo = periodo, barbero_id = barbero_id";
+    assert_eq!(como(&mut c, &sin_cita, mover).await.unwrap(), 0);
+    assert_eq!(como(&mut c, &con_cita, mover).await.unwrap(), 1);
     for prohibida in [
         "UPDATE cita SET estado = 'completada'",
         "UPDATE cita SET estado = 'cancelada', cancelada_por = 'dueno'",
@@ -329,5 +336,64 @@ async fn mover_o_cancelar_borra_la_asistencia(_grupo: PgPoolOptions, opciones: P
             .await
             .unwrap();
         assert_eq!(cambio_de_hora, movida, "{cambio}");
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn los_servicios_de_una_cita(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let dueno = PgPool::connect_with(opciones.clone()).await.unwrap();
+    let a = sembrar(&dueno, "a").await;
+    let b = sembrar(&dueno, "b").await;
+    let cita_a = id(
+        &dueno,
+        format!("SELECT id FROM cita WHERE barberia_id = '{}'", a.barberia),
+    )
+    .await;
+    let nombres = format!("SELECT servicios_de_cita('{cita_a}')");
+    let leer = async |dueno: &PgPool| -> String {
+        sqlx::query_scalar(AssertSqlSafe(nombres.clone()))
+            .fetch_one(dueno)
+            .await
+            .unwrap()
+    };
+    assert_eq!(leer(&dueno).await, "Corte", "sin filas, el de la cita");
+    let barba = id(
+        &dueno,
+        format!(
+            "INSERT INTO servicio (barberia_id, nombre, duracion_min, precio)
+             VALUES ('{}', 'Barba', 15, 10000) RETURNING id",
+            a.barberia
+        ),
+    )
+    .await;
+    let fila = |servicio: Uuid, orden: i32| {
+        format!(
+            "INSERT INTO cita_servicio (barberia_id, cita_id, servicio_id, orden, precio, duracion_min)
+             VALUES ('{}', '{cita_a}', '{servicio}', {orden}, 1, 15)",
+            a.barberia
+        )
+    };
+    // El público solo escribe las filas de una cita que acaba de crear.
+    let mut c = publico(&opciones).await;
+    let en_a = [("app.barberia_id", a.barberia.to_string())];
+    assert!(como(&mut c, &en_a, &fila(barba, 1)).await.is_err());
+    for (servicio, orden) in [(barba, 1), (a.servicio, 0)] {
+        sqlx::query(AssertSqlSafe(fila(servicio, orden)))
+            .execute(&dueno)
+            .await
+            .unwrap();
+    }
+    assert_eq!(leer(&dueno).await, "Corte + Barba");
+    let contar = "SELECT cita_id FROM cita_servicio";
+    let todo = "SELECT comision FROM cita_servicio";
+    assert!(como(&mut c, &en_a, todo).await.is_err(), "sin comisiones");
+    assert_eq!(como(&mut c, &en_a, contar).await.unwrap(), 2);
+    let en_b = [("app.barberia_id", b.barberia.to_string())];
+    assert_eq!(como(&mut c, &en_b, contar).await.unwrap(), 0, "aislamiento");
+    for prohibida in [
+        "UPDATE cita_servicio SET precio = 0",
+        "DELETE FROM cita_servicio",
+    ] {
+        assert!(como(&mut c, &en_a, prohibida).await.is_err(), "{prohibida}");
     }
 }

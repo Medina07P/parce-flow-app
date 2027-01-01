@@ -72,7 +72,7 @@ type Falsa = ReturnType<typeof api>;
 
 const enviados = (falsa: Falsa) =>
   falsa.mock.calls
-    .filter(([, o]) => o?.method === 'POST')
+    .filter(([url, o]) => o?.method === 'POST' && !url.endsWith('/inasistencias'))
     .map(([url, o]) => ({
       url,
       cuerpo: JSON.parse(o!.body as string) as Record<string, unknown>,
@@ -83,6 +83,8 @@ const NUEVA = `/b/el-corte/citas/nueva?fecha=${HOY}`;
 const abrir = (ruta = NUEVA) => montar(ruta, authFalsa(ANA));
 const tocar = (nombre: string | RegExp) =>
   fireEvent.click(screen.getByRole('radio', { name: nombre }));
+const marcar = (nombre: string | RegExp) =>
+  fireEvent.click(screen.getByRole('checkbox', { name: nombre }));
 const escribir = (etiqueta: string | RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(etiqueta), { target: { value } });
 const guardar = (nombre = 'Agendar cita') =>
@@ -91,7 +93,7 @@ const guardar = (nombre = 'Agendar cita') =>
 /** Servicio, barbero, una hora libre y el nombre. */
 async function llenar(hora = '2:00 p. m.') {
   await screen.findByRole('heading', { name: 'Nueva cita' });
-  tocar(/Corte/);
+  marcar(/Corte/);
   tocar('Santiago');
   fireEvent.click(await screen.findByRole('button', { name: hora }));
   escribir('Nombre', 'Andrea');
@@ -102,8 +104,8 @@ test('solo ofrece servicios activos y pide elegir antes de sugerir horas', async
   abrir();
 
   await screen.findByRole('heading', { name: 'Nueva cita' });
-  expect(screen.getByRole('radio', { name: /Corte.*30 min/ })).toBeTruthy();
-  expect(screen.queryByRole('radio', { name: /Tinte/ })).toBeNull();
+  expect(screen.getByRole('checkbox', { name: /Corte.*30 min/ })).toBeTruthy();
+  expect(screen.queryByRole('checkbox', { name: /Tinte/ })).toBeNull();
   expect(
     screen.getByText('Elige el servicio y el barbero para ver las horas libres.'),
   ).toBeTruthy();
@@ -122,7 +124,7 @@ test('envía lo escrito con una clave y vuelve a la agenda con el aviso', async 
   expect(envio.url).toBe('/v1/barberias/1/citas');
   expect(envio.cuerpo).toEqual({
     barbero_id: 'b1',
-    servicio_id: 's1',
+    servicios: ['s1'],
     fecha: HOY,
     hora: '14:00',
     fuera_de_horario: false,
@@ -235,7 +237,7 @@ test('«Ahora» es el múltiplo de 5 anterior', async () => {
   api();
   abrir();
   await screen.findByRole('heading', { name: 'Nueva cita' });
-  tocar(/Corte/);
+  marcar(/Corte/);
   tocar('Santiago');
 
   fireEvent.click(await screen.findByRole('button', { name: 'Ahora, 11:00 a. m.' }));
@@ -261,7 +263,7 @@ test('con permiso, el barbero agenda sin escoger barbero', async () => {
   await screen.findByRole('heading', { name: 'Nueva cita' });
 
   expect(screen.queryByRole('group', { name: 'Barbero' })).toBeNull();
-  tocar(/Corte/);
+  marcar(/Corte/);
   fireEvent.click(await screen.findByRole('button', { name: '2:00 p. m.' }));
   escribir('Nombre', 'Andrea');
   guardar();
@@ -320,7 +322,7 @@ test('reprogramar llega lleno y no deja tocar los datos del cliente', async () =
   abrir(MOVER);
 
   await screen.findByRole('heading', { name: 'Reprogramar' });
-  expect((screen.getByRole('radio', { name: /Corte/ }) as HTMLInputElement).checked).toBe(true);
+  expect((screen.getByRole('checkbox', { name: /Corte/ }) as HTMLInputElement).checked).toBe(true);
   expect((screen.getByRole('radio', { name: 'Santiago' }) as HTMLInputElement).checked).toBe(true);
   expect((screen.getByLabelText('Otra hora') as HTMLInputElement).value).toBe('15:00');
   // Arriba y en la boleta.
@@ -342,7 +344,7 @@ test('guardar el cambio envía lo visto y ofrece avisar por WhatsApp', async () 
   const [envio] = cambios(falsa);
   expect(envio.cuerpo).toEqual({
     barbero_id: 'b1',
-    servicio_id: 's1',
+    servicios: ['s1'],
     fecha: HOY,
     hora: '14:00',
     fuera_de_horario: false,
@@ -412,4 +414,77 @@ test('sin permiso la hoja no ofrece reprogramar', async () => {
   expect(
     within(screen.getByRole('dialog')).queryByRole('link', { name: 'Reprogramar' }),
   ).toBeNull();
+});
+
+test('al completar el celular dice cuántas veces ha faltado', async () => {
+  const falsa = api('dueno', {
+    'POST /v1/barberias/1/clientes/inasistencias': [200, { inasistencias: 2 }],
+  });
+  abrir();
+  await screen.findByRole('heading', { name: 'Nueva cita' });
+
+  escribir(/Celular/, '300 111');
+  expect(falsa.mock.calls.some(([url]) => url.endsWith('/inasistencias'))).toBe(false);
+  escribir(/Celular/, '300 111 1111');
+  expect(await screen.findByText('Este cliente no asistió 2 veces.')).toBeTruthy();
+  escribir(/Celular/, '300 111 111');
+  expect(screen.queryByText(/no asistió/)).toBeNull();
+});
+
+const DOS = {
+  '/v1/barberias/1/servicios': [
+    200,
+    [
+      { id: 's1', nombre: 'Corte', duracion_min: 30, precio: 20000, activo: true },
+      { id: 's3', nombre: 'Barba', duracion_min: 15, precio: 10000, activo: true },
+    ],
+  ],
+  '/v1/barberias/1/barberos': [
+    200,
+    [
+      {
+        id: 'b1',
+        nombre: 'Santiago',
+        color: 0,
+        activo: true,
+        servicios: ['s1', 's3'],
+        horario: [{}],
+      },
+    ],
+  ],
+} as Record<string, [number, unknown]>;
+
+test('agenda varios servicios y la boleta los suma', async () => {
+  const falsa = api('dueno', { ...DOS, 'POST /v1/barberias/1/citas': [200, {}] });
+  abrir();
+  await screen.findByRole('heading', { name: 'Nueva cita' });
+  marcar(/Corte/);
+  marcar(/Barba/);
+  tocar('Santiago');
+  fireEvent.click(await screen.findByRole('button', { name: '2:00 p. m.' }));
+  escribir(/^Nombre/, 'Andrea');
+  screen.getByText(/45 min/);
+  screen.getByText(/30\.000/);
+  guardar();
+
+  await screen.findByText('Cita agendada');
+  expect(enviados(falsa)[0].cuerpo.servicios).toEqual(['s1', 's3']);
+});
+
+test('avisa si nadie hace los servicios juntos', async () => {
+  api('dueno', {
+    ...DOS,
+    '/v1/barberias/1/barberos': [
+      200,
+      [
+        { id: 'b1', nombre: 'Santiago', color: 0, activo: true, servicios: ['s1'], horario: [{}] },
+        { id: 'b2', nombre: 'Mateo', color: 1, activo: true, servicios: ['s3'], horario: [{}] },
+      ],
+    ],
+  });
+  abrir();
+  await screen.findByRole('heading', { name: 'Nueva cita' });
+  marcar(/Corte/);
+  marcar(/Barba/);
+  screen.getByText('Ningún barbero hace esos servicios juntos. Agéndalos por separado.');
 });
