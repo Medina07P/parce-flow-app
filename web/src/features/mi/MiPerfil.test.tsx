@@ -186,6 +186,43 @@ describe('mi perfil', () => {
     expect(auth.borrarUsuario).not.toHaveBeenCalled();
   });
 
+  const perfilCon = (cumple: unknown) =>
+    apiFalsa({
+      'GET /v1/mi/cuenta': CUENTA,
+      'GET /v1/mi/barberias': [200, []],
+      'GET /v1/mi/citas?pagina=0': citas(),
+      'GET /v1/mi/cumple': [200, cumple],
+      'PUT /v1/mi/cumple': [204, null],
+    });
+
+  it('sin barberías con cortesía no pide el cumpleaños', async () => {
+    const fetch = perfilCon({ cumple: null, barberias: [] });
+    montar('/mi', authFalsa(LEO));
+    await screen.findByRole('heading', { name: 'Mi cuenta' });
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith('/v1/mi/cumple', expect.anything()),
+    );
+    expect(screen.queryByText('Tu cumpleaños')).toBeNull();
+  });
+
+  it('dice quién regala qué y guarda el día y el mes', async () => {
+    const fetch = perfilCon({
+      cumple: null,
+      barberias: [{ nombre: 'El Corte', descuento: null, texto: 'Una bebida' }],
+    });
+    montar('/mi', authFalsa(LEO));
+    const grupo = await screen.findByRole('group', { name: 'Tu cumpleaños' });
+    expect(grupo.textContent).toContain('El Corte: Una bebida');
+    expect(grupo.textContent).toContain('al menos 7 días antes');
+    expect(grupo.textContent).toContain('vale la de ella');
+    fireEvent.change(within(grupo).getByLabelText('Día'), { target: { value: '24' } });
+    fireEvent.change(within(grupo).getByLabelText('Mes'), { target: { value: '3' } });
+    fireEvent.click(within(grupo).getByRole('button', { name: 'Guardar cumpleaños' }));
+    expect(await screen.findByText('Cumpleaños guardado.')).toBeTruthy();
+    const envio = fetch.mock.calls.find(([, o]) => o?.method === 'PUT');
+    expect(JSON.parse(String(envio?.[1]?.body))).toEqual({ cumple: { dia: 24, mes: 3 } });
+  });
+
   const barberia = (cambios: Record<string, unknown> = {}) => ({
     id: 'b1',
     nombre: 'El Corte',
