@@ -111,6 +111,20 @@ pub trait RepositorioCuentas: Send + Sync {
     ) -> Result<bool, ErrorRepositorio>;
 
     async fn quitar_foto(&self, uid: &str, id: Uuid) -> Result<(), ErrorRepositorio>;
+
+    /// El cumpleaños anotado en la cuenta: (día, mes).
+    async fn cumple(&self, uid: &str) -> Result<Option<(u8, u8)>, ErrorRepositorio>;
+
+    /// `None` lo borra. La misma fecha conserva cuándo se anotó.
+    async fn guardar_cumple(
+        &self,
+        uid: &str,
+        cumple: Option<(u8, u8)>,
+        version: &str,
+    ) -> Result<(), ErrorRepositorio>;
+
+    /// A las fichas sin fecha de las citas guardadas en esa barbería, si da cortesía.
+    async fn copiar_cumple(&self, uid: &str, barberia: Uuid) -> Result<(), ErrorRepositorio>;
 }
 
 pub struct CitaGuardada {

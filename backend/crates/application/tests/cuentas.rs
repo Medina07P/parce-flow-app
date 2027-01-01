@@ -166,6 +166,9 @@ impl AlmacenDeImagenes for Almacen {
 
 #[derive(Default)]
 struct RepoCuentas {
+    cumple: Mutex<BTreeMap<String, (u8, u8)>>,
+    /// (uid, barbería) en el orden en que se pidió copiar.
+    copias: Mutex<Vec<(String, Uuid)>>,
     cuentas: Mutex<BTreeMap<String, CuentaCliente>>,
     /// cita → (uid, barbería).
     vinculos: Mutex<BTreeMap<Uuid, (String, Uuid)>>,
@@ -177,6 +180,27 @@ struct RepoCuentas {
 
 #[async_trait]
 impl RepositorioCuentas for RepoCuentas {
+    async fn cumple(&self, uid: &str) -> Result<Option<(u8, u8)>, ErrorRepositorio> {
+        Ok(self.cumple.lock().unwrap().get(uid).copied())
+    }
+    async fn guardar_cumple(
+        &self,
+        uid: &str,
+        cumple: Option<(u8, u8)>,
+        version: &str,
+    ) -> Result<(), ErrorRepositorio> {
+        *self.version.lock().unwrap() = version.into();
+        let mut todos = self.cumple.lock().unwrap();
+        match cumple {
+            Some(fecha) => todos.insert(uid.into(), fecha),
+            None => todos.remove(uid),
+        };
+        Ok(())
+    }
+    async fn copiar_cumple(&self, uid: &str, barberia: Uuid) -> Result<(), ErrorRepositorio> {
+        self.copias.lock().unwrap().push((uid.into(), barberia));
+        Ok(())
+    }
     async fn cuenta(&self, uid: &str) -> Result<Option<CuentaCliente>, ErrorRepositorio> {
         Ok(self.cuentas.lock().unwrap().get(uid).cloned())
     }
