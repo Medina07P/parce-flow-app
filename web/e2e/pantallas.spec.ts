@@ -61,6 +61,12 @@ async function sinLlenar(page: Page) {
   await expect(page.getByText('Elige un servicio.')).toBeVisible();
 }
 
+/** Los clientes sugeridos, abiertos bajo el nombre. */
+async function buscarCliente(page: Page) {
+  await page.getByLabel('Nombre').fill('cam');
+  await expect(page.getByRole('list', { name: 'Clientes registrados' })).toBeVisible();
+}
+
 /** La hoja para avisar sale al guardar un cambio. */
 async function reprogramar(page: Page) {
   await page.getByLabel('Otra hora').fill('15:00');
@@ -129,6 +135,7 @@ const PANTALLAS: Pantalla[] = [
   { ruta: `${B}/citas/nueva`, antes: citaLlena },
   { ruta: `${B}/citas/nueva`, caso: 'barbero', antes: citaLlena },
   { ruta: `${B}/citas/nueva`, antes: sinLlenar },
+  { ruta: `${B}/citas/nueva`, antes: buscarCliente },
   { ruta: `${B}/panel`, antes: desdeHueco },
   { ruta: `${B}/citas/c2?fecha=2026-12-26` },
   { ruta: `${B}/citas/c2?fecha=2026-12-26`, caso: 'barbero' },
