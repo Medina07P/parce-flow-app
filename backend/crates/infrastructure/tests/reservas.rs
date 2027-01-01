@@ -181,6 +181,26 @@ async fn lee_la_barberia_y_solo_lo_que_se_ofrece(
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn en_linea_una_atendida_antes_sigue_ocupando_lo_acordado(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let base = Base::nueva(opciones).await;
+    base.crear(&base.cita(600, "+573000000001")).await;
+    for estado in ["completada", "no_asistio"] {
+        ejecutar(
+            &base.dueno,
+            format!(
+                "UPDATE cita SET estado = '{estado}',
+                     periodo = tstzrange(lower(periodo), lower(periodo) + interval '15 minutes')"
+            ),
+        )
+        .await;
+        assert_eq!(base.ocupacion().await.ocupados, [(600, 630)], "{estado}");
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn ocupa_en_hora_local_las_citas_y_los_permisos_aprobados(
     _grupo: PgPoolOptions,
     opciones: PgConnectOptions,
