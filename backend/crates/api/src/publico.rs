@@ -5,11 +5,12 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use application::{Cita, Enlaces, ErrorAcceso, Portada, Reservas, SolicitudCita};
+use application::{HorarioVisto, SolicitudCambio};
 use axum::{
     Json, Router,
     extract::{ConnectInfo, Path, Query, State, rejection::QueryRejection},
     http::{Extensions, HeaderMap, StatusCode},
-    routing::{get, post},
+    routing::{get, post, put},
 };
 use domain::texto_hora;
 use serde::{Deserialize, Serialize};
@@ -17,8 +18,9 @@ use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::admin::{Clave, Cuerpo};
-use crate::enlace;
+use crate::enlace::{self, EnlaceRespuesta};
 use crate::errores::ErrorApi;
+use crate::fidelidad::{AnuncioFidelidadDato, CortesiaDato, CumpleDato};
 use crate::limite::Limitador;
 use crate::portafolio::PublicacionDato;
 
@@ -160,6 +162,8 @@ pub fn publico(casos: Arc<Reservas>, enlaces: Arc<Enlaces>, cabecera_ip: Option<
         .route("/v1/publico/cita/asistencia", post(enlace::asistencia))
         .route("/v1/publico/cita/cancelacion", post(enlace::cancelacion))
         .route("/v1/publico/cita/calificacion", post(enlace::calificacion))
+        .route("/v1/publico/cita/disponibilidad", get(horas_de_cita))
+        .route("/v1/publico/cita/horario", put(cambiar_hora))
         .with_state(Arc::new(Publico {
             casos,
             enlaces,
@@ -204,6 +208,10 @@ pub struct PortadaRespuesta {
     /// En la zona de la barbería, `AAAA-MM-DD`.
     hoy: String,
     recibe_reservas: bool,
+    fidelidad: Option<AnuncioFidelidadDato>,
+    cumple: Option<CortesiaDato>,
+    /// Se ofrece «Avísame cuando me toque volver».
+    volver: bool,
     servicios: Vec<ServicioOfrecido>,
     barberos: Vec<BarberoOfrecido>,
     descripcion: String,
@@ -241,6 +249,9 @@ impl From<Portada> for PortadaRespuesta {
             moneda: p.local.moneda,
             hoy: p.hoy.to_string(),
             recibe_reservas: p.recibe_reservas,
+            fidelidad: p.fidelidad.map(Into::into),
+            cumple: p.cumple.map(Into::into),
+            volver: p.volver,
             servicios: p
                 .oferta
                 .servicios
@@ -280,7 +291,10 @@ impl From<Portada> for PortadaRespuesta {
 #[derive(Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
 pub struct Consulta {
-    servicio: Uuid,
+    /// De 1 a 4, separados por comas. Sin ella vale `servicio`.
+    servicios: Option<String>,
+    /// Uno solo, como enviaba la versión anterior.
+    servicio: Option<Uuid>,
     /// Sin él, «Cualquiera».
     barbero: Option<Uuid>,
     fecha: String,
@@ -294,7 +308,11 @@ pub struct HorasRespuesta {
 
 #[derive(Deserialize, ToSchema)]
 pub struct CitaPeticion {
-    servicio: Uuid,
+    /// De 1 a 4. Sin ella vale `servicio`.
+    #[serde(default)]
+    servicios: Vec<Uuid>,
+    /// Uno solo, como enviaba la versión anterior.
+    servicio: Option<Uuid>,
     barbero: Option<Uuid>,
     fecha: String,
     hora: String,
@@ -306,6 +324,10 @@ pub struct CitaPeticion {
     autoriza: bool,
     /// Comprobante de Turnstile.
     turnstile: String,
+    #[serde(default)]
+    cumple: Option<CumpleDato>,
+    #[serde(default)]
+    volver: bool,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -362,9 +384,17 @@ pub async fn disponibilidad(
 ) -> Result<Json<HorasRespuesta>, ErrorApi> {
     Publico::contar(&p.consultas, &p.ip(&cabeceras, &extensiones))?;
     let Query(c) = consulta.map_err(|_| ErrorAcceso::DatoNoValido("consulta"))?;
+    let servicios = match &c.servicios {
+        Some(lista) => lista
+            .split(',')
+            .map(Uuid::parse_str)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|_| ErrorAcceso::DatoNoValido("servicio"))?,
+        None => c.servicio.into_iter().collect(),
+    };
     let horas = p
         .casos
-        .horas(&slug, c.servicio, c.barbero, &c.fecha)
+        .horas(&slug, &servicios, c.barbero, &c.fecha)
         .await?;
     Ok(Json(HorasRespuesta {
         horas: horas.into_iter().map(texto_hora).collect(),
@@ -387,7 +417,11 @@ pub async fn crear_cita(
     Publico::contar(&p.reservas, &ip)?;
     let solicitud = SolicitudCita {
         clave: clave?.0,
-        servicio: c.servicio,
+        servicios: if c.servicios.is_empty() {
+            c.servicio.into_iter().collect()
+        } else {
+            c.servicios
+        },
         barbero: c.barbero,
         fecha: c.fecha,
         hora: c.hora,
@@ -397,6 +431,8 @@ pub async fn crear_cita(
         nota: c.nota,
         autoriza: c.autoriza,
         comprobante: c.turnstile,
+        cumple: c.cumple.map(|d| (d.dia, d.mes)),
+        volver: c.volver,
     };
     let cita = p.casos.reservar(&slug, &ip, solicitud).await?;
     let codigo = p.enlaces.codigo(cita.barberia_id, cita.id);
@@ -425,4 +461,75 @@ pub async fn trabajos(
     Ok(Json(TrabajosRespuesta {
         publicaciones: publicaciones.into_iter().map(Into::into).collect(),
     }))
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct ConsultaCambio {
+    /// Sin él, «Cualquiera».
+    barbero: Option<Uuid>,
+    fecha: String,
+}
+
+#[utoipa::path(get, path = "/v1/publico/cita/disponibilidad",
+    params(("X-Codigo-Cita" = String, Header), ConsultaCambio),
+    responses((status = 200, body = HorasRespuesta)))]
+pub async fn horas_de_cita(
+    State(p): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    consulta: Result<Query<ConsultaCambio>, QueryRejection>,
+) -> Result<Json<HorasRespuesta>, ErrorApi> {
+    p.contar_consulta(&cabeceras, &extensiones)?;
+    let codigo = enlace::codigo(&cabeceras)?;
+    let Query(c) = consulta.map_err(|_| ErrorAcceso::DatoNoValido("consulta"))?;
+    let horas = p
+        .casos
+        .horas_de_cambio(&p.enlaces, codigo, c.barbero, &c.fecha)
+        .await?;
+    Ok(Json(HorasRespuesta {
+        horas: horas.into_iter().map(texto_hora).collect(),
+    }))
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct HoraVistaDato {
+    barbero: Uuid,
+    fecha: String,
+    hora: String,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct CambioHoraPeticion {
+    /// Sin él, «Cualquiera».
+    barbero: Option<Uuid>,
+    fecha: String,
+    hora: String,
+    /// Lo que mostraba la página.
+    visto: HoraVistaDato,
+}
+
+#[utoipa::path(put, path = "/v1/publico/cita/horario",
+    params(("X-Codigo-Cita" = String, Header)), request_body = CambioHoraPeticion,
+    responses((status = 200, body = EnlaceRespuesta)))]
+pub async fn cambiar_hora(
+    State(p): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Cuerpo(c): Cuerpo<CambioHoraPeticion>,
+) -> Result<Json<EnlaceRespuesta>, ErrorApi> {
+    p.contar_accion(&cabeceras, &extensiones)?;
+    let solicitud = SolicitudCambio {
+        barbero: c.barbero,
+        fecha: c.fecha,
+        hora: c.hora,
+        visto: HorarioVisto {
+            barbero: c.visto.barbero,
+            fecha: c.visto.fecha,
+            hora: c.visto.hora,
+        },
+    };
+    let codigo = enlace::codigo(&cabeceras)?;
+    let vista = p.casos.cambiar_hora(&p.enlaces, codigo, solicitud).await?;
+    Ok(Json(vista.into()))
 }

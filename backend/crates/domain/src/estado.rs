@@ -12,13 +12,13 @@ pub enum EstadoBarberia {
 }
 
 impl EstadoBarberia {
-    pub fn calcular(hoy: Fecha, paga_hasta: Fecha, suspendida: bool) -> Self {
+    pub fn calcular(hoy: Fecha, paga_hasta: Fecha, suspendida: bool, en_prueba: bool) -> Self {
         let atraso = hoy.dias() - paga_hasta.dias();
         if suspendida {
             Self::Suspendida
         } else if atraso <= 0 {
             Self::AlDia
-        } else if atraso <= DIAS_DE_GRACIA {
+        } else if !en_prueba && atraso <= DIAS_DE_GRACIA {
             Self::EnGracia
         } else {
             Self::Vencida
@@ -49,7 +49,8 @@ mod tests {
 
     fn estado(atraso: i32, suspendida: bool) -> EstadoBarberia {
         let paga_hasta = Fecha::desde_dias(20_000);
-        EstadoBarberia::calcular(Fecha::desde_dias(20_000 + atraso), paga_hasta, suspendida)
+        let hoy = Fecha::desde_dias(20_000 + atraso);
+        EstadoBarberia::calcular(hoy, paga_hasta, suspendida, false)
     }
 
     #[test]
@@ -59,6 +60,14 @@ mod tests {
         assert_eq!(estado(1, false), EstadoBarberia::EnGracia);
         assert_eq!(estado(5, false), EstadoBarberia::EnGracia);
         assert_eq!(estado(6, false), EstadoBarberia::Vencida);
+    }
+
+    #[test]
+    fn la_prueba_no_tiene_gracia() {
+        let fin = Fecha::desde_dias(20_000);
+        let en = |d| EstadoBarberia::calcular(Fecha::desde_dias(20_000 + d), fin, false, true);
+        assert_eq!(en(0), EstadoBarberia::AlDia);
+        assert_eq!(en(1), EstadoBarberia::Vencida);
     }
 
     #[test]

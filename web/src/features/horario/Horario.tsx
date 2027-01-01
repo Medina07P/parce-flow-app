@@ -15,6 +15,8 @@ const SEMANA_TIPICA: Jornada[] = [0, 1, 2, 3, 4, 5].map((dia) => ({
   dia,
   entrada: '09:00',
   salida: '19:00',
+  descanso_desde: '13:00',
+  descanso_hasta: '14:00',
 }));
 
 /** El horario de un barbero, para el dueño. */
@@ -73,11 +75,12 @@ function Editable({
           <p>Sin horario, {barbero.nombre} no recibe reservas.</p>
           <button
             type="button"
-            className="boton-principal w-full whitespace-normal"
+            className="boton-principal w-full flex-col gap-0 py-2 whitespace-normal"
             disabled={enviando}
             onClick={() => void llenar()}
           >
             Lunes a sábado, 9 a. m. a 7 p. m.
+            <span className="block text-sm font-normal">Descanso de 1 a 2 p. m.</span>
           </button>
           <Mensaje error={error} />
           <p className="text-sm text-suave">Después ajustas cada día.</p>

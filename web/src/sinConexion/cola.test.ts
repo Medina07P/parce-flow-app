@@ -96,3 +96,36 @@ test('un cambio de estado rechazado no frena lo que se haga después', async () 
   expect(await sincronizar(async () => cita('c1', 'no_asistio'))).toBe(1);
   expect(leerCola().map((p) => p.clave)).toEqual(['k1']);
 });
+
+test('el medio de pago se ve pendiente y sube después del estado', async () => {
+  const dia = {
+    fecha: '2026-12-31',
+    caja: true,
+    citas: [cita('c1')],
+    resumen: { citas: 1, por_confirmar: 0, atendidas: 0, ingresos: 0 },
+  } as unknown as DiaAgenda;
+  const pago: Pendiente = {
+    tipo: 'pago',
+    clave: 'k2',
+    barberia: '1',
+    cita: cita('c1', 'completada'),
+    medio: 'nequi',
+  };
+  const atendida = marca('k1', cita('c1'));
+  expect(conPendientes(dia, '1', [atendida]).citas[0].en_caja).toBe(true);
+  expect(conPendientes(dia, '1', [atendida, pago]).citas[0].medio_pago).toBe('nequi');
+  const deshecha = marca('k3', cita('c1', 'completada'), 'confirmada');
+  const vuelta = conPendientes(dia, '1', [atendida, pago, deshecha]).citas[0];
+  expect([vuelta.en_caja, vuelta.medio_pago]).toEqual([false, undefined]);
+
+  encolar(atendida);
+  encolar(pago);
+  const enviar = vi.fn<(ruta: string, opciones: Opciones) => Promise<CitaAgenda>>(async () =>
+    cita('c1', 'completada'),
+  );
+  expect(await sincronizar(enviar)).toBe(2);
+  expect(enviar.mock.calls[1]).toEqual([
+    '/barberias/1/citas/c1/pago',
+    expect.objectContaining({ metodo: 'PUT', cuerpo: { medio: 'nequi' } }),
+  ]);
+});

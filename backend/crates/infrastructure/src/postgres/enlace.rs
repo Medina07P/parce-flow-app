@@ -16,78 +16,93 @@ fn ilegible(dato: &str) -> ErrorRepositorio {
 
 #[async_trait]
 impl RepositorioEnlace for RepositorioPublico {
-    async fn cita(
+    async fn citas(
         &self,
         barberia: Uuid,
-        cita: Uuid,
-    ) -> Result<Option<CitaEnlace>, ErrorRepositorio> {
+        citas: &[Uuid],
+    ) -> Result<Vec<(Uuid, CitaEnlace)>, ErrorRepositorio> {
         let mut tx = self.abrir(barberia).await?;
-        let fila = sqlx::query!(
-            r#"SELECT n.slug, n.nombre AS barberia, n.whatsapp, n.zona_horaria, n.moneda,
-                      n.plazo_cancelacion_h, n.senal, n.logo, n.paleta, n.fondo, n.direccion, n.mapa, c.nombre, s.nombre AS servicio,
-                      b.nombre AS barbero, c.precio, c.duracion_min,
+        let filas = sqlx::query!(
+            r#"SELECT c.id AS cita_id, n.slug, n.nombre AS barberia, n.whatsapp, n.zona_horaria, n.moneda,
+                      n.plazo_cancelacion_h, n.senal, n.logo, n.paleta, n.fondo, n.direccion, n.mapa, c.nombre, servicios_de_cita(c.id) AS "servicio!",
+                      b.nombre AS barbero, c.precio, c.duracion_min, c.servicio_id, c.barbero_id,
+                      ARRAY(SELECT v.servicio_id FROM cita_servicio v
+                            WHERE v.cita_id = c.id ORDER BY v.orden) AS "servicios!",
                       to_char(lower(c.periodo) AT TIME ZONE n.zona_horaria, 'YYYY-MM-DD') AS "fecha!",
                       to_char(lower(c.periodo) AT TIME ZONE n.zona_horaria, 'HH24:MI') AS "hora!",
                       to_char(lower(c.periodo) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
                         AS "inicio_utc!",
                       c.estado, c.cancelada_por, (c.asistencia_en IS NOT NULL) AS "asiste!",
                       c.movida, to_char(n.paga_hasta, 'YYYY-MM-DD') AS "paga_hasta!",
-                      (n.suspendida_en IS NOT NULL) AS "suspendida!",
+                      (n.suspendida_en IS NOT NULL) AS "suspendida!", n.en_prueba,
                       k.estrellas AS "estrellas?", k.comentario AS "comentario?"
                FROM cita c
                JOIN barbero b ON b.id = c.barbero_id
-               JOIN servicio s ON s.id = c.servicio_id
                JOIN barberia n ON n.id = c.barberia_id
                LEFT JOIN calificacion k ON k.cita_id = c.id
-               WHERE c.barberia_id = $1 AND c.id = $2 AND c.anonimizada_en IS NULL"#,
+               WHERE c.barberia_id = $1 AND c.id = ANY($2) AND c.anonimizada_en IS NULL"#,
             barberia,
-            cita
+            citas
         )
-        .fetch_optional(&mut *tx)
+        .fetch_all(&mut *tx)
         .await
         .map_err(fallo)?;
-        fila.map(|f| {
-            Ok(CitaEnlace {
-                slug: f.slug,
-                barberia: f.barberia,
-                logo: f.logo,
-                paleta: f.paleta,
-                fondo: f.fondo,
-                direccion: f.direccion,
-                mapa: f.mapa,
-                whatsapp: f.whatsapp,
-                zona_horaria: f.zona_horaria,
-                moneda: f.moneda,
-                plazo_h: f.plazo_cancelacion_h.into(),
-                senal: f.senal,
-                nombre: f.nombre,
-                servicio: f.servicio,
-                barbero: f.barbero,
-                precio: f.precio,
-                duracion_min: f.duracion_min.into(),
-                fecha: fecha(&f.fecha)?,
-                inicio: leer_hora(&f.hora).ok_or_else(|| ilegible("hora"))?,
-                inicio_utc: f.inicio_utc,
-                estado: EstadoCita::desde_codigo(&f.estado).ok_or_else(|| ilegible("estado"))?,
-                cancelada_por: f
-                    .cancelada_por
-                    .as_deref()
-                    .map(|q| QuienCancela::desde_codigo(q).ok_or_else(|| ilegible("cancelada_por")))
-                    .transpose()?,
-                asiste: f.asiste,
-                movida: f.movida,
-                paga_hasta: fecha(&f.paga_hasta)?,
-                suspendida: f.suspendida,
-                calificacion: f
-                    .estrellas
-                    .zip(f.comentario)
-                    .map(|(estrellas, comentario)| CalificacionHecha {
-                        estrellas: estrellas.try_into().unwrap_or_default(),
-                        comentario,
-                    }),
-            })
-        })
-        .transpose()
+        let citas = filas.into_iter().map(|f| {
+            Ok((
+                f.cita_id,
+                CitaEnlace {
+                    slug: f.slug,
+                    barberia: f.barberia,
+                    logo: f.logo,
+                    paleta: f.paleta,
+                    fondo: f.fondo,
+                    direccion: f.direccion,
+                    mapa: f.mapa,
+                    whatsapp: f.whatsapp,
+                    zona_horaria: f.zona_horaria,
+                    moneda: f.moneda,
+                    plazo_h: f.plazo_cancelacion_h.into(),
+                    senal: f.senal,
+                    nombre: f.nombre,
+                    servicio_id: f.servicio_id,
+                    servicios: if f.servicios.is_empty() {
+                        vec![f.servicio_id]
+                    } else {
+                        f.servicios
+                    },
+                    servicio: f.servicio,
+                    barbero_id: f.barbero_id,
+                    barbero: f.barbero,
+                    precio: f.precio,
+                    duracion_min: f.duracion_min.into(),
+                    fecha: fecha(&f.fecha)?,
+                    inicio: leer_hora(&f.hora).ok_or_else(|| ilegible("hora"))?,
+                    inicio_utc: f.inicio_utc,
+                    estado: EstadoCita::desde_codigo(&f.estado)
+                        .ok_or_else(|| ilegible("estado"))?,
+                    cancelada_por: f
+                        .cancelada_por
+                        .as_deref()
+                        .map(|q| {
+                            QuienCancela::desde_codigo(q).ok_or_else(|| ilegible("cancelada_por"))
+                        })
+                        .transpose()?,
+                    asiste: f.asiste,
+                    movida: f.movida,
+                    paga_hasta: fecha(&f.paga_hasta)?,
+                    suspendida: f.suspendida,
+                    en_prueba: f.en_prueba,
+                    calificacion: f
+                        .estrellas
+                        .zip(f.comentario)
+                        .map(|(estrellas, comentario)| CalificacionHecha {
+                            estrellas: estrellas.try_into().unwrap_or_default(),
+                            comentario,
+                        }),
+                },
+            ))
+        });
+        citas.collect()
     }
 
     async fn aplicar(

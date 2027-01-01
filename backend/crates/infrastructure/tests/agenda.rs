@@ -398,7 +398,11 @@ impl Base {
         NuevaCitaPanel {
             clave: Uuid::new_v4(),
             barbero,
-            servicio: self.servicio,
+            servicios: vec![LineaServicio {
+                servicio: self.servicio,
+                duracion_min: 30,
+                precio: 20_000,
+            }],
             fecha: self.ana.hoy,
             minuto,
             duracion_min: 30,
@@ -416,7 +420,7 @@ impl Base {
             clave: Uuid::new_v4(),
             cita: self.cita,
             barbero: self.ficha,
-            servicio: self.servicio,
+            servicios: None,
             fecha: self.ana.hoy,
             minuto,
             duracion_min: 30,
@@ -441,8 +445,18 @@ fn creada(alta: AltaPanel) -> Uuid {
 #[sqlx::test(migrations = "../../migrations")]
 async fn la_oferta_sale_del_catalogo_activo(_: PgPoolOptions, opciones: PgConnectOptions) {
     let base = Base::nueva(opciones).await;
-    let oferta = || base.repo.oferta(&base.santi, base.ficha, base.servicio);
-    assert_eq!(oferta().await.unwrap(), Some((30, 20_000)));
+    let pedidos = [base.servicio];
+    let oferta = || base.repo.oferta(&base.santi, base.ficha, &pedidos);
+    let linea = LineaServicio {
+        servicio: base.servicio,
+        duracion_min: 30,
+        precio: 20_000,
+    };
+    assert_eq!(oferta().await.unwrap(), Some(vec![linea]));
+    // Si le falta uno de los pedidos, no vale ninguno.
+    let con_ajeno = [base.servicio, Uuid::new_v4()];
+    let dos = base.repo.oferta(&base.santi, base.ficha, &con_ajeno).await;
+    assert_eq!(dos.unwrap(), None);
     ejecutar(&base.dueno, "UPDATE servicio SET activo = false".into()).await;
     assert_eq!(oferta().await.unwrap(), None);
 }

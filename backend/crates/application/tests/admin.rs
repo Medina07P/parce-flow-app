@@ -72,6 +72,7 @@ struct Memoria {
     barberias: Mutex<Vec<DatosBarberia>>,
     altas: Mutex<Vec<NuevaBarberia>>,
     pagos: Mutex<Vec<PagoNuevo>>,
+    embudo: Mutex<Vec<EnEmbudo>>,
 }
 
 fn datos(id: u128, nombre: &str, paga_hasta: &str, suspendida: bool) -> DatosBarberia {
@@ -83,11 +84,15 @@ fn datos(id: u128, nombre: &str, paga_hasta: &str, suspendida: bool) -> DatosBar
         moneda: "COP".into(),
         paga_hasta: fecha(paga_hasta),
         suspendida,
+        en_prueba: false,
     }
 }
 
 #[async_trait]
 impl RepositorioAdmin for Memoria {
+    async fn embudo(&self) -> Result<Vec<EnEmbudo>, ErrorRepositorio> {
+        Ok(self.embudo.lock().unwrap().clone())
+    }
     async fn listar(&self) -> Result<Vec<DatosBarberia>, ErrorRepositorio> {
         Ok(self.barberias.lock().unwrap().clone())
     }
@@ -199,8 +204,8 @@ async fn crear_limpia_los_datos_y_da_siete_dias() {
     let alta = memoria.altas.lock().unwrap()[0].clone();
     assert_eq!(alta.nombre, "El Corte");
     assert_eq!(alta.correo_dueno, "ana@correo.com");
-    assert_eq!(alta.paga_hasta, fecha("2027-01-02"));
-    assert_eq!(detalle.siguiente_paga_hasta, fecha("2027-02-02"));
+    assert_eq!(alta.paga_hasta, fecha("2027-01-01"));
+    assert_eq!(detalle.siguiente_paga_hasta, fecha("2027-02-01"));
 }
 
 #[tokio::test]
@@ -316,4 +321,35 @@ async fn la_lista_pone_primero_las_vencidas() {
         nombres,
         ["Vencida", "Gracia", "Cerca", "Lejos", "Suspendida"]
     );
+}
+
+#[tokio::test]
+async fn el_paso_solo_se_dice_de_quien_esta_en_prueba() {
+    let memoria = Arc::new(Memoria::default());
+    let mut en_prueba = datos(1, "Nueva", "2027-01-07", false);
+    en_prueba.en_prueba = true;
+    let vieja = datos(2, "Vieja", "2027-01-18", false);
+    memoria.barberias.lock().unwrap().extend([en_prueba, vieja]);
+    memoria
+        .embudo
+        .lock()
+        .unwrap()
+        .extend([1, 2].map(|id| EnEmbudo {
+            barberia: Uuid::from_u128(id),
+            hechos: domain::Hechos {
+                lista: true,
+                pidio: true,
+                ..Default::default()
+            },
+            celular: Some("3001112233".into()),
+        }));
+
+    let lista = casos(memoria.clone()).listar(JEFE).await.unwrap();
+    let de = |nombre: &str| lista.iter().find(|r| r.barberia.nombre == nombre).unwrap();
+    assert_eq!(de("Nueva").paso.map(|p| p.codigo()), Some("pidio_premium"));
+    assert_eq!(de("Vieja").paso, None);
+    assert!(de("Vieja").pidio_premium);
+
+    let detalle = casos(memoria).ver(JEFE, Uuid::from_u128(1)).await.unwrap();
+    assert_eq!(detalle.celular.as_deref(), Some("3001112233"));
 }

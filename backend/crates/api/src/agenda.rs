@@ -9,7 +9,7 @@ use axum::{
     Json,
     extract::{Path, Query, State},
 };
-use domain::{EstadoCita, Fecha, PermisosBarbero, QuienCancela, leer_hora, texto_hora};
+use domain::{EstadoCita, Fecha, Medio, PermisosBarbero, QuienCancela, leer_hora, texto_hora};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
@@ -72,6 +72,14 @@ impl From<QuienCancela> for QuienCancelaCodigo {
     }
 }
 
+#[derive(Serialize, ToSchema)]
+pub struct ServicioDeCitaDato {
+    id: Uuid,
+    nombre: String,
+    duracion_min: u16,
+    precio: i64,
+}
+
 /// La fecha es `AAAA-MM-DD` y la hora `HH:MM`, en la zona de la barbería.
 #[derive(Serialize, ToSchema)]
 pub struct CitaAgendaRespuesta {
@@ -83,7 +91,10 @@ pub struct CitaAgendaRespuesta {
     duracion_min: u16,
     nombre: String,
     apellido: String,
+    /// Los nombres juntos: «Corte + Barba».
     servicio: String,
+    /// En orden, cada uno con lo que se acordó.
+    servicios: Vec<ServicioDeCitaDato>,
     precio: i64,
     nota: String,
     estado: EstadoCitaCodigo,
@@ -99,6 +110,12 @@ pub struct CitaAgendaRespuesta {
     /// Solo en las citas atendidas que se calificaron.
     #[serde(skip_serializing_if = "Option::is_none")]
     estrellas: Option<u8>,
+    /// Se atendió con la caja encendida.
+    en_caja: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    medio_pago: Option<MedioCodigo>,
+    /// Veces que el cliente no asistió en esta barbería.
+    inasistencias: u32,
     /// Del enlace de la cita; va solo con el celular.
     #[serde(skip_serializing_if = "Option::is_none")]
     codigo: Option<String>,
@@ -116,6 +133,16 @@ impl From<CitaAgenda> for CitaAgendaRespuesta {
             nombre: c.nombre,
             apellido: c.apellido,
             servicio: c.servicio,
+            servicios: c
+                .servicios
+                .into_iter()
+                .map(|s| ServicioDeCitaDato {
+                    id: s.id,
+                    nombre: s.nombre,
+                    duracion_min: s.duracion_min,
+                    precio: s.precio,
+                })
+                .collect(),
             precio: c.precio,
             nota: c.nota,
             estado: c.estado.into(),
@@ -124,6 +151,9 @@ impl From<CitaAgenda> for CitaAgendaRespuesta {
             en_permiso: c.en_permiso,
             asiste: c.asiste,
             estrellas: c.estrellas,
+            en_caja: c.en_caja,
+            medio_pago: c.medio_pago.map(Into::into),
+            inasistencias: c.inasistencias,
             codigo: c.codigo,
         }
     }
@@ -176,6 +206,8 @@ pub struct DiaRespuesta {
     #[schema(value_type = RolCodigo)]
     rol: &'static str,
     permisos: PermisosDato,
+    /// La barbería tiene la caja encendida.
+    caja: bool,
     barberos: Vec<ColumnaRespuesta>,
     citas: Vec<CitaAgendaRespuesta>,
     resumen: ResumenDiaRespuesta,
@@ -189,6 +221,7 @@ impl From<DiaAgenda> for DiaRespuesta {
             ahora: texto_hora(d.minuto),
             rol: d.rol.codigo(),
             permisos: d.permisos.into(),
+            caja: d.caja,
             barberos: d
                 .barberos
                 .into_iter()
@@ -243,7 +276,11 @@ pub struct CambioPeticion {
 #[derive(Deserialize, ToSchema)]
 pub struct NuevaCitaPeticion {
     barbero_id: Uuid,
-    servicio_id: Uuid,
+    /// De 1 a 4. Sin ella vale `servicio_id`.
+    #[serde(default)]
+    servicios: Vec<Uuid>,
+    /// Uno solo, como enviaba la versión anterior.
+    servicio_id: Option<Uuid>,
     fecha: String,
     hora: String,
     /// La persona vio la advertencia de horario y siguió.
@@ -276,12 +313,74 @@ pub struct VistoDato {
 #[derive(Deserialize, ToSchema)]
 pub struct MoverPeticion {
     barbero_id: Uuid,
-    servicio_id: Uuid,
+    /// De 1 a 4. Sin ella vale `servicio_id`.
+    #[serde(default)]
+    servicios: Vec<Uuid>,
+    /// Uno solo, como enviaba la versión anterior.
+    servicio_id: Option<Uuid>,
     fecha: String,
     hora: String,
     #[serde(default)]
     fuera_de_horario: bool,
     visto: VistoDato,
+}
+
+#[derive(Serialize, Deserialize, ToSchema, Clone, Copy)]
+#[serde(rename_all = "snake_case")]
+pub enum MedioCodigo {
+    Efectivo,
+    Nequi,
+    Daviplata,
+    Tarjeta,
+}
+
+impl From<Medio> for MedioCodigo {
+    fn from(m: Medio) -> Self {
+        match m {
+            Medio::Efectivo => Self::Efectivo,
+            Medio::Nequi => Self::Nequi,
+            Medio::Daviplata => Self::Daviplata,
+            Medio::Tarjeta => Self::Tarjeta,
+        }
+    }
+}
+
+impl From<MedioCodigo> for Medio {
+    fn from(m: MedioCodigo) -> Self {
+        match m {
+            MedioCodigo::Efectivo => Self::Efectivo,
+            MedioCodigo::Nequi => Self::Nequi,
+            MedioCodigo::Daviplata => Self::Daviplata,
+            MedioCodigo::Tarjeta => Self::Tarjeta,
+        }
+    }
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct PagoPeticion {
+    medio: MedioCodigo,
+}
+
+#[utoipa::path(put, path = "/v1/barberias/{id}/citas/{cita}/pago",
+    params(("id" = Uuid, Path), ("cita" = Uuid, Path)),
+    request_body = PagoPeticion, responses((status = 200, body = CitaAgendaRespuesta)))]
+pub async fn anotar_pago(
+    State(casos): Casos,
+    Token(token): Token,
+    Path((id, cita)): Path<(Uuid, Uuid)>,
+    Cuerpo(p): Cuerpo<PagoPeticion>,
+) -> Result<Json<CitaAgendaRespuesta>, ErrorApi> {
+    let quedo = casos.anotar_pago(&token, id, cita, p.medio.into()).await?;
+    Ok(Json(quedo.into()))
+}
+
+/// La lista, o el servicio solo de quien aún envía uno.
+fn elegidos(varios: Vec<Uuid>, uno: Option<Uuid>) -> Vec<Uuid> {
+    if varios.is_empty() {
+        uno.into_iter().collect()
+    } else {
+        varios
+    }
 }
 
 fn leer_momento(fecha: &str, hora: &str) -> Result<(Fecha, u16), ErrorAcceso> {
@@ -376,7 +475,7 @@ pub async fn crear(
         clave,
         turno: Turno {
             barbero: p.barbero_id,
-            servicio: p.servicio_id,
+            servicios: elegidos(p.servicios, p.servicio_id),
             fecha,
             minuto,
             fuera_de_horario: p.fuera_de_horario,
@@ -406,9 +505,10 @@ pub async fn mover(
     let pedido = PedidoMover {
         clave,
         cita,
+        solo_uno: p.servicios.is_empty(),
         turno: Turno {
             barbero: p.barbero_id,
-            servicio: p.servicio_id,
+            servicios: elegidos(p.servicios, p.servicio_id),
             fecha,
             minuto,
             fuera_de_horario: p.fuera_de_horario,
@@ -421,6 +521,30 @@ pub async fn mover(
         },
     };
     Ok(Json(casos.mover(&token, id, pedido).await?.into()))
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct FaltasPeticion {
+    celular: String,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct FaltasRespuesta {
+    inasistencias: u32,
+}
+
+/// Es `POST` para que el celular no quede en los registros de acceso.
+#[utoipa::path(post, path = "/v1/barberias/{id}/clientes/inasistencias",
+    params(("id" = Uuid, Path)),
+    request_body = FaltasPeticion, responses((status = 200, body = FaltasRespuesta)))]
+pub async fn faltas(
+    State(casos): Casos,
+    Token(token): Token,
+    Path(id): Path<Uuid>,
+    Cuerpo(p): Cuerpo<FaltasPeticion>,
+) -> Result<Json<FaltasRespuesta>, ErrorApi> {
+    let inasistencias = casos.faltas(&token, id, &p.celular).await?;
+    Ok(Json(FaltasRespuesta { inasistencias }))
 }
 
 #[utoipa::path(get, path = "/v1/barberias/{id}/barberos/{bid}/permisos",

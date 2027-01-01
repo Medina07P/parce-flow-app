@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use application::*;
 use async_trait::async_trait;
-use domain::{EstadoCita, EstadoPermiso, Fecha, Periodo, PermisosBarbero, Rol};
+use domain::{EstadoCita, EstadoPermiso, Fecha, Medio, Periodo, PermisosBarbero, Rol};
 use uuid::Uuid;
 
 const MI_FICHA: Uuid = Uuid::from_u128(1);
@@ -75,6 +75,8 @@ impl RepositorioIdentidad for Accesos {
             moneda: "COP".into(),
             paga_hasta: Fecha::desde_dias(HOY),
             suspendida: false,
+            en_prueba: false,
+            pidio_premium: false,
             rol: self.0,
         }))
     }
@@ -91,6 +93,12 @@ fn cita(id: Uuid, barbero: Uuid, minuto: u16, estado: EstadoCita) -> CitaAgenda 
         nombre: "Camila".into(),
         apellido: "Rojas".into(),
         servicio: "Corte".into(),
+        servicios: vec![ServicioDeCita {
+            id: SERVICIO,
+            nombre: "Corte".into(),
+            duracion_min: 30,
+            precio: 20_000,
+        }],
         precio: 20_000,
         nota: String::new(),
         estado,
@@ -99,7 +107,10 @@ fn cita(id: Uuid, barbero: Uuid, minuto: u16, estado: EstadoCita) -> CitaAgenda 
         en_permiso: false,
         asiste: false,
         estrellas: None,
+        en_caja: false,
+        medio_pago: None,
         codigo: None,
+        inasistencias: 0,
     }
 }
 
@@ -118,6 +129,8 @@ struct Repo {
     bloqueos: Vec<(u16, u16)>,
     /// El permiso que se consulta.
     permiso: Option<(Option<Uuid>, Periodo, EstadoPermiso)>,
+    /// Los celulares por los que se preguntó.
+    consultados: Mutex<Vec<String>>,
 }
 
 impl Default for Repo {
@@ -139,12 +152,24 @@ impl Default for Repo {
             movidas: Mutex::default(),
             bloqueos: Vec::new(),
             permiso: None,
+            consultados: Mutex::default(),
         }
     }
 }
 
 #[async_trait]
 impl RepositorioAgenda for Repo {
+    async fn caja_activa(&self, _: &Miembro) -> Result<bool, ErrorRepositorio> {
+        Ok(true)
+    }
+    async fn anotar_pago(
+        &self,
+        _: &Miembro,
+        _: Uuid,
+        _: Medio,
+    ) -> Result<Resultado, ErrorRepositorio> {
+        Ok(Resultado::Hecho)
+    }
     async fn yo(&self, m: &Miembro) -> Result<Option<(Uuid, PermisosBarbero)>, ErrorRepositorio> {
         Ok((m.rol == Rol::Barbero).then_some((MI_FICHA, self.permisos)))
     }
@@ -224,9 +249,18 @@ impl RepositorioAgenda for Repo {
         &self,
         _: &Miembro,
         _: Uuid,
-        _: Uuid,
-    ) -> Result<Option<(u16, i64)>, ErrorRepositorio> {
-        Ok(self.oferta)
+        servicios: &[Uuid],
+    ) -> Result<Option<Vec<LineaServicio>>, ErrorRepositorio> {
+        Ok(self.oferta.map(|(duracion_min, precio)| {
+            servicios
+                .iter()
+                .map(|&servicio| LineaServicio {
+                    servicio,
+                    duracion_min,
+                    precio,
+                })
+                .collect()
+        }))
     }
     async fn por_clave(
         &self,
@@ -246,8 +280,12 @@ impl RepositorioAgenda for Repo {
         self.creadas.lock().unwrap().push(nueva.clone());
         Ok(self.alta)
     }
+    async fn faltas_de_celular(&self, _: &Miembro, celular: &str) -> Result<u32, ErrorRepositorio> {
+        self.consultados.lock().unwrap().push(celular.to_owned());
+        Ok(2)
+    }
     async fn mover(&self, _: &Miembro, movida: &Movida) -> Result<Resultado, ErrorRepositorio> {
-        self.movidas.lock().unwrap().push(*movida);
+        self.movidas.lock().unwrap().push(movida.clone());
         Ok(self.resultado)
     }
 }
@@ -511,7 +549,7 @@ const AGENDAR: PermisosBarbero = PermisosBarbero {
 fn turno(barbero: Uuid) -> Turno {
     Turno {
         barbero,
-        servicio: SERVICIO,
+        servicios: vec![SERVICIO],
         fecha: Fecha::desde_dias(HOY),
         minuto: 720,
         fuera_de_horario: false,
@@ -536,6 +574,7 @@ fn mudanza(turno: Turno) -> PedidoMover {
         clave: Uuid::from_u128(601),
         cita: MIA,
         turno,
+        solo_uno: false,
         visto: Visto {
             estado: EstadoCita::Reservada,
             barbero: MI_FICHA,
@@ -782,7 +821,7 @@ async fn al_mover_el_precio_solo_cambia_con_el_servicio() {
         .await
         .unwrap();
     let otro = mudanza(Turno {
-        servicio: OTRO_SERVICIO,
+        servicios: vec![OTRO_SERVICIO],
         ..turno(MI_FICHA)
     });
     agenda.mover("t", B, otro).await.unwrap();
@@ -803,7 +842,7 @@ async fn al_mover_el_barbero_tiene_que_hacer_el_servicio() {
     for cambiado in [
         turno(OTRA_FICHA),
         Turno {
-            servicio: OTRO_SERVICIO,
+            servicios: vec![OTRO_SERVICIO],
             ..turno(MI_FICHA)
         },
     ] {
@@ -994,23 +1033,23 @@ async fn al_cliente_se_le_avisa_solo_si_cambio_la_hora_o_el_dia() {
     let igual = turno(MI_FICHA);
     let mas_tarde = Turno {
         minuto: 780,
-        ..igual
+        ..igual.clone()
     };
     let manana = Turno {
         fecha: Fecha::desde_dias(HOY + 1),
-        ..igual
+        ..igual.clone()
     };
     let otro_barbero = turno(OTRA_FICHA);
     let aviso = vec![(MIA, CambioDeCita::Movida)];
     for (turno, resultado, esperados) in [
-        (mas_tarde, Resultado::Hecho, aviso.clone()),
+        (mas_tarde.clone(), Resultado::Hecho, aviso.clone()),
         (manana, Resultado::Hecho, aviso.clone()),
         (mas_tarde, Resultado::Repetido, vec![]),
         (igual, Resultado::Hecho, vec![]),
         (otro_barbero, Resultado::Hecho, vec![]),
     ] {
         let (agenda, oidas) = con_resultado(resultado);
-        agenda.mover("t", B, mudanza(turno)).await.unwrap();
+        agenda.mover("t", B, mudanza(turno.clone())).await.unwrap();
         assert_eq!(*oidas.0.lock().unwrap(), esperados, "{turno:?}");
     }
 }
@@ -1089,4 +1128,111 @@ async fn lo_anotado_sin_conexion_entra_aunque_el_dia_ya_paso() {
     assert_eq!(dato(error), "fecha");
     assert!(agenda.crear("t", B, atrasada(true)).await.is_ok());
     assert_eq!(repo.creadas.lock().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn las_faltas_por_celular_piden_poder_agendar() {
+    let (agenda, _) = casos(Rol::Barbero, con(CONFIRMAR));
+    let sin = agenda.faltas("t", B, "300 000 0000").await;
+    assert!(matches!(sin, Err(ErrorAcceso::SinPermiso)));
+
+    let permisos = PermisosBarbero {
+        confirmar: false,
+        ver_celular: false,
+        agendar: true,
+    };
+    let (agenda, repo) = casos(Rol::Barbero, con(permisos));
+    assert_eq!(agenda.faltas("t", B, "300 000 0000").await.unwrap(), 2);
+    assert_eq!(
+        repo.consultados.lock().unwrap().as_slice(),
+        ["+573000000000"]
+    );
+    let malo = agenda.faltas("t", B, "12").await;
+    assert!(matches!(malo, Err(ErrorAcceso::DatoNoValido("celular"))));
+}
+
+/// Turno de la cita propia con esos servicios.
+fn con_servicios(servicios: &[Uuid]) -> Turno {
+    Turno {
+        servicios: servicios.to_vec(),
+        ..turno(MI_FICHA)
+    }
+}
+
+#[tokio::test]
+async fn varios_servicios_suman_precio_y_duracion() {
+    let (agenda, repo) = casos(Rol::Dueno, Repo::default());
+    let alta = PedidoCita {
+        turno: con_servicios(&[SERVICIO, OTRO_SERVICIO]),
+        ..pedido(MI_FICHA)
+    };
+    agenda.crear("t", B, alta).await.unwrap();
+    let creada = repo.creadas.lock().unwrap()[0].clone();
+    assert_eq!((creada.duracion_min, creada.precio), (90, 60_000));
+    let ids: Vec<Uuid> = creada.servicios.iter().map(|l| l.servicio).collect();
+    assert_eq!(ids, [SERVICIO, OTRO_SERVICIO]);
+}
+
+#[tokio::test]
+async fn al_agregar_un_servicio_lo_acordado_no_cambia() {
+    let (agenda, repo) = casos(Rol::Dueno, Repo::default());
+    agenda
+        .mover("t", B, mudanza(con_servicios(&[SERVICIO, OTRO_SERVICIO])))
+        .await
+        .unwrap();
+    let movida = repo.movidas.lock().unwrap()[0].clone();
+    // El que ya tenía, 30 min y 20.000; el nuevo, del catálogo.
+    assert_eq!((movida.duracion_min, movida.precio), (75, 50_000));
+    assert_eq!(movida.servicios.map(|s| s.len()), Some(2));
+}
+
+#[tokio::test]
+async fn no_se_aceptan_repetidos_ni_mas_de_cuatro_ni_mas_de_ocho_horas() {
+    let cinco: Vec<Uuid> = (0..5).map(|i| Uuid::from_u128(900 + i)).collect();
+    for malos in [vec![], vec![SERVICIO, SERVICIO], cinco] {
+        let (agenda, repo) = casos(Rol::Dueno, Repo::default());
+        let fallo = agenda
+            .mover("t", B, mudanza(con_servicios(&malos)))
+            .await
+            .unwrap_err();
+        assert_eq!(dato(fallo), "servicio", "{malos:?}");
+        assert!(repo.movidas.lock().unwrap().is_empty());
+    }
+    let largo = Repo {
+        oferta: Some((460, 1)),
+        ..Repo::default()
+    };
+    let (agenda, _) = casos(Rol::Dueno, largo);
+    let fallo = agenda
+        .mover("t", B, mudanza(con_servicios(&[SERVICIO, OTRO_SERVICIO])))
+        .await
+        .unwrap_err();
+    assert_eq!(dato(fallo), "servicio", "30 + 460");
+}
+
+#[tokio::test]
+async fn una_pantalla_vieja_no_le_quita_servicios_a_la_cita() {
+    // Manda solo el primero, que es lo único que conoce.
+    let mut repo = Repo::default();
+    let mut segundo = repo.citas[0].servicios[0].clone();
+    segundo.id = OTRO_SERVICIO;
+    repo.citas[0].servicios.push(segundo);
+    let (agenda, repo) = casos(Rol::Dueno, repo);
+    let heredado = PedidoMover {
+        solo_uno: true,
+        ..mudanza(turno(MI_FICHA))
+    };
+    agenda.mover("t", B, heredado).await.unwrap();
+    assert_eq!(repo.movidas.lock().unwrap()[0].servicios, None);
+}
+
+#[tokio::test]
+async fn el_barbero_anota_el_pago_solo_de_sus_citas() {
+    let (agenda, _) = casos(Rol::Barbero, Repo::default());
+    assert!(matches!(
+        agenda.anotar_pago("t", B, AJENA, Medio::Nequi).await,
+        Err(ErrorAcceso::NoEncontrada)
+    ));
+    let mia = agenda.anotar_pago("t", B, MIA, Medio::Nequi).await.unwrap();
+    assert_eq!(mia.id, MIA);
 }

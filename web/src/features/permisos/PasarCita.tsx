@@ -16,6 +16,7 @@ import { AvisoError, Cargando } from '../../componentes/Estados';
 import { Hoja } from '../../componentes/Hoja';
 import { Mensaje } from '../../componentes/Mensaje';
 import { Punto } from '../agenda/Columna';
+import { serviciosDe } from '../agenda/textos';
 import { hora12 } from '../horario/horas';
 import { libres } from './libres';
 import { diaCerca, diaLargo } from './textos';
@@ -52,7 +53,7 @@ export function PasarCita({ barberia, cita, barberos, reprogramar, ...al }: Prop
   async function pasar(barbero: Barbero) {
     const cuerpo: PeticionMover = {
       barbero_id: barbero.id,
-      servicio_id: cita.servicio_id,
+      servicios: serviciosDe(cita).map((s) => s.id),
       fecha: cita.fecha,
       hora: cita.hora,
       fuera_de_horario: false,
@@ -81,7 +82,9 @@ export function PasarCita({ barberia, cita, barberos, reprogramar, ...al }: Prop
     }
     if (dia.estado === 'cargando' || servicios.estado === 'cargando') return <Cargando />;
     // Un servicio que ya no se ofrece no se le puede dar a otro.
-    const activo = servicios.datos.some((s) => s.id === cita.servicio_id && s.activo);
+    const activo = serviciosDe(cita).every((elegido) =>
+      servicios.datos.some((s) => s.id === elegido.id && s.activo),
+    );
     const otros = activo ? libres(cita, barberos, dia.datos) : [];
     if (!otros.length) {
       return (

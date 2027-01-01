@@ -4,18 +4,24 @@ mod admin;
 mod agenda;
 mod avisos;
 mod borde;
+mod caja;
 mod calificaciones;
 mod catalogo;
 mod clientes;
+mod corte;
+mod cuentas;
 mod enlace;
 mod errores;
+mod fidelidad;
 mod identidad;
+mod invitar;
 mod limite;
 mod openapi;
 mod pagina;
 mod permisos;
 mod portafolio;
 mod publico;
+mod registro;
 
 use std::sync::Arc;
 
@@ -32,14 +38,20 @@ struct Salud {
     estado: &'static str,
 }
 
-pub use avisos::{VerificaTareas, avisos, avisos_equipo};
+pub use avisos::{VerificaTareas, avisos, avisos_admin, avisos_equipo};
 pub use borde::{Salida, borde, borde_con};
+pub use caja::caja;
 pub use calificaciones::calificaciones;
 pub use clientes::clientes;
+pub use corte::corte;
+pub use cuentas::cuentas;
+pub use fidelidad::fidelidad;
+pub use invitar::invitar;
 pub use openapi::contrato;
 pub use pagina::pagina;
 pub use portafolio::portafolio;
 pub use publico::publico;
+pub use registro::registro;
 
 /// Algo más que la foto más grande; lo que pase ni se lee.
 const MAX_CUERPO_FOTO: usize = 600_000;
@@ -58,11 +70,19 @@ pub fn app(
             "/v1/barberias/{id}/permisos/{pid}/citas",
             get(agenda::afectadas),
         )
+        .route(
+            "/v1/barberias/{id}/clientes/inasistencias",
+            post(agenda::faltas),
+        )
         .route("/v1/barberias/{id}/citas", post(agenda::crear))
         .route("/v1/barberias/{id}/citas/{cita}", put(agenda::mover))
         .route(
             "/v1/barberias/{id}/citas/{cita}/estado",
             post(agenda::cambiar_estado),
+        )
+        .route(
+            "/v1/barberias/{id}/citas/{cita}/pago",
+            put(agenda::anotar_pago),
         )
         .route(
             "/v1/barberias/{id}/barberos/{bid}/permisos",

@@ -14,14 +14,24 @@ mod agenda;
 mod avisos;
 mod avisos_equipo;
 mod borrados;
+mod caja;
 mod calificaciones;
 mod catalogo;
 mod clientes;
+mod corte;
+mod cuentas;
 mod enlace;
+mod fidelidad;
+mod fidelidad_publica;
+mod invitar;
+mod negocio;
 mod pagina;
 mod permisos;
 mod portafolio;
+mod premios;
 mod publico;
+mod registro;
+mod volver;
 
 pub use borrados::aplicar_borrado;
 pub use publico::RepositorioPublico;
@@ -163,7 +173,8 @@ impl RepositorioIdentidad for RepositorioPostgres {
         let fila = sqlx::query!(
             r#"SELECT b.id, b.slug, b.nombre, b.zona_horaria, b.moneda,
                       (b.paga_hasta - DATE '1970-01-01') AS "paga_hasta_dias!",
-                      (b.suspendida_en IS NOT NULL) AS "suspendida!", m.rol
+                      (b.suspendida_en IS NOT NULL) AS "suspendida!", b.en_prueba,
+                      (b.pidio_premium_en IS NOT NULL) AS "pidio_premium!", m.rol
                FROM membresia m JOIN barberia b ON b.id = m.barberia_id
                WHERE m.usuario_id = $1 AND b.id = $2"#,
             usuario,
@@ -181,6 +192,8 @@ impl RepositorioIdentidad for RepositorioPostgres {
                 moneda: f.moneda,
                 paga_hasta: Fecha::desde_dias(f.paga_hasta_dias),
                 suspendida: f.suspendida,
+                en_prueba: f.en_prueba,
+                pidio_premium: f.pidio_premium,
                 rol: leer_rol(&f.rol)?,
             })
         })

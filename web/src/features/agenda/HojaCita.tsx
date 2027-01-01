@@ -2,22 +2,24 @@ import { CalendarDays, Check, EyeOff, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { ErrorApi } from '../../api/cliente';
-import type { CitaAgenda, DiaAgenda, EstadoCita } from '../../api/tipos';
+import type { CitaAgenda, DiaAgenda, EstadoCita, Medio } from '../../api/tipos';
 import { CopiarEnlace } from '../../componentes/CopiarEnlace';
 import { Estrellas } from '../../componentes/Estrellas';
 import { Hoja } from '../../componentes/Hoja';
 import { Mensaje } from '../../componentes/Mensaje';
 import { esLocal, type CitaVista } from '../../sinConexion/cola';
 import { hora12 } from '../horario/horas';
+import { BotonesMedio } from '../caja/BotonesMedio';
 import { pesos } from '../reserva/textos';
 import { ConfirmarCancelar } from './ConfirmarCancelar';
-import { InsigniaAsiste, InsigniaCita, InsigniaPorSubir } from './InsigniaCita';
+import { InsigniaAsiste, InsigniaCita, InsigniaFaltas, InsigniaPorSubir } from './InsigniaCita';
 import { mensaje, mensajeCalificacion } from './mensajes';
 import {
   acciones,
   celularLegible,
   otroDia,
   puedeConfirmar,
+  serviciosDe,
   tituloDia,
   yaEmpezo,
   type Accion,
@@ -34,10 +36,16 @@ interface Props {
   reprogramar?: string;
   /** Lo que se sabe de los gustos del cliente. */
   gustos?: ReactNode;
+  /** La foto y «Mi corte» del cliente, si los comparte. */
+  corte?: ReactNode;
+  /** El avance de fidelidad y su premio. */
+  premio?: ReactNode;
   cancelando: boolean;
   enviando: boolean;
   error: ErrorApi | null;
   cambiar: (hacia: EstadoCita) => void;
+  /** Anota el medio de pago. */
+  pagar: (medio: Medio) => void;
   pedirCancelar: () => void;
   cerrar: () => void;
 }
@@ -85,9 +93,25 @@ export function HojaCita(props: Props) {
       {texto}
     </button>
   );
-  const datos: [string, string][] = [
+  const cobra = dia.caja && cita.estado === 'completada' && cita.en_caja && cita.precio > 0;
+  const servicios = serviciosDe(cita);
+  const datos: [string, ReactNode][] = [
     ['Cuándo', `${tituloDia(cita.fecha, dia.hoy)}, ${hora}`],
-    ['Servicio', `${cita.servicio}, ${cita.duracion_min} min`],
+    servicios.length === 1
+      ? ['Servicio', `${cita.servicio}, ${cita.duracion_min} min`]
+      : [
+          'Servicios',
+          <>
+            {servicios.map((s) => (
+              <span key={s.id} className="block">
+                {s.nombre} · {pesos(s.precio, props.moneda)}
+              </span>
+            ))}
+            <span className="block text-sm font-normal text-suave">
+              {cita.duracion_min} min en total
+            </span>
+          </>,
+        ],
     ['Barbero', props.barbero],
     ['Valor', pesos(cita.precio, props.moneda)],
     ...(cita.celular ? ([['Celular', celularLegible(cita.celular)]] as [string, string][]) : []),
@@ -103,6 +127,7 @@ export function HojaCita(props: Props) {
           </h2>
           <InsigniaCita estado={cita.estado} />
           <InsigniaAsiste cita={cita} />
+          <InsigniaFaltas cita={cita} larga />
           {(cita as CitaVista).por_subir && <InsigniaPorSubir />}
         </div>
         <button
@@ -115,6 +140,7 @@ export function HojaCita(props: Props) {
           <X aria-hidden size={20} />
         </button>
       </div>
+      {props.corte}
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5">
         {datos.map(([titulo, valor]) => (
           <div key={titulo} className="col-span-2 grid grid-cols-subgrid">
@@ -123,6 +149,13 @@ export function HojaCita(props: Props) {
           </div>
         ))}
       </dl>
+      {props.premio}
+      {cobra && (
+        <div className="space-y-2">
+          <p className="font-bold">¿Cómo pagó?</p>
+          <BotonesMedio elegido={cita.medio_pago} ocupado={enviando} elegir={props.pagar} />
+        </div>
+      )}
       {props.gustos}
       <Mensaje error={error} />
       {cita.estrellas != null && (

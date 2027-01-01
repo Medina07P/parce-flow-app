@@ -10,7 +10,7 @@ test('sin sesión, la raíz presenta parce-flow con precio, contacto y textos le
   expect(texto).toContain('7 días');
   const enlace = (nombre: string | RegExp) =>
     screen.getByRole('link', { name: nombre }).getAttribute('href');
-  expect(enlace('Pide tu prueba')).toContain('mailto:hola@parceflow.com');
+  expect(enlace('Crea tu barbería gratis')).toBe('/crear');
   expect(enlace('Entrar')).toBe('/entrar');
   expect(enlace('Términos del servicio')).toBe('/terminos');
   expect(enlace('Política de datos')).toBe('/privacidad');

@@ -2,13 +2,17 @@ import {
   CalendarDays,
   Clock,
   Contact,
+  Gift,
   Scissors,
+  Send,
   SlidersHorizontal,
   Star,
   Store,
   User,
   Users,
+  Wallet,
 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import type {
   Barbero,
   CitaAgenda,
@@ -21,6 +25,7 @@ import type {
 } from '../../api/tipos';
 import { type Recurso, useRecurso } from '../../api/useRecurso';
 import { AvisoError, Cargando } from '../../componentes/Estados';
+import { Hecho } from '../../componentes/Hecho';
 import { Iniciales } from '../../componentes/Iniciales';
 import { Insignia } from '../../componentes/Insignia';
 import { hoy, turno } from '../horario/horas';
@@ -33,6 +38,8 @@ import { AvisosDelEquipo } from './AvisosDelEquipo';
 import { ConBarberia } from './ConBarberia';
 import { Baldosa, Mosaico } from './Mosaico';
 import { cuantos, Pasos } from './Pasos';
+import { Prueba } from './Prueba';
+import { Sugeridos } from './Sugeridos';
 import { disponibles, estadoDelDia, proximaAusencia } from './resumen';
 import { TarjetaHoy } from './TarjetaHoy';
 
@@ -117,10 +124,16 @@ function HoyDelDueno({
 
 function DelDueno({ barberia }: { barberia: PanelBarberia }) {
   const { id, slug } = barberia;
-  const [servicios, repetirServicios] = useRecurso<Servicio[]>(`/barberias/${id}/servicios`);
+  const [servicios, repetirServicios, recargarServicios] = useRecurso<Servicio[]>(`/barberias/${id}/servicios`);
   const [barberos, repetirBarberos] = useRecurso<Barbero[]>(`/barberias/${id}/barberos`);
   const [permisos] = useRecurso<Permiso[]>(`/barberias/${id}/permisos`);
   const [dia] = useRecurso<DiaAgenda>(`/barberias/${id}/agenda`);
+  const [aviso, setAviso] = useState<string>();
+  const confirmacion = useRef<HTMLDivElement>(null);
+  // Al irse el formulario de sugeridos, la pantalla quedaría más abajo que la confirmación.
+  useEffect(() => {
+    if (aviso) confirmacion.current?.scrollIntoView?.({ block: 'center' });
+  }, [aviso]);
   if (servicios.estado === 'error') {
     return <AvisoError codigo={servicios.codigo} reintentar={repetirServicios} />;
   }
@@ -132,7 +145,9 @@ function DelDueno({ barberia }: { barberia: PanelBarberia }) {
   const conServicio = servicios.datos.filter((s) => s.activo).length;
   const activos = barberos.datos.filter((b) => b.activo);
   const faltan = activos.filter((b) => b.horario.length === 0).map((b) => b.nombre);
-  const sinConfigurar = conServicio === 0 || activos.length === 0 || faltan.length > 0;
+  const sinServicios = activos.filter((b) => b.servicios.length === 0).map((b) => b.nombre);
+  const sinConfigurar =
+    conServicio === 0 || activos.length === 0 || faltan.length > 0 || sinServicios.length > 0;
   const datos = dia.estado === 'listo' ? dia.datos : undefined;
   const hoyHay = datos && disponibles(datos);
   const porResponder =
@@ -145,8 +160,29 @@ function DelDueno({ barberia }: { barberia: PanelBarberia }) {
   return (
     <section data-mas className="space-y-3">
       <Cabecera barberia={barberia} dia={datos && !sinConfigurar ? estadoDelDia(datos) : undefined} />
+      <Prueba barberia={barberia} />
+      <div ref={confirmacion} className="empty:hidden">
+        <Hecho aviso={aviso} />
+      </div>
       {sinConfigurar ? (
-        <Pasos slug={slug} conServicio={conServicio} conBarbero={activos.length} faltan={faltan} />
+        <>
+          <Pasos
+            slug={slug}
+            conServicio={conServicio}
+            conBarbero={activos.length}
+            faltan={faltan}
+            sinServicios={sinServicios}
+          />
+          {servicios.datos.length === 0 && (
+            <Sugeridos
+              barberia={id}
+              creados={(mensaje) => {
+                setAviso(mensaje);
+                recargarServicios();
+              }}
+            />
+          )}
+        </>
       ) : (
         <HoyDelDueno barberia={barberia} dia={dia} />
       )}
@@ -194,6 +230,9 @@ function DelDueno({ barberia }: { barberia: PanelBarberia }) {
           )}
         </Baldosa>
         <Baldosa a={`/b/${slug}/mi-pagina`} Icono={Store} titulo="Mi página" detalle="Cómo te ve el cliente" />
+        <Baldosa a={`/b/${slug}/caja`} Icono={Wallet} titulo="Caja" detalle="Cobros y comisiones" />
+        <Baldosa a={`/b/${slug}/fidelidad`} Icono={Gift} titulo="Fidelidad" detalle="Premios y cumpleaños" />
+        <Baldosa a={`/b/${slug}/invitar`} Icono={Send} titulo="Por invitar" detalle="Quién debe volver" />
         <Baldosa a={`/b/${slug}/ajustes`} Icono={SlidersHorizontal} titulo="Ajustes" detalle="WhatsApp y citas" />
       </Mosaico>
     </section>
@@ -224,6 +263,9 @@ function DelBarbero({ barberia }: { barberia: PanelBarberia }) {
         <Baldosa a={`/b/${slug}/permisos`} Icono={Clock} titulo="Mis permisos" detalle="Pedir y ver respuestas">
           {esperando && <EstadoPermiso estado="pendiente" />}
         </Baldosa>
+        {dia.estado === 'listo' && dia.datos.caja && (
+          <Baldosa a={`/b/${slug}/mi-caja`} Icono={Wallet} titulo="Mi caja" detalle="Por cobrar" />
+        )}
         <Baldosa
           a={`/b/${slug}/calificaciones`}
           Icono={Star}

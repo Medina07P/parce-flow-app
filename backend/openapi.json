@@ -9,6 +9,50 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/v1/admin/avisos": {
+      "put": {
+        "tags": [
+          "avisos"
+        ],
+        "operationId": "activar_del_admin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DispositivoPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "avisos"
+        ],
+        "operationId": "quitar_del_admin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DispositivoPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/admin/barberias": {
       "get": {
         "tags": [
@@ -1097,6 +1141,281 @@
         }
       }
     },
+    "/v1/barberias/{id}/caja": {
+      "get": {
+        "tags": [
+          "caja"
+        ],
+        "operationId": "ajustes",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AjustesCajaDato"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "caja"
+        ],
+        "operationId": "guardar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AjustesCajaDato"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AjustesCajaDato"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/caja/dia": {
+      "get": {
+        "tags": [
+          "caja"
+        ],
+        "operationId": "dia_de_caja",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fecha",
+            "in": "query",
+            "description": "Sin ella, hoy.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiaCajaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/caja/mia": {
+      "get": {
+        "tags": [
+          "caja"
+        ],
+        "operationId": "mi_caja",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MiCajaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/caja/pagos": {
+      "post": {
+        "tags": [
+          "caja"
+        ],
+        "operationId": "pagar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PagoBarberoPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/caja/pagos/{pago}": {
+      "delete": {
+        "tags": [
+          "caja"
+        ],
+        "operationId": "anular_pago",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "pago",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/caja/salidas": {
+      "post": {
+        "tags": [
+          "caja"
+        ],
+        "operationId": "anotar_salida",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalidaPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/caja/salidas/{salida}": {
+      "delete": {
+        "tags": [
+          "caja"
+        ],
+        "operationId": "borrar_salida",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "salida",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/calificaciones": {
       "get": {
         "tags": [
@@ -1299,6 +1618,166 @@
         }
       }
     },
+    "/v1/barberias/{id}/citas/{cita}/corte": {
+      "get": {
+        "tags": [
+          "corte"
+        ],
+        "operationId": "ver",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cita",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorteRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/citas/{cita}/corte/fotos/{foto}": {
+      "get": {
+        "tags": [
+          "corte"
+        ],
+        "operationId": "foto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cita",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "foto",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La imagen"
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/citas/{cita}/cortesia": {
+      "post": {
+        "tags": [
+          "fidelidad"
+        ],
+        "operationId": "aplicar_cortesia",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cita",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FidelidadCitaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "fidelidad"
+        ],
+        "operationId": "quitar_cortesia",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cita",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FidelidadCitaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/citas/{cita}/estado": {
       "post": {
         "tags": [
@@ -1351,6 +1830,46 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CitaAgendaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/citas/{cita}/fidelidad": {
+      "get": {
+        "tags": [
+          "fidelidad"
+        ],
+        "operationId": "de_cita",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cita",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FidelidadCitaRespuesta"
                 }
               }
             }
@@ -1446,6 +1965,134 @@
         }
       }
     },
+    "/v1/barberias/{id}/citas/{cita}/pago": {
+      "put": {
+        "tags": [
+          "agenda"
+        ],
+        "operationId": "anotar_pago",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cita",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PagoPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CitaAgendaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/citas/{cita}/premio": {
+      "post": {
+        "tags": [
+          "fidelidad"
+        ],
+        "operationId": "aplicar_premio",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cita",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FidelidadCitaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "fidelidad"
+        ],
+        "operationId": "quitar_premio",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cita",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FidelidadCitaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/clientes": {
       "get": {
         "tags": [
@@ -1488,6 +2135,48 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ListaClientesRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/clientes/inasistencias": {
+      "post": {
+        "tags": [
+          "agenda"
+        ],
+        "summary": "Es `POST` para que el celular no quede en los registros de acceso.",
+        "operationId": "faltas",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FaltasPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaltasRespuesta"
                 }
               }
             }
@@ -1573,6 +2262,96 @@
         }
       }
     },
+    "/v1/barberias/{id}/clientes/{cliente}/cumple": {
+      "put": {
+        "tags": [
+          "fidelidad"
+        ],
+        "operationId": "guardar_cumple",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cliente",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CumplePeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FidelidadClienteRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/clientes/{cliente}/fidelidad": {
+      "get": {
+        "tags": [
+          "fidelidad"
+        ],
+        "operationId": "de_cliente",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cliente",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FidelidadClienteRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/clientes/{cliente}/nota": {
       "put": {
         "tags": [
@@ -1616,6 +2395,110 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/NotaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/cumpleanos": {
+      "get": {
+        "tags": [
+          "fidelidad"
+        ],
+        "operationId": "cumpleanos",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CumpleaneroDato"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/fidelidad": {
+      "get": {
+        "tags": [
+          "fidelidad"
+        ],
+        "operationId": "programa",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramaDato"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "fidelidad"
+        ],
+        "operationId": "guardar_programa",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgramaDato"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramaDato"
                 }
               }
             }
@@ -2009,6 +2892,30 @@
         }
       }
     },
+    "/v1/barberias/{id}/premium": {
+      "post": {
+        "tags": [
+          "registro"
+        ],
+        "operationId": "premium",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/senal": {
       "get": {
         "tags": [
@@ -2197,6 +3104,154 @@
         }
       }
     },
+    "/v1/barberias/{id}/volver": {
+      "get": {
+        "tags": [
+          "invitar"
+        ],
+        "operationId": "lista",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitarRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "invitar"
+        ],
+        "operationId": "encender",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitarPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitarRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/volver/{cliente}": {
+      "post": {
+        "tags": [
+          "invitar"
+        ],
+        "operationId": "escribir",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cliente",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitarRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "invitar"
+        ],
+        "operationId": "quitar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cliente",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitarRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/fotos/{nombre}": {
       "get": {
         "tags": [
@@ -2216,6 +3271,339 @@
         "responses": {
           "200": {
             "description": "La imagen"
+          }
+        }
+      }
+    },
+    "/v1/mi/barberias": {
+      "get": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "barberias",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MiBarberiaRespuesta"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mi/barberias/{id}/favorita": {
+      "put": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "marcar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "desmarcar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/mi/citas": {
+      "get": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "citas",
+        "parameters": [
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MisCitasRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "guardar_cita",
+        "parameters": [
+          {
+            "name": "X-Codigo-Cita",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/mi/citas/{cita}": {
+      "delete": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "quitar_cita",
+        "parameters": [
+          {
+            "name": "cita",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/mi/corte": {
+      "get": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "corte",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorteRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "cambiar_corte",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CortePeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorteRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mi/cuenta": {
+      "get": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "ver",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CuentaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "guardar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CuentaPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CuentaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "eliminar",
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/mi/fotos/{ref}": {
+      "get": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "foto",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La imagen"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "subir_foto",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "description": "`perfil` o `corte`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorteRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "quitar_foto",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorteRespuesta"
+                }
+              }
+            }
           }
         }
       }
@@ -2401,9 +3789,19 @@
             }
           },
           {
+            "name": "servicios",
+            "in": "query",
+            "description": "De 1 a 4, separados por comas. Sin ella vale `servicio`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "servicio",
             "in": "query",
-            "required": true,
+            "description": "Uno solo, como enviaba la versión anterior.",
+            "required": false,
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -2663,6 +4061,222 @@
         }
       }
     },
+    "/v1/publico/cita/disponibilidad": {
+      "get": {
+        "tags": [
+          "publico"
+        ],
+        "operationId": "horas_de_cita",
+        "parameters": [
+          {
+            "name": "X-Codigo-Cita",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "barbero",
+            "in": "query",
+            "description": "Sin él, «Cualquiera».",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fecha",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HorasRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/publico/cita/horario": {
+      "put": {
+        "tags": [
+          "publico"
+        ],
+        "operationId": "cambiar_hora",
+        "parameters": [
+          {
+            "name": "X-Codigo-Cita",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CambioHoraPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnlaceRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/publico/cita/volver": {
+      "get": {
+        "tags": [
+          "avisos"
+        ],
+        "operationId": "ver_volver",
+        "parameters": [
+          {
+            "name": "X-Codigo-Cita",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VolverRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "avisos"
+        ],
+        "operationId": "cambiar_volver",
+        "parameters": [
+          {
+            "name": "X-Codigo-Cita",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VolverPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvisosRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/registro": {
+      "post": {
+        "tags": [
+          "registro"
+        ],
+        "operationId": "crear",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistroPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistroRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/registro/enlace/{slug}": {
+      "get": {
+        "tags": [
+          "registro"
+        ],
+        "operationId": "enlace",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnlaceLibre"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/yo": {
       "get": {
         "tags": [
@@ -2734,6 +4348,28 @@
           "visto": {
             "type": "string",
             "description": "El `inicio_utc` que mostraba la página."
+          }
+        }
+      },
+      "AjustesCajaDato": {
+        "type": "object",
+        "required": [
+          "activa",
+          "base",
+          "porcentajes"
+        ],
+        "properties": {
+          "activa": {
+            "type": "boolean"
+          },
+          "base": {
+            "$ref": "#/components/schemas/BaseCodigo"
+          },
+          "porcentajes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PorcentajeDato"
+            }
           }
         }
       },
@@ -2843,6 +4479,56 @@
           }
         }
       },
+      "AnuncioFidelidadDato": {
+        "type": "object",
+        "required": [
+          "cortes",
+          "descuento"
+        ],
+        "properties": {
+          "cortes": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "descuento": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "AvanceDato": {
+        "type": "object",
+        "required": [
+          "activo",
+          "sellos",
+          "cortes"
+        ],
+        "properties": {
+          "activo": {
+            "type": "boolean"
+          },
+          "cortes": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "premio": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "sellos": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
       "AvisosRespuesta": {
         "type": "object",
         "required": [
@@ -2863,9 +4549,14 @@
           "slug",
           "nombre",
           "paga_hasta",
-          "estado"
+          "estado",
+          "en_prueba",
+          "pidio_premium"
         ],
         "properties": {
+          "en_prueba": {
+            "type": "boolean"
+          },
           "estado": {
             "$ref": "#/components/schemas/EstadoCodigo"
           },
@@ -2878,6 +4569,16 @@
           },
           "paga_hasta": {
             "type": "string"
+          },
+          "paso": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`registrada`, `lista`, `primera_reserva`, `pidio_premium` o `pago`."
+          },
+          "pidio_premium": {
+            "type": "boolean"
           },
           "slug": {
             "type": "string"
@@ -3127,6 +4828,13 @@
           }
         }
       },
+      "BaseCodigo": {
+        "type": "string",
+        "enum": [
+          "completo",
+          "cobrado"
+        ]
+      },
       "CalificableCodigo": {
         "type": "string",
         "enum": [
@@ -3243,6 +4951,34 @@
           }
         }
       },
+      "CambioHoraPeticion": {
+        "type": "object",
+        "required": [
+          "fecha",
+          "hora",
+          "visto"
+        ],
+        "properties": {
+          "barbero": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Sin él, «Cualquiera»."
+          },
+          "fecha": {
+            "type": "string"
+          },
+          "hora": {
+            "type": "string"
+          },
+          "visto": {
+            "$ref": "#/components/schemas/HoraVistaDato",
+            "description": "Lo que mostraba la página."
+          }
+        }
+      },
       "CambioPeticion": {
         "type": "object",
         "required": [
@@ -3272,11 +5008,14 @@
           "nombre",
           "apellido",
           "servicio",
+          "servicios",
           "precio",
           "nota",
           "estado",
           "en_permiso",
-          "asiste"
+          "asiste",
+          "en_caja",
+          "inasistencias"
         ],
         "properties": {
           "apellido": {
@@ -3319,6 +5058,10 @@
             "format": "int32",
             "minimum": 0
           },
+          "en_caja": {
+            "type": "boolean",
+            "description": "Se atendió con la caja encendida."
+          },
           "en_permiso": {
             "type": "boolean",
             "description": "Sigue en pie dentro de un permiso aprobado. Solo lo dicen la agenda y las afectadas."
@@ -3345,6 +5088,22 @@
             "type": "string",
             "format": "uuid"
           },
+          "inasistencias": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Veces que el cliente no asistió en esta barbería.",
+            "minimum": 0
+          },
+          "medio_pago": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MedioCodigo"
+              }
+            ]
+          },
           "nombre": {
             "type": "string"
           },
@@ -3356,11 +5115,19 @@
             "format": "int64"
           },
           "servicio": {
-            "type": "string"
+            "type": "string",
+            "description": "Los nombres juntos: «Corte + Barba»."
           },
           "servicio_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "servicios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServicioDeCitaDato"
+            },
+            "description": "En orden, cada uno con lo que se acordó."
           }
         }
       },
@@ -3413,7 +5180,6 @@
       "CitaPeticion": {
         "type": "object",
         "required": [
-          "servicio",
           "fecha",
           "hora",
           "nombre",
@@ -3439,6 +5205,16 @@
           "celular": {
             "type": "string"
           },
+          "cumple": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CumpleDato"
+              }
+            ]
+          },
           "fecha": {
             "type": "string"
           },
@@ -3452,12 +5228,27 @@
             "type": "string"
           },
           "servicio": {
-            "type": "string",
-            "format": "uuid"
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Uno solo, como enviaba la versión anterior."
+          },
+          "servicios": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "De 1 a 4. Sin ella vale `servicio`."
           },
           "turnstile": {
             "type": "string",
             "description": "Comprobante de Turnstile."
+          },
+          "volver": {
+            "type": "boolean"
           }
         }
       },
@@ -3537,6 +5328,43 @@
           }
         }
       },
+      "CobroDato": {
+        "type": "object",
+        "required": [
+          "cita_id",
+          "hora",
+          "nombre",
+          "apellido",
+          "servicio",
+          "barbero",
+          "precio"
+        ],
+        "properties": {
+          "apellido": {
+            "type": "string"
+          },
+          "barbero": {
+            "type": "string"
+          },
+          "cita_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "hora": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "precio": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "servicio": {
+            "type": "string"
+          }
+        }
+      },
       "ColumnaRespuesta": {
         "type": "object",
         "required": [
@@ -3585,6 +5413,250 @@
           }
         }
       },
+      "CortePeticion": {
+        "type": "object",
+        "required": [
+          "nota",
+          "mostrar"
+        ],
+        "properties": {
+          "mostrar": {
+            "type": "boolean"
+          },
+          "nota": {
+            "type": "string"
+          }
+        }
+      },
+      "CorteRespuesta": {
+        "type": "object",
+        "required": [
+          "nota",
+          "mostrar",
+          "fotos"
+        ],
+        "properties": {
+          "fotos": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "mostrar": {
+            "type": "boolean"
+          },
+          "nota": {
+            "type": "string"
+          },
+          "perfil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "CortesiaDato": {
+        "type": "object",
+        "properties": {
+          "descuento": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "texto": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CuentaBarberoDato": {
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "atendidas",
+          "cobrado",
+          "comision"
+        ],
+        "properties": {
+          "atendidas": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "cobrado": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "comision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          }
+        }
+      },
+      "CuentaPeticion": {
+        "type": "object",
+        "required": [
+          "nombre"
+        ],
+        "properties": {
+          "acepta": {
+            "type": "boolean",
+            "description": "La política de datos; se exige al crearla."
+          },
+          "celular": {
+            "type": "string",
+            "description": "Vacío lo quita."
+          },
+          "nombre": {
+            "type": "string"
+          }
+        }
+      },
+      "CuentaRespuesta": {
+        "type": "object",
+        "required": [
+          "nombre"
+        ],
+        "properties": {
+          "celular": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nombre": {
+            "type": "string"
+          }
+        }
+      },
+      "CumpleCitaDato": {
+        "type": "object",
+        "required": [
+          "aplicado"
+        ],
+        "properties": {
+          "aplicado": {
+            "type": "boolean"
+          },
+          "descuento": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "texto": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "valor": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "CumpleDato": {
+        "type": "object",
+        "required": [
+          "dia",
+          "mes"
+        ],
+        "properties": {
+          "dia": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "mes": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "CumplePeticion": {
+        "type": "object",
+        "properties": {
+          "cumple": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CumpleDato"
+              }
+            ]
+          }
+        }
+      },
+      "CumpleaneroDato": {
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "apellido",
+          "celular",
+          "hasta",
+          "entregada"
+        ],
+        "properties": {
+          "apellido": {
+            "type": "string"
+          },
+          "celular": {
+            "type": "string"
+          },
+          "descuento": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "entregada": {
+            "type": "boolean"
+          },
+          "hasta": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "texto": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "DetalleRespuesta": {
         "type": "object",
         "required": [
@@ -3597,9 +5669,16 @@
           "siguiente_paga_hasta",
           "estado",
           "duenos",
-          "pagos"
+          "pagos",
+          "pidio_premium"
         ],
         "properties": {
+          "celular": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "duenos": {
             "type": "array",
             "items": {
@@ -3628,6 +5707,15 @@
               "$ref": "#/components/schemas/PagoRespuesta"
             }
           },
+          "paso": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pidio_premium": {
+            "type": "boolean"
+          },
           "siguiente_paga_hasta": {
             "type": "string"
           },
@@ -3639,6 +5727,63 @@
           }
         }
       },
+      "DiaCajaRespuesta": {
+        "type": "object",
+        "required": [
+          "fecha",
+          "hoy",
+          "total",
+          "medios",
+          "sin_anotar",
+          "barberos",
+          "efectivo_esperado",
+          "pendientes",
+          "movimientos"
+        ],
+        "properties": {
+          "barberos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CuentaBarberoDato"
+            }
+          },
+          "efectivo_esperado": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "fecha": {
+            "type": "string"
+          },
+          "hoy": {
+            "type": "string"
+          },
+          "medios": {
+            "$ref": "#/components/schemas/MediosDato"
+          },
+          "movimientos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MovimientoDato"
+            }
+          },
+          "pendientes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PendienteDato"
+            }
+          },
+          "sin_anotar": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CobroDato"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "DiaRespuesta": {
         "type": "object",
         "required": [
@@ -3647,6 +5792,7 @@
           "ahora",
           "rol",
           "permisos",
+          "caja",
           "barberos",
           "citas",
           "resumen"
@@ -3661,6 +5807,10 @@
             "items": {
               "$ref": "#/components/schemas/ColumnaRespuesta"
             }
+          },
+          "caja": {
+            "type": "boolean",
+            "description": "La barbería tiene la caja encendida."
           },
           "citas": {
             "type": "array",
@@ -3691,6 +5841,10 @@
           "token"
         ],
         "properties": {
+          "premios": {
+            "type": "boolean",
+            "description": "También avisar de los premios."
+          },
           "token": {
             "type": "string",
             "description": "El de Firebase Cloud Messaging."
@@ -3728,6 +5882,17 @@
           }
         }
       },
+      "EnlaceLibre": {
+        "type": "object",
+        "required": [
+          "libre"
+        ],
+        "properties": {
+          "libre": {
+            "type": "boolean"
+          }
+        }
+      },
       "EnlaceRespuesta": {
         "type": "object",
         "required": [
@@ -3737,7 +5902,10 @@
           "direccion",
           "moneda",
           "nombre",
+          "servicio_id",
+          "servicios",
           "servicio",
+          "barbero_id",
           "barbero",
           "precio",
           "duracion_min",
@@ -3750,11 +5918,16 @@
           "movida",
           "pasada",
           "en_plazo",
+          "recibe_reservas",
+          "anuncia_premios",
           "cancelar_hasta_fecha",
           "cancelar_hasta_hora",
           "calificable"
         ],
         "properties": {
+          "anuncia_premios": {
+            "type": "boolean"
+          },
           "asiste": {
             "type": "boolean"
           },
@@ -3763,6 +5936,10 @@
           },
           "barbero": {
             "type": "string"
+          },
+          "barbero_id": {
+            "type": "string",
+            "format": "uuid"
           },
           "calificable": {
             "$ref": "#/components/schemas/CalificableCodigo"
@@ -3809,6 +5986,17 @@
           },
           "fecha": {
             "type": "string"
+          },
+          "fidelidad": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AvanceDato",
+                "description": "Solo en una cita atendida."
+              }
+            ]
           },
           "fondo": {
             "type": [
@@ -3859,8 +6047,23 @@
             "type": "integer",
             "format": "int64"
           },
+          "recibe_reservas": {
+            "type": "boolean"
+          },
           "servicio": {
             "type": "string"
+          },
+          "servicio_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "servicios": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "En orden; `servicio_id` es el primero."
           },
           "slug": {
             "type": "string"
@@ -3902,6 +6105,30 @@
           "anulado"
         ]
       },
+      "FaltasPeticion": {
+        "type": "object",
+        "required": [
+          "celular"
+        ],
+        "properties": {
+          "celular": {
+            "type": "string"
+          }
+        }
+      },
+      "FaltasRespuesta": {
+        "type": "object",
+        "required": [
+          "inasistencias"
+        ],
+        "properties": {
+          "inasistencias": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
       "FichaRespuesta": {
         "type": "object",
         "required": [
@@ -3941,6 +6168,133 @@
           }
         }
       },
+      "FidelidadCitaRespuesta": {
+        "type": "object",
+        "required": [
+          "activo",
+          "sellos",
+          "cortes",
+          "participa"
+        ],
+        "properties": {
+          "activo": {
+            "type": "boolean"
+          },
+          "aplicado": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PremioAplicado"
+              }
+            ]
+          },
+          "cortes": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "cumple": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CumpleCitaDato"
+              }
+            ]
+          },
+          "ganado": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "participa": {
+            "type": "boolean"
+          },
+          "premio": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "sellos": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "FidelidadClienteRespuesta": {
+        "type": "object",
+        "required": [
+          "activo",
+          "sellos",
+          "cortes",
+          "premios",
+          "pide_cumple"
+        ],
+        "properties": {
+          "activo": {
+            "type": "boolean"
+          },
+          "cortes": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "cumple": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CumpleDato"
+              }
+            ]
+          },
+          "pide_cumple": {
+            "type": "boolean"
+          },
+          "premios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PremioClienteRespuesta"
+            }
+          },
+          "sellos": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "HoraVistaDato": {
+        "type": "object",
+        "required": [
+          "barbero",
+          "fecha",
+          "hora"
+        ],
+        "properties": {
+          "barbero": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fecha": {
+            "type": "string"
+          },
+          "hora": {
+            "type": "string"
+          }
+        }
+      },
       "HorarioPeticion": {
         "type": "object",
         "required": [
@@ -3967,6 +6321,45 @@
               "type": "string"
             },
             "description": "`HH:MM`."
+          }
+        }
+      },
+      "InvitarPeticion": {
+        "type": "object",
+        "required": [
+          "activo"
+        ],
+        "properties": {
+          "activo": {
+            "type": "boolean"
+          }
+        }
+      },
+      "InvitarRespuesta": {
+        "type": "object",
+        "required": [
+          "activo",
+          "avisos_mes",
+          "reservaron_mes",
+          "clientes"
+        ],
+        "properties": {
+          "activo": {
+            "type": "boolean"
+          },
+          "avisos_mes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "clientes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PorInvitarDato"
+            }
+          },
+          "reservaron_mes": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -4027,11 +6420,196 @@
           }
         }
       },
+      "MedioCodigo": {
+        "type": "string",
+        "enum": [
+          "efectivo",
+          "nequi",
+          "daviplata",
+          "tarjeta"
+        ]
+      },
+      "MediosDato": {
+        "type": "object",
+        "required": [
+          "efectivo",
+          "nequi",
+          "daviplata",
+          "tarjeta"
+        ],
+        "properties": {
+          "daviplata": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "efectivo": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nequi": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tarjeta": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "MiBarberiaRespuesta": {
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "slug",
+          "visitas",
+          "favorita",
+          "servicios",
+          "codigo"
+        ],
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "description": "El de su cita guardada más reciente."
+          },
+          "favorita": {
+            "type": "boolean"
+          },
+          "fidelidad": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AvanceDato"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "promedio": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "servicios": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Los de la última visita, para volver a marcarlos."
+          },
+          "slug": {
+            "type": "string"
+          },
+          "ultima_visita": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`AAAA-MM-DD`."
+          },
+          "visitas": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "MiCajaRespuesta": {
+        "type": "object",
+        "required": [
+          "comision",
+          "vales",
+          "sin_descontar",
+          "pagos"
+        ],
+        "properties": {
+          "comision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pagos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MovimientoDato"
+            }
+          },
+          "sin_descontar": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MovimientoDato"
+            }
+          },
+          "vales": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "MiCita": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/EnlaceRespuesta"
+          },
+          {
+            "type": "object",
+            "required": [
+              "cita",
+              "codigo"
+            ],
+            "properties": {
+              "cita": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "codigo": {
+                "type": "string",
+                "description": "El de su enlace."
+              }
+            }
+          }
+        ]
+      },
+      "MisCitasRespuesta": {
+        "type": "object",
+        "required": [
+          "proximas",
+          "historial",
+          "hay_mas"
+        ],
+        "properties": {
+          "hay_mas": {
+            "type": "boolean"
+          },
+          "historial": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MiCita"
+            },
+            "description": "De la más reciente a la más antigua."
+          },
+          "proximas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MiCita"
+            },
+            "description": "Todas, de la más cercana a la más lejana."
+          }
+        }
+      },
       "MoverPeticion": {
         "type": "object",
         "required": [
           "barbero_id",
-          "servicio_id",
           "fecha",
           "hora",
           "visto"
@@ -4051,11 +6629,80 @@
             "type": "string"
           },
           "servicio_id": {
-            "type": "string",
-            "format": "uuid"
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Uno solo, como enviaba la versión anterior."
+          },
+          "servicios": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "De 1 a 4. Sin ella vale `servicio_id`."
           },
           "visto": {
             "$ref": "#/components/schemas/VistoDato"
+          }
+        }
+      },
+      "MovimientoCodigo": {
+        "type": "string",
+        "enum": [
+          "vale",
+          "gasto",
+          "pago"
+        ]
+      },
+      "MovimientoDato": {
+        "type": "object",
+        "required": [
+          "id",
+          "tipo",
+          "valor",
+          "medio",
+          "fecha",
+          "hora",
+          "borrable"
+        ],
+        "properties": {
+          "barbero": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "borrable": {
+            "type": "boolean"
+          },
+          "fecha": {
+            "type": "string"
+          },
+          "hora": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "medio": {
+            "$ref": "#/components/schemas/MedioCodigo"
+          },
+          "nota": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/MovimientoCodigo"
+          },
+          "valor": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -4109,7 +6756,6 @@
         "description": "La fecha es `AAAA-MM-DD` y la hora `HH:MM`, en la zona de la barbería.",
         "required": [
           "barbero_id",
-          "servicio_id",
           "fecha",
           "hora",
           "nombre"
@@ -4146,8 +6792,20 @@
             "type": "string"
           },
           "servicio_id": {
-            "type": "string",
-            "format": "uuid"
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Uno solo, como enviaba la versión anterior."
+          },
+          "servicios": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "De 1 a 4. Sin ella vale `servicio_id`."
           },
           "sin_conexion": {
             "type": "boolean",
@@ -4380,27 +7038,45 @@
           }
         }
       },
+      "PagoBarberoPeticion": {
+        "type": "object",
+        "required": [
+          "clave",
+          "barbero_id",
+          "comision",
+          "vales",
+          "medio"
+        ],
+        "properties": {
+          "barbero_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clave": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "comision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "medio": {
+            "$ref": "#/components/schemas/MedioCodigo"
+          },
+          "vales": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "PagoPeticion": {
         "type": "object",
         "required": [
-          "fecha",
-          "valor",
-          "medio",
-          "paga_hasta"
+          "medio"
         ],
         "properties": {
-          "fecha": {
-            "type": "string"
-          },
           "medio": {
-            "type": "string"
-          },
-          "paga_hasta": {
-            "type": "string"
-          },
-          "valor": {
-            "type": "integer",
-            "format": "int64"
+            "$ref": "#/components/schemas/MedioCodigo"
           }
         }
       },
@@ -4440,9 +7116,22 @@
           "nombre",
           "rol",
           "estado",
-          "moneda"
+          "moneda",
+          "en_prueba",
+          "pidio_premium"
         ],
         "properties": {
+          "dias_prueba": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Contando hoy."
+          },
+          "en_prueba": {
+            "type": "boolean"
+          },
           "estado": {
             "$ref": "#/components/schemas/EstadoCodigo"
           },
@@ -4456,11 +7145,40 @@
           "nombre": {
             "type": "string"
           },
+          "pidio_premium": {
+            "type": "boolean"
+          },
           "rol": {
             "$ref": "#/components/schemas/RolCodigo"
           },
           "slug": {
             "type": "string"
+          }
+        }
+      },
+      "PendienteDato": {
+        "type": "object",
+        "required": [
+          "barbero_id",
+          "nombre",
+          "comision",
+          "vales"
+        ],
+        "properties": {
+          "barbero_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "comision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "vales": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -4650,6 +7368,74 @@
           }
         }
       },
+      "PorInvitarDato": {
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "celular",
+          "ultima_visita",
+          "cada_dias"
+        ],
+        "properties": {
+          "bloqueo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`horario`, `reciente` o `enviado`."
+          },
+          "cada_dias": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "celular": {
+            "type": "string"
+          },
+          "codigo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "ultima_visita": {
+            "type": "string"
+          }
+        }
+      },
+      "PorcentajeDato": {
+        "type": "object",
+        "required": [
+          "barbero_id",
+          "porcentaje"
+        ],
+        "properties": {
+          "barbero_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "porcentaje": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "servicio_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Sin servicio es el general del barbero."
+          }
+        }
+      },
       "PortadaRespuesta": {
         "type": "object",
         "required": [
@@ -4657,6 +7443,7 @@
           "moneda",
           "hoy",
           "recibe_reservas",
+          "volver",
           "servicios",
           "barberos",
           "descripcion",
@@ -4670,6 +7457,16 @@
               "$ref": "#/components/schemas/BarberoOfrecido"
             }
           },
+          "cumple": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CortesiaDato"
+              }
+            ]
+          },
           "descripcion": {
             "type": "string"
           },
@@ -4680,6 +7477,16 @@
             "type": [
               "string",
               "null"
+            ]
+          },
+          "fidelidad": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AnuncioFidelidadDato"
+              }
             ]
           },
           "fondo": {
@@ -4742,6 +7549,10 @@
               "null"
             ]
           },
+          "volver": {
+            "type": "boolean",
+            "description": "Se ofrece «Avísame cuando me toque volver»."
+          },
           "whatsapp": {
             "type": [
               "string",
@@ -4753,6 +7564,108 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "PremioAplicado": {
+        "type": "object",
+        "required": [
+          "descuento",
+          "valor"
+        ],
+        "properties": {
+          "descuento": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "valor": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PremioClienteRespuesta": {
+        "type": "object",
+        "required": [
+          "cumple",
+          "ganado"
+        ],
+        "properties": {
+          "cumple": {
+            "type": "boolean"
+          },
+          "descuento": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "ganado": {
+            "type": "string"
+          },
+          "texto": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "usado": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ProgramaDato": {
+        "type": "object",
+        "required": [
+          "activo",
+          "cortes",
+          "descuento",
+          "servicios"
+        ],
+        "properties": {
+          "activo": {
+            "type": "boolean"
+          },
+          "cortes": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "cumple": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CortesiaDato"
+              }
+            ]
+          },
+          "descuento": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "reinicio_meses": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "servicios": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -4830,6 +7743,51 @@
           "barbero",
           "cliente"
         ]
+      },
+      "RegistroPeticion": {
+        "type": "object",
+        "required": [
+          "nombre",
+          "slug",
+          "celular",
+          "acepta",
+          "turnstile"
+        ],
+        "properties": {
+          "acepta": {
+            "type": "boolean"
+          },
+          "barbero": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "celular": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "turnstile": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RegistroRespuesta": {
+        "type": "object",
+        "required": [
+          "slug"
+        ],
+        "properties": {
+          "slug": {
+            "type": "string"
+          }
+        }
       },
       "RespuestaPeticion": {
         "type": "object",
@@ -4917,6 +7875,51 @@
           "barbero"
         ]
       },
+      "SalidaCodigo": {
+        "type": "string",
+        "enum": [
+          "vale",
+          "gasto"
+        ]
+      },
+      "SalidaPeticion": {
+        "type": "object",
+        "required": [
+          "clave",
+          "tipo",
+          "valor",
+          "medio"
+        ],
+        "properties": {
+          "barbero_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "clave": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "medio": {
+            "$ref": "#/components/schemas/MedioCodigo"
+          },
+          "nota": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/SalidaCodigo"
+          },
+          "valor": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "SenalRespuesta": {
         "type": "object",
         "required": [
@@ -4927,6 +7930,33 @@
             "type": "string",
             "format": "uuid",
             "description": "Documento de la señal de cambios."
+          }
+        }
+      },
+      "ServicioDeCitaDato": {
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "duracion_min",
+          "precio"
+        ],
+        "properties": {
+          "duracion_min": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "precio": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -5070,6 +8100,57 @@
           },
           "hora": {
             "type": "string"
+          }
+        }
+      },
+      "VolverPeticion": {
+        "type": "object",
+        "required": [
+          "activo"
+        ],
+        "properties": {
+          "activo": {
+            "type": "boolean"
+          },
+          "semanas": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "token": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "El de Firebase, si en este celular dio permiso de notificaciones."
+          }
+        }
+      },
+      "VolverRespuesta": {
+        "type": "object",
+        "required": [
+          "ofrece",
+          "activo"
+        ],
+        "properties": {
+          "activo": {
+            "type": "boolean"
+          },
+          "ofrece": {
+            "type": "boolean",
+            "description": "La barbería tiene los recordatorios encendidos."
+          },
+          "semanas": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Sin valor, en automático.",
+            "minimum": 0
           }
         }
       },

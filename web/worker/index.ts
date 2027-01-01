@@ -26,7 +26,7 @@ function asegurar(respuesta: Response, env: Env) {
     "style-src 'self'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com",
+    "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com https://lh3.googleusercontent.com",
     `frame-src https://${env.FIREBASE_AUTH_DOMAIN} https://challenges.cloudflare.com`,
     "object-src 'none'",
     "base-uri 'self'",

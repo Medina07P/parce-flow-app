@@ -1,13 +1,16 @@
 use std::fmt;
 
-const RESERVADOS: [&str; 8] = [
+const RESERVADOS: [&str; 11] = [
     "admin",
     "api",
     "barberias",
+    "crear",
     "entrar",
     "legal",
     "panel",
+    "privacidad",
     "static",
+    "terminos",
     "www",
 ];
 
@@ -103,6 +106,9 @@ mod tests {
             "panel",
             "static",
             "www",
+            "crear",
+            "privacidad",
+            "terminos",
         ] {
             assert_eq!(Slug::new(valor), Err(SlugInvalido::Reservado), "{valor}");
         }

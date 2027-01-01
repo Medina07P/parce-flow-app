@@ -27,7 +27,7 @@ function api(extra: Record<string, [number, unknown]> = {}) {
     '/v1/barberias/1/servicios': [200, [{ id: 's1', activo: true }]],
     '/v1/barberias/1/barberos': [
       200,
-      [{ id: 'b1', nombre: 'Santiago', activo: true, horario: [{}] }],
+      [{ id: 'b1', nombre: 'Santiago', activo: true, servicios: ['s1'], horario: [{}] }],
     ],
     '/v1/barberias/1/solicitudes': [200, []],
     '/v1/barberias/1/agenda': [
@@ -109,7 +109,7 @@ const CON_CATALOGO: Record<string, [number, unknown]> = {
 test('sin red, una cita nueva queda por subir en la agenda', async () => {
   const fetchFalso = api(CON_CATALOGO);
   montar('/b/el-corte/citas/nueva?barbero=b1&hora=14:00', authFalsa(ANA));
-  fireEvent.click(await screen.findByRole('radio', { name: /Corte/ }));
+  fireEvent.click(await screen.findByRole('checkbox', { name: /Corte/ }));
   fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Pedro' } });
   fireEvent.change(screen.getByLabelText(/^Celular/), { target: { value: '300 111 2233' } });
   fireEvent.click(screen.getByLabelText('El cliente autoriza guardar sus datos'));

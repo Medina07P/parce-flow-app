@@ -4,12 +4,14 @@ use application::{
     AltaDeCita, BarberoPublico, Cita, ErrorRepositorio, Local, NuevaCita, Ocupacion, Oferta,
     Opinion, Opiniones, Publicacion, Redes, RepositorioReservas, ServicioPublico,
 };
+use application::{CambioDeHorario, NuevoHorario};
 use application::{DatosPagina, MiPagina};
 use async_trait::async_trait;
 use domain::{Fecha, Jornada, MAX_CITAS_FUTURAS, POR_PAGINA_PUBLICA, Periodo, leer_hora};
 use sqlx::PgPool;
 use uuid::Uuid;
 
+use super::agenda::guardar_servicios;
 use super::catalogo::corto;
 use super::portafolio::medio;
 use super::{fallo, fijar};
@@ -27,6 +29,13 @@ impl RepositorioPublico {
     pub(super) async fn abrir(&self, barberia: Uuid) -> Result<Tx, ErrorRepositorio> {
         let mut tx = self.0.begin().await.map_err(fallo)?;
         fijar(&mut tx, "app.barberia_id", &barberia.to_string()).await?;
+        Ok(tx)
+    }
+
+    /// Una transacción que solo ve lo de esa cuenta.
+    pub(super) async fn abrir_cuenta(&self, uid: &str) -> Result<Tx, ErrorRepositorio> {
+        let mut tx = self.0.begin().await.map_err(fallo)?;
+        fijar(&mut tx, "app.firebase_uid", uid).await?;
         Ok(tx)
     }
 }
@@ -47,7 +56,7 @@ async fn leer_cita(
     clave: Uuid,
 ) -> Result<Option<Cita>, ErrorRepositorio> {
     let fila = sqlx::query!(
-        r#"SELECT c.id, c.barberia_id, b.nombre AS barbero, s.nombre AS servicio,
+        r#"SELECT c.id, c.barberia_id, b.nombre AS barbero, servicios_de_cita(c.id) AS "servicio!",
                   to_char(lower(c.periodo) AT TIME ZONE n.zona_horaria, 'YYYY-MM-DD') AS "fecha!",
                   to_char(lower(c.periodo) AT TIME ZONE n.zona_horaria, 'HH24:MI') AS "hora!",
                   to_char(lower(c.periodo) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
@@ -55,7 +64,6 @@ async fn leer_cita(
                   c.duracion_min, c.precio, (c.estado = 'confirmada') AS "confirmada!"
            FROM cita c
            JOIN barbero b ON b.id = c.barbero_id
-           JOIN servicio s ON s.id = c.servicio_id
            JOIN barberia n ON n.id = c.barberia_id
            WHERE c.barberia_id = $1 AND c.clave = $2"#,
         barberia,
@@ -89,7 +97,7 @@ impl RepositorioReservas for RepositorioPublico {
         let fila = sqlx::query!(
             r#"SELECT id, nombre, whatsapp, zona_horaria, moneda,
                       to_char(paga_hasta, 'YYYY-MM-DD') AS "paga_hasta!",
-                      (suspendida_en IS NOT NULL) AS "suspendida!",
+                      (suspendida_en IS NOT NULL) AS "suspendida!", en_prueba,
                       intervalo_min, confirma_sola, anticipacion_min, senal,
                       logo, portada, descripcion, direccion, mapa, instagram, tiktok, youtube,
                       facebook, paleta, fondo
@@ -108,6 +116,7 @@ impl RepositorioReservas for RepositorioPublico {
                 moneda: f.moneda,
                 paga_hasta: fecha(&f.paga_hasta)?,
                 suspendida: f.suspendida,
+                en_prueba: f.en_prueba,
                 intervalo_min: f.intervalo_min.into(),
                 confirma_sola: f.confirma_sola,
                 anticipacion_min: f.anticipacion_min.into(),
@@ -321,6 +330,7 @@ impl RepositorioReservas for RepositorioPublico {
         barbero: Uuid,
         dia: Fecha,
         zona_horaria: &str,
+        salvo: Option<Uuid>,
     ) -> Result<Ocupacion, ErrorRepositorio> {
         let mut tx = self.abrir(local).await?;
         let dia = dia.to_string();
@@ -334,12 +344,14 @@ impl RepositorioReservas for RepositorioPublico {
                         AS "hasta!"
                FROM cita
                WHERE barberia_id = $1 AND barbero_id = $2 AND estado <> 'cancelada'
+                 AND ($5::uuid IS NULL OR id <> $5)
                  AND periodo && tstzrange($3::text::date::timestamp AT TIME ZONE $4,
                                           ($3::text::date + 1)::timestamp AT TIME ZONE $4)"#,
             local,
             barbero,
             dia,
-            zona_horaria
+            zona_horaria,
+            salvo
         )
         .fetch_all(&mut *tx)
         .await
@@ -449,7 +461,7 @@ impl RepositorioReservas for RepositorioPublico {
              RETURNING id",
             local.id,
             n.barbero,
-            n.servicio,
+            n.servicios.first().map(|l| l.servicio),
             cliente.id,
             dia,
             i32::from(n.inicio),
@@ -485,6 +497,24 @@ impl RepositorioReservas for RepositorioPublico {
             }
             Err(e) => return Err(fallo(e)),
         };
+        guardar_servicios(&mut tx, local.id, cita.id, &n.servicios).await?;
+        if n.volver {
+            sqlx::query!(r#"SELECT anotar_volver($1)::text AS "hecho""#, cita.id)
+                .fetch_one(&mut *tx)
+                .await
+                .map_err(fallo)?;
+        }
+        if let Some((dia, mes)) = n.cumple {
+            sqlx::query!(
+                r#"SELECT anotar_cumple($1, $2, $3)::text AS "hecho""#,
+                cita.id,
+                i16::from(dia),
+                i16::from(mes)
+            )
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(fallo)?;
+        }
         let detalle = format!(r#"{{"id":"{}"}}"#, cita.id);
         sqlx::query!(
             "INSERT INTO auditoria (barberia_id, accion, detalle)
@@ -500,5 +530,65 @@ impl RepositorioReservas for RepositorioPublico {
             .ok_or_else(|| ErrorRepositorio("la cita no quedó guardada".into()))?;
         tx.commit().await.map_err(fallo)?;
         Ok(AltaDeCita::Creada(creada))
+    }
+
+    async fn cambiar_hora(
+        &self,
+        local: &Local,
+        n: &NuevoHorario,
+    ) -> Result<CambioDeHorario, ErrorRepositorio> {
+        let mut tx = self.abrir(local.id).await?;
+        fijar(&mut tx, "app.cita", &n.cita.to_string()).await?;
+        let estado = if n.confirmada {
+            "confirmada"
+        } else {
+            "reservada"
+        };
+        let dia = n.fecha.to_string();
+        let cambio = sqlx::query!(
+            r#"UPDATE cita SET barbero_id = $3, estado = $8, asistencia_en = NULL,
+                   periodo = tstzrange(
+                       ($4::text::date + make_interval(mins => $5)) AT TIME ZONE $7,
+                       ($4::text::date + make_interval(mins => $6)) AT TIME ZONE $7)
+               WHERE barberia_id = $1 AND id = $2 AND barbero_id = $9
+                 AND estado IN ('reservada', 'confirmada')
+                 AND to_char(lower(periodo) AT TIME ZONE 'UTC',
+                             'YYYY-MM-DD"T"HH24:MI:SS"Z"') = $10"#,
+            local.id,
+            n.cita,
+            n.barbero,
+            dia,
+            i32::from(n.inicio),
+            i32::from(n.inicio) + n.duracion_min,
+            local.zona_horaria,
+            estado,
+            n.barbero_antes,
+            n.inicio_antes
+        )
+        .execute(&mut *tx)
+        .await;
+        match cambio {
+            Ok(hecho) if hecho.rows_affected() == 0 => return Ok(CambioDeHorario::CitaCambio),
+            Ok(_) => {}
+            // Solape, o el interbloqueo de dos cambios que se cruzan.
+            Err(sqlx::Error::Database(e))
+                if matches!(e.code().as_deref(), Some("23P01" | "40P01")) =>
+            {
+                return Ok(CambioDeHorario::FranjaOcupada);
+            }
+            Err(e) => return Err(fallo(e)),
+        }
+        let detalle = format!(r#"{{"id":"{}","antes":"{}"}}"#, n.cita, n.inicio_antes);
+        sqlx::query!(
+            "INSERT INTO auditoria (barberia_id, accion, detalle)
+             VALUES ($1, 'cita_hora_cambiada', $2::text::jsonb)",
+            local.id,
+            detalle
+        )
+        .execute(&mut *tx)
+        .await
+        .map_err(fallo)?;
+        tx.commit().await.map_err(fallo)?;
+        Ok(CambioDeHorario::Hecho)
     }
 }

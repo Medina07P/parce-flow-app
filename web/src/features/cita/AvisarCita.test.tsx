@@ -5,6 +5,10 @@ import * as avisos from '../../api/avisos';
 import { apiFalsa, authFalsa, montar } from '../../pruebas/montar';
 import { Tiquete } from '../reserva/Tiquete';
 import { AvisarCita } from './AvisarCita';
+import { ProveedorSesion } from '../../sesion/contexto';
+
+// Tiene sus propias pruebas; aquí solo estorbaría al contar las llamadas.
+vi.mock('./RecordarVolver', () => ({ RecordarVolver: () => null }));
 
 vi.mock('../../api/avisos', () => ({
   soporte: vi.fn(),
@@ -112,7 +116,8 @@ test.each([
 
 test('se ofrece al terminar la reserva', () => {
   render(
-    <MemoryRouter>
+    <ProveedorSesion auth={authFalsa(null)}>
+      <MemoryRouter>
       <Tiquete
         cita={{ ...CITA, confirmada: true, codigo: 'abc' }}
         barberia="El Corte"
@@ -121,7 +126,18 @@ test('se ofrece al terminar la reserva', () => {
         aNombreDe="Camila"
         otra={() => {}}
       />
-    </MemoryRouter>,
+      </MemoryRouter>
+    </ProveedorSesion>,
   );
   expect(pedir()).not.toBeNull();
+});
+
+test('los premios van aparte y sin marcar', async () => {
+  render(<AvisarCita codigo="abc" premios />);
+  const casilla = screen.getByRole('checkbox', { name: 'Avisarme también de mis premios' });
+  expect((casilla as HTMLInputElement).checked).toBe(false);
+  fireEvent.click(casilla);
+  fireEvent.click(pedir()!);
+  await screen.findByText('Te avisaremos antes de tu cita');
+  expect(avisos.activarAvisos).toHaveBeenCalledWith('abc', true);
 });

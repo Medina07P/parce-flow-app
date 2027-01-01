@@ -104,6 +104,13 @@ const CITAS = [
   cita('c5', 'b3', '10:00', 'no_asistio'),
 ];
 
+/** «Mi corte» lleno: foto, tres referencias y una nota larga. */
+const CORTE = {
+  nota: 'Degradado bajo a los lados, tijera arriba y la línea sin marcar. La barba, pareja.',
+  mostrar: true,
+  perfil: 'p',
+  fotos: ['a', 'b', 'c'],
+};
 const NOTA = {
   con_ficha: true,
   texto: 'Tijera arriba y máquina 2 a los lados. No le gusta la navaja en la nuca.',
@@ -200,6 +207,24 @@ const CALIFICACION = {
   oculta: true,
 };
 
+function miCita(cita: string, estado: string, calificable: string) {
+  return {
+    cita,
+    codigo: 'abc',
+    barberia: NOMBRE,
+    barbero: PERSONA,
+    servicio: SERVICIO.nombre,
+    precio: SERVICIO.precio,
+    moneda: 'COP',
+    fecha: '2026-12-29',
+    hora: '15:00',
+    estado,
+    pasada: estado !== 'confirmada',
+    calificable,
+    calificacion: null,
+  };
+}
+
 function respuestas(caso: Caso): Record<string, unknown> {
   const rol = caso === 'barbero' ? 'barbero' : 'dueno';
   const barberia = { id: '1', slug: 'compadres', nombre: NOMBRE, rol };
@@ -248,6 +273,7 @@ function respuestas(caso: Caso): Record<string, unknown> {
       : { clientes: CLIENTES, hay_mas: true, total: 128 },
     '/v1/barberias/1/clientes/k1': FICHA,
     '/v1/barberias/1/citas/c2/nota': NOTA,
+    '/v1/barberias/1/citas/c2/corte': CORTE,
     '/v1/barberias/1/solicitudes': CITAS.filter((c) => c.estado === 'reservada'),
     '/v1/barberias/1/ajustes': {
       nombre: NOMBRE,
@@ -286,6 +312,33 @@ function respuestas(caso: Caso): Record<string, unknown> {
     },
     '/v1/barberias/1/pagina': { ...MARCA, logo: '/v1/fotos/l.jpg', portada: '/v1/fotos/p.jpg' },
     '/v1/publico/barberias/compadres/disponibilidad': { horas: ['09:00', '11:30', '15:00'] },
+    // Sin configurar es quien todavía no ha creado su perfil de cliente.
+    ...(vacia
+      ? {}
+      : {
+          '/v1/mi/cuenta': { nombre: PERSONA, celular: '+573001234567' },
+          '/v1/mi/corte': CORTE,
+          '/v1/mi/barberias': [
+            {
+              id: 'b1',
+              nombre: NOMBRE,
+              slug: 'compadres',
+              visitas: 12,
+              promedio: 4.5,
+              ultima_visita: '2026-12-20',
+              favorita: true,
+            },
+          ],
+          '/v1/mi/citas': {
+            proximas: [miCita('m1', 'confirmada', 'no')],
+            historial: [
+              miCita('m2', 'completada', 'disponible'),
+              { ...miCita('m3', 'completada', 'hecha'), calificacion: { estrellas: 4 } },
+              miCita('m4', 'cancelada', 'no'),
+            ],
+            hay_mas: true,
+          },
+        }),
     '/v1/publico/cita': {
       slug: 'compadres',
       barberia: NOMBRE,
@@ -323,7 +376,7 @@ function respuestas(caso: Caso): Record<string, unknown> {
 export async function fingirApi(page: Page, caso: Caso) {
   const datos = respuestas(caso);
   await page.route('**/v1/**', (ruta) => {
-    if (ruta.request().url().includes('/v1/fotos/')) {
+    if (ruta.request().url().includes('/fotos/')) {
       return ruta.fulfill({
         contentType: 'image/svg+xml',
         body: '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200"><rect width="900" height="1200" fill="#8a93ad"/><circle cx="450" cy="520" r="260" fill="#4d5875"/></svg>',

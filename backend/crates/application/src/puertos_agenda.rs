@@ -1,11 +1,28 @@
 //! Lo que necesitan los casos de uso de la agenda.
 
 use async_trait::async_trait;
-use domain::{EstadoCita, EstadoPermiso, Fecha, Periodo, PermisosBarbero, QuienCancela};
+use domain::{EstadoCita, EstadoPermiso, Fecha, Medio, Periodo, PermisosBarbero, QuienCancela};
 use uuid::Uuid;
 
 use crate::Miembro;
 use crate::puertos::ErrorRepositorio;
+
+/// Un servicio con lo que se cobra y dura en una cita.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LineaServicio {
+    pub servicio: Uuid,
+    pub duracion_min: u16,
+    pub precio: i64,
+}
+
+/// Lo mismo, como quedó guardado en la cita.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ServicioDeCita {
+    pub id: Uuid,
+    pub nombre: String,
+    pub duracion_min: u16,
+    pub precio: i64,
+}
 
 #[derive(Debug, Clone)]
 pub struct CitaAgenda {
@@ -18,7 +35,10 @@ pub struct CitaAgenda {
     pub duracion_min: u16,
     pub nombre: String,
     pub apellido: String,
+    /// Los nombres juntos: «Corte + Barba».
     pub servicio: String,
+    /// En orden; `servicio_id` es el primero.
+    pub servicios: Vec<ServicioDeCita>,
     pub precio: i64,
     pub nota: String,
     pub estado: EstadoCita,
@@ -30,6 +50,11 @@ pub struct CitaAgenda {
     pub asiste: bool,
     /// Las que dio el cliente, si la calificó.
     pub estrellas: Option<u8>,
+    /// Se atendió con la caja encendida.
+    pub en_caja: bool,
+    pub medio_pago: Option<Medio>,
+    /// Veces que el cliente no asistió en esta barbería.
+    pub inasistencias: u32,
     /// Del enlace de la cita, para escribirle. Lo pone el caso de uso.
     pub codigo: Option<String>,
 }
@@ -63,6 +88,8 @@ pub enum Resultado {
     Repetido,
     CambioAntes,
     FranjaOcupada,
+    /// Ya se le pagó al barbero.
+    Pagada,
 }
 
 /// Lo que la pantalla mostraba de la cita.
@@ -79,9 +106,11 @@ pub struct Visto {
 pub struct NuevaCitaPanel {
     pub clave: Uuid,
     pub barbero: Uuid,
-    pub servicio: Uuid,
+    /// En orden y con lo que cuesta cada uno.
+    pub servicios: Vec<LineaServicio>,
     pub fecha: Fecha,
     pub minuto: u16,
+    /// Totales.
     pub duracion_min: u16,
     pub precio: i64,
     pub nombre: String,
@@ -91,12 +120,13 @@ pub struct NuevaCitaPanel {
     pub nota: String,
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct Movida {
     pub clave: Uuid,
     pub cita: Uuid,
     pub barbero: Uuid,
-    pub servicio: Uuid,
+    /// `None` si la cita conserva los suyos.
+    pub servicios: Option<Vec<LineaServicio>>,
     pub fecha: Fecha,
     pub minuto: u16,
     pub duracion_min: u16,
@@ -152,13 +182,21 @@ pub trait RepositorioAgenda: Send + Sync {
         permisos: PermisosBarbero,
     ) -> Result<bool, ErrorRepositorio>;
     async fn senal(&self, m: &Miembro) -> Result<Uuid, ErrorRepositorio>;
-    /// (duración, precio) si el barbero está activo y hace ese servicio activo.
+    async fn caja_activa(&self, m: &Miembro) -> Result<bool, ErrorRepositorio>;
+    /// `CambioAntes` si la cita ya no está atendida en caja o no tiene valor.
+    async fn anotar_pago(
+        &self,
+        m: &Miembro,
+        cita: Uuid,
+        medio: Medio,
+    ) -> Result<Resultado, ErrorRepositorio>;
+    /// En el orden pedido, si el barbero está activo y hace todos esos servicios activos.
     async fn oferta(
         &self,
         m: &Miembro,
         barbero: Uuid,
-        servicio: Uuid,
-    ) -> Result<Option<(u16, i64)>, ErrorRepositorio>;
+        servicios: &[Uuid],
+    ) -> Result<Option<Vec<LineaServicio>>, ErrorRepositorio>;
     /// La cita que se creó con esa clave.
     async fn por_clave(
         &self,
@@ -170,6 +208,8 @@ pub trait RepositorioAgenda: Send + Sync {
         m: &Miembro,
         nueva: &NuevaCitaPanel,
     ) -> Result<AltaPanel, ErrorRepositorio>;
+    /// Cero si el celular no es de un cliente o nunca ha faltado.
+    async fn faltas_de_celular(&self, m: &Miembro, celular: &str) -> Result<u32, ErrorRepositorio>;
     /// Solo mueve si la cita sigue como se veía.
     async fn mover(&self, m: &Miembro, movida: &Movida) -> Result<Resultado, ErrorRepositorio>;
 }

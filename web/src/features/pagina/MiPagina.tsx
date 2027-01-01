@@ -9,6 +9,7 @@ import { Mensaje } from '../../componentes/Mensaje';
 import { Tostada } from '../../componentes/Tostada';
 import { Volver } from '../../componentes/Volver';
 import { ConBarberia } from '../panel/ConBarberia';
+import { Compartir } from './Compartir';
 import { ElegirFondo } from './ElegirFondo';
 import { Imagen, LOGO, PORTADA } from './Imagen';
 import { Muestras } from './Muestras';
@@ -90,6 +91,7 @@ function Editar({ barberia, inicial }: { barberia: PanelBarberia; inicial: MiPag
         <ExternalLink aria-hidden size={18} />
         Ver página
       </a>
+      <Compartir nombre={barberia.nombre} slug={barberia.slug} />
       <Imagen clase={LOGO} ruta={ruta} url={imagenes.logo} cambio={cambioImagen} />
       <Imagen clase={PORTADA} ruta={ruta} url={imagenes.portada} cambio={cambioImagen} />
       <form noValidate className="space-y-4" onSubmit={(e) => void guardar(e)}>

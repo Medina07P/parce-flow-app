@@ -4,14 +4,15 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use application::{Avisos, AvisosEquipo, ErrorAcceso, Tarea};
+use application::{Avisos, AvisosDeNegocio, AvisosEquipo, ErrorAcceso, Tarea};
 use async_trait::async_trait;
 use axum::{
     Json, Router,
     extract::{Path, State},
     http::{Extensions, HeaderMap, StatusCode, header},
-    routing::{post, put},
+    routing::{get, post, put},
 };
+use domain::Fecha;
 use infrastructure::tareas::VerificadorDeTareas;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -42,6 +43,7 @@ pub struct Rutas {
     tareas: Option<Arc<dyn VerificaTareas>>,
     cabecera_ip: Option<String>,
     acciones: Limitador,
+    consultas: Limitador,
 }
 
 type Estado = State<Arc<Rutas>>;
@@ -64,12 +66,17 @@ pub fn avisos(
 ) -> Router {
     Router::new()
         .route("/v1/publico/cita/avisos", put(activar).delete(quitar))
+        .route(
+            "/v1/publico/cita/volver",
+            get(ver_volver).put(cambiar_volver),
+        )
         .route("/v1/interno/recordatorios", post(recordar))
         .with_state(Arc::new(Rutas {
             casos,
             tareas,
             cabecera_ip,
             acciones: Limitador::new(10, Duration::from_secs(600)),
+            consultas: Limitador::new(120, Duration::from_secs(600)),
         }))
 }
 
@@ -77,6 +84,9 @@ pub fn avisos(
 pub struct DispositivoPeticion {
     /// El de Firebase Cloud Messaging.
     token: String,
+    /// También avisar de los premios.
+    #[serde(default)]
+    premios: bool,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -96,6 +106,9 @@ pub async fn activar(
 ) -> Result<Json<AvisosRespuesta>, ErrorApi> {
     r.contar(&cabeceras, &extensiones)?;
     let cita = r.casos.activar(codigo(&cabeceras)?, &c.token).await?;
+    r.casos
+        .premios(codigo(&cabeceras)?, &c.token, c.premios)
+        .await?;
     Ok(Json(AvisosRespuesta { cita }))
 }
 
@@ -113,12 +126,87 @@ pub async fn quitar(
     Ok(StatusCode::NO_CONTENT)
 }
 
+#[derive(Serialize, ToSchema)]
+pub struct VolverRespuesta {
+    /// La barbería tiene los recordatorios encendidos.
+    ofrece: bool,
+    activo: bool,
+    /// Sin valor, en automático.
+    semanas: Option<u8>,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct VolverPeticion {
+    activo: bool,
+    #[serde(default)]
+    semanas: Option<u8>,
+    /// El de Firebase, si en este celular dio permiso de notificaciones.
+    #[serde(default)]
+    token: Option<String>,
+}
+
+#[utoipa::path(get, path = "/v1/publico/cita/volver",
+    params(("X-Codigo-Cita" = String, Header)),
+    responses((status = 200, body = VolverRespuesta)))]
+pub async fn ver_volver(
+    State(r): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+) -> Result<Json<VolverRespuesta>, ErrorApi> {
+    let ip = ip_de(r.cabecera_ip.as_deref(), &cabeceras, &extensiones);
+    if !r.consultas.permitir(&ip, std::time::Instant::now()) {
+        return Err(ErrorAcceso::DemasiadasPeticiones.into());
+    }
+    let p = r.casos.preferencia_volver(codigo(&cabeceras)?).await?;
+    Ok(Json(VolverRespuesta {
+        ofrece: p.ofrece,
+        activo: p.activo,
+        semanas: p.semanas,
+    }))
+}
+
+#[utoipa::path(put, path = "/v1/publico/cita/volver",
+    params(("X-Codigo-Cita" = String, Header)), request_body = VolverPeticion,
+    responses((status = 200, body = AvisosRespuesta)))]
+pub async fn cambiar_volver(
+    State(r): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Cuerpo(c): Cuerpo<VolverPeticion>,
+) -> Result<Json<AvisosRespuesta>, ErrorApi> {
+    r.contar(&cabeceras, &extensiones)?;
+    let codigo = codigo(&cabeceras)?;
+    r.casos
+        .guardar_volver(codigo, c.activo, c.semanas, c.token.as_deref())
+        .await?;
+    Ok(Json(AvisosRespuesta {
+        cita: r.casos.cita_de(codigo)?,
+    }))
+}
+
+/// Lo que la cola trae: el recordatorio de una cita o el fin de una prueba.
 #[derive(Deserialize)]
-pub struct TareaPeticion {
-    barberia: Uuid,
-    cita: Uuid,
-    inicio: i64,
-    revisar: bool,
+#[serde(untagged)]
+pub enum TareaPeticion {
+    Cita {
+        barberia: Uuid,
+        cita: Uuid,
+        inicio: i64,
+        revisar: bool,
+    },
+    FinDePrueba {
+        barberia: Uuid,
+        prueba_hasta: i32,
+    },
+    Premio {
+        barberia: Uuid,
+        premio: Uuid,
+    },
+    Volver {
+        barberia: Uuid,
+        volver: Uuid,
+        cuando: i64,
+    },
 }
 
 /// Sin límite por IP: entra solo quien Google firma. Con 503, la tarea se reintenta.
@@ -138,16 +226,40 @@ pub async fn recordar(
     if !permitido {
         return StatusCode::FORBIDDEN;
     }
-    let tarea = Tarea {
-        barberia: c.barberia,
-        cita: c.cita,
-        inicio: c.inicio,
-        revisar: c.revisar,
+    let hecho = match c {
+        TareaPeticion::Volver {
+            barberia,
+            volver,
+            cuando,
+        } => r.casos.avisar_volver(barberia, volver, cuando).await,
+        TareaPeticion::Premio { barberia, premio } => r.casos.avisar_premio(barberia, premio).await,
+        TareaPeticion::Cita {
+            barberia,
+            cita,
+            inicio,
+            revisar,
+        } => {
+            let tarea = Tarea {
+                barberia,
+                cita,
+                inicio,
+                revisar,
+            };
+            r.casos.recordar(tarea).await
+        }
+        TareaPeticion::FinDePrueba {
+            barberia,
+            prueba_hasta,
+        } => {
+            r.casos
+                .fin_de_prueba(barberia, Fecha::desde_dias(prueba_hasta))
+                .await
+        }
     };
-    match r.casos.recordar(tarea).await {
+    match hecho {
         Ok(()) => StatusCode::NO_CONTENT,
         Err(e) => {
-            eprintln!("No se pudo recordar la cita: {e}");
+            eprintln!("No se pudo enviar el aviso programado: {e}");
             StatusCode::SERVICE_UNAVAILABLE
         }
     }
@@ -187,5 +299,38 @@ pub async fn quitar_del_equipo(
     Cuerpo(c): Cuerpo<DispositivoPeticion>,
 ) -> Result<StatusCode, ErrorApi> {
     casos.quitar(&token, id, &c.token).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+type Negocio = State<Arc<AvisosDeNegocio>>;
+
+pub fn avisos_admin(casos: Arc<AvisosDeNegocio>) -> Router {
+    Router::new()
+        .route(
+            "/v1/admin/avisos",
+            put(activar_del_admin).delete(quitar_del_admin),
+        )
+        .with_state(casos)
+}
+
+#[utoipa::path(put, path = "/v1/admin/avisos", request_body = DispositivoPeticion,
+    responses((status = 204)))]
+pub async fn activar_del_admin(
+    State(casos): Negocio,
+    Token(token): Token,
+    Cuerpo(c): Cuerpo<DispositivoPeticion>,
+) -> Result<StatusCode, ErrorApi> {
+    casos.activar(&token, &c.token).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(delete, path = "/v1/admin/avisos", request_body = DispositivoPeticion,
+    responses((status = 204)))]
+pub async fn quitar_del_admin(
+    State(casos): Negocio,
+    Token(token): Token,
+    Cuerpo(c): Cuerpo<DispositivoPeticion>,
+) -> Result<StatusCode, ErrorApi> {
+    casos.quitar(&token, &c.token).await?;
     Ok(StatusCode::NO_CONTENT)
 }

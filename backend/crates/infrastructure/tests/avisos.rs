@@ -140,7 +140,7 @@ async fn el_equipo_guarda_hasta_cinco_y_el_publico_sabe_a_quien_avisar(
     }
     equipo.quitar_dispositivo(&m, "3").await.unwrap();
 
-    let lista = publico.equipo(barberia, cita, None).await.unwrap();
+    let lista = publico.equipo(barberia, cita, None, None).await.unwrap();
     let tokens: Vec<&str> = lista.iter().map(|d| d.token.as_str()).collect();
     assert_eq!(tokens, ["2", "4", "5", "6"]);
     assert_eq!(
@@ -155,7 +155,7 @@ async fn el_equipo_guarda_hasta_cinco_y_el_publico_sabe_a_quien_avisar(
     assert_eq!(lista[0].fecha.to_string(), "2030-01-01");
     assert!(
         publico
-            .equipo(barberia, cita, Some(usuario))
+            .equipo(barberia, cita, Some(usuario), None)
             .await
             .unwrap()
             .is_empty()
@@ -166,6 +166,40 @@ async fn el_equipo_guarda_hasta_cinco_y_el_publico_sabe_a_quien_avisar(
         .olvidar_equipo(barberia, cita, "del-cliente")
         .await
         .unwrap();
-    assert_eq!(publico.equipo(barberia, cita, None).await.unwrap().len(), 3);
+    assert_eq!(
+        publico
+            .equipo(barberia, cita, None, None)
+            .await
+            .unwrap()
+            .len(),
+        3
+    );
     assert_eq!(publico.suscritos(barberia, cita).await.unwrap().len(), 1);
+
+    // Santi tiene acceso y un dispositivo; la cita pasa a Nico.
+    let santi: Uuid = id(&admin, "SELECT id FROM barbero".into()).await;
+    sqlx::raw_sql(AssertSqlSafe(format!(
+        "WITH u AS (INSERT INTO usuario (correo, firebase_uid, nombre)
+             VALUES ('s@a.co', 's', '') RETURNING id),
+         m AS (INSERT INTO membresia (barberia_id, correo, rol, usuario_id)
+             SELECT '{barberia}', 's@a.co', 'barbero', id FROM u RETURNING id, usuario_id),
+         d AS (INSERT INTO suscripcion_aviso (barberia_id, usuario_id, token)
+             SELECT '{barberia}', usuario_id, 'de-santi' FROM m)
+         UPDATE barbero SET membresia_id = m.id FROM m WHERE barbero.id = '{santi}';
+         WITH nico AS (INSERT INTO barbero (barberia_id, sede_id, nombre, color)
+             SELECT '{barberia}', id, 'Nico', 1 FROM sede RETURNING id)
+         UPDATE cita SET barbero_id = nico.id FROM nico;"
+    )))
+    .execute(&admin)
+    .await
+    .unwrap();
+    let cuantos =
+        |lista: Vec<application::AlEquipo>| lista.iter().filter(|d| d.token == "de-santi").count();
+    let sin = publico.equipo(barberia, cita, None, None).await.unwrap();
+    assert_eq!((sin.len(), cuantos(sin)), (3, 0));
+    let con = publico
+        .equipo(barberia, cita, None, Some(santi))
+        .await
+        .unwrap();
+    assert_eq!((con.len(), cuantos(con)), (4, 1));
 }

@@ -200,6 +200,11 @@ async fn agendar_y_mover_exigen_un_token_valido() {
     for (metodo, ruta, cuerpo) in [
         (Method::POST, base.clone(), alta),
         (Method::PUT, format!("{base}/{cero}"), movida),
+        (
+            Method::POST,
+            format!("/v1/barberias/{cero}/clientes/inasistencias"),
+            json!({"celular": "3000000000"}),
+        ),
     ] {
         for token in [None, Some("nulo")] {
             let (estado, error) = enviar(metodo.clone(), &ruta, token, cuerpo.to_string()).await;

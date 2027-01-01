@@ -5,6 +5,7 @@ import { AvisoError, Cargando } from '../../componentes/Estados';
 import { Renglon, Titulo } from '../../componentes/Renglon';
 import { Volver } from '../../componentes/Volver';
 import { celularLegible } from '../agenda/textos';
+import { Cumpleanos } from '../fidelidad/Cumpleanos';
 import { ConBarberia } from '../panel/ConBarberia';
 import { diaLargo } from './textos';
 
@@ -31,6 +32,7 @@ function Lista({ barberia }: { barberia: PanelBarberia }) {
     <section className="space-y-4">
       <Volver a={`/b/${barberia.slug}/mas`}>Más</Volver>
       <h1 className="text-2xl">Clientes</h1>
+      <Cumpleanos barberia={barberia} />
       <label className="block space-y-1 font-bold">
         Buscar por nombre o celular
         <input

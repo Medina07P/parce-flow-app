@@ -3,9 +3,15 @@ import { AvisoSinConexion } from './componentes/Estados';
 import { Logo } from './componentes/Logo';
 import { PieDeMarca } from './componentes/PieDeMarca';
 import { Entrar } from './features/acceso/Entrar';
+import { Crear } from './features/registro/Crear';
 import { Detalle } from './features/admin/Detalle';
 import { Lista } from './features/admin/Lista';
 import { Ajustes } from './features/ajustes/Ajustes';
+import { AjustesCaja } from './features/caja/AjustesCaja';
+import { Caja } from './features/caja/Caja';
+import { MiCaja } from './features/caja/MiCaja';
+import { Fidelidad } from './features/fidelidad/Fidelidad';
+import { PorInvitar } from './features/invitar/PorInvitar';
 import { MiPagina } from './features/pagina/MiPagina';
 import { FormServicio } from './features/catalogo/FormServicio';
 import { Servicios } from './features/catalogo/Servicios';
@@ -30,6 +36,8 @@ import { Solicitudes } from './features/agenda/Solicitudes';
 import { Inicio } from './features/panel/Inicio';
 import { Portafolio } from './features/portafolio/Portafolio';
 import { Panel } from './features/panel/Panel';
+import { Guardar } from './features/mi/Guardar';
+import { MiPerfil } from './features/mi/MiPerfil';
 import { PaginaBarbero } from './features/barbero/PaginaBarbero';
 import { Protegida } from './features/panel/Protegida';
 import { Terminos } from './features/legal/Terminos';
@@ -91,6 +99,9 @@ export function Rutas() {
         </Route>
         <Route element={<ConMarca />}>
           <Route path="/entrar" element={<Entrar />} />
+          <Route path="/crear" element={<Crear />} />
+          <Route path="/mi" element={<MiPerfil />} />
+          <Route path="/mi/guardar" element={<Guardar />} />
           <Route path="/" element={<Raiz />} />
           <Route
             path="/b/:slug/panel"
@@ -153,6 +164,46 @@ export function Rutas() {
             element={
               <Protegida>
                 <FormServicio />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/caja"
+            element={
+              <Protegida>
+                <Caja />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/caja/ajustes"
+            element={
+              <Protegida>
+                <AjustesCaja />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/mi-caja"
+            element={
+              <Protegida>
+                <MiCaja />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/fidelidad"
+            element={
+              <Protegida>
+                <Fidelidad />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/b/:slug/invitar"
+            element={
+              <Protegida>
+                <PorInvitar />
               </Protegida>
             }
           />

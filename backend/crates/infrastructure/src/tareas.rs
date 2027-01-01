@@ -1,13 +1,18 @@
 //! Los recordatorios en Cloud Tasks y la comprobación de que es él quien llama (ADR 014).
 
-use application::{ErrorAviso, ProgramadorDeRecordatorios, Tarea};
+use application::{
+    ErrorAviso, ProgramadorDeFinDePrueba, ProgramadorDePremios, ProgramadorDeRecordatorios,
+    ProgramadorDeVolver, Tarea,
+};
 use async_trait::async_trait;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
+use domain::Fecha;
 use jiff::Timestamp;
 use jsonwebtoken::{Algorithm, Validation, decode, decode_header};
 use serde::Deserialize;
 use serde_json::json;
+use uuid::Uuid;
 
 use crate::firebase::{CacheDeClaves, FuenteDeClaves};
 use crate::google::{PLAZO, PaseDeGoogle, sin_direccion};
@@ -46,12 +51,8 @@ impl CloudTasks {
         &self.google.cuenta.client_email
     }
 
-    async fn crear(&self, tarea: &Tarea, cuando: i64) -> Result<(), String> {
+    async fn encolar(&self, cuerpo: serde_json::Value, cuando: i64) -> Result<(), String> {
         let hora = Timestamp::from_second(cuando).map_err(|e| e.to_string())?;
-        let cuerpo = json!({
-            "barberia": tarea.barberia, "cita": tarea.cita,
-            "inicio": tarea.inicio, "revisar": tarea.revisar,
-        });
         let pedido = json!({ "task": {
             "scheduleTime": hora.to_string(),
             "httpRequest": {
@@ -82,7 +83,56 @@ impl CloudTasks {
 #[async_trait]
 impl ProgramadorDeRecordatorios for CloudTasks {
     async fn programar(&self, tarea: &Tarea, cuando: i64) -> Result<(), ErrorAviso> {
-        self.crear(tarea, cuando)
+        let cuerpo = json!({
+            "barberia": tarea.barberia, "cita": tarea.cita,
+            "inicio": tarea.inicio, "revisar": tarea.revisar,
+        });
+        self.encolar(cuerpo, cuando)
+            .await
+            .map_err(|e| ErrorAviso(format!("programación: {e}")))
+    }
+}
+
+#[async_trait]
+impl ProgramadorDeFinDePrueba for CloudTasks {
+    async fn programar_fin(
+        &self,
+        barberia: Uuid,
+        hasta: Fecha,
+        cuando: i64,
+    ) -> Result<(), ErrorAviso> {
+        let cuerpo = json!({ "barberia": barberia, "prueba_hasta": hasta.dias() });
+        self.encolar(cuerpo, cuando)
+            .await
+            .map_err(|e| ErrorAviso(format!("programación: {e}")))
+    }
+}
+
+#[async_trait]
+impl ProgramadorDePremios for CloudTasks {
+    async fn programar_premio(
+        &self,
+        barberia: Uuid,
+        premio: Uuid,
+        cuando: i64,
+    ) -> Result<(), ErrorAviso> {
+        let cuerpo = json!({ "barberia": barberia, "premio": premio });
+        self.encolar(cuerpo, cuando)
+            .await
+            .map_err(|e| ErrorAviso(format!("programación: {e}")))
+    }
+}
+
+#[async_trait]
+impl ProgramadorDeVolver for CloudTasks {
+    async fn programar_volver(
+        &self,
+        barberia: Uuid,
+        cliente: Uuid,
+        cuando: i64,
+    ) -> Result<(), ErrorAviso> {
+        let cuerpo = json!({ "barberia": barberia, "volver": cliente, "cuando": cuando });
+        self.encolar(cuerpo, cuando)
             .await
             .map_err(|e| ErrorAviso(format!("programación: {e}")))
     }

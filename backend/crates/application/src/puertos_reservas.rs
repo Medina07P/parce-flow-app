@@ -5,7 +5,7 @@ use async_trait::async_trait;
 use domain::{Fecha, Jornada, Periodo};
 use uuid::Uuid;
 
-use crate::{ErrorRepositorio, MiPagina, Publicacion};
+use crate::{ErrorRepositorio, LineaServicio, MiPagina, Publicacion};
 
 #[derive(Debug, Clone)]
 pub struct Local {
@@ -16,6 +16,7 @@ pub struct Local {
     pub moneda: String,
     pub paga_hasta: Fecha,
     pub suspendida: bool,
+    pub en_prueba: bool,
     pub intervalo_min: i32,
     pub confirma_sola: bool,
     pub anticipacion_min: i32,
@@ -90,9 +91,11 @@ pub struct Ocupacion {
 pub struct NuevaCita {
     pub clave: Uuid,
     pub barbero: Uuid,
-    pub servicio: Uuid,
+    /// En orden y con lo que cuesta cada uno.
+    pub servicios: Vec<LineaServicio>,
     pub fecha: Fecha,
     pub inicio: u16,
+    /// Totales.
     pub duracion_min: i32,
     pub precio: i64,
     pub confirmada: bool,
@@ -101,6 +104,9 @@ pub struct NuevaCita {
     pub celular: String,
     pub nota: String,
     pub autorizacion: &'static str,
+    /// (día, mes).
+    pub cumple: Option<(u8, u8)>,
+    pub volver: bool,
 }
 
 /// Lo que se le muestra a quien reservó. Sin nombre: el rol público no puede leerlo.
@@ -128,6 +134,29 @@ pub enum AltaDeCita {
     Limite,
 }
 
+/// El cambio de hora, con lo que tenía la cita para no pisar otro cambio.
+#[derive(Debug, Clone)]
+pub struct NuevoHorario {
+    pub cita: Uuid,
+    pub barbero: Uuid,
+    pub fecha: Fecha,
+    pub inicio: u16,
+    pub duracion_min: i32,
+    pub confirmada: bool,
+    /// `AAAA-MM-DDTHH:MM:SSZ`.
+    pub inicio_antes: String,
+    pub barbero_antes: Uuid,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CambioDeHorario {
+    Hecho,
+    /// La tomó otra persona: la cita queda como estaba.
+    FranjaOcupada,
+    /// La cita ya no está como se vio.
+    CitaCambio,
+}
+
 #[async_trait]
 pub trait RepositorioReservas: Send + Sync {
     async fn local(&self, slug: &str) -> Result<Option<Local>, ErrorRepositorio>;
@@ -149,12 +178,14 @@ pub trait RepositorioReservas: Send + Sync {
         pagina: u32,
     ) -> Result<Opiniones, ErrorRepositorio>;
 
+    /// `salvo` es una cita que no cuenta como ocupada: la que se está cambiando.
     async fn ocupacion(
         &self,
         local: Uuid,
         barbero: Uuid,
         fecha: Fecha,
         zona_horaria: &str,
+        salvo: Option<Uuid>,
     ) -> Result<Ocupacion, ErrorRepositorio>;
 
     async fn por_clave(&self, local: Uuid, clave: Uuid) -> Result<Option<Cita>, ErrorRepositorio>;
@@ -163,6 +194,13 @@ pub trait RepositorioReservas: Send + Sync {
     /// que además aplica el límite de citas y la clave de idempotencia.
     async fn crear(&self, local: &Local, nueva: &NuevaCita)
     -> Result<AltaDeCita, ErrorRepositorio>;
+
+    /// Cambia y audita en una transacción.
+    async fn cambiar_hora(
+        &self,
+        local: &Local,
+        nuevo: &NuevoHorario,
+    ) -> Result<CambioDeHorario, ErrorRepositorio>;
 }
 
 #[async_trait]

@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { CampoCumple, type Cumple } from '../fidelidad/CampoCumple';
 import { Paso } from './Paso';
 import { Turnstile } from './Turnstile';
 
@@ -8,6 +9,8 @@ export interface DatosCliente {
   celular: string;
   nota: string;
   autoriza: boolean;
+  cumple: Cumple | null;
+  volver: boolean;
 }
 
 export const SIN_DATOS: DatosCliente = {
@@ -16,6 +19,8 @@ export const SIN_DATOS: DatosCliente = {
   celular: '',
   nota: '',
   autoriza: false,
+  cumple: null,
+  volver: false,
 };
 
 export function PasoDatos({
@@ -25,6 +30,8 @@ export function PasoDatos({
   campo,
   intento,
   alTener,
+  cortesia,
+  ofreceVolver,
 }: {
   barberia: string;
   datos: DatosCliente;
@@ -33,6 +40,10 @@ export function PasoDatos({
   campo?: string;
   intento: number;
   alTener: (comprobante: string) => void;
+  /** Lo que da la barbería por cumpleaños. */
+  cortesia?: string;
+  /** La barbería tiene los recordatorios encendidos. */
+  ofreceVolver?: boolean;
 }) {
   const texto = (nombre: 'nombre' | 'apellido' | 'celular') => ({
     className: 'campo mt-1 aria-invalid:border-peligro',
@@ -84,6 +95,31 @@ export function PasoDatos({
             No escribas datos de salud.
           </p>
         </div>
+        {cortesia && (
+          <fieldset>
+            <legend className="font-bold">Cumpleaños (opcional)</legend>
+            <p className="mb-1 text-sm text-suave">
+              Regalo de {barberia} por tu cumpleaños: {cortesia}. Anótalo al menos 7 días antes.
+            </p>
+            <CampoCumple valor={datos.cumple} cambiar={(cumple) => cambiar({ cumple })} />
+          </fieldset>
+        )}
+        {ofreceVolver && (
+          <label className="flex min-h-11 cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-6 shrink-0 accent-acento"
+              checked={datos.volver}
+              onChange={(e) => cambiar({ volver: e.target.checked })}
+            />
+            <span>
+              Avísame cuando me toque volver
+              <span className="block text-sm text-suave">
+                La barbería puede escribirte por notificación o WhatsApp.
+              </span>
+            </span>
+          </label>
+        )}
         <label className="flex min-h-11 cursor-pointer items-start gap-3">
           <input
             type="checkbox"

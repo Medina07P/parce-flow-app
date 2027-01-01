@@ -10,8 +10,8 @@ use domain::{
 use uuid::Uuid;
 
 use crate::{
-    AvisosDeCambios, ErrorAcceso, ErrorRepositorio, NovedadDeEquipo, Reloj, SenalDeCambios,
-    SinAvisos, SinSenal,
+    Avance, AvisosDeCambios, ErrorAcceso, ErrorRepositorio, FidelidadPublica, NovedadDeEquipo,
+    Reloj, SenalDeCambios, SinAvisos, SinSenal,
 };
 
 pub trait FirmaDeEnlaces: Send + Sync {
@@ -38,7 +38,12 @@ pub struct CitaEnlace {
     pub plazo_h: i32,
     pub senal: Uuid,
     pub nombre: String,
+    pub servicio_id: Uuid,
+    /// En orden; `servicio_id` es el primero.
+    pub servicios: Vec<Uuid>,
+    /// Los nombres juntos: «Corte + Barba».
     pub servicio: String,
+    pub barbero_id: Uuid,
     pub barbero: String,
     pub precio: i64,
     pub duracion_min: i32,
@@ -53,6 +58,7 @@ pub struct CitaEnlace {
     pub movida: bool,
     pub paga_hasta: Fecha,
     pub suspendida: bool,
+    pub en_prueba: bool,
     pub calificacion: Option<CalificacionHecha>,
 }
 
@@ -70,11 +76,20 @@ pub enum AccionEnlace {
 
 #[async_trait]
 pub trait RepositorioEnlace: Send + Sync {
+    /// De una barbería. Las que no existen o están anonimizadas no llegan.
+    async fn citas(
+        &self,
+        barberia: Uuid,
+        citas: &[Uuid],
+    ) -> Result<Vec<(Uuid, CitaEnlace)>, ErrorRepositorio>;
+
     async fn cita(
         &self,
         barberia: Uuid,
         cita: Uuid,
-    ) -> Result<Option<CitaEnlace>, ErrorRepositorio>;
+    ) -> Result<Option<CitaEnlace>, ErrorRepositorio> {
+        Ok(self.citas(barberia, &[cita]).await?.pop().map(|(_, c)| c))
+    }
 
     /// Aplica y audita solo si sigue en pie y empieza en `inicio_utc`; `false` si ya cambió.
     async fn aplicar(
@@ -103,6 +118,11 @@ pub struct VistaEnlace {
     pub en_plazo: bool,
     pub cancelar_hasta: (Fecha, u16),
     pub calificable: Calificable,
+    pub recibe_reservas: bool,
+    /// Solo en una cita atendida.
+    pub fidelidad: Option<Avance>,
+    /// Con el programa encendido se ofrece avisar de los premios.
+    pub anuncia_premios: bool,
 }
 
 pub struct Enlaces {
@@ -111,6 +131,7 @@ pub struct Enlaces {
     reloj: Arc<dyn Reloj>,
     senal: Arc<dyn SenalDeCambios>,
     avisos: Arc<dyn AvisosDeCambios>,
+    fidelidad: Option<Arc<dyn FidelidadPublica>>,
 }
 
 impl Enlaces {
@@ -125,6 +146,7 @@ impl Enlaces {
             reloj,
             senal: Arc::new(SinSenal),
             avisos: Arc::new(SinAvisos),
+            fidelidad: None,
         }
     }
 
@@ -132,6 +154,18 @@ impl Enlaces {
     pub fn con_avisos(mut self, avisos: Arc<dyn AvisosDeCambios>) -> Self {
         self.avisos = avisos;
         self
+    }
+
+    pub fn con_fidelidad(mut self, fidelidad: Arc<dyn FidelidadPublica>) -> Self {
+        self.fidelidad = Some(fidelidad);
+        self
+    }
+
+    pub async fn avance(&self, barberia: Uuid, cita: Uuid) -> Result<Option<Avance>, ErrorAcceso> {
+        match &self.fidelidad {
+            Some(f) => Ok(f.avance(barberia, cita).await?),
+            None => Ok(None),
+        }
     }
 
     pub fn con_senal(mut self, senal: Arc<dyn SenalDeCambios>) -> Self {
@@ -192,7 +226,20 @@ impl Enlaces {
         self.vista(barberia, id).await
     }
 
-    fn leer(&self, codigo: &str) -> Result<(Uuid, Uuid), ErrorAcceso> {
+    pub async fn vistas(
+        &self,
+        barberia: Uuid,
+        citas: &[Uuid],
+    ) -> Result<Vec<(Uuid, VistaEnlace)>, ErrorAcceso> {
+        let citas = self.repositorio.citas(barberia, citas).await?;
+        Ok(citas
+            .into_iter()
+            .map(|(id, cita)| (id, self.armar(cita)))
+            .collect())
+    }
+
+    /// Qué barbería y qué cita dice el código.
+    pub fn leer(&self, codigo: &str) -> Result<(Uuid, Uuid), ErrorAcceso> {
         self.firma.leer(codigo).ok_or(ErrorAcceso::CitaNoEncontrada)
     }
 
@@ -202,20 +249,35 @@ impl Enlaces {
             .cita(barberia, id)
             .await?
             .ok_or(ErrorAcceso::CitaNoEncontrada)?;
+        let mut vista = self.armar(cita);
+        if let Some(f) = &self.fidelidad {
+            vista.anuncia_premios = f.anuncio(barberia).await?.is_some();
+            if vista.cita.estado == EstadoCita::Completada {
+                vista.fidelidad = f.avance(barberia, id).await?;
+            }
+        }
+        Ok(vista)
+    }
+
+    fn armar(&self, cita: CitaEnlace) -> VistaEnlace {
         let empieza = (cita.fecha, cita.inicio);
         let zona = &cita.zona_horaria;
         // Validado al guardarse: de 0 a 48 horas.
         let plazo_min = cita.plazo_h * 60;
         let hoy = self.reloj.hoy(zona);
         let recibe =
-            EstadoBarberia::calcular(hoy, cita.paga_hasta, cita.suspendida).recibe_reservas();
-        Ok(VistaEnlace {
+            EstadoBarberia::calcular(hoy, cita.paga_hasta, cita.suspendida, cita.en_prueba)
+                .recibe_reservas();
+        VistaEnlace {
             calificable: calificable(
                 cita.estado,
                 hoy.dias() - cita.fecha.dias(),
                 cita.calificacion.is_some(),
                 recibe,
             ),
+            recibe_reservas: recibe,
+            fidelidad: None,
+            anuncia_premios: false,
             hoy,
             pasada: self.reloj.ahora(zona, 0) >= empieza,
             en_plazo: self.reloj.ahora(zona, plazo_min) <= empieza,
@@ -225,7 +287,7 @@ impl Enlaces {
                 u32::try_from(plazo_min).unwrap_or(0),
             ),
             cita,
-        })
+        }
     }
 
     async fn actuar(

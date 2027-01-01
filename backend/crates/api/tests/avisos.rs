@@ -55,14 +55,31 @@ impl api::VerificaTareas for Llama {
     }
 }
 
+#[async_trait]
+impl ProgramadorDeFinDePrueba for Falso {
+    async fn programar_fin(&self, _: Uuid, _: Fecha, _: i64) -> Result<(), ErrorAviso> {
+        Ok(())
+    }
+}
+
 #[derive(Default)]
 struct Fuera {
+    /// (barbería, ficha, hora).
+    volver: Mutex<Vec<(Uuid, Uuid, i64)>>,
     enviados: Mutex<Vec<String>>,
     tareas: Mutex<Vec<Tarea>>,
     caido: Mutex<bool>,
 }
 
 struct Falso(Arc<Fuera>);
+
+#[async_trait]
+impl ProgramadorDeVolver for Falso {
+    async fn programar_volver(&self, b: Uuid, c: Uuid, cuando: i64) -> Result<(), ErrorAviso> {
+        self.0.volver.lock().unwrap().push((b, c, cuando));
+        Ok(())
+    }
+}
 
 #[async_trait]
 impl EnviadorDeAvisos for Falso {
@@ -172,8 +189,8 @@ async fn preparar(opciones: PgConnectOptions) -> Prueba {
         Arc::new(RelojSistema),
     ));
     let del_equipo = Arc::new(AvisosEquipo::new(
-        identidades,
-        Arc::new(RepositorioPostgres::new(miembros)),
+        identidades.clone(),
+        Arc::new(RepositorioPostgres::new(miembros.clone())),
     ));
     let publico = PgPool::connect_with(
         opciones
@@ -185,20 +202,42 @@ async fn preparar(opciones: PgConnectOptions) -> Prueba {
     let repositorio = Arc::new(RepositorioPublico::new(publico));
     let firma = Arc::new(FirmaHmac::new("secreto-de-prueba-de-32-caracteres!!").unwrap());
     let fuera = Arc::new(Fuera::default());
-    let avisos = Arc::new(Avisos::new(
+    let negocio = Arc::new(AvisosDeNegocio::new(
+        identidades,
+        Arc::new(RepositorioPostgres::new(miembros)),
         repositorio.clone(),
         Arc::new(Falso(fuera.clone())),
         Arc::new(Falso(fuera.clone())),
-        firma.clone(),
         Arc::new(RelojSistema),
     ));
+    let avisos = Arc::new(
+        Avisos::new(
+            repositorio.clone(),
+            Arc::new(Falso(fuera.clone())),
+            Arc::new(Falso(fuera.clone())),
+            firma.clone(),
+            Arc::new(RelojSistema),
+        )
+        .con_prueba(negocio)
+        .con_volver(
+            repositorio.clone(),
+            Arc::new(Volver::new(
+                repositorio.clone(),
+                repositorio.clone(),
+                Arc::new(Falso(fuera.clone())),
+                Arc::new(Falso(fuera.clone())),
+                Arc::new(RelojSistema),
+            )),
+        ),
+    );
     let reservas = Arc::new(
         Reservas::new(
             repositorio.clone(),
             Arc::new(Humano),
             Arc::new(RelojSistema),
         )
-        .con_avisos(avisos.clone()),
+        .con_avisos(avisos.clone())
+        .con_volver(repositorio.clone()),
     );
     let enlaces = Arc::new(
         Enlaces::new(repositorio, firma, Arc::new(RelojSistema)).con_avisos(avisos.clone()),
@@ -425,4 +464,152 @@ async fn el_equipo_activa_y_se_entera_de_reservas_y_cancelaciones(
 
     let (estado, _) = pedir(&p.app, Method::DELETE, &p.equipo, &ana, Some(cuerpo)).await;
     assert_eq!(estado, StatusCode::NO_CONTENT);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_fin_de_prueba_llega_solo_con_la_firma_de_la_cola(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let dueno = PgPool::connect_with(opciones.clone()).await.unwrap();
+    let p = preparar(opciones).await;
+    let barberia = id(
+        &dueno,
+        "UPDATE barberia SET en_prueba = true RETURNING id".into(),
+    )
+    .await;
+    sqlx::raw_sql(AssertSqlSafe(format!(
+        "WITH u AS (INSERT INTO usuario (correo) VALUES ('ana@b.co') RETURNING id),
+              m AS (UPDATE membresia SET usuario_id = u.id FROM u RETURNING membresia.usuario_id)
+         INSERT INTO suscripcion_aviso (barberia_id, usuario_id, token)
+         SELECT '{barberia}', usuario_id, '{TOKEN}' FROM m"
+    )))
+    .execute(&dueno)
+    .await
+    .unwrap();
+    let hasta: i32 = sqlx::query_scalar("SELECT paga_hasta - DATE '1970-01-01' FROM barberia")
+        .fetch_one(&dueno)
+        .await
+        .unwrap();
+    let tarea = json!({ "barberia": barberia, "prueba_hasta": hasta });
+
+    let (estado, _) = pedir(&p.app, Method::POST, INTERNA, &[], Some(tarea.clone())).await;
+    assert_eq!(estado, StatusCode::FORBIDDEN);
+    let firmado = [("authorization", "Bearer de-google")];
+    let (estado, _) = pedir(&p.app, Method::POST, INTERNA, &firmado, Some(tarea)).await;
+    assert_eq!(estado, StatusCode::NO_CONTENT);
+    assert_eq!(*p.fuera.enviados.lock().unwrap(), [TOKEN]);
+
+    // Con otra fecha, la tarea quedó vieja: no sale nada.
+    let vieja = json!({ "barberia": barberia, "prueba_hasta": hasta - 1 });
+    pedir(&p.app, Method::POST, INTERNA, &firmado, Some(vieja)).await;
+    assert_eq!(p.fuera.enviados.lock().unwrap().len(), 1);
+}
+
+const VOLVER: &str = "/v1/publico/cita/volver";
+
+async fn volver(p: &Prueba, cuerpo: Value) -> (StatusCode, Value) {
+    pedir(
+        &p.app,
+        Method::PUT,
+        VOLVER,
+        &[("x-codigo-cita", &p.codigo)],
+        Some(cuerpo),
+    )
+    .await
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn autorizar_que_le_recuerden_programa_una_revision(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let dueno = PgPool::connect_with(opciones.clone()).await.unwrap();
+    let p = preparar(opciones).await;
+    let codigo = [("x-codigo-cita", p.codigo.as_str())];
+
+    let (estado, antes) = pedir(&p.app, Method::GET, VOLVER, &codigo, None).await;
+    assert_eq!(estado, StatusCode::OK, "{antes}");
+    assert_eq!(
+        antes,
+        json!({"ofrece": true, "activo": false, "semanas": null})
+    );
+
+    let (estado, respuesta) =
+        volver(&p, json!({"activo": true, "semanas": 3, "token": TOKEN})).await;
+    assert_eq!(estado, StatusCode::OK, "{respuesta}");
+    assert!(respuesta["cita"].is_string());
+    let (_, ahora) = pedir(&p.app, Method::GET, VOLVER, &codigo, None).await;
+    assert_eq!(ahora, json!({"ofrece": true, "activo": true, "semanas": 3}));
+    let marcadas: i64 = sqlx::query_scalar("SELECT count(*) FROM suscripcion_aviso WHERE volver")
+        .fetch_one(&dueno)
+        .await
+        .unwrap();
+    assert_eq!(marcadas, 1);
+
+    // La cita es futura: la tarea es para revisar cuando termine.
+    let tareas = p.fuera.volver.lock().unwrap().clone();
+    assert_eq!(tareas.len(), 1);
+    let (barberia, ficha, cuando) = tareas[0];
+    let tarea = json!({"barberia": barberia, "volver": ficha, "cuando": cuando});
+    let (estado, _) = pedir(&p.app, Method::POST, INTERNA, &[], Some(tarea.clone())).await;
+    assert_eq!(estado, StatusCode::FORBIDDEN);
+    let google = [("authorization", "Bearer de-google")];
+    let (estado, _) = pedir(&p.app, Method::POST, INTERNA, &google, Some(tarea)).await;
+    assert_eq!(estado, StatusCode::NO_CONTENT);
+    assert!(p.fuera.enviados.lock().unwrap().is_empty());
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn la_casilla_al_reservar_deja_el_permiso(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let p = preparar(opciones).await;
+    let (_, portada) = pedir(
+        &p.app,
+        Method::GET,
+        "/v1/publico/barberias/el-corte",
+        &[],
+        None,
+    )
+    .await;
+    assert_eq!(portada["volver"], true);
+    let hoy = Fecha::desde_iso(portada["hoy"].as_str().unwrap()).unwrap();
+    let cita = json!({"servicio": p.servicio, "barbero": null,
+                      "fecha": hoy.mas_dias(8).to_string(), "hora": "10:00",
+                      "nombre": "Mateo", "apellido": "Rojas", "celular": "300 000 0001",
+                      "autoriza": true, "turnstile": "ok", "volver": true});
+    let clave = Uuid::new_v4().to_string();
+    let (estado, creada) = pedir(
+        &p.app,
+        Method::POST,
+        "/v1/publico/barberias/el-corte/citas",
+        &[("idempotency-key", &clave)],
+        Some(cita),
+    )
+    .await;
+    assert!(estado.is_success(), "{creada}");
+    let codigo = [("x-codigo-cita", creada["codigo"].as_str().unwrap())];
+    let (_, respuesta) = pedir(&p.app, Method::GET, VOLVER, &codigo, None).await;
+    assert_eq!(respuesta["activo"], true);
+    assert_eq!(p.fuera.volver.lock().unwrap().len(), 1);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn volver_rechaza_y_tiene_limite(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let p = preparar(opciones).await;
+    let (estado, error) = volver(&p, json!({"activo": true, "semanas": 9})).await;
+    assert_eq!(estado, StatusCode::UNPROCESSABLE_ENTITY, "{error}");
+    let (estado, _) = pedir(
+        &p.app,
+        Method::GET,
+        VOLVER,
+        &[("x-codigo-cita", "otro")],
+        None,
+    )
+    .await;
+    assert_eq!(estado, StatusCode::NOT_FOUND);
+    for _ in 0..9 {
+        volver(&p, json!({"activo": false})).await;
+    }
+    let (estado, _) = volver(&p, json!({"activo": false})).await;
+    assert_eq!(estado, StatusCode::TOO_MANY_REQUESTS);
 }

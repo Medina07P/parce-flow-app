@@ -1,14 +1,10 @@
+import { iniciales } from '../features/equipo/iniciales';
+
 /** Las dos primeras iniciales del nombre, como la tabla de destino de una chiva. */
 export function Iniciales({ nombre }: { nombre: string }) {
   const palabras = nombre.trim().split(/\s+/);
   const ultima = palabras[palabras.length - 1];
-  const texto = /^\d+$/.test(ultima)
-    ? ultima.slice(0, 2)
-    : palabras
-        .slice(0, 2)
-        .map((palabra) => palabra[0])
-        .join('')
-        .toUpperCase();
+  const texto = /^\d+$/.test(ultima) ? ultima.slice(0, 2) : iniciales(nombre);
   return (
     <span
       aria-hidden="true"

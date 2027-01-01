@@ -48,6 +48,7 @@ export function PorSubir({ barberia, slug }: { barberia: string; slug: string })
             </b>
             {`, ${tituloDia(p.cita.fecha, hoyLocal())}, ${hora12(p.cita.hora)}`}
             {p.tipo === 'estado' && ` · ${QUE[p.hacia]}`}
+            {p.tipo === 'pago' && ' · Medio de pago'}
           </p>
           <p>{MOTIVOS[p.rechazo!.codigo] ?? 'No se pudo guardar.'}</p>
           {p.tipo === 'crear' && (

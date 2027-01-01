@@ -1,6 +1,7 @@
 import { enlaceCita } from '../../api/enlace';
 import type { CitaAgenda } from '../../api/tipos';
 import { enlaceE164 } from '../../api/whatsapp';
+import { premioEnPalabras } from '../fidelidad/textos';
 import { hora12 } from '../horario/horas';
 import { fechaLarga } from '../reserva/textos';
 import { otroDia } from './textos';
@@ -64,4 +65,12 @@ export function mensajeCalificacion(cita: CitaAgenda, barberia: string, barbero:
   if (!cita.celular || !cita.codigo) return null;
   const texto = `Hola ${cita.nombre}, gracias por venir a ${barberia}. ¿Cómo te fue con ${barbero}? Califica aquí: ${enlaceCita(cita.codigo)}`;
   return { etiqueta: 'Pedir calificación', enlace: enlaceE164(cita.celular, texto) };
+}
+
+/** Avisa que completó la tarjeta (spec 17). El enlace muestra su avance. */
+export function mensajePremio(cita: CitaAgenda, barberia: string, descuento: number) {
+  if (!cita.celular) return null;
+  const texto = `Hola ${cita.nombre}, completaste tu tarjeta en ${barberia}: tienes ${premioEnPalabras(descuento)} en tu próxima visita.`;
+  const enlace = cita.codigo ? `\n\nMíralo aquí: ${enlaceCita(cita.codigo)}` : '';
+  return enlaceE164(cita.celular, texto + enlace);
 }
