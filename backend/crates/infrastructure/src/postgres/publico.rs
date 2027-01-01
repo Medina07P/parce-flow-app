@@ -498,6 +498,17 @@ impl RepositorioReservas for RepositorioPublico {
             Err(e) => return Err(fallo(e)),
         };
         guardar_servicios(&mut tx, local.id, cita.id, &n.servicios).await?;
+        if let Some((dia, mes)) = n.cumple {
+            sqlx::query!(
+                r#"SELECT anotar_cumple($1, $2, $3)::text AS "hecho""#,
+                cita.id,
+                i16::from(dia),
+                i16::from(mes)
+            )
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(fallo)?;
+        }
         let detalle = format!(r#"{{"id":"{}"}}"#, cita.id);
         sqlx::query!(
             "INSERT INTO auditoria (barberia_id, accion, detalle)

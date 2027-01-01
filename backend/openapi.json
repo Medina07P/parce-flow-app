@@ -1425,6 +1425,84 @@
         }
       }
     },
+    "/v1/barberias/{id}/citas/{cita}/cortesia": {
+      "post": {
+        "tags": [
+          "fidelidad"
+        ],
+        "operationId": "aplicar_cortesia",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cita",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FidelidadCitaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "fidelidad"
+        ],
+        "operationId": "quitar_cortesia",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cita",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FidelidadCitaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/citas/{cita}/estado": {
       "post": {
         "tags": [
@@ -1859,6 +1937,56 @@
         }
       }
     },
+    "/v1/barberias/{id}/clientes/{cliente}/cumple": {
+      "put": {
+        "tags": [
+          "fidelidad"
+        ],
+        "operationId": "guardar_cumple",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cliente",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CumplePeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FidelidadClienteRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/clientes/{cliente}/fidelidad": {
       "get": {
         "tags": [
@@ -1942,6 +2070,40 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/NotaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/cumpleanos": {
+      "get": {
+        "tags": [
+          "fidelidad"
+        ],
+        "operationId": "cumpleanos",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CumpleaneroDato"
+                  }
                 }
               }
             }
@@ -4458,6 +4620,16 @@
           "celular": {
             "type": "string"
           },
+          "cumple": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CumpleDato"
+              }
+            ]
+          },
           "fecha": {
             "type": "string"
           },
@@ -4661,6 +4833,25 @@
           }
         }
       },
+      "CortesiaDato": {
+        "type": "object",
+        "properties": {
+          "descuento": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "texto": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "CuentaPeticion": {
         "type": "object",
         "required": [
@@ -4694,6 +4885,118 @@
           },
           "nombre": {
             "type": "string"
+          }
+        }
+      },
+      "CumpleCitaDato": {
+        "type": "object",
+        "required": [
+          "aplicado"
+        ],
+        "properties": {
+          "aplicado": {
+            "type": "boolean"
+          },
+          "descuento": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "texto": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "valor": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "CumpleDato": {
+        "type": "object",
+        "required": [
+          "dia",
+          "mes"
+        ],
+        "properties": {
+          "dia": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "mes": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "CumplePeticion": {
+        "type": "object",
+        "properties": {
+          "cumple": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CumpleDato"
+              }
+            ]
+          }
+        }
+      },
+      "CumpleaneroDato": {
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "apellido",
+          "celular",
+          "hasta",
+          "entregada"
+        ],
+        "properties": {
+          "apellido": {
+            "type": "string"
+          },
+          "celular": {
+            "type": "string"
+          },
+          "descuento": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "entregada": {
+            "type": "boolean"
+          },
+          "hasta": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "texto": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -5173,6 +5476,16 @@
             "format": "int32",
             "minimum": 0
           },
+          "cumple": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CumpleCitaDato"
+              }
+            ]
+          },
           "ganado": {
             "type": [
               "integer",
@@ -5205,7 +5518,8 @@
           "activo",
           "sellos",
           "cortes",
-          "premios"
+          "premios",
+          "pide_cumple"
         ],
         "properties": {
           "activo": {
@@ -5215,6 +5529,19 @@
             "type": "integer",
             "format": "int32",
             "minimum": 0
+          },
+          "cumple": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CumpleDato"
+              }
+            ]
+          },
+          "pide_cumple": {
+            "type": "boolean"
           },
           "premios": {
             "type": "array",
@@ -6130,6 +6457,16 @@
               "$ref": "#/components/schemas/BarberoOfrecido"
             }
           },
+          "cumple": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CortesiaDato"
+              }
+            ]
+          },
           "descripcion": {
             "type": "string"
           },
@@ -6247,17 +6584,29 @@
       "PremioClienteRespuesta": {
         "type": "object",
         "required": [
-          "descuento",
+          "cumple",
           "ganado"
         ],
         "properties": {
+          "cumple": {
+            "type": "boolean"
+          },
           "descuento": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "format": "int32",
             "minimum": 0
           },
           "ganado": {
             "type": "string"
+          },
+          "texto": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "usado": {
             "type": [
@@ -6283,6 +6632,16 @@
             "type": "integer",
             "format": "int32",
             "minimum": 0
+          },
+          "cumple": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CortesiaDato"
+              }
+            ]
           },
           "descuento": {
             "type": "integer",

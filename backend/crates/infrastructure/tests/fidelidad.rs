@@ -376,9 +376,7 @@ async fn la_ventana_del_cumple(_grupo: PgPoolOptions, opciones: PgConnectOptions
     ] {
         let ano: Option<i32> = valor(
             &l.pool,
-            format!(
-                "SELECT cumple_ano({dia}::smallint, {mes}::smallint, '{anotado}', '{fecha}')"
-            ),
+            format!("SELECT cumple_ano({dia}::smallint, {mes}::smallint, '{anotado}', '{fecha}')"),
         )
         .await;
         assert_eq!(ano, esperado, "{dia}/{mes} en {fecha}");
@@ -450,7 +448,11 @@ async fn dos_descuentos_no_pero_el_texto_si_acompana(
     )
     .await;
     assert_eq!(l.premio("aplicar_cortesia", cita).await, "hecho");
-    assert_eq!(l.precio(cita).await, 10000, "queda solo el 50 % de fidelidad");
+    assert_eq!(
+        l.precio(cita).await,
+        10000,
+        "queda solo el 50 % de fidelidad"
+    );
     assert_eq!(l.premio("quitar_premio", cita).await, "hecho");
     let quedan: i64 = valor(
         &l.pool,
@@ -483,12 +485,23 @@ async fn el_cliente_no_reemplaza_la_fecha_y_la_lista_es_de_su_barberia(
     assert_eq!(valor::<Option<i16>>(&l.pool, dia()).await, Some(5));
 
     // El dueño corrige; la misma fecha no reinicia los 7 días.
-    hacer(&l.pool, "SELECT set_config('app.dueno', 'si', false)".into()).await;
+    hacer(
+        &l.pool,
+        "SELECT set_config('app.dueno', 'si', false)".into(),
+    )
+    .await;
     let guardar = |d: &str, m: &str| format!("SELECT guardar_cumple('{c}', {d}, {m})");
     let hoy_dia = "extract(day FROM now() AT TIME ZONE 'America/Bogota')::smallint";
     let hoy_mes = "extract(month FROM now() AT TIME ZONE 'America/Bogota')::smallint";
-    assert_eq!(valor::<String>(&l.pool, guardar(hoy_dia, hoy_mes)).await, "hecho");
-    hacer(&l.pool, "UPDATE cliente SET cumple_en = '2026-01-01'".into()).await;
+    assert_eq!(
+        valor::<String>(&l.pool, guardar(hoy_dia, hoy_mes)).await,
+        "hecho"
+    );
+    hacer(
+        &l.pool,
+        "UPDATE cliente SET cumple_en = '2026-01-01'".into(),
+    )
+    .await;
     hacer(&l.pool, guardar(hoy_dia, hoy_mes)).await;
     let cuantos = || "SELECT count(*) FROM cumpleanos_de_semana()".to_string();
     assert_eq!(valor::<i64>(&l.pool, cuantos()).await, 1);
@@ -499,7 +512,11 @@ async fn el_cliente_no_reemplaza_la_fecha_y_la_lista_es_de_su_barberia(
     )
     .await;
     assert_eq!(valor::<i64>(&l.pool, cuantos()).await, 0);
-    hacer(&l.pool, format!("SELECT set_config('app.barberia_id', '{b}', false)")).await;
+    hacer(
+        &l.pool,
+        format!("SELECT set_config('app.barberia_id', '{b}', false)"),
+    )
+    .await;
     hacer(&l.pool, guardar("NULL", "NULL")).await;
     assert_eq!(valor::<i64>(&l.pool, cuantos()).await, 0);
 }

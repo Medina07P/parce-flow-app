@@ -51,8 +51,8 @@ pub use enlace::{
     VistaEnlace,
 };
 pub use fidelidad::{
-    Fidelidad, FidelidadDeCita, FidelidadDeCliente, PremioDeCliente, RepositorioFidelidad,
-    ResultadoPremio,
+    Beneficio, Configuracion, CumpleDeCita, Cumpleanero, Fidelidad, FidelidadDeCita,
+    FidelidadDeCliente, PremioDeCliente, RepositorioFidelidad, ResultadoPremio,
 };
 pub use fidelidad_publica::{Anuncio, Avance, FidelidadPublica};
 pub use identidad::{ErrorAcceso, Identidades, Miembro, Panel, Yo};

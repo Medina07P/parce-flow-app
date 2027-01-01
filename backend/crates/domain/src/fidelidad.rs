@@ -44,10 +44,7 @@ pub enum Cortesia {
 }
 
 /// El error dice qué campo no sirve.
-pub fn leer_cortesia(
-    descuento: Option<u8>,
-    texto: Option<&str>,
-) -> Result<Cortesia, &'static str> {
+pub fn leer_cortesia(descuento: Option<u8>, texto: Option<&str>) -> Result<Cortesia, &'static str> {
     match (descuento, texto) {
         (Some(d), None) if (1..=100).contains(&d) => Ok(Cortesia::Descuento(d)),
         (_, None) => Err("descuento"),

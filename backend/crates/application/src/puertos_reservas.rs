@@ -104,6 +104,8 @@ pub struct NuevaCita {
     pub celular: String,
     pub nota: String,
     pub autorizacion: &'static str,
+    /// (día, mes).
+    pub cumple: Option<(u8, u8)>,
 }
 
 /// Lo que se le muestra a quien reservó. Sin nombre: el rol público no puede leerlo.

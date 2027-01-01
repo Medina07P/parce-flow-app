@@ -1,6 +1,7 @@
 //! Lo que de la fidelidad puede ver quien no tiene sesión de equipo (spec 17, §6).
 
 use async_trait::async_trait;
+use domain::Cortesia;
 use uuid::Uuid;
 
 use crate::ErrorRepositorio;
@@ -23,6 +24,9 @@ pub struct Avance {
 pub trait FidelidadPublica: Send + Sync {
     /// `None` con el programa apagado.
     async fn anuncio(&self, barberia: Uuid) -> Result<Option<Anuncio>, ErrorRepositorio>;
+
+    /// `None` sin cortesía de cumpleaños.
+    async fn cortesia(&self, barberia: Uuid) -> Result<Option<Cortesia>, ErrorRepositorio>;
 
     /// `None` si la cita no está atendida.
     async fn avance(&self, barberia: Uuid, cita: Uuid) -> Result<Option<Avance>, ErrorRepositorio>;

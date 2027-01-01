@@ -662,7 +662,7 @@ async fn el_premio_se_gana_se_aplica_y_se_quita(_grupo: PgPoolOptions, opciones:
 
     let ruta = format!("{}/fidelidad", p.mia);
     let programa = json!({"activo": true, "cortes": 2, "descuento": 100,
-                          "reinicio_meses": null, "servicios": [servicio]});
+                          "reinicio_meses": null, "servicios": [servicio], "cumple": null});
     let (estado, _) = pedir(&p.app, Method::PUT, &ruta, SANTI, programa.clone()).await;
     assert_eq!(estado, StatusCode::FORBIDDEN);
     let mut malo = programa.clone();

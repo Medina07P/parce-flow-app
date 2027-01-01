@@ -120,6 +120,7 @@ impl Base {
             celular: celular.into(),
             nota: "puerta azul".into(),
             autorizacion: "v1",
+            cumple: None,
         }
     }
 

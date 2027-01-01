@@ -20,7 +20,7 @@ use uuid::Uuid;
 use crate::admin::{Clave, Cuerpo};
 use crate::enlace::{self, EnlaceRespuesta};
 use crate::errores::ErrorApi;
-use crate::fidelidad::AnuncioFidelidadDato;
+use crate::fidelidad::{AnuncioFidelidadDato, CortesiaDato, CumpleDato};
 use crate::limite::Limitador;
 use crate::portafolio::PublicacionDato;
 
@@ -209,6 +209,7 @@ pub struct PortadaRespuesta {
     hoy: String,
     recibe_reservas: bool,
     fidelidad: Option<AnuncioFidelidadDato>,
+    cumple: Option<CortesiaDato>,
     servicios: Vec<ServicioOfrecido>,
     barberos: Vec<BarberoOfrecido>,
     descripcion: String,
@@ -247,6 +248,7 @@ impl From<Portada> for PortadaRespuesta {
             hoy: p.hoy.to_string(),
             recibe_reservas: p.recibe_reservas,
             fidelidad: p.fidelidad.map(Into::into),
+            cumple: p.cumple.map(Into::into),
             servicios: p
                 .oferta
                 .servicios
@@ -319,6 +321,8 @@ pub struct CitaPeticion {
     autoriza: bool,
     /// Comprobante de Turnstile.
     turnstile: String,
+    #[serde(default)]
+    cumple: Option<CumpleDato>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -422,6 +426,7 @@ pub async fn crear_cita(
         nota: c.nota,
         autoriza: c.autoriza,
         comprobante: c.turnstile,
+        cumple: c.cumple.map(|d| (d.dia, d.mes)),
     };
     let cita = p.casos.reservar(&slug, &ip, solicitud).await?;
     let codigo = p.enlaces.codigo(cita.barberia_id, cita.id);

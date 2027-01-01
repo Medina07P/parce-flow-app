@@ -246,6 +246,7 @@ fn solicitud() -> SolicitudCita {
         nota: String::new(),
         autoriza: true,
         comprobante: "ok".into(),
+        cumple: None,
     }
 }
 
@@ -817,4 +818,12 @@ async fn el_cambio_avisa_al_equipo_y_solo_reprograma_si_cambia_la_hora() {
         barbero: SANTI,
     };
     assert_eq!(*oido.equipo.lock().unwrap(), [antes, antes]);
+}
+
+#[tokio::test]
+async fn un_cumple_que_no_existe_no_pasa() {
+    let m = mundo(Repo::default());
+    let mut s = solicitud();
+    s.cumple = Some((30, 2));
+    assert_eq!(campo(m.reservar(s).await), "cumple");
 }

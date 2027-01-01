@@ -3,9 +3,9 @@
 use std::sync::Arc;
 
 use domain::{
-    Consulta, EstadoBarberia, Fecha, Libre, candidatos, fecha_reservable, franjas_libres,
-    leer_celular, leer_hora, nombre_valido, nota_valida, servicios_elegidos_validos,
-    total_de_servicios, union_de_horas,
+    Consulta, Cortesia, EstadoBarberia, Fecha, Libre, candidatos, cumple_valido, fecha_reservable,
+    franjas_libres, leer_celular, leer_hora, nombre_valido, nota_valida,
+    servicios_elegidos_validos, total_de_servicios, union_de_horas,
 };
 use uuid::Uuid;
 
@@ -22,7 +22,7 @@ mod cambio;
 pub use cambio::{HorarioVisto, SolicitudCambio};
 
 /// Versión del texto de autorización que acepta el cliente.
-pub const AUTORIZACION_VERSION: &str = "2026-12-31.3";
+pub const AUTORIZACION_VERSION: &str = "2026-12-31.4";
 
 /// Lo que ve el cliente al abrir el enlace.
 pub struct Portada {
@@ -33,6 +33,8 @@ pub struct Portada {
     pub oferta: Oferta,
     /// El programa, si está encendido y se puede reservar.
     pub fidelidad: Option<Anuncio>,
+    /// La cortesía de cumpleaños, si la hay y se puede reservar.
+    pub cumple: Option<Cortesia>,
 }
 
 pub struct SolicitudCita {
@@ -49,6 +51,8 @@ pub struct SolicitudCita {
     pub nota: String,
     pub autoriza: bool,
     pub comprobante: String,
+    /// (día, mes).
+    pub cumple: Option<(u8, u8)>,
 }
 
 pub struct Reservas {
@@ -123,7 +127,12 @@ impl Reservas {
             Some(f) if recibe_reservas => f.anuncio(local.id).await?,
             _ => None,
         };
+        let cumple = match &self.fidelidad {
+            Some(f) if recibe_reservas => f.cortesia(local.id).await?,
+            _ => None,
+        };
         Ok(Portada {
+            cumple,
             fidelidad,
             hoy: self.reloj.hoy(&local.zona_horaria),
             recibe_reservas,
@@ -219,6 +228,9 @@ impl Reservas {
         let apellido = nombre_valido(&s.apellido).ok_or(ErrorAcceso::DatoNoValido("apellido"))?;
         let celular = leer_celular(&s.celular).ok_or(ErrorAcceso::DatoNoValido("celular"))?;
         let nota = nota_valida(&s.nota).ok_or(ErrorAcceso::DatoNoValido("nota"))?;
+        if s.cumple.is_some_and(|(dia, mes)| !cumple_valido(dia, mes)) {
+            return Err(ErrorAcceso::DatoNoValido("cumple"));
+        }
         let fecha = leer_fecha(&s.fecha)?;
         let inicio = leer_hora(&s.hora).ok_or(ErrorAcceso::DatoNoValido("hora"))?;
         let pedido = self.pedido(&local, &s.servicios, s.barbero).await?;
@@ -246,6 +258,7 @@ impl Reservas {
                 celular: celular.clone(),
                 nota: nota.to_owned(),
                 autorizacion: AUTORIZACION_VERSION,
+                cumple: s.cumple,
             };
             match self.repositorio.crear(&local, &nueva).await? {
                 AltaDeCita::Creada(cita) => {
