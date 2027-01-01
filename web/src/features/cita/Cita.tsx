@@ -20,6 +20,7 @@ import { Encabezado } from '../reserva/Encabezado';
 import { fechaLarga, pesos } from '../reserva/textos';
 import { usePublico } from '../reserva/usePublico';
 import { AvisarCita } from './AvisarCita';
+import { RecordarVolver } from './RecordarVolver';
 import { CambiarHora } from './CambiarHora';
 import { Calificar } from './Calificar';
 
@@ -300,6 +301,7 @@ function Vista({
           Reservar otra cita
         </Link>
       )}
+      <RecordarVolver codigo={codigo} />
       {/* Al final: no compite con confirmar. Las que ya pasaron entran al historial. */}
       <BotonGuardar codigo={codigo} />
       {preguntando && (

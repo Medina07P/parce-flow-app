@@ -312,6 +312,7 @@ function Recorrido({
           campo={error?.campo}
           intento={intento}
           alTener={alTener}
+          ofreceVolver={portada.volver}
           cortesia={portada.cumple ? cortesiaEnPalabras(portada.cumple) : undefined}
         />
       )}

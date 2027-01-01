@@ -1109,6 +1109,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/publico/cita/volver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ver_volver"];
+        put: operations["cambiar_volver"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/registro": {
         parameters: {
             query?: never;
@@ -1422,6 +1438,7 @@ export interface components {
             servicios?: string[];
             /** @description Comprobante de Turnstile. */
             turnstile: string;
+            volver?: boolean;
         };
         CitaRespuesta: {
             barbero: string;
@@ -1680,6 +1697,8 @@ export interface components {
             total: number;
         };
         MiBarberiaRespuesta: {
+            /** @description El de su cita guardada más reciente. */
+            codigo: string;
             favorita: boolean;
             fidelidad?: null | components["schemas"]["AvanceDato"];
             /** Format: uuid */
@@ -1915,6 +1934,8 @@ export interface components {
             recibe_reservas: boolean;
             servicios: components["schemas"]["ServicioOfrecido"][];
             tiktok?: string | null;
+            /** @description Se ofrece «Avísame cuando me toque volver». */
+            volver: boolean;
             whatsapp?: string | null;
             youtube?: string | null;
         };
@@ -2066,6 +2087,23 @@ export interface components {
             estado: components["schemas"]["EstadoCitaCodigo"];
             fecha: string;
             hora: string;
+        };
+        VolverPeticion: {
+            activo: boolean;
+            /** Format: int32 */
+            semanas?: number | null;
+            /** @description El de Firebase, si en este celular dio permiso de notificaciones. */
+            token?: string | null;
+        };
+        VolverRespuesta: {
+            activo: boolean;
+            /** @description La barbería tiene los recordatorios encendidos. */
+            ofrece: boolean;
+            /**
+             * Format: int32
+             * @description Sin valor, en automático.
+             */
+            semanas?: number | null;
         };
         YoRespuesta: {
             barberias: components["schemas"]["BarberiaResumen"][];
@@ -4306,6 +4344,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EnlaceRespuesta"];
+                };
+            };
+        };
+    };
+    ver_volver: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Codigo-Cita": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VolverRespuesta"];
+                };
+            };
+        };
+    };
+    cambiar_volver: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Codigo-Cita": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VolverPeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvisosRespuesta"];
                 };
             };
         };

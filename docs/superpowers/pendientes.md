@@ -51,7 +51,7 @@ Se lanza la aplicación completa, con un solo pull request cuando todo esté int
 | Cambiar la hora desde el enlace de la cita, varios servicios en una cita e inasistencias visibles en la ficha y al agendar | [Investigación](2026-12-31-investigacion-mejoras.md) |
 | Fidelidad y cumpleaños. Tandas 1 (programa, sellos y premio), 2 (lo que ve el cliente, push y WhatsApp) y 3 (cumpleaños) programadas y probadas en local. Sin probar: el push en Android e iPhone instalado, `/mi` con una cuenta de cliente, aplicar el premio con una cuenta de barbero, en celular (incluida la tanda 3), el cumpleaños con una cuenta de barbero y el descuento parcial en una cita de varios servicios. Que un abogado revise la política y la lectura de la Ley 2300. Quien aceptó avisos de premios no puede quitarlos desde el enlace cuando la cita ya pasó: solo bloqueando las notificaciones | [Spec 17](specs/2026-12-31-17-fidelidad-design.md) |
 | Caja y comisiones por barbero | Spec nuevo, con el spec 11. Conviene preguntar antes a 3 a 5 barberos |
-| Recordatorios para volver | Spec 18, diseñado; falta plan y código |
+| Recordatorios para volver | Spec 18, tanda 1 programada (permiso, cálculo y push). Falta probar el push en Android y en un iPhone instalado, y la tanda 2 («Por invitar», WhatsApp, interruptor y medición). Usa la misma cola de tareas: publicar no pide configuración nueva |
 | Abono para reservar, WhatsApp automático, lista de espera y botón «Reservar» de Google. El 2026-12-31 el usuario confirmó que el WhatsApp automático (API de Meta, con costo por mensaje) queda para después: en el spec 17 solo van los avisos gratis | Más adelante, sin fecha |
 
 ## Después del MVP

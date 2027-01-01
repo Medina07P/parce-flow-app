@@ -1,7 +1,7 @@
 import { Contacto, Lista, Seccion } from '../legal/partes';
 
 // La misma versión que la API guarda con cada autorización (AUTORIZACION_VERSION).
-const VERSION = '2026-12-31.4';
+const VERSION = '2026-12-31.5';
 
 export function Privacidad() {
   return (
@@ -45,6 +45,11 @@ export function Privacidad() {
             cumpleaños (sin el año), para darle la cortesía de la barbería.
           </li>
           <li>
+            <b>Si autorizas que te recuerden volver:</b> se calcula cada cuánto vas a partir de tus
+            citas en esa barbería, o se usa la frecuencia que elijas, para avisarte por
+            notificación o WhatsApp. Puedes apagarlo cuando quieras en el enlace de tu cita.
+          </li>
+          <li>
             <b>De tu cuenta de cliente:</b> nombre, correo, celular si lo pones y las citas que
             guardes y tus barberías favoritas, para mostrarte tu historial. Si quieres, también tu foto,
             hasta 3 fotos de cómo te gusta el corte y una nota. Si «Mostrar a mi barbería» está
@@ -62,8 +67,8 @@ export function Privacidad() {
           </li>
           <li>
             <b>Si activas los avisos:</b> un identificador de tu dispositivo, para avisarte. Los
-            avisos pasan por los servidores de Google. Si además aceptas los avisos de premios, se
-            conserva hasta un año después de la cita.
+            avisos pasan por los servidores de Google. Si además aceptas los avisos de premios o el
+            recordatorio para volver, se conserva hasta un año después de la cita.
           </li>
           <li>
             <b>Datos técnicos,</b> como la dirección IP, para proteger el servicio de abusos. Se
@@ -72,7 +77,8 @@ export function Privacidad() {
         </Lista>
         <p>
           No pedimos documentos de identidad, datos de salud ni datos de tarjetas, así que no los
-          escribas en las notas. No vendemos tus datos ni los usamos para publicidad. Las reservas
+          escribas en las notas. No vendemos tus datos ni los usamos para publicidad de terceros; solo te invitamos a
+          volver si lo autorizas. Las reservas
           de menores de edad las debe hacer su madre, padre o acudiente.
         </p>
       </Seccion>

@@ -1,6 +1,9 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { apiFalsa, authFalsa, montar } from '../../pruebas/montar';
+
+// Tiene sus propias pruebas; aquí solo estorbaría al contar las llamadas.
+vi.mock('./RecordarVolver', () => ({ RecordarVolver: () => null }));
 
 const RUTA = '/v1/publico/cita';
 const CITA = {

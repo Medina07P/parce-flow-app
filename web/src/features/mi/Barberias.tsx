@@ -5,6 +5,7 @@ import { pedir } from '../../api/cliente';
 import type { MiBarberia } from '../../api/tipos';
 import { Estrella } from '../../componentes/Estrellas';
 import { useSesion } from '../../sesion/contexto';
+import { RecordarVolver } from '../cita/RecordarVolver';
 import { MiTarjeta } from '../fidelidad/MiTarjeta';
 import { fechaLarga } from '../reserva/textos';
 import { NO_SE_PUDO } from './CrearPerfil';
@@ -78,6 +79,7 @@ export function Barberias() {
                   {promedio.format(b.promedio)} que le diste
                 </p>
               )}
+              <RecordarVolver codigo={b.codigo} />
               <Link
                 className="boton"
                 to={`/b/${b.slug}${b.servicios?.length ? `?servicios=${b.servicios.join(',')}` : ''}`}

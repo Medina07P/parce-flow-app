@@ -10,6 +10,7 @@ export interface DatosCliente {
   nota: string;
   autoriza: boolean;
   cumple: Cumple | null;
+  volver: boolean;
 }
 
 export const SIN_DATOS: DatosCliente = {
@@ -19,6 +20,7 @@ export const SIN_DATOS: DatosCliente = {
   nota: '',
   autoriza: false,
   cumple: null,
+  volver: false,
 };
 
 export function PasoDatos({
@@ -29,6 +31,7 @@ export function PasoDatos({
   intento,
   alTener,
   cortesia,
+  ofreceVolver,
 }: {
   barberia: string;
   datos: DatosCliente;
@@ -39,6 +42,8 @@ export function PasoDatos({
   alTener: (comprobante: string) => void;
   /** Lo que da la barbería por cumpleaños. */
   cortesia?: string;
+  /** La barbería tiene los recordatorios encendidos. */
+  ofreceVolver?: boolean;
 }) {
   const texto = (nombre: 'nombre' | 'apellido' | 'celular') => ({
     className: 'campo mt-1 aria-invalid:border-peligro',
@@ -98,6 +103,22 @@ export function PasoDatos({
             </p>
             <CampoCumple valor={datos.cumple} cambiar={(cumple) => cambiar({ cumple })} />
           </fieldset>
+        )}
+        {ofreceVolver && (
+          <label className="flex min-h-11 cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-6 shrink-0 accent-acento"
+              checked={datos.volver}
+              onChange={(e) => cambiar({ volver: e.target.checked })}
+            />
+            <span>
+              Avísame cuando me toque volver
+              <span className="block text-sm text-suave">
+                La barbería puede escribirte por notificación o WhatsApp.
+              </span>
+            </span>
+          </label>
         )}
         <label className="flex min-h-11 cursor-pointer items-start gap-3">
           <input

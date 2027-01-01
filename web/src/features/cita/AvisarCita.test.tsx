@@ -7,6 +7,9 @@ import { Tiquete } from '../reserva/Tiquete';
 import { AvisarCita } from './AvisarCita';
 import { ProveedorSesion } from '../../sesion/contexto';
 
+// Tiene sus propias pruebas; aquí solo estorbaría al contar las llamadas.
+vi.mock('./RecordarVolver', () => ({ RecordarVolver: () => null }));
+
 vi.mock('../../api/avisos', () => ({
   soporte: vi.fn(),
   permisoBloqueado: vi.fn(),

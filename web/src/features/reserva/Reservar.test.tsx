@@ -149,6 +149,7 @@ test('reserva y muestra la cita', async () => {
     nota: '',
     autoriza: true,
     cumple: null,
+    volver: false,
     turnstile: 'ok',
   });
   const cabeceras = opciones!.headers as Record<string, string>;
@@ -422,4 +423,21 @@ test('«Cualquiera» se suelta si nadie hace la combinación', async () => {
   screen.getByRole('heading', { name: 'Día y hora' });
   marcar(/^Barba/);
   expect(screen.queryByRole('heading', { name: 'Día y hora' })).toBeNull();
+});
+
+test('la casilla para volver solo sale si la barbería la ofrece', async () => {
+  api();
+  montar('/b/el-corte', authFalsa(null));
+  await llenar();
+  expect(screen.queryByRole('checkbox', { name: /Avísame cuando me toque volver/ })).toBeNull();
+});
+
+test('marcada, viaja con la reserva', async () => {
+  const falsa = api({ [BASE]: [200, { ...PORTADA, volver: true }] });
+  montar('/b/el-corte', authFalsa(null));
+  await llenar();
+  marcar(/Avísame cuando me toque volver/);
+  confirmar();
+  await waitFor(() => expect(envios(falsa).length).toBe(1));
+  expect(JSON.parse(String(envios(falsa)[0][1]?.body)).volver).toBe(true);
 });

@@ -22,7 +22,7 @@ mod cambio;
 pub use cambio::{HorarioVisto, SolicitudCambio};
 
 /// Versión del texto de autorización que acepta el cliente.
-pub const AUTORIZACION_VERSION: &str = "2026-12-31.4";
+pub const AUTORIZACION_VERSION: &str = "2026-12-31.5";
 
 /// Lo que ve el cliente al abrir el enlace.
 pub struct Portada {
