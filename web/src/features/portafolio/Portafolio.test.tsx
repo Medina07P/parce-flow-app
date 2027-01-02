@@ -176,7 +176,18 @@ test('un enlace de otro sitio se explica', async () => {
   pulsar('Agregar video');
   escribirEnlace('https://vimeo.com/1');
   pulsar('Publicar video');
-  await screen.findByText('Ese enlace no es de YouTube, TikTok ni Instagram.');
+  await screen.findByText('Pega el enlace de un video de YouTube, TikTok, Instagram o Facebook, o de un archivo de Drive. No sirven perfiles ni carpetas.');
+});
+
+test('a Facebook le pide la portada de entrada; a Drive, no', async () => {
+  api({ [RUTA]: [200, album(0)] });
+  await abrir();
+  pulsar('Agregar video');
+  escribirEnlace('https://fb.watch/abc');
+  expect(screen.getByText(/Facebook no entrega la portada/)).toBeTruthy();
+  escribirEnlace('https://drive.google.com/file/d/abc/view');
+  expect(screen.queryByLabelText('Elegir portada')).toBeNull();
+  expect(screen.getByText(/cualquiera con el enlace/)).toBeTruthy();
 });
 
 test('quitar pide confirmar', async () => {

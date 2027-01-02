@@ -59,7 +59,8 @@ const CAMPOS: Record<string, string> = {
 
 const CODIGOS: Record<string, string> = {
   prueba_usada: 'Ese correo o ese celular ya usaron la prueba. Escríbenos al 301 451 8350.',
-  enlace_no_valido: 'Ese enlace no es de YouTube, TikTok ni Instagram.',
+  enlace_no_valido:
+    'Pega el enlace de un video de YouTube, TikTok, Instagram o Facebook, o de un archivo de Drive. No sirven perfiles ni carpetas.',
   portafolio_lleno: 'Tienes las 30 publicaciones. Quita una para subir otra.',
   permiso_de_imagen_requerido:
     'Confirma el permiso de las personas que aparecen para poder publicar.',
