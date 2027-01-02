@@ -220,6 +220,7 @@ const PANTALLAS: Pantalla[] = [
   { ruta: B, sinSesion: true, caso: 'dia-lleno', antes: diaLleno },
   { ruta: `${B}/con/maximiliano`, sinSesion: true },
   { ruta: `${B}/con/maximiliano?trabajo=t1`, sinSesion: true },
+  { ruta: `${B}/con/maximiliano?trabajo=t2`, sinSesion: true },
   { ruta: `${B}/barberos/b1/perfil/portafolio`, antes: agregarVideo },
   { ruta: `${B}/con/nadie`, sinSesion: true },
   { ruta: `${B}?barbero=maximiliano`, sinSesion: true },

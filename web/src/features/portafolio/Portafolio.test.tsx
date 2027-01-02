@@ -176,7 +176,7 @@ test('un enlace de otro sitio se explica', async () => {
   pulsar('Agregar video');
   escribirEnlace('https://vimeo.com/1');
   pulsar('Publicar video');
-  await screen.findByText('Pega el enlace de un video de YouTube, TikTok, Instagram o Facebook, o de un archivo de Drive. No sirven perfiles ni carpetas.');
+  await screen.findByText('Pega un enlace que empiece por https://. De YouTube, TikTok, Instagram, Facebook o Drive, el de un video o archivo, no el de un perfil o una carpeta.');
 });
 
 test('a Facebook le pide la portada de entrada; a Drive, no', async () => {

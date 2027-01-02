@@ -230,3 +230,42 @@ test('deslizar hacia los lados pasa de pieza; hacia abajo, no', async () => {
   deslizar(80, 10);
   expect(screen.getByText('1 de 2')).toBeTruthy();
 });
+
+test('un archivo de video se ve en su reproductor, sin iframe', async () => {
+  const archivo = {
+    ...VIDEO,
+    red: 'web',
+    enlace: 'https://videos.ejemplo.com/a.mp4',
+    reproductor: 'https://videos.ejemplo.com/a.mp4',
+    archivo: true,
+  };
+  apiFalsa({ [BASE]: [200, PORTADA], [TRABAJOS]: [200, { publicaciones: [archivo] }] });
+  montar('/b/el-corte/con/juan?trabajo=v1', authFalsa(null));
+  fireEvent.click(await screen.findByRole('button', { name: 'Reproducir' }));
+  expect(document.querySelector('video')!.getAttribute('src')).toBe(archivo.reproductor);
+  expect(document.querySelector('iframe')).toBeNull();
+});
+
+test('el reproductor de otro sitio va más encerrado', async () => {
+  const ajeno = {
+    ...VIDEO,
+    red: 'web',
+    enlace: 'https://www.pexels.com/video/1/',
+    reproductor: 'https://www.pexels.com/embed/1',
+  };
+  apiFalsa({ [BASE]: [200, PORTADA], [TRABAJOS]: [200, { publicaciones: [ajeno] }] });
+  montar('/b/el-corte/con/juan?trabajo=v1', authFalsa(null));
+  fireEvent.click(await screen.findByRole('button', { name: 'Reproducir' }));
+  expect(document.querySelector('iframe')!.getAttribute('sandbox')).toBe(
+    'allow-scripts allow-same-origin allow-presentation',
+  );
+  expect(screen.getByRole('link', { name: 'Abrir en pexels.com' })).toBeTruthy();
+});
+
+test('sin reproductor queda la portada y el enlace a su sitio', async () => {
+  const pagina = { ...VIDEO, red: 'web', enlace: 'https://www.pexels.com/foto/1', reproductor: null };
+  apiFalsa({ [BASE]: [200, PORTADA], [TRABAJOS]: [200, { publicaciones: [pagina] }] });
+  montar('/b/el-corte/con/juan?trabajo=v1', authFalsa(null));
+  await screen.findByRole('link', { name: 'Abrir en pexels.com' });
+  expect(screen.queryByRole('button', { name: 'Reproducir' })).toBeNull();
+});

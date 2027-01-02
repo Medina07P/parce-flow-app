@@ -153,7 +153,7 @@ export function PublicarVideo(props: Props) {
           className="campo mt-1"
           type="url"
           inputMode="url"
-          maxLength={200}
+          maxLength={500}
           placeholder="Pega aquí el enlace"
           aria-invalid={error?.codigo === 'enlace_no_valido' || undefined}
           value={enlace}
@@ -161,8 +161,8 @@ export function PublicarVideo(props: Props) {
         />
       </label>
       <p className="text-suave text-sm">
-        De YouTube, TikTok, Instagram, Facebook o Drive. En Drive pega el enlace de un archivo (foto
-        o video), no de una carpeta, compartido con «cualquiera con el enlace».
+        De cualquier sitio que empiece por https://. En Drive pega el enlace de un archivo, no de una
+        carpeta, compartido con «cualquiera con el enlace».
       </p>
       {pidePortada && (
         <div className="space-y-3">

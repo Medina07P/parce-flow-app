@@ -2,22 +2,36 @@ import { ChevronLeft, ChevronRight, ExternalLink, Play } from 'lucide-react';
 import { useEffect, useRef, useState, type TouchEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { PublicacionPortafolio } from '../../api/tipos';
-import { RED_VIDEO } from '../portafolio/redes';
+import { sitio } from '../portafolio/redes';
 
 /** Lo mínimo para que el reproductor funcione y deje abrir el video en su sitio. */
 const SANDBOX =
   'allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox';
+/** Para el reproductor de cualquier otro sitio: ni ventanas, ni formularios, ni moverse de aquí. */
+const SANDBOX_AJENO = 'allow-scripts allow-same-origin allow-presentation';
 /** Píxeles de lado a partir de los cuales un toque es un deslizamiento. */
 const DESLIZ = 50;
 
 function Pieza({ p, alt }: { p: PublicacionPortafolio; alt: string }) {
   const [viendo, setViendo] = useState(false);
   if (viendo && p.reproductor) {
+    if (p.archivo) {
+      return (
+        <video
+          src={p.reproductor}
+          title={alt}
+          controls
+          autoPlay
+          playsInline
+          className="size-full rounded-3xl"
+        />
+      );
+    }
     return (
       <iframe
         src={p.reproductor}
         title={alt}
-        sandbox={SANDBOX}
+        sandbox={p.red === 'web' ? SANDBOX_AJENO : SANDBOX}
         allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
         className="size-full rounded-3xl border-0"
       />
@@ -51,7 +65,7 @@ export function Visor({
   const [, setBusqueda] = useSearchParams();
   const i = publicaciones.findIndex((p) => p.id === actual.id);
   const toque = useRef<{ x: number; y: number } | null>(null);
-  const red = actual.red ? RED_VIDEO[actual.red] : null;
+  const red = sitio(actual);
 
   // Reemplaza la entrada: «atrás» vuelve al muro y no pieza por pieza.
   function ir(n: number) {
@@ -129,7 +143,7 @@ export function Visor({
         </div>
         {actual.texto && <p className="break-words">{actual.texto}</p>}
         {red && actual.enlace && (
-          <a className="boton w-full" href={actual.enlace} target="_blank" rel="noopener noreferrer">
+          <a className="boton w-full break-all" href={actual.enlace} target="_blank" rel="noopener noreferrer">
             <ExternalLink aria-hidden size={18} />
             Abrir en {red}
           </a>

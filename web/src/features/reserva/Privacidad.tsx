@@ -99,7 +99,8 @@ export function Privacidad() {
         </Lista>
         <p>
           Puedes pedir que se quite una foto o un comentario. Los videos y los enlaces son de sitios
-          de terceros (YouTube, TikTok, Instagram, Facebook y Google Drive), que tienen sus propias
+          de terceros (YouTube, TikTok, Instagram, Facebook, Google Drive o el que ponga la barbería),
+          que tienen sus propias
           políticas: al tocar «Reproducir» o abrirlos, ese sitio puede guardar cookies y recibir
           datos de tu dispositivo.
         </p>

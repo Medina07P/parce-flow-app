@@ -42,8 +42,13 @@ const BARBERO = {
 /** Nueve trabajos; los videos, con el nombre de red y el texto más largos. */
 const TRABAJOS = Array.from({ length: 9 }, (_, i) => ({
   id: `t${i}`,
-  red: i % 3 === 1 ? 'instagram' : null,
-  enlace: i % 3 === 1 ? 'https://instagram.com/reel/abc' : null,
+  red: i % 3 === 1 ? 'instagram' : i === 2 ? 'web' : null,
+  enlace:
+    i % 3 === 1
+      ? 'https://instagram.com/reel/abc'
+      : i === 2
+        ? 'https://videos.barberia-de-los-compadres-del-centro.com.co/trabajo'
+        : null,
   reproductor: i % 3 === 1 ? 'https://www.instagram.com/reel/abc/embed' : null,
   portada: `/v1/fotos/${i}.jpg`,
   texto: i === 1 ? 'Degradado bajo con diseño a navaja y barba perfilada, como lo pidió' : '',

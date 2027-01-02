@@ -1,6 +1,6 @@
 import { Play, X } from 'lucide-react';
 import type { PublicacionPortafolio } from '../../api/tipos';
-import { RED_VIDEO } from './redes';
+import { sitio } from './redes';
 
 interface Props {
   publicaciones: PublicacionPortafolio[];
@@ -16,9 +16,10 @@ export function Muro({ publicaciones, alTocar, alQuitar }: Props) {
   return (
     <ul className="grid grid-cols-3 gap-1">
       {publicaciones.map((p, n) => {
-        const red = p.red ? RED_VIDEO[p.red] : null;
-        // En Drive puede ser foto o video.
-        const clase = p.red === 'drive' ? 'Drive' : red ? `Video en ${red}` : 'Foto';
+        const red = sitio(p);
+        // En Drive y en otros sitios no se sabe si es foto o video.
+        const suelto = p.red === 'drive' || p.red === 'web';
+        const clase = !red ? 'Foto' : suelto ? red : `Video en ${red}`;
         const nombre = clase + (p.texto ? `: ${p.texto}` : '');
         const contenido = (
           <>
@@ -26,10 +27,10 @@ export function Muro({ publicaciones, alTocar, alQuitar }: Props) {
             {red && (
               <span
                 aria-hidden="true"
-                className="absolute bottom-1 left-1 flex items-center gap-1 rounded-full bg-[#0f1426]/80 py-0.5 pr-2 pl-1.5 text-[0.7rem] font-bold text-white"
+                className="absolute bottom-1 left-1 flex max-w-[calc(100%-0.5rem)] items-center gap-1 rounded-full bg-[#0f1426]/80 py-0.5 pr-2 pl-1.5 text-[0.7rem] font-bold text-white"
               >
-                {p.red !== 'drive' && <Play size={10} fill="currentColor" />}
-                {red}
+                {!suelto && <Play size={10} fill="currentColor" />}
+                <span className="truncate">{red}</span>
               </span>
             )}
           </>

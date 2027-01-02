@@ -65,7 +65,6 @@ describe('Worker', () => {
       const csp = headers.get('content-security-policy') ?? '';
       expect(csp).toContain("default-src 'self'");
       expect(csp).toContain("frame-ancestors 'none'");
-      expect(csp).toContain('https://proyecto.firebaseapp.com');
       // Registrar un celular para los avisos.
       expect(csp).toContain('https://fcmregistrations.googleapis.com');
       expect(csp).toContain('https://firebaseinstallations.googleapis.com');
@@ -106,11 +105,10 @@ describe('Worker', () => {
     }
   });
 
-  test('solo deja incrustar los reproductores del portafolio', async () => {
+  test('deja ver videos e incrustar solo direcciones https', async () => {
     const csp = (await pedir('/')).headers.get('content-security-policy')!;
-    expect(csp.split('; ').find((d) => d.startsWith('frame-src'))).toBe(
-      'frame-src https://proyecto.firebaseapp.com https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.tiktok.com https://www.instagram.com https://www.facebook.com https://drive.google.com',
-    );
+    expect(csp.split('; ')).toContain('frame-src https:');
+    expect(csp.split('; ')).toContain("media-src 'self' https:");
   });
 
   test('el HTML pide no transformarse, para que Cloudflare no inyecte su analítica', async () => {
