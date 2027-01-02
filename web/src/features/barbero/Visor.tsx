@@ -98,7 +98,7 @@ export function Visor({
         <h1 className="sr-only">Trabajo de {barbero}</h1>
         <div
           data-testid="pieza"
-          className="relative flex h-[62dvh] touch-pan-y items-center justify-center"
+          className="relative flex h-[55dvh] touch-pan-y items-center justify-center"
           onTouchStart={empieza}
           onTouchEnd={termina}
         >

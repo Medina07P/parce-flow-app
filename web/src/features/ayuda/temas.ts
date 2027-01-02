@@ -311,7 +311,7 @@ const BARBERO: Tema[] = [
       '¿Cómo pongo mi foto y mis trabajos?',
       'Entra a «Más», «Mi perfil».',
       'Sube tu foto, marca tus especialidades, agrega tus redes y toca «Guardar perfil».',
-      'En «Portafolio» sube fotos o videos. Publica solo con permiso de quien aparece.',
+      'En «Portafolio» sube fotos, o pega el enlace de un video de YouTube, TikTok, Instagram, Facebook o de un archivo de Drive compartido con «cualquiera con el enlace». Publica solo con permiso de quien aparece.',
     ),
   ),
   t('Avisos', avisosEquipo),

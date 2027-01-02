@@ -6,6 +6,8 @@ Lo que se decidió dejar para después. Al aplazar algo, se anota aquí con su o
 
 | Pendiente | Detalle |
 |---|---|
+| Probar el visor con un enlace real de cada sitio en Android y iPhone | Spec 33: YouTube, TikTok (también `vm.tiktok.com`), Instagram, Facebook (también `share/v` y `fb.watch`) y Drive (foto y video): que reproduzca con el `sandbox` puesto, que Drive traiga la portada y deslizar sobre la portada |
+| La portada de TikTok puede no llegar sola | Spec 33: el 2027-01-02 su oEmbed no mandaba `thumbnail_url`; entonces la sube el barbero. Revisar desde pruebas |
 | Probar en celulares el botón y el aviso de instalar | `v2.1.1`: en Android, desinstalar la versión anterior, abrir el enlace de reservas, instalar y ver que abre en esa barbería; falta también iPhone |
 | Probar en celular «Atendida» y «No asistió» antes del fin, con y sin señal | Spec 23: ver la hora de fin, el hueco, anotar con «Ahora» y «Deshacer» |
 | Decidir el APK para Android | Se recomendó TWA en vez del Capacitor del [ADR 003](../adr/003-capacitor.md); sin decidir. Lo que se decida se registra en un ADR |

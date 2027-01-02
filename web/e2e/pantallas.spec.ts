@@ -43,6 +43,8 @@ async function diaLleno(page: Page) {
   await page.getByLabel('Nombre', { exact: true }).fill('Maximiliano José Rodríguez Bustamante');
 }
 
+const agregarVideo = (page: Page) => page.getByRole('button', { name: 'Agregar video' }).click();
+
 const abrirCita = (page: Page) => page.getByRole('button', { name: /Por confirmar/ }).click();
 
 async function pedirCancelar(page: Page) {
@@ -218,6 +220,7 @@ const PANTALLAS: Pantalla[] = [
   { ruta: B, sinSesion: true, caso: 'dia-lleno', antes: diaLleno },
   { ruta: `${B}/con/maximiliano`, sinSesion: true },
   { ruta: `${B}/con/maximiliano?trabajo=t1`, sinSesion: true },
+  { ruta: `${B}/barberos/b1/perfil/portafolio`, antes: agregarVideo },
   { ruta: `${B}/con/nadie`, sinSesion: true },
   { ruta: `${B}?barbero=maximiliano`, sinSesion: true },
   { ruta: '/c#abc', sinSesion: true },
