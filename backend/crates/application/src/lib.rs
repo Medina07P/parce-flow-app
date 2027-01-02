@@ -113,8 +113,9 @@ pub use puertos_portafolio::{
 };
 pub use puertos_registro::{NuevoRegistro, RepositorioRegistro, ResultadoRegistro};
 pub use puertos_reservas::{
-    AltaDeCita, BarberoPublico, CambioDeHorario, Cita, Local, NuevaCita, NuevoHorario, Ocupacion,
-    Oferta, Opinion, Opiniones, RepositorioReservas, ServicioPublico, VerificadorHumano,
+    AltaDeCita, AltaDeEspera, BarberoPublico, CambioDeHorario, Cita, Local, NuevaCita, NuevaEspera,
+    NuevoHorario, Ocupacion, Oferta, Opinion, Opiniones, RepositorioReservas, ServicioPublico,
+    VerificadorHumano,
 };
 pub use puertos_volver::{
     DestinoDeVolver, EstadoVolver, Preferencia, ProgramadorDeVolver, RepositorioVolver,
@@ -122,6 +123,7 @@ pub use puertos_volver::{
 pub use registro::{Registro, SolicitudRegistro, TERMINOS_VERSION};
 pub use reportes::{Cifras, IngresoBarbero, Reporte, Reportes, RepositorioReportes};
 pub use reservas::{
-    AUTORIZACION_VERSION, HorarioVisto, Portada, Reservas, SolicitudCambio, SolicitudCita,
+    AUTORIZACION_VERSION, Disponibles, HorarioVisto, Portada, Reservas, SolicitudCambio,
+    SolicitudCita, SolicitudEspera,
 };
 pub use volver::Volver;

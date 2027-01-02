@@ -76,8 +76,8 @@ pub use portafolio::{
 };
 pub use reportes::{Comparacion, Rango, TipoPeriodo, comparacion, variacion};
 pub use reserva::{
-    DIAS_ADELANTE, Libre, MAX_CITAS_FUTURAS, anticipacion_valida, candidatos, fecha_reservable,
-    leer_celular, union_de_horas,
+    DIAS_ADELANTE, Libre, MAX_CITAS_FUTURAS, MAX_DIAS_EN_ESPERA, anticipacion_valida, candidatos,
+    fecha_reservable, leer_celular, union_de_horas,
 };
 pub use rol::Rol;
 pub use servicios::{MAX_SERVICIOS, servicios_elegidos_validos, total_de_servicios};

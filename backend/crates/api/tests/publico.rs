@@ -896,3 +896,105 @@ async fn no_se_reserva_una_combinacion_que_nadie_hace(
     let (estado, _) = reservar(&p.app, "el-corte", Some(Uuid::new_v4()), &cuerpo, None).await;
     assert_ne!(estado, StatusCode::CREATED);
 }
+
+async fn anotarse(app: &Router, cuerpo: &Value) -> (StatusCode, Value) {
+    let peticion = Request::post("/v1/publico/barberias/el-corte/espera")
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(cuerpo.to_string()))
+        .unwrap();
+    enviar(app, peticion).await
+}
+
+fn espera(servicio: Uuid, fecha: &str, celular: &str) -> Value {
+    json!({"servicios": [servicio], "barbero": null, "fecha": fecha, "nombre": " Camila ",
+           "celular": celular, "autoriza": true, "turnstile": "ok"})
+}
+
+/// Un permiso de todo el día llena el día sin tener que sembrar citas: no sirve, porque
+/// entonces no se atiende. Por eso se llena con citas de 9 a 6.
+async fn llenar(p: &Prueba, fecha: &str) {
+    sqlx::query(
+        "INSERT INTO cita (barberia_id, barbero_id, servicio_id, periodo, estado, precio,
+             duracion_min, nombre, apellido, nota, clave, autorizacion_version)
+         SELECT s.barberia_id, b.id, s.id,
+             tstzrange(($2::text::date + time '09:00') AT TIME ZONE 'America/Bogota',
+                       ($2::text::date + time '18:00') AT TIME ZONE 'America/Bogota'),
+             'confirmada', 0, 480, 'Lleno', 'Lleno', '', gen_random_uuid(), 'v'
+         FROM servicio s JOIN barbero b ON b.barberia_id = s.barberia_id WHERE s.id = $1",
+    )
+    .bind(p.servicio)
+    .bind(fecha)
+    .execute(&p.dueno)
+    .await
+    .unwrap();
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn solo_se_anota_en_un_dia_lleno(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let p = preparar(opciones).await;
+    let fecha = fecha_futura(&p.app).await;
+    let horas = format!(
+        "el-corte/disponibilidad?servicio={}&fecha={fecha}",
+        p.servicio
+    );
+    assert_eq!(ver(&p.app, &horas).await.1["espera"], false);
+    let pedido = espera(p.servicio, &fecha, "300 000 0000");
+    let (estado, cuerpo) = anotarse(&p.app, &pedido).await;
+    assert_eq!(
+        (estado, &cuerpo["codigo"]),
+        (StatusCode::CONFLICT, &json!("hay_cupo"))
+    );
+
+    llenar(&p, &fecha).await;
+    let (_, llenas) = ver(&p.app, &horas).await;
+    assert_eq!(
+        (&llenas["horas"], &llenas["espera"]),
+        (&json!([]), &json!(true))
+    );
+    for _ in 0..2 {
+        let (estado, cuerpo) = anotarse(&p.app, &pedido).await;
+        assert_eq!(estado, StatusCode::CREATED, "{cuerpo}");
+    }
+    let filas: Vec<(String, String)> = sqlx::query_as("SELECT nombre, celular FROM espera")
+        .fetch_all(&p.dueno)
+        .await
+        .unwrap();
+    assert_eq!(filas, [("Camila".to_owned(), "+573000000000".to_owned())]);
+
+    // Un día sin atención: nadie tiene jornada.
+    sqlx::query("DELETE FROM jornada")
+        .execute(&p.dueno)
+        .await
+        .unwrap();
+    assert_eq!(ver(&p.app, &horas).await.1["espera"], false);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn la_espera_tiene_tope_y_borra_los_dias_pasados(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let p = preparar(opciones).await;
+    let fecha = fecha_futura(&p.app).await;
+    sqlx::query(
+        "INSERT INTO espera (barberia_id, fecha, nombre, celular, servicios,
+             autorizacion_version)
+         SELECT barberia_id, current_date + d, 'Camila', '+573000000000', ARRAY[id], 'v'
+         FROM servicio, unnest(ARRAY[-2, 20, 21, 22]) d WHERE id = $1",
+    )
+    .bind(p.servicio)
+    .execute(&p.dueno)
+    .await
+    .unwrap();
+    llenar(&p, &fecha).await;
+
+    let pedido = espera(p.servicio, &fecha, "3000000000");
+    let (estado, cuerpo) = anotarse(&p.app, &pedido).await;
+    assert_eq!(estado, StatusCode::TOO_MANY_REQUESTS, "{cuerpo}");
+    assert_eq!(cuerpo["codigo"], "limite_de_espera");
+    let quedan: i64 = sqlx::query_scalar("SELECT count(*) FROM espera WHERE fecha < current_date")
+        .fetch_one(&p.dueno)
+        .await
+        .unwrap();
+    assert_eq!(quedan, 0, "la limpieza se queda aunque se llegue al tope");
+}

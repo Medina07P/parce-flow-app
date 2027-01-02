@@ -99,6 +99,7 @@ use crate::{
         publico::opiniones,
         publico::disponibilidad,
         publico::crear_cita,
+        publico::anotar,
         publico::horas_de_cita,
         publico::cambiar_hora,
         enlace::ver,

@@ -5,7 +5,7 @@ use std::sync::Arc;
 use domain::{
     Consulta, Cortesia, EstadoBarberia, Fecha, Libre, candidatos, cumple_valido, fecha_reservable,
     franjas_libres, leer_celular, leer_hora, nombre_valido, nota_valida,
-    servicios_elegidos_validos, total_de_servicios, union_de_horas,
+    servicios_elegidos_validos, total_de_servicios,
 };
 use uuid::Uuid;
 
@@ -19,7 +19,9 @@ use crate::{AvisosDeCambios, NovedadDeEquipo, RepositorioVolver, SinAvisos};
 use crate::{DatosPagina, MiPagina};
 
 mod cambio;
+mod espera;
 pub use cambio::{HorarioVisto, SolicitudCambio};
+pub use espera::{Disponibles, SolicitudEspera};
 
 /// Versión del texto de autorización que acepta el cliente.
 pub const AUTORIZACION_VERSION: &str = "2027-01-01";
@@ -157,7 +159,6 @@ impl Reservas {
         })
     }
 
-    /// Minutos de inicio libres. Con «Cualquiera», los de cualquiera de ellos.
     /// Lo que un barbero muestra en su página. Sin acceso, como si no existiera.
     pub async fn trabajos(
         &self,
@@ -198,6 +199,7 @@ impl Reservas {
         Ok((local.id, barbero.id))
     }
 
+    /// Minutos de inicio libres. Con «Cualquiera», los de cualquiera de ellos.
     pub async fn horas(
         &self,
         slug: &str,
@@ -205,22 +207,10 @@ impl Reservas {
         barbero: Option<Uuid>,
         fecha: &str,
     ) -> Result<Vec<u16>, ErrorAcceso> {
-        let local = self.local(slug).await?;
-        if !self.recibe(&local) {
-            return Err(ErrorAcceso::NoRecibeReservas);
-        }
-        let fecha = leer_fecha(fecha)?;
-        let pedido = self.pedido(&local, servicios, barbero).await?;
-        if !fecha_reservable(self.reloj.hoy(&local.zona_horaria), fecha) {
-            return Ok(Vec::new());
-        }
-        let ocupaciones = self.ocupaciones(&local, &pedido, fecha, None).await?;
-        Ok(union_de_horas(&self.libres(
-            &local,
-            &pedido,
-            fecha,
-            &ocupaciones,
-        )))
+        Ok(self
+            .disponibles(slug, servicios, barbero, fecha)
+            .await?
+            .horas)
     }
 
     pub async fn reservar(

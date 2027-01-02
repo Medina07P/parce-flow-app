@@ -58,6 +58,10 @@ pub enum ErrorAcceso {
     LimiteDeCitas,
     #[error("demasiadas peticiones, espera un momento")]
     DemasiadasPeticiones,
+    #[error("ese día todavía tiene horas libres")]
+    HayCupo,
+    #[error("ya estás en espera en varios días")]
+    LimiteDeEspera,
     #[error("no pudimos comprobar que eres una persona")]
     VerificacionFallida,
     #[error("no encontramos esa cita")]

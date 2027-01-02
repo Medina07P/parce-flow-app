@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use application::{Cita, Enlaces, ErrorAcceso, Portada, Reservas, SolicitudCita};
-use application::{HorarioVisto, SolicitudCambio};
+use application::{HorarioVisto, SolicitudCambio, SolicitudEspera};
 use axum::{
     Json, Router,
     extract::{ConnectInfo, Path, Query, State, rejection::QueryRejection},
@@ -158,6 +158,7 @@ pub fn publico(casos: Arc<Reservas>, enlaces: Arc<Enlaces>, cabecera_ip: Option<
             get(disponibilidad),
         )
         .route("/v1/publico/barberias/{slug}/citas", post(crear_cita))
+        .route("/v1/publico/barberias/{slug}/espera", post(anotar))
         .route("/v1/publico/cita", get(enlace::ver))
         .route("/v1/publico/cita/asistencia", post(enlace::asistencia))
         .route("/v1/publico/cita/cancelacion", post(enlace::cancelacion))
@@ -304,6 +305,8 @@ pub struct Consulta {
 pub struct HorasRespuesta {
     /// `HH:MM`.
     horas: Vec<String>,
+    /// Día lleno: se puede pedir que avisen.
+    espera: bool,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -392,12 +395,13 @@ pub async fn disponibilidad(
             .map_err(|_| ErrorAcceso::DatoNoValido("servicio"))?,
         None => c.servicio.into_iter().collect(),
     };
-    let horas = p
+    let d = p
         .casos
-        .horas(&slug, &servicios, c.barbero, &c.fecha)
+        .disponibles(&slug, &servicios, c.barbero, &c.fecha)
         .await?;
     Ok(Json(HorasRespuesta {
-        horas: horas.into_iter().map(texto_hora).collect(),
+        horas: d.horas.into_iter().map(texto_hora).collect(),
+        espera: d.espera,
     }))
 }
 
@@ -489,6 +493,7 @@ pub async fn horas_de_cita(
         .await?;
     Ok(Json(HorasRespuesta {
         horas: horas.into_iter().map(texto_hora).collect(),
+        espera: false,
     }))
 }
 
@@ -532,4 +537,51 @@ pub async fn cambiar_hora(
     let codigo = enlace::codigo(&cabeceras)?;
     let vista = p.casos.cambiar_hora(&p.enlaces, codigo, solicitud).await?;
     Ok(Json(vista.into()))
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct EsperaPeticion {
+    /// De 1 a 4.
+    servicios: Vec<Uuid>,
+    /// Sin él, «Cualquiera».
+    barbero: Option<Uuid>,
+    fecha: String,
+    nombre: String,
+    celular: String,
+    autoriza: bool,
+    /// Comprobante de Turnstile.
+    turnstile: String,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct AnotadoRespuesta {
+    anotado: bool,
+}
+
+#[utoipa::path(post, path = "/v1/publico/barberias/{slug}/espera",
+    params(("slug" = String, Path)), request_body = EsperaPeticion,
+    responses((status = 201, body = AnotadoRespuesta)))]
+pub async fn anotar(
+    State(p): Estado,
+    cabeceras: HeaderMap,
+    extensiones: Extensions,
+    Path(slug): Path<String>,
+    Cuerpo(e): Cuerpo<EsperaPeticion>,
+) -> Result<(StatusCode, Json<AnotadoRespuesta>), ErrorApi> {
+    let ip = p.ip(&cabeceras, &extensiones);
+    Publico::contar(&p.reservas, &ip)?;
+    let solicitud = SolicitudEspera {
+        servicios: e.servicios,
+        barbero: e.barbero,
+        fecha: e.fecha,
+        nombre: e.nombre,
+        celular: e.celular,
+        autoriza: e.autoriza,
+        comprobante: e.turnstile,
+    };
+    p.casos.anotar_en_espera(&slug, &ip, solicitud).await?;
+    Ok((
+        StatusCode::CREATED,
+        Json(AnotadoRespuesta { anotado: true }),
+    ))
 }

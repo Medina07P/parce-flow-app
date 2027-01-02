@@ -1,13 +1,16 @@
 //! Rutas de reserva: rol `parce_publico`, que solo ve la barbería que se abre.
 
 use application::{
-    AltaDeCita, BarberoPublico, Cita, ErrorRepositorio, Local, NuevaCita, Ocupacion, Oferta,
-    Opinion, Opiniones, Publicacion, Redes, RepositorioReservas, ServicioPublico,
+    AltaDeCita, AltaDeEspera, BarberoPublico, Cita, ErrorRepositorio, Local, NuevaCita,
+    NuevaEspera, Ocupacion, Oferta, Opinion, Opiniones, Publicacion, Redes, RepositorioReservas,
+    ServicioPublico,
 };
 use application::{CambioDeHorario, NuevoHorario};
 use application::{DatosPagina, MiPagina};
 use async_trait::async_trait;
-use domain::{Fecha, Jornada, MAX_CITAS_FUTURAS, POR_PAGINA_PUBLICA, Periodo, leer_hora};
+use domain::{
+    Fecha, Jornada, MAX_CITAS_FUTURAS, MAX_DIAS_EN_ESPERA, POR_PAGINA_PUBLICA, Periodo, leer_hora,
+};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -398,6 +401,34 @@ impl RepositorioReservas for RepositorioPublico {
             });
         }
         Ok(ocupacion)
+    }
+
+    async fn anotar_espera(
+        &self,
+        local: Uuid,
+        n: &NuevaEspera,
+    ) -> Result<AltaDeEspera, ErrorRepositorio> {
+        let mut tx = self.abrir(local).await?;
+        let fila = sqlx::query!(
+            r#"SELECT anotar_espera($1::text::date, $2, $3, $4, $5, $6, $7) AS "resultado!""#,
+            n.fecha.to_string(),
+            n.nombre,
+            n.celular,
+            n.barbero,
+            &n.servicios,
+            n.autorizacion,
+            MAX_DIAS_EN_ESPERA
+        )
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(fallo)?;
+        // También con el tope: la limpieza de los días pasados se queda.
+        tx.commit().await.map_err(fallo)?;
+        Ok(if fila.resultado == "limite" {
+            AltaDeEspera::Limite
+        } else {
+            AltaDeEspera::Anotada
+        })
     }
 
     async fn por_clave(&self, local: Uuid, clave: Uuid) -> Result<Option<Cita>, ErrorRepositorio> {

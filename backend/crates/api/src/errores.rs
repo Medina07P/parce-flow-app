@@ -65,6 +65,8 @@ impl IntoResponse for ErrorApi {
             FueraDeHorario => (StatusCode::UNPROCESSABLE_ENTITY, "fuera_de_horario"),
             LimiteDeCitas => (StatusCode::TOO_MANY_REQUESTS, "limite_de_citas"),
             DemasiadasPeticiones => (StatusCode::TOO_MANY_REQUESTS, "demasiadas_peticiones"),
+            HayCupo => (StatusCode::CONFLICT, "hay_cupo"),
+            LimiteDeEspera => (StatusCode::TOO_MANY_REQUESTS, "limite_de_espera"),
             VerificacionFallida => (StatusCode::FORBIDDEN, "verificacion_fallida"),
             AvisoNoProgramado => (StatusCode::SERVICE_UNAVAILABLE, "aviso_no_programado"),
             DatoNoValido(_) => (StatusCode::UNPROCESSABLE_ENTITY, "dato_no_valido"),

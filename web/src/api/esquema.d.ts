@@ -1254,6 +1254,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/publico/barberias/{slug}/espera": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["anotar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/publico/cita": {
         parameters: {
             query?: never;
@@ -1498,6 +1514,9 @@ export interface components {
         };
         AnonimizadoRespuesta: {
             anonimizado: boolean;
+        };
+        AnotadoRespuesta: {
+            anotado: boolean;
         };
         AnuncioFidelidadDato: {
             /** Format: int32 */
@@ -2004,6 +2023,21 @@ export interface components {
             veces: number;
             version: string;
         };
+        EsperaPeticion: {
+            autoriza: boolean;
+            /**
+             * Format: uuid
+             * @description Sin él, «Cualquiera».
+             */
+            barbero?: string | null;
+            celular: string;
+            fecha: string;
+            nombre: string;
+            /** @description De 1 a 4. */
+            servicios: string[];
+            /** @description Comprobante de Turnstile. */
+            turnstile: string;
+        };
         /** @enum {string} */
         EstadoCitaCodigo: "reservada" | "confirmada" | "completada" | "no_asistio" | "cancelada";
         /**
@@ -2064,6 +2098,8 @@ export interface components {
             jornadas: components["schemas"]["JornadaDato"][];
         };
         HorasRespuesta: {
+            /** @description Día lleno: se puede pedir que avisen. */
+            espera: boolean;
             /** @description `HH:MM`. */
             horas: string[];
         };
@@ -5119,6 +5155,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HorasRespuesta"];
+                };
+            };
+        };
+    };
+    anotar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EsperaPeticion"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnotadoRespuesta"];
                 };
             };
         };

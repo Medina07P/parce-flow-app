@@ -4101,6 +4101,46 @@
         }
       }
     },
+    "/v1/publico/barberias/{slug}/espera": {
+      "post": {
+        "tags": [
+          "publico"
+        ],
+        "operationId": "anotar",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EsperaPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnotadoRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/publico/cita": {
       "get": {
         "tags": [
@@ -4759,6 +4799,17 @@
         ],
         "properties": {
           "anonimizado": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AnotadoRespuesta": {
+        "type": "object",
+        "required": [
+          "anotado"
+        ],
+        "properties": {
+          "anotado": {
             "type": "boolean"
           }
         }
@@ -6573,6 +6624,51 @@
           }
         }
       },
+      "EsperaPeticion": {
+        "type": "object",
+        "required": [
+          "servicios",
+          "fecha",
+          "nombre",
+          "celular",
+          "autoriza",
+          "turnstile"
+        ],
+        "properties": {
+          "autoriza": {
+            "type": "boolean"
+          },
+          "barbero": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Sin él, «Cualquiera»."
+          },
+          "celular": {
+            "type": "string"
+          },
+          "fecha": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "servicios": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "De 1 a 4."
+          },
+          "turnstile": {
+            "type": "string",
+            "description": "Comprobante de Turnstile."
+          }
+        }
+      },
       "EstadoCitaCodigo": {
         "type": "string",
         "enum": [
@@ -6809,9 +6905,14 @@
       "HorasRespuesta": {
         "type": "object",
         "required": [
-          "horas"
+          "horas",
+          "espera"
         ],
         "properties": {
+          "espera": {
+            "type": "boolean",
+            "description": "Día lleno: se puede pedir que avisen."
+          },
           "horas": {
             "type": "array",
             "items": {
