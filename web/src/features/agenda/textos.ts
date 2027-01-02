@@ -59,8 +59,11 @@ export interface Accion {
   texto: string;
 }
 
+/** El día y la hora en la barbería. */
+export type Reloj = Pick<DiaAgenda, 'hoy' | 'ahora'>;
+
 /** Si ya llegó la hora de inicio, en el reloj de la barbería. */
-export const yaEmpezo = (cita: CitaAgenda, dia: DiaAgenda) =>
+export const yaEmpezo = (cita: CitaAgenda, dia: Reloj) =>
   `${cita.fecha} ${cita.hora}` <= `${dia.hoy} ${dia.ahora}`;
 
 export const puedeConfirmar = (dia: DiaAgenda) => dia.rol === 'dueno' || dia.permisos.confirmar;

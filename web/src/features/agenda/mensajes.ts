@@ -4,15 +4,20 @@ import { enlaceE164 } from '../../api/whatsapp';
 import { premioEnPalabras } from '../fidelidad/textos';
 import { hora12 } from '../horario/horas';
 import { fechaLarga } from '../reserva/textos';
-import { otroDia } from './textos';
+import { otroDia, yaEmpezo, type Reloj } from './textos';
 
 /** Sin código (no ve el celular) el mensaje va sin enlace. */
 const conEnlace = (texto: string, codigo: string | null | undefined) =>
   codigo ? `${texto}\n\nConfirma o cancela aquí: ${enlaceCita(codigo)}` : texto;
 
-/** El mensaje que toca según el estado de la cita (spec 07d, §5). Se abre escrito, sin enviar. */
-export function mensaje(cita: CitaAgenda, barberia: string) {
+/**
+ * El mensaje que toca según el estado de la cita (spec 07d, §5). Se abre escrito, sin enviar.
+ * `reloj` solo sobra donde la cita ya está cancelada.
+ */
+export function mensaje(cita: CitaAgenda, barberia: string, reloj?: Reloj) {
   if (!cita.celular) return null;
+  // Desde la hora de la cita ya no hay nada que confirmar ni recordar.
+  if (cita.estado !== 'cancelada' && reloj && yaEmpezo(cita, reloj)) return null;
   const { nombre, servicio } = cita;
   const dia = fechaLarga(cita.fecha).toLowerCase();
   // «p. m.» ya trae el punto que cierra la frase.

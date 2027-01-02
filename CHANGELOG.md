@@ -2,6 +2,16 @@
 
 Cada versión es una etiqueta en `main` que se publicó en [parceflow.com](https://parceflow.com).
 
+## v2.3.1 · 2027-01-01
+
+### Corregido
+
+- La agenda ya no ofrece confirmar ni recordar por WhatsApp una cita cuya hora ya llegó.
+- Las direcciones que no existen responden con HTTP 404.
+- Cloudflare ya no intenta inyectar su analítica, que la política de seguridad bloqueaba.
+- La web tiene `robots.txt` y `sitemap.xml`.
+- El correo y el teléfono de las páginas legales son más fáciles de tocar.
+
 ## v2.3.0 · 2027-01-01
 
 ### Agregado

@@ -13,7 +13,15 @@ import {
   InsigniaPorSubir,
 } from './InsigniaCita';
 import { mensaje } from './mensajes';
-import { huecos, minutos, serviciosBreves, textoHora, type Hueco, ocupa } from './textos';
+import {
+  huecos,
+  minutos,
+  serviciosBreves,
+  textoHora,
+  type Hueco,
+  type Reloj,
+  ocupa,
+} from './textos';
 
 export const colorDe = (color: number) => (COLORES[color] ?? COLORES[0])[1];
 
@@ -33,6 +41,7 @@ interface Props {
   citas: CitaAgenda[];
   /** La hora de la barbería, solo si se mira el día de hoy. */
   ahora?: string;
+  reloj: Reloj;
   abrir: (cita: CitaAgenda) => void;
   /** Los huecos que terminan después de `desde` llevan a agendar. */
   agendar?: { desde: number; a: (inicio: number) => string };
@@ -62,6 +71,7 @@ export function Columna({
   barbero,
   citas,
   ahora,
+  reloj,
   abrir,
   agendar,
   moneda,
@@ -121,6 +131,7 @@ export function Columna({
               cita={fila.cita}
               abrir={abrir}
               ahora={ahora}
+              reloj={reloj}
               moneda={moneda}
               barberia={barberia}
             />
@@ -137,12 +148,14 @@ function Renglon({
   cita,
   abrir,
   ahora,
+  reloj,
   moneda,
   barberia,
 }: {
   cita: CitaAgenda;
   abrir: (cita: CitaAgenda) => void;
   ahora?: string;
+  reloj: Reloj;
   moneda?: string;
   barberia?: string;
 }) {
@@ -154,7 +167,7 @@ function Renglon({
     (cita.estado === 'reservada' || cita.estado === 'confirmada') &&
     inicio <= minutos(ahora) &&
     minutos(ahora) < fin;
-  const whatsapp = barberia ? mensaje(cita, barberia) : null;
+  const whatsapp = barberia ? mensaje(cita, barberia, reloj) : null;
   return (
     <div className="relative">
       <button

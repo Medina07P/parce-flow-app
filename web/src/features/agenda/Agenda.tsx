@@ -249,6 +249,7 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
                   barbero={b}
                   citas={datos.citas.filter((c) => c.barbero_id === b.id)}
                   ahora={datos.fecha === datos.hoy ? datos.ahora : undefined}
+                  reloj={datos}
                   abrir={abrir}
                   moneda={barberia.moneda}
                   barberia={barberia.nombre}

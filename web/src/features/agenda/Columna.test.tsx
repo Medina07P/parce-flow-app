@@ -17,7 +17,7 @@ test('una cancelada queda en su hora, antes del hueco que empieza ahí', () => {
   const barbero = { id: 'b1', nombre: 'Santiago', color: 0, permisos: [] };
 
   render(
-    <Columna
+    <Columna reloj={{ hoy: '2026-12-26', ahora: '09:00' }}
       barbero={{ ...barbero, turnos: [{ desde: '09:00', hasta: '12:00' }] }}
       citas={[cancelada]}
       abrir={() => {}}
@@ -43,7 +43,7 @@ test('la que quedó dentro de un permiso lo dice junto a su estado', () => {
   } as CitaAgenda;
   const barbero = { id: 'b1', nombre: 'Santiago', color: 0, turnos: [], permisos: [] };
 
-  render(<Columna barbero={barbero} citas={[cita]} abrir={() => {}} />);
+  render(<Columna reloj={{ hoy: '2026-12-26', ahora: '09:00' }} barbero={barbero} citas={[cita]} abrir={() => {}} />);
 
   const boton = screen.getByRole('button', { name: /Laura Díaz/ });
   expect(boton.textContent).toContain('Confirmada');
@@ -69,7 +69,7 @@ test('dice que el cliente confirmó o canceló desde su enlace', () => {
   ];
   const barbero = { id: 'b1', nombre: 'Santiago', color: 0, turnos: [], permisos: [] };
 
-  render(<Columna barbero={barbero} citas={citas} abrir={() => {}} />);
+  render(<Columna reloj={{ hoy: '2026-12-26', ahora: '09:00' }} barbero={barbero} citas={citas} abrir={() => {}} />);
 
   const texto = (nombre: RegExp) => screen.getByRole('button', { name: nombre }).textContent;
   expect(texto(/Laura/)).toContain('Confirmó que asiste');
@@ -92,7 +92,7 @@ test('cada cita muestra inicio, fin y precio, y ofrece WhatsApp si hay celular',
   const barbero = { id: 'b1', nombre: 'Santiago', color: 0, turnos: [], permisos: [] };
 
   render(
-    <Columna barbero={barbero} citas={citas} abrir={() => {}} moneda="COP" barberia="El Corte" />,
+    <Columna reloj={{ hoy: '2026-12-26', ahora: '09:00' }} barbero={barbero} citas={citas} abrir={() => {}} moneda="COP" barberia="El Corte" />,
   );
 
   const laura = screen.getByRole('button', { name: /Laura Díaz/ }).textContent;
@@ -123,7 +123,7 @@ test('dice cuántas veces ha faltado, solo mientras la cita sigue en pie', () =>
   ];
   const barbero = { id: 'b1', nombre: 'Santiago', color: 0, turnos: [], permisos: [] };
 
-  render(<Columna barbero={barbero} citas={citas} abrir={() => {}} />);
+  render(<Columna reloj={{ hoy: '2026-12-26', ahora: '09:00' }} barbero={barbero} citas={citas} abrir={() => {}} />);
 
   const texto = (nombre: RegExp) => screen.getByRole('button', { name: nombre }).textContent;
   expect(texto(/Laura/)).toContain('No asistió 2');
