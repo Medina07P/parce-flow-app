@@ -759,3 +759,85 @@ async fn el_premio_se_gana_se_aplica_y_se_quita(_grupo: PgPoolOptions, opciones:
     assert_eq!(enlace["fidelidad"]["premio"], json!(100), "{enlace}");
     assert_eq!(enlace["anuncia_premios"], json!(true));
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn cada_quien_ve_la_espera_que_le_toca(_grupo: PgPoolOptions, opciones: PgConnectOptions) {
+    let dueno = PgPool::connect_with(opciones.clone()).await.unwrap();
+    let p = preparar(opciones).await;
+    let (santiago, fecha) = con_reserva(&p.app, &p.mia).await;
+    let otro = json!({"nombre": "Otro", "color": 1, "servicios": [], "activo": true,
+                      "soy_yo": false});
+    let otro = crear(&p.app, &format!("{}/barberos", p.mia), otro).await;
+    for (nombre, celular, barbero) in [
+        ("Primera", "+573000000001", Some(santiago.as_str())),
+        ("Segundo", "+573000000002", otro["id"].as_str()),
+        ("Tercera", "+573000000003", None),
+    ] {
+        sqlx::query(
+            "INSERT INTO espera (barberia_id, fecha, nombre, celular, barbero_id, servicios,
+                 autorizacion_version)
+             SELECT barberia_id, $1::text::date, $2, $3, $4::text::uuid, ARRAY[id], 'v'
+             FROM servicio",
+        )
+        .bind(&fecha)
+        .bind(nombre)
+        .bind(celular)
+        .bind(barbero)
+        .execute(&dueno)
+        .await
+        .unwrap();
+    }
+    let ruta = format!("{}/espera?fecha={fecha}", p.mia);
+    let nombres = |lista: &Value| -> Vec<String> {
+        lista
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| e["nombre"].as_str().unwrap().to_owned())
+            .collect()
+    };
+
+    let (_, todos) = ver(&p.app, &ruta, ANA).await;
+    assert_eq!(nombres(&todos), ["Primera", "Segundo", "Tercera"]);
+    assert_eq!(todos[0]["servicio"], "Corte");
+    assert_eq!(todos[0]["barbero"], "Santiago");
+    assert_eq!(todos[2]["barbero"], Value::Null);
+    let (_, suyos) = ver(&p.app, &ruta, SANTI).await;
+    assert_eq!(nombres(&suyos), ["Primera", "Tercera"]);
+
+    let permisos = format!("{}/barberos/{santiago}/permisos", p.mia);
+    let sin_celular = json!({"confirmar": true, "ver_celular": false, "agendar": false});
+    pedir(&p.app, Method::PUT, &permisos, ANA, sin_celular).await;
+    let (_, suyos) = ver(&p.app, &ruta, SANTI).await;
+    assert_eq!(suyos[0]["celular"], Value::Null);
+
+    // Ni la de otro barbero ni desde otra barbería.
+    let segundo = todos[1]["id"].as_str().unwrap();
+    for (quien, barberia) in [(SANTI, &p.mia), (LUIS, &p.ajena)] {
+        let quitar = format!("{barberia}/espera/{segundo}");
+        let (estado, _) = pedir(&p.app, Method::DELETE, &quitar, quien, Value::Null).await;
+        assert_eq!(estado, StatusCode::NOT_FOUND, "{quien}");
+    }
+    let quitar = format!("{}/espera/{segundo}", p.mia);
+    let (estado, _) = pedir(&p.app, Method::DELETE, &quitar, ANA, Value::Null).await;
+    assert_eq!(estado, StatusCode::OK);
+    assert_eq!(
+        nombres(&ver(&p.app, &ruta, ANA).await.1),
+        ["Primera", "Tercera"]
+    );
+
+    // Anonimizar se lleva la entrada.
+    let cliente: Uuid = sqlx::query_scalar(
+        "INSERT INTO cliente (barberia_id, nombre, apellido, celular)
+         SELECT barberia_id, 'Tercera', '', '+573000000003' FROM espera LIMIT 1 RETURNING id",
+    )
+    .fetch_one(&dueno)
+    .await
+    .unwrap();
+    sqlx::query("DELETE FROM cliente WHERE id = $1")
+        .bind(cliente)
+        .execute(&dueno)
+        .await
+        .unwrap();
+    assert_eq!(nombres(&ver(&p.app, &ruta, ANA).await.1), ["Primera"]);
+}

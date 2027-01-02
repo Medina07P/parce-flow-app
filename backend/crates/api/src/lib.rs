@@ -13,6 +13,7 @@ mod cuentas;
 mod enlace;
 mod errores;
 mod errores_navegador;
+mod espera;
 mod fidelidad;
 mod identidad;
 mod invitar;
@@ -69,6 +70,11 @@ pub fn app(
 ) -> Router {
     let agenda = Router::new()
         .route("/v1/barberias/{id}/agenda", get(agenda::dia))
+        .route("/v1/barberias/{id}/espera", get(espera::lista))
+        .route(
+            "/v1/barberias/{id}/espera/{entrada}",
+            delete(espera::quitar),
+        )
         .route("/v1/barberias/{id}/solicitudes", get(agenda::solicitudes))
         .route(
             "/v1/barberias/{id}/permisos/{pid}/citas",

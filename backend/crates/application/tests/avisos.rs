@@ -55,6 +55,7 @@ struct Mundo {
     desaparecidos: Mutex<Vec<String>>,
     sin_programador: Mutex<bool>,
     equipo: Mutex<Vec<AlEquipo>>,
+    en_espera: Mutex<u32>,
     excepto: Mutex<Option<Uuid>>,
     tambien: Mutex<Option<Uuid>>,
     olvidados: Mutex<Vec<String>>,
@@ -134,6 +135,9 @@ impl RepositorioAvisos for Falso {
         *self.0.excepto.lock().unwrap() = excepto;
         *self.0.tambien.lock().unwrap() = tambien;
         Ok(self.0.equipo.lock().unwrap().clone())
+    }
+    async fn en_espera(&self, _: Uuid, _: Uuid) -> Result<u32, ErrorRepositorio> {
+        Ok(*self.0.en_espera.lock().unwrap())
     }
     async fn olvidar_equipo(&self, _: Uuid, _: Uuid, token: &str) -> Result<(), ErrorRepositorio> {
         self.0.olvidados.lock().unwrap().push(token.into());
@@ -491,4 +495,26 @@ async fn reprogramar_mueve_el_recordatorio_sin_avisar_al_cliente() {
     avisos.reprogramar(BARBERIA, CITA).await;
     assert_eq!(m.tareas.lock().unwrap().len(), 1);
     assert!(m.enviados.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn si_cancela_el_cliente_se_dice_cuantos_esperan() {
+    let (avisos, m) = mundo();
+    m.equipo.lock().unwrap().push(del_equipo(TOKEN));
+    *m.en_espera.lock().unwrap() = 2;
+    avisos
+        .equipo(BARBERIA, CITA, NovedadDeEquipo::Cancelada, None)
+        .await;
+    avisos
+        .equipo(BARBERIA, CITA, NovedadDeEquipo::Cancelada, Some(CITA))
+        .await;
+    let cuerpos: Vec<String> = m
+        .enviados
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|(_, a)| a.cuerpo.clone())
+        .collect();
+    assert!(cuerpos[0].ends_with(" Hay 2 en espera."), "{}", cuerpos[0]);
+    assert!(!cuerpos[1].contains("en espera"), "{}", cuerpos[1]);
 }

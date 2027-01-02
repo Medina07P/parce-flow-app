@@ -13,6 +13,7 @@ mod corte;
 mod cuentas;
 mod enlace;
 mod errores_navegador;
+mod espera;
 mod fidelidad;
 mod fidelidad_publica;
 mod identidad;
@@ -87,8 +88,8 @@ pub use puertos::{
     VerificadorIdentidad,
 };
 pub use puertos_agenda::{
-    AltaPanel, CitaAgenda, ClienteSugerido, Columna, LineaServicio, Movida, NuevaCitaPanel,
-    OrdenCambio, RepositorioAgenda, Resultado, ServicioDeCita, Visto,
+    AltaPanel, CitaAgenda, ClienteSugerido, Columna, EnEspera, LineaServicio, Movida,
+    NuevaCitaPanel, OrdenCambio, RepositorioAgenda, Resultado, ServicioDeCita, Visto,
 };
 pub use puertos_avisos::{
     AlEquipo, Aviso, AvisosDeCambios, CambioDeCita, CitaAviso, Entrega, EnviadorDeAvisos,

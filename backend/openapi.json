@@ -2607,6 +2607,88 @@
         }
       }
     },
+    "/v1/barberias/{id}/espera": {
+      "get": {
+        "tags": [
+          "espera"
+        ],
+        "operationId": "lista",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fecha",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EnEsperaRespuesta"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/espera/{entrada}": {
+      "delete": {
+        "tags": [
+          "espera"
+        ],
+        "operationId": "quitar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "entrada",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuitadaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/fidelidad": {
       "get": {
         "tags": [
@@ -6357,6 +6439,39 @@
           }
         }
       },
+      "EnEsperaRespuesta": {
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "servicio"
+        ],
+        "properties": {
+          "barbero": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Vacío es «cualquiera»."
+          },
+          "celular": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "servicio": {
+            "type": "string"
+          }
+        }
+      },
       "EnlaceLibre": {
         "type": "object",
         "required": [
@@ -8382,6 +8497,17 @@
           "barbero",
           "cliente"
         ]
+      },
+      "QuitadaRespuesta": {
+        "type": "object",
+        "required": [
+          "quitada"
+        ],
+        "properties": {
+          "quitada": {
+            "type": "boolean"
+          }
+        }
       },
       "RegistroPeticion": {
         "type": "object",

@@ -790,6 +790,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/espera": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["lista"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/espera/{entrada}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["quitar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/fidelidad": {
         parameters: {
             query?: never;
@@ -1955,6 +1987,15 @@ export interface components {
         EditadoRespuesta: {
             editado: boolean;
         };
+        EnEsperaRespuesta: {
+            /** @description Vacío es «cualquiera». */
+            barbero?: string | null;
+            celular?: string | null;
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            servicio: string;
+        };
         EnlaceLibre: {
             libre: boolean;
         };
@@ -2503,6 +2544,9 @@ export interface components {
         };
         /** @enum {string} */
         QuienCancelaCodigo: "dueno" | "barbero" | "cliente";
+        QuitadaRespuesta: {
+            quitada: boolean;
+        };
         RegistroPeticion: {
             acepta: boolean;
             barbero?: string | null;
@@ -4165,6 +4209,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CumpleaneroDato"][];
+                };
+            };
+        };
+    };
+    lista: {
+        parameters: {
+            query: {
+                fecha: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnEsperaRespuesta"][];
+                };
+            };
+        };
+    };
+    quitar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                entrada: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuitadaRespuesta"];
                 };
             };
         };

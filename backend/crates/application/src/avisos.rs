@@ -443,13 +443,30 @@ impl Avisos {
             .equipo(barberia, cita, autor, tambien)
             .await
             .map_err(del_repositorio)?;
+        // Solo cuando cancela el cliente (`autor` vacío): ahí se libera un cupo sin que el
+        // equipo lo sepa.
+        let esperan = match (que, autor) {
+            (NovedadDeEquipo::Cancelada, None) => self
+                .repositorio
+                .en_espera(barberia, cita)
+                .await
+                .map_err(del_repositorio)?,
+            _ => 0,
+        };
         let mut fallo = Ok(());
         for d in destinos {
             let ahora = cuando_en_palabras(d.fecha, d.minuto);
             let breve = format!("{}, {}: {ahora}", d.nombre, d.servicio);
             let (titulo, cuerpo) = match que {
                 NovedadDeEquipo::Reservada => ("Reserva nueva".to_owned(), breve),
-                NovedadDeEquipo::Cancelada => ("Cita cancelada".to_owned(), breve),
+                NovedadDeEquipo::Cancelada => (
+                    "Cita cancelada".to_owned(),
+                    if esperan == 0 {
+                        breve
+                    } else {
+                        format!("{breve}{} Hay {esperan} en espera.", punto(&breve))
+                    },
+                ),
                 NovedadDeEquipo::HoraCambiada { fecha, minuto, .. } => {
                     let antes = cuando_en_palabras(fecha, minuto);
                     (

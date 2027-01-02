@@ -2,8 +2,8 @@ use utoipa::OpenApi;
 
 use crate::{
     admin, agenda, avisos, caja, calificaciones, catalogo, clientes, corte, cuentas, enlace,
-    errores_navegador, fidelidad, identidad, invitar, pagina, permisos, portafolio, publico,
-    registro, reportes,
+    errores_navegador, espera, fidelidad, identidad, invitar, pagina, permisos, portafolio,
+    publico, registro, reportes,
 };
 
 #[derive(OpenApi)]
@@ -41,6 +41,8 @@ use crate::{
         permisos::crear,
         permisos::responder,
         agenda::dia,
+        espera::lista,
+        espera::quitar,
         agenda::solicitudes,
         agenda::afectadas,
         agenda::cambiar_estado,
