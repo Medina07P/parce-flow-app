@@ -12,6 +12,7 @@ mod clientes;
 mod corte;
 mod cuentas;
 mod enlace;
+mod errores_navegador;
 mod fidelidad;
 mod fidelidad_publica;
 mod identidad;
@@ -58,6 +59,10 @@ pub use cuentas::{
 pub use enlace::{
     AccionEnlace, CalificacionHecha, CitaEnlace, Enlaces, FirmaDeEnlaces, RepositorioEnlace,
     VistaEnlace,
+};
+pub use errores_navegador::{
+    AvisaErrores, ErrorAnotado, ErrorNuevo, ErroresDelNavegador, RepositorioDeAnotacion,
+    RepositorioDeErrores,
 };
 pub use fidelidad::{
     Beneficio, Configuracion, CumpleDeCita, Cumpleanero, Fidelidad, FidelidadDeCita,

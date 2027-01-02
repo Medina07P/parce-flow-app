@@ -100,6 +100,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/errores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/errores/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["resolver"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}": {
         parameters: {
             query?: never;
@@ -1318,6 +1350,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/publico/errores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["anotar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/registro": {
         parameters: {
             query?: never;
@@ -1888,6 +1936,27 @@ export interface components {
             servicios: string[];
             slug: string;
             whatsapp?: string | null;
+        };
+        ErrorPeticion: {
+            equipo: string;
+            mensaje: string;
+            /** @description El patrón de la ruta, nunca la dirección. */
+            pantalla: string;
+            traza: string;
+            version: string;
+        };
+        ErrorRespuesta: {
+            equipo: string;
+            /** Format: uuid */
+            id: string;
+            mensaje: string;
+            pantalla: string;
+            primera: string;
+            traza: string;
+            ultima: string;
+            /** Format: int32 */
+            veces: number;
+            version: string;
         };
         /** @enum {string} */
         EstadoCitaCodigo: "reservada" | "confirmada" | "completada" | "no_asistio" | "cancelada";
@@ -2697,6 +2766,44 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DetalleRespuesta"];
                 };
+            };
+        };
+    };
+    listar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorRespuesta"][];
+                };
+            };
+        };
+    };
+    resolver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -5152,6 +5259,27 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AvisosRespuesta"];
                 };
+            };
+        };
+    };
+    anotar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ErrorPeticion"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

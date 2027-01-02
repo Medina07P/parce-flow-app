@@ -4,10 +4,10 @@ use std::sync::Arc;
 use application::{
     Administracion, Agenda, AlmacenDeImagenes, Aviso, Avisos, AvisosDeNegocio, AvisosEquipo, Caja,
     Calificaciones, Catalogo, Clientes, CorteDeCita, Cuentas, Enlaces, Entrega, EnviadorDeAvisos,
-    ErrorAviso, Fidelidad, FirmaDeEnlaces, Identidades, Invitar, PaginaLocal, Permisos, Portafolio,
-    ProgramadorDeFinDePrueba, ProgramadorDePremios, ProgramadorDeRecordatorios,
-    ProgramadorDeVolver, Registro, RegistroDeBorrados, Reservas, SenalDeCambios, SinSenal, Tarea,
-    Volver,
+    ErrorAviso, ErroresDelNavegador, Fidelidad, FirmaDeEnlaces, Identidades, Invitar, PaginaLocal,
+    Permisos, Portafolio, ProgramadorDeFinDePrueba, ProgramadorDePremios,
+    ProgramadorDeRecordatorios, ProgramadorDeVolver, Registro, RegistroDeBorrados, Reservas,
+    SenalDeCambios, SinSenal, Tarea, Volver,
 };
 use async_trait::async_trait;
 use domain::Fecha;
@@ -280,6 +280,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Arc::new(RelojSistema),
     )
     .con_novedades(negocio.clone());
+    let errores = ErroresDelNavegador::new(
+        identidades.clone(),
+        publico.clone(),
+        Arc::new(RepositorioPostgres::new(base.clone())),
+        negocio.clone(),
+    );
     let cuentas = Cuentas::new(sesiones, publico, enlaces.clone(), privadas.clone());
     let base_del_corte = Arc::new(RepositorioPostgres::new(base.clone()));
     let fidelidad = Fidelidad::new(
@@ -318,6 +324,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     ))
     .merge(api::avisos_equipo(Arc::new(avisos_equipo)))
     .merge(api::avisos_admin(negocio))
+    .merge(api::errores_navegador(
+        Arc::new(errores),
+        variable("CABECERA_IP").ok(),
+    ))
     .merge(api::avisos(
         avisos,
         verificador,

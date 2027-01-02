@@ -25,6 +25,7 @@ mod reserva;
 mod rol;
 mod servicios;
 mod slug;
+mod tachar;
 mod volver;
 
 pub use admin::{DIAS_DE_PRUEBA, Hechos, MedioPago, Paso, fin_de_prueba, siguiente_paga_hasta};
@@ -77,6 +78,7 @@ pub use reserva::{
 pub use rol::Rol;
 pub use servicios::{MAX_SERVICIOS, servicios_elegidos_validos, total_de_servicios};
 pub use slug::{Slug, SlugInvalido};
+pub use tachar::tachar;
 pub use volver::{
     Bloqueo, Historial, Invitacion, Paso as PasoDeVolver, bloqueo, intervalo_de_volver, invitacion,
     semanas_validas, siguiente_paso,

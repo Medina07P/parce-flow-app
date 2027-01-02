@@ -305,6 +305,53 @@
         }
       }
     },
+    "/v1/admin/errores": {
+      "get": {
+        "tags": [
+          "errores_navegador"
+        ],
+        "operationId": "listar",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ErrorRespuesta"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/errores/{id}": {
+      "delete": {
+        "tags": [
+          "errores_navegador"
+        ],
+        "operationId": "resolver",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}": {
       "get": {
         "tags": [
@@ -4351,6 +4398,29 @@
         }
       }
     },
+    "/v1/publico/errores": {
+      "post": {
+        "tags": [
+          "errores_navegador"
+        ],
+        "operationId": "anotar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/registro": {
       "post": {
         "tags": [
@@ -6303,6 +6373,79 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "ErrorPeticion": {
+        "type": "object",
+        "required": [
+          "mensaje",
+          "traza",
+          "pantalla",
+          "version",
+          "equipo"
+        ],
+        "properties": {
+          "equipo": {
+            "type": "string"
+          },
+          "mensaje": {
+            "type": "string"
+          },
+          "pantalla": {
+            "type": "string",
+            "description": "El patrón de la ruta, nunca la dirección."
+          },
+          "traza": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "ErrorRespuesta": {
+        "type": "object",
+        "required": [
+          "id",
+          "mensaje",
+          "traza",
+          "pantalla",
+          "version",
+          "equipo",
+          "veces",
+          "primera",
+          "ultima"
+        ],
+        "properties": {
+          "equipo": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mensaje": {
+            "type": "string"
+          },
+          "pantalla": {
+            "type": "string"
+          },
+          "primera": {
+            "type": "string"
+          },
+          "traza": {
+            "type": "string"
+          },
+          "ultima": {
+            "type": "string"
+          },
+          "veces": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "version": {
+            "type": "string"
           }
         }
       },

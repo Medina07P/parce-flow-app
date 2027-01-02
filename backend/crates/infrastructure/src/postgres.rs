@@ -21,6 +21,7 @@ mod clientes;
 mod corte;
 mod cuentas;
 mod enlace;
+mod errores_navegador;
 mod fidelidad;
 mod fidelidad_publica;
 mod invitar;

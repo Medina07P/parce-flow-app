@@ -32,6 +32,11 @@ impl RepositorioPublico {
         Ok(tx)
     }
 
+    /// Para lo que no es de ninguna barbería.
+    pub(super) async fn abrir_sin_barberia(&self) -> Result<Tx, ErrorRepositorio> {
+        self.0.begin().await.map_err(fallo)
+    }
+
     /// Una transacción que solo ve lo de esa cuenta.
     pub(super) async fn abrir_cuenta(&self, uid: &str) -> Result<Tx, ErrorRepositorio> {
         let mut tx = self.0.begin().await.map_err(fallo)?;
