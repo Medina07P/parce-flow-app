@@ -321,6 +321,13 @@ function respuestas(caso: Caso): Record<string, unknown> {
       ? {}
       : {
           '/v1/mi/cuenta': { nombre: PERSONA, celular: '+573001234567' },
+          '/v1/mi/cumple': {
+            cumple: { dia: 30, mes: 9 },
+            barberias: [
+              { nombre: NOMBRE, descuento: 100, texto: null },
+              { nombre: NOMBRE, descuento: null, texto: 'x'.repeat(80) },
+            ],
+          },
           '/v1/mi/corte': CORTE,
           '/v1/mi/barberias': [
             {

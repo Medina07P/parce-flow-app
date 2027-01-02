@@ -247,6 +247,54 @@ impl RepositorioCuentas for RepositorioPublico {
             .map_err(fallo)?;
         tx.commit().await.map_err(fallo)
     }
+
+    async fn cumple(&self, uid: &str) -> Result<Option<(u8, u8)>, ErrorRepositorio> {
+        let mut tx = self.abrir_cuenta(uid).await?;
+        let fila = sqlx::query!("SELECT cumple_dia, cumple_mes FROM cuenta_cliente")
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(fallo)?;
+        Ok(fila.and_then(|f| {
+            Some((
+                u8::try_from(f.cumple_dia?).ok()?,
+                u8::try_from(f.cumple_mes?).ok()?,
+            ))
+        }))
+    }
+
+    async fn guardar_cumple(
+        &self,
+        uid: &str,
+        cumple: Option<(u8, u8)>,
+        version: &str,
+    ) -> Result<(), ErrorRepositorio> {
+        let mut tx = self.abrir_cuenta(uid).await?;
+        sqlx::query!(
+            "UPDATE cuenta_cliente SET cumple_dia = $1, cumple_mes = $2,
+               cumple_en = CASE
+                 WHEN $1::smallint IS NULL THEN NULL
+                 WHEN cumple_dia = $1 AND cumple_mes = $2 THEN cumple_en
+                 ELSE now() END,
+               politica_version = $3, aceptada_en = now()",
+            cumple.map(|(dia, _)| i16::from(dia)),
+            cumple.map(|(_, mes)| i16::from(mes)),
+            version
+        )
+        .execute(&mut *tx)
+        .await
+        .map_err(fallo)?;
+        tx.commit().await.map_err(fallo)
+    }
+
+    async fn copiar_cumple(&self, uid: &str, barberia: Uuid) -> Result<(), ErrorRepositorio> {
+        let mut tx = self.abrir_cuenta(uid).await?;
+        fijar(&mut tx, "app.barberia_id", &barberia.to_string()).await?;
+        sqlx::query!(r#"SELECT copiar_cumple_cuenta()::text AS "hecho""#)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(fallo)?;
+        tx.commit().await.map_err(fallo)
+    }
 }
 
 pub(super) fn tipo_foto(texto: &str) -> TipoFoto {

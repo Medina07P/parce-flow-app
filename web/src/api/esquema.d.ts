@@ -1078,6 +1078,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/mi/cumple": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["cumple"];
+        put: operations["cambiar_cumple"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/mi/fotos/{ref}": {
         parameters: {
             query?: never;
@@ -1424,6 +1440,9 @@ export interface components {
              * @description Para que el celular sepa qué enlace abrir al tocar el aviso.
              */
             cita: string;
+        };
+        BarberiaCumple: components["schemas"]["CortesiaDato"] & {
+            nombre: string;
         };
         BarberiaFila: {
             en_prueba: boolean;
@@ -1994,6 +2013,14 @@ export interface components {
             cita: string;
             /** @description El de su enlace. */
             codigo: string;
+        };
+        MiCumplePeticion: {
+            cumple?: null | components["schemas"]["CumpleDato"];
+        };
+        MiCumpleRespuesta: {
+            /** @description Las suyas que dan cortesía de cumpleaños. */
+            barberias: components["schemas"]["BarberiaCumple"][];
+            cumple?: null | components["schemas"]["CumpleDato"];
         };
         MisCitasRespuesta: {
             hay_mas: boolean;
@@ -4619,6 +4646,46 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cumple: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MiCumpleRespuesta"];
+                };
+            };
+        };
+    };
+    cambiar_cumple: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MiCumplePeticion"];
+            };
+        };
         responses: {
             204: {
                 headers: {

@@ -203,3 +203,111 @@ async fn el_corte_se_guarda_con_tope_de_tres(_grupo: PgPoolOptions, opciones: Pg
     repo.quitar_foto("u1", corte.fotos[0].id).await.unwrap();
     assert_eq!(repo.corte("u1").await.unwrap().fotos.len(), 2);
 }
+
+async fn cortesia(pool: &PgPool, l: &Local) {
+    sqlx::raw_sql(AssertSqlSafe(format!(
+        "INSERT INTO programa_fidelidad (barberia_id, cumple_activo, cumple_texto)
+         VALUES ('{}', true, 'Una bebida')",
+        l.barberia
+    )))
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+/// (día, mes, si la marca de tiempo es la de la cuenta) de la ficha de una cita.
+async fn ficha(pool: &PgPool, cita: Uuid) -> (Option<i16>, Option<i16>) {
+    let dia = valor(
+        pool,
+        format!(
+            "SELECT cl.cumple_dia FROM cita c JOIN cliente cl ON cl.id = c.cliente_id
+             WHERE c.id = '{cita}'"
+        ),
+    )
+    .await;
+    let mes = valor(
+        pool,
+        format!(
+            "SELECT cl.cumple_mes FROM cita c JOIN cliente cl ON cl.id = c.cliente_id
+             WHERE c.id = '{cita}'"
+        ),
+    )
+    .await;
+    (dia, mes)
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_cumple_de_la_cuenta_se_copia_solo_a_lo_propio_y_sin_fecha(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let admin = PgPool::connect_with(opciones.clone()).await.unwrap();
+    let a = local(&admin, "a").await;
+    let b = local(&admin, "b").await;
+    let c = local(&admin, "c").await;
+    cortesia(&admin, &a).await;
+    cortesia(&admin, &c).await;
+    let (_, sin_fecha) = atencion(&admin, &a, "confirmada", 1).await;
+    let (_, ajena) = atencion(&admin, &a, "confirmada", 2).await;
+    let (_, sin_cortesia) = atencion(&admin, &b, "confirmada", 3).await;
+    let (_, con_fecha) = atencion(&admin, &c, "confirmada", 4).await;
+    sqlx::raw_sql(AssertSqlSafe(format!(
+        "UPDATE cliente SET cumple_dia = 1, cumple_mes = 1, cumple_en = now()
+         WHERE id = (SELECT cliente_id FROM cita WHERE id = '{con_fecha}')"
+    )))
+    .execute(&admin)
+    .await
+    .unwrap();
+    let repo = publico(&opciones).await;
+    let cuenta = repo.guardar("u1", "Leo", None, "1").await.unwrap();
+    for (barberia, cita) in [
+        (a.barberia, sin_fecha),
+        (b.barberia, sin_cortesia),
+        (c.barberia, con_fecha),
+    ] {
+        assert!(
+            repo.vincular("u1", cuenta.id, barberia, cita)
+                .await
+                .unwrap()
+        );
+    }
+
+    assert_eq!(repo.cumple("u1").await.unwrap(), None);
+    repo.guardar_cumple("u1", Some((24, 3)), "2").await.unwrap();
+    assert_eq!(repo.cumple("u1").await.unwrap(), Some((24, 3)));
+    // Otra cuenta, sin citas, no toca nada.
+    repo.guardar("u2", "Ana", None, "1").await.unwrap();
+    repo.guardar_cumple("u2", Some((5, 5)), "2").await.unwrap();
+    for barberia in [a.barberia, b.barberia, c.barberia] {
+        repo.copiar_cumple("u2", barberia).await.unwrap();
+    }
+    assert_eq!(ficha(&admin, sin_fecha).await, (None, None));
+
+    for barberia in [a.barberia, b.barberia, c.barberia] {
+        repo.copiar_cumple("u1", barberia).await.unwrap();
+    }
+    assert_eq!(ficha(&admin, sin_fecha).await, (Some(24), Some(3)));
+    assert_eq!(ficha(&admin, ajena).await, (None, None));
+    assert_eq!(ficha(&admin, sin_cortesia).await, (None, None));
+    assert_eq!(ficha(&admin, con_fecha).await, (Some(1), Some(1)));
+    // La regla de los 7 días cuenta desde que se anotó en la cuenta.
+    let misma: bool = valor(
+        &admin,
+        format!(
+            "SELECT cl.cumple_en = cu.cumple_en
+             FROM cita c JOIN cliente cl ON cl.id = c.cliente_id
+             CROSS JOIN cuenta_cliente cu
+             WHERE c.id = '{sin_fecha}' AND cu.firebase_uid = 'u1'"
+        ),
+    )
+    .await;
+    assert!(misma);
+
+    // Cambiarla o borrarla no toca la ficha.
+    repo.guardar_cumple("u1", Some((25, 3)), "2").await.unwrap();
+    repo.copiar_cumple("u1", a.barberia).await.unwrap();
+    repo.guardar_cumple("u1", None, "2").await.unwrap();
+    repo.copiar_cumple("u1", a.barberia).await.unwrap();
+    assert_eq!(repo.cumple("u1").await.unwrap(), None);
+    assert_eq!(ficha(&admin, sin_fecha).await, (Some(24), Some(3)));
+}

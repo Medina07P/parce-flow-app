@@ -4,8 +4,8 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use domain::{
-    Calificable, EstadoBarberia, EstadoCita, Fecha, QuienCancela, Respuesta, antes_de, calificable,
-    cancelar_desde_enlace, confirmar_asistencia, estrellas_validas, leer_comentario,
+    Calificable, Cortesia, EstadoBarberia, EstadoCita, Fecha, QuienCancela, Respuesta, antes_de,
+    calificable, cancelar_desde_enlace, confirmar_asistencia, estrellas_validas, leer_comentario,
 };
 use uuid::Uuid;
 
@@ -159,6 +159,14 @@ impl Enlaces {
     pub fn con_fidelidad(mut self, fidelidad: Arc<dyn FidelidadPublica>) -> Self {
         self.fidelidad = Some(fidelidad);
         self
+    }
+
+    /// La cortesía de cumpleaños de la barbería, si la da.
+    pub async fn cortesia(&self, barberia: Uuid) -> Result<Option<Cortesia>, ErrorAcceso> {
+        match &self.fidelidad {
+            Some(f) => Ok(f.cortesia(barberia).await?),
+            None => Ok(None),
+        }
     }
 
     pub async fn avance(&self, barberia: Uuid, cita: Uuid) -> Result<Option<Avance>, ErrorAcceso> {

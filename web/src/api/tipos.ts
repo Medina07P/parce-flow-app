@@ -61,3 +61,4 @@ export type Movimiento = Esquemas['MovimientoDato'];
 export type PendienteBarbero = Esquemas['PendienteDato'];
 export type MiCajaDatos = Esquemas['MiCajaRespuesta'];
 export type ClienteSugerido = Esquemas['ClienteSugeridoRespuesta'];
+export type MiCumple = Esquemas['MiCumpleRespuesta'];

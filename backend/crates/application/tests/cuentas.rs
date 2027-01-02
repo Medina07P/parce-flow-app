@@ -166,6 +166,9 @@ impl AlmacenDeImagenes for Almacen {
 
 #[derive(Default)]
 struct RepoCuentas {
+    cumple: Mutex<BTreeMap<String, (u8, u8)>>,
+    /// (uid, barbería) en el orden en que se pidió copiar.
+    copias: Mutex<Vec<(String, Uuid)>>,
     cuentas: Mutex<BTreeMap<String, CuentaCliente>>,
     /// cita → (uid, barbería).
     vinculos: Mutex<BTreeMap<Uuid, (String, Uuid)>>,
@@ -177,6 +180,27 @@ struct RepoCuentas {
 
 #[async_trait]
 impl RepositorioCuentas for RepoCuentas {
+    async fn cumple(&self, uid: &str) -> Result<Option<(u8, u8)>, ErrorRepositorio> {
+        Ok(self.cumple.lock().unwrap().get(uid).copied())
+    }
+    async fn guardar_cumple(
+        &self,
+        uid: &str,
+        cumple: Option<(u8, u8)>,
+        version: &str,
+    ) -> Result<(), ErrorRepositorio> {
+        *self.version.lock().unwrap() = version.into();
+        let mut todos = self.cumple.lock().unwrap();
+        match cumple {
+            Some(fecha) => todos.insert(uid.into(), fecha),
+            None => todos.remove(uid),
+        };
+        Ok(())
+    }
+    async fn copiar_cumple(&self, uid: &str, barberia: Uuid) -> Result<(), ErrorRepositorio> {
+        self.copias.lock().unwrap().push((uid.into(), barberia));
+        Ok(())
+    }
     async fn cuenta(&self, uid: &str) -> Result<Option<CuentaCliente>, ErrorRepositorio> {
         Ok(self.cuentas.lock().unwrap().get(uid).cloned())
     }
@@ -611,4 +635,29 @@ async fn la_nota_y_el_interruptor() {
         casos.cambiar_corte("u1", &"a".repeat(201), true).await,
         Err(ErrorAcceso::DatoNoValido("nota"))
     ));
+}
+
+#[tokio::test]
+async fn el_cumple_se_valida_y_se_copia_al_guardarlo_y_al_guardar_una_cita() {
+    let (casos, repo, citas, _) = casos();
+    citas.poner(1, 7, cita("2026-12-30", 900, EstadoCita::Confirmada));
+    citas.poner(2, 8, cita("2026-12-31", 900, EstadoCita::Confirmada));
+    con_cuenta(&casos, "u1").await;
+    casos.guardar_cita("u1", "1-7").await.unwrap();
+    repo.copias.lock().unwrap().clear();
+
+    assert!(matches!(
+        casos.cambiar_cumple("u1", Some((31, 2))).await,
+        Err(ErrorAcceso::DatoNoValido("cumple"))
+    ));
+    casos.cambiar_cumple("u1", Some((24, 3))).await.unwrap();
+    assert_eq!(casos.cumple("u1").await.unwrap().cumple, Some((24, 3)));
+    let una = ("u1".to_string(), Uuid::from_u128(1));
+    assert_eq!(*repo.copias.lock().unwrap(), std::slice::from_ref(&una));
+
+    casos.guardar_cita("u1", "2-8").await.unwrap();
+    let otra = ("u1".to_string(), Uuid::from_u128(2));
+    assert_eq!(*repo.copias.lock().unwrap(), [una, otra]);
+    // Sin fidelidad conectada no hay cortesías que mostrar.
+    assert!(casos.cumple("u1").await.unwrap().barberias.is_empty());
 }
