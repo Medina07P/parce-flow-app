@@ -22,6 +22,7 @@ mod pagina;
 mod perfil;
 mod permiso;
 mod portafolio;
+mod reportes;
 mod reserva;
 mod rol;
 mod servicios;
@@ -73,6 +74,7 @@ pub use permiso::{AccionPermiso, EstadoPermiso, Periodo, nota_valida, tras};
 pub use portafolio::{
     MAX_PORTADA, MAX_PUBLICACIONES, RedVideo, leer_texto, leer_video, portada_permitida,
 };
+pub use reportes::{Comparacion, Rango, TipoPeriodo, comparacion, variacion};
 pub use reserva::{
     DIAS_ADELANTE, Libre, MAX_CITAS_FUTURAS, anticipacion_valida, candidatos, fecha_reservable,
     leer_celular, union_de_horas,
