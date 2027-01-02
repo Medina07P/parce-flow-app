@@ -274,6 +274,23 @@ function respuestas(caso: Caso): Record<string, unknown> {
     '/v1/barberias/1/clientes': vacia
       ? { clientes: [], hay_mas: false, total: 0 }
       : { clientes: CLIENTES, hay_mas: true, total: 128 },
+    '/v1/barberias/1/reportes': {
+      desde: '2026-12-28',
+      hasta: '2027-01-03',
+      en_curso: true,
+      total: { total: 12_480_000, citas: 412, variacion: -38 },
+      barberos:
+        rol === 'barbero'
+          ? []
+          : [
+              {
+                id: 'b1',
+                nombre: 'Maximiliano José Rodríguez Bustamante',
+                cifras: { total: 11_230_000, citas: 380, variacion: 125 },
+              },
+              { id: 'b2', nombre: 'Santiago', cifras: { total: 1_250_000, citas: 32 } },
+            ],
+    },
     '/v1/barberias/1/clientes/k1': FICHA,
     '/v1/barberias/1/clientes/buscar': CLIENTES,
     '/v1/barberias/1/citas/c2/nota': NOTA,

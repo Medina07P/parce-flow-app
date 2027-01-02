@@ -52,6 +52,7 @@ import { PaginaBarbero } from './features/barbero/PaginaBarbero';
 import { Protegida } from './features/panel/Protegida';
 import { Terminos } from './features/legal/Terminos';
 import { Presentacion } from './features/presentacion/Presentacion';
+import { Reportes } from './features/reportes/Reportes';
 import { Privacidad } from './features/reserva/Privacidad';
 import { Reservar } from './features/reserva/Reservar';
 import type { Auth } from './sesion/auth';
@@ -201,6 +202,14 @@ const RUTAS = (
         element={
           <Protegida>
             <MiCaja />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/reportes"
+        element={
+          <Protegida>
+            <Reportes />
           </Protegida>
         }
       />

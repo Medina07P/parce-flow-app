@@ -37,6 +37,7 @@ export type MiCita = Esquemas['MiCita'];
 export type MiBarberia = Esquemas['MiBarberiaRespuesta'];
 export type Corte = Esquemas['CorteRespuesta'];
 export type MisCitas = Esquemas['MisCitasRespuesta'];
+export type Reporte = Esquemas['ReporteRespuesta'];
 export type ListaClientes = Esquemas['ListaClientesRespuesta'];
 export type ClienteFila = Esquemas['ClienteFilaRespuesta'];
 export type FichaCliente = Esquemas['FichaRespuesta'];
