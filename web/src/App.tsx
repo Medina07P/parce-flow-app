@@ -14,6 +14,7 @@ import { PieDeMarca } from './componentes/PieDeMarca';
 import { Entrar } from './features/acceso/Entrar';
 import { Crear } from './features/registro/Crear';
 import { Detalle } from './features/admin/Detalle';
+import { Errores } from './features/admin/Errores';
 import { Lista } from './features/admin/Lista';
 import { Ajustes } from './features/ajustes/Ajustes';
 import { AjustesCaja } from './features/caja/AjustesCaja';
@@ -376,6 +377,14 @@ const RUTAS = (
         element={
           <Protegida>
             <Lista />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/admin/errores"
+        element={
+          <Protegida>
+            <Errores />
           </Protegida>
         }
       />

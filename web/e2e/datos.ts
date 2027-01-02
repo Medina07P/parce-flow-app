@@ -288,6 +288,21 @@ function respuestas(caso: Caso): Record<string, unknown> {
       anticipacion_min: 30,
     },
     '/v1/admin/barberias': [fila, { ...fila, id: '2', estado: 'suspendida' }],
+    '/v1/admin/errores': [
+      {
+        id: 'e1',
+        mensaje:
+          'TypeError: Cannot read properties of undefined (reading «configuracionDeLaBarberiaConUnNombreMuyLargo»)',
+        traza:
+          'TypeError: Cannot read properties of undefined\n    at Agenda (https://parceflow.com/assets/index-Cby84FVb.js:12:34567)\n    at renderWithHooks (https://parceflow.com/assets/index-Cby84FVb.js:40:1200)',
+        pantalla: '/b/:slug/barberos/:bid/perfil/portafolio',
+        version: '3f2a9c1d8b7e',
+        equipo: 'Android, Samsung',
+        veces: 128,
+        primera: '2026-12-20 09:00',
+        ultima: '2026-12-26 22:45',
+      },
+    ],
     '/v1/admin/barberias/1': {
       ...fila,
       zona_horaria: 'America/Bogota',

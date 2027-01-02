@@ -193,6 +193,8 @@ const PANTALLAS: Pantalla[] = [
   { ruta: '/admin' },
   { ruta: '/admin/barberias/nueva' },
   { ruta: '/admin/barberias/1' },
+  { ruta: '/admin/errores' },
+  { ruta: '/admin/errores', antes: (page: Page) => page.getByText('Ver traza').click() },
   { ruta: B, sinSesion: true },
   // Sin nada publicado: como estaba antes de «Mi página».
   { ruta: B, sinSesion: true, caso: 'sin-configurar' },

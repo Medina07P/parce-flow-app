@@ -11,6 +11,7 @@ Lo que se decidió dejar para después. Al aplazar algo, se anota aquí con su o
 | Decidir el APK para Android | Se recomendó TWA en vez del Capacitor del [ADR 003](../adr/003-capacitor.md); sin decidir. Lo que se decida se registra en un ADR |
 | Unir fichas repetidas del mismo cliente | Spec 27: hoy un celular de otra ficha se rechaza |
 | Probar en celular «Editar» en la ficha del cliente | Spec 27: corregir nombre y celular, y un celular repetido |
+| Probar en celular el aviso de error nuevo | Spec 28: que llegue y que al tocarlo abra «Errores» |
 | Sugerir el servicio que suele pedir el cliente | Spec 24: al elegirlo en «Nueva cita» |
 | Buscar un cliente sin conexión | Spec 24: sin señal no se sugiere nada |
 | Probar en celular la búsqueda de clientes al agendar | Spec 24: con el dueño y con un barbero que vea celulares; nombre, celular y el teclado abierto |
