@@ -2,6 +2,7 @@
 
 pub mod disco;
 pub mod enlace;
+pub mod enlaces;
 pub mod fcm;
 pub mod firebase;
 mod google;

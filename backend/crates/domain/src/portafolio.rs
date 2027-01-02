@@ -1,6 +1,7 @@
 //! Publicaciones del portafolio (spec 12a, §3).
 
-use crate::perfil::{MAX_ENLACE, dominio_https};
+use crate::perfil::dominio_https;
+use crate::web::{MAX_ENLACE_WEB, es_de};
 
 pub const MAX_PUBLICACIONES: usize = 30;
 /// Lo más que puede pesar una portada traída de fuera.
@@ -39,33 +40,31 @@ impl RedVideo {
         Self::TODAS.into_iter().find(|r| r.codigo() == codigo)
     }
 
+    /// También valen sus subdominios: `m.`, `vt.`, `es-la.`…
     fn dominios(self) -> &'static [&'static str] {
         match self {
-            Self::YouTube => &[
-                "youtube.com",
-                "www.youtube.com",
-                "m.youtube.com",
-                "youtu.be",
-            ],
-            Self::TikTok => &["tiktok.com", "www.tiktok.com", "vm.tiktok.com"],
-            Self::Instagram => &["instagram.com", "www.instagram.com"],
-            Self::Facebook => &[
-                "facebook.com",
-                "www.facebook.com",
-                "m.facebook.com",
-                "fb.watch",
-            ],
+            Self::YouTube => &["youtube.com", "youtu.be"],
+            Self::TikTok => &["tiktok.com"],
+            Self::Instagram => &["instagram.com"],
+            Self::Facebook => &["facebook.com", "fb.watch"],
             Self::Drive => &["drive.google.com"],
         }
+    }
+
+    /// Si el enlace es `https` y de esta red, sin usuario ni puerto.
+    pub fn es_suyo(self, enlace: &str) -> bool {
+        dominio_https(enlace).is_some_and(|d| {
+            !d.contains(['@', ':']) && self.dominios().iter().any(|raiz| es_de(&d, raiz))
+        })
     }
 }
 
 /// Lo que va tras el dominio, separado en partes de la ruta y consulta.
 fn partir(red: RedVideo, enlace: &str) -> Option<(String, Vec<&str>, &str)> {
-    let dominio = dominio_https(enlace)?;
-    if !red.dominios().contains(&dominio.as_str()) {
+    if !red.es_suyo(enlace) {
         return None;
     }
+    let dominio = dominio_https(enlace)?;
     let resto = &enlace["https://".len() + dominio.len()..];
     let resto = resto.split('#').next().unwrap_or_default();
     let (ruta, consulta) = resto.split_once('?').unwrap_or((resto, ""));
@@ -99,7 +98,7 @@ fn pieza(red: RedVideo, enlace: &str) -> Option<String> {
         RedVideo::YouTube => match (dominio.as_str(), partes.as_slice()) {
             ("youtu.be", [id]) => Some(*id),
             ("youtu.be", _) => None,
-            (_, ["shorts", id]) => Some(*id),
+            (_, ["shorts" | "live" | "embed", id]) => Some(*id),
             (_, ["watch"]) => parametro("v"),
             _ => None,
         }
@@ -112,9 +111,13 @@ fn pieza(red: RedVideo, enlace: &str) -> Option<String> {
             _ => None,
         },
         RedVideo::Instagram => match partes.as_slice() {
-            [tipo @ ("p" | "reel" | "tv"), id] if es_codigo(id, 1, 64) => {
-                Some(format!("{tipo}/{id}"))
-            }
+            // «share» no es un usuario: su código no es el de la pieza.
+            ["share", ..] => None,
+            [tipo, id] | [_, tipo, id] if es_codigo(id, 1, 64) => match *tipo {
+                "reel" | "reels" => Some(format!("reel/{id}")),
+                "p" | "tv" => Some(format!("{tipo}/{id}")),
+                _ => None,
+            },
             _ => None,
         },
         RedVideo::Facebook => {
@@ -128,7 +131,9 @@ fn pieza(red: RedVideo, enlace: &str) -> Option<String> {
                 }
                 ("fb.watch", _) => return None,
                 (_, ["reel", id]) if es_numero(id) => format!("reel/{id}"),
-                (_, ["watch"]) => format!("watch/?v={}", parametro("v").filter(|v| es_numero(v))?),
+                (_, ["watch"] | ["watch", "live"] | ["video.php"]) => {
+                    format!("watch/?v={}", parametro("v").filter(|v| es_numero(v))?)
+                }
                 (_, [pagina, "videos", .., id]) if es_pagina(pagina) && es_numero(id) => {
                     format!("{pagina}/videos/{id}")
                 }
@@ -140,8 +145,8 @@ fn pieza(red: RedVideo, enlace: &str) -> Option<String> {
             Some(format!("https://www.facebook.com/{ruta}"))
         }
         RedVideo::Drive => match partes.as_slice() {
-            ["file", "d", id, ..] => Some(*id),
-            ["open"] => parametro("id"),
+            ["file", "d", id, ..] | ["file", "u", _, "d", id, ..] => Some(*id),
+            ["open" | "uc"] => parametro("id"),
             _ => None,
         }
         .filter(|id| es_codigo(id, 10, 80))
@@ -149,23 +154,50 @@ fn pieza(red: RedVideo, enlace: &str) -> Option<String> {
     }
 }
 
-/// El enlace de «compartir» del celular, que no trae el identificador.
-fn corto_de_tiktok(enlace: &str) -> bool {
-    partir(RedVideo::TikTok, enlace).is_some_and(|(dominio, partes, _)| {
-        dominio == "vm.tiktok.com" && matches!(partes.as_slice(), [c] if es_codigo(c, 1, 32))
+/// El enlace de «Compartir» del celular: no trae el identificador y salta a la dirección completa.
+pub fn es_corto(red: RedVideo, enlace: &str) -> bool {
+    // Desde cinco letras, para no tomar por código lo que es parte de la ruta (`/share/reel`).
+    let es_clave = |c: &str| es_codigo(c, 5, 64);
+    partir(red, enlace).is_some_and(|(dominio, partes, _)| match red {
+        RedVideo::TikTok => match (dominio.as_str(), partes.as_slice()) {
+            ("vm.tiktok.com" | "vt.tiktok.com", [c]) => es_codigo(c, 1, 32),
+            (_, ["t", c]) => es_codigo(c, 1, 32),
+            _ => false,
+        },
+        RedVideo::Instagram => match partes.as_slice() {
+            ["share", c] | ["share", "p" | "reel" | "tv", c] => es_clave(c),
+            _ => false,
+        },
+        RedVideo::Facebook => match (dominio.as_str(), partes.as_slice()) {
+            ("fb.watch", [c]) => es_codigo(c, 1, 64),
+            (_, ["share", c] | ["share", "p" | "r" | "v", c]) => es_clave(c),
+            _ => false,
+        },
+        RedVideo::YouTube | RedVideo::Drive => false,
     })
+}
+
+/// La dirección de la pieza, sin los parámetros de rastreo; `None` si el enlace es corto.
+pub fn enlace_directo(red: RedVideo, enlace: &str) -> Option<String> {
+    if es_corto(red, enlace) {
+        return None;
+    }
+    let pieza = pieza(red, enlace)?;
+    match red {
+        RedVideo::TikTok => enlace_de_tiktok(&pieza),
+        RedVideo::Instagram => Some(format!("https://www.instagram.com/{pieza}/")),
+        RedVideo::Facebook => Some(pieza),
+        RedVideo::YouTube | RedVideo::Drive => Some(enlace.to_owned()),
+    }
 }
 
 pub fn leer_video(texto: &str) -> Option<(RedVideo, String)> {
     let texto = texto.trim();
-    if texto.len() > MAX_ENLACE {
+    if texto.len() > MAX_ENLACE_WEB {
         return None;
     }
-    let dominio = dominio_https(texto)?;
-    let red = RedVideo::TODAS
-        .into_iter()
-        .find(|r| r.dominios().contains(&dominio.as_str()))?;
-    (pieza(red, texto).is_some() || corto_de_tiktok(texto)).then(|| (red, texto.to_owned()))
+    let red = RedVideo::TODAS.into_iter().find(|r| r.es_suyo(texto))?;
+    (pieza(red, texto).is_some() || es_corto(red, texto)).then(|| (red, texto.to_owned()))
 }
 
 fn codificar(texto: &str) -> String {
@@ -425,6 +457,180 @@ mod tests {
         );
         for malo in ["", "12a", "1/../2"] {
             assert_eq!(enlace_de_tiktok(malo), None, "{malo}");
+        }
+    }
+
+    /// Como los entrega «Compartir» o la barra del navegador en cada sitio.
+    #[test]
+    fn acepta_las_otras_formas_de_cada_sitio() {
+        let largo = format!(
+            "https://www.facebook.com/reel/99?fbclid={}",
+            "a".repeat(250)
+        );
+        for (url, red, pieza_esperada) in [
+            (
+                "https://www.youtube.com/live/a_b-1?si=x",
+                RedVideo::YouTube,
+                "a_b-1",
+            ),
+            (
+                "https://www.youtube.com/embed/abc",
+                RedVideo::YouTube,
+                "abc",
+            ),
+            (
+                "https://music.youtube.com/watch?v=abc",
+                RedVideo::YouTube,
+                "abc",
+            ),
+            (
+                "https://m.tiktok.com/@juan/video/12",
+                RedVideo::TikTok,
+                "12",
+            ),
+            (
+                "https://www.instagram.com/reels/Ab_1/",
+                RedVideo::Instagram,
+                "reel/Ab_1",
+            ),
+            (
+                "https://www.instagram.com/juan.co/reel/Ab_1/",
+                RedVideo::Instagram,
+                "reel/Ab_1",
+            ),
+            (
+                "https://www.instagram.com/juan.co/p/Ab_1/?img_index=1",
+                RedVideo::Instagram,
+                "p/Ab_1",
+            ),
+            (
+                "https://m.instagram.com/reel/Ab_1/",
+                RedVideo::Instagram,
+                "reel/Ab_1",
+            ),
+            (
+                "https://web.facebook.com/reel/99",
+                RedVideo::Facebook,
+                "https://www.facebook.com/reel/99",
+            ),
+            (
+                "https://es-la.facebook.com/video.php?v=99",
+                RedVideo::Facebook,
+                "https://www.facebook.com/watch/?v=99",
+            ),
+            (
+                "https://www.facebook.com/watch/live/?v=99",
+                RedVideo::Facebook,
+                "https://www.facebook.com/watch/?v=99",
+            ),
+            (
+                &largo,
+                RedVideo::Facebook,
+                "https://www.facebook.com/reel/99",
+            ),
+            (
+                "https://drive.google.com/file/u/0/d/1AbCdEfGhIjKlMn/view",
+                RedVideo::Drive,
+                "1AbCdEfGhIjKlMn",
+            ),
+            (
+                "https://drive.google.com/uc?export=download&id=1AbCdEfGhIjKlMn",
+                RedVideo::Drive,
+                "1AbCdEfGhIjKlMn",
+            ),
+        ] {
+            assert_eq!(leer_video(url), Some((red, url.into())), "{url}");
+            assert_eq!(pieza(red, url).as_deref(), Some(pieza_esperada), "{url}");
+            assert!(!es_corto(red, url), "{url}");
+        }
+    }
+
+    #[test]
+    fn acepta_los_enlaces_cortos_de_compartir() {
+        for (url, red) in [
+            ("https://vm.tiktok.com/ZMabc/", RedVideo::TikTok),
+            ("https://vt.tiktok.com/ZSabc/", RedVideo::TikTok),
+            ("https://www.tiktok.com/t/ZTabc/", RedVideo::TikTok),
+            (
+                "https://www.instagram.com/share/GJ9FORyQt",
+                RedVideo::Instagram,
+            ),
+            (
+                "https://www.instagram.com/share/reel/GJ9FORyQt/",
+                RedVideo::Instagram,
+            ),
+            (
+                "https://www.instagram.com/share/p/GJ9FORyQt",
+                RedVideo::Instagram,
+            ),
+            ("https://www.facebook.com/share/1AbCd/", RedVideo::Facebook),
+            (
+                "https://www.facebook.com/share/p/1AbCd/",
+                RedVideo::Facebook,
+            ),
+            (
+                "https://www.facebook.com/share/v/1AbCd/?mibextid=x",
+                RedVideo::Facebook,
+            ),
+            (
+                "https://www.facebook.com/share/r/1AbCd/",
+                RedVideo::Facebook,
+            ),
+            ("https://fb.watch/Ab_1/", RedVideo::Facebook),
+        ] {
+            assert_eq!(leer_video(url), Some((red, url.into())), "{url}");
+            assert!(es_corto(red, url), "{url}");
+            assert_eq!(enlace_directo(red, url), None, "{url}");
+        }
+        // «share» no es un usuario: de ahí no sale un reproductor.
+        let corto = "https://www.instagram.com/share/reel/GJ9FORyQt/";
+        assert_eq!(reproductor(RedVideo::Instagram, corto), None);
+    }
+
+    #[test]
+    fn el_enlace_directo_queda_sin_rastreo() {
+        for (url, red, esperado) in [
+            (
+                "https://www.instagram.com/reel/Ab_1/?avpt=x",
+                RedVideo::Instagram,
+                "https://www.instagram.com/reel/Ab_1/",
+            ),
+            (
+                "https://www.tiktok.com/@juan/video/12?_t=x",
+                RedVideo::TikTok,
+                "https://www.tiktok.com/@/video/12",
+            ),
+            (
+                "https://m.facebook.com/reel/99/?rdid=x",
+                RedVideo::Facebook,
+                "https://www.facebook.com/reel/99",
+            ),
+        ] {
+            assert_eq!(enlace_directo(red, url).as_deref(), Some(esperado), "{url}");
+        }
+    }
+
+    #[test]
+    fn las_formas_nuevas_no_abren_la_puerta_a_otras_cosas() {
+        for url in [
+            "https://www.instagram.com/share",
+            "https://www.instagram.com/share/juan/abc",
+            "https://www.instagram.com/juan/reels/",
+            "https://www.instagram.com/stories/juan/123/",
+            "https://www.instagram.com/accounts/login/?next=/reel/abc/",
+            "https://www.tiktok.com/t/",
+            "https://vt.tiktok.com/@juan",
+            "https://www.facebook.com/share/g/1AbCd/",
+            "https://www.facebook.com/groups/99",
+            "https://www.youtube.com/live/",
+            "https://drive.google.com/drive/u/0/folders/1AbCdEfGhIjKlMn",
+            "https://malo@www.instagram.com/share/abc",
+            "https://www.instagram.com:8443/share/abc",
+            "https://instagram.com.malo.co/share/abc",
+            "https://maloinstagram.com/share/abc",
+            "https://l.facebook.com/l.php?u=https%3A%2F%2Fmalo.co",
+        ] {
+            assert_eq!(leer_video(url), None, "{url}");
         }
     }
 }

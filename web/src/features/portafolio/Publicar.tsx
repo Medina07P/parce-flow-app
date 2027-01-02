@@ -124,9 +124,9 @@ export function PublicarVideo(props: Props) {
   const [sinPortada, setSinPortada] = useState(false);
 
   // Instagram y Facebook no la entregan nunca: se pide sin preguntarle al servidor.
-  const sinEntrega = /^\s*https:\/\/((www|m)\.)?instagram\.com\/./i.test(enlace)
+  const sinEntrega = /^\s*https:\/\/([a-z0-9-]+\.)*instagram\.com\/./i.test(enlace)
     ? 'Instagram'
-    : /^\s*https:\/\/(((www|m)\.)?facebook\.com|fb\.watch)\/./i.test(enlace)
+    : /^\s*https:\/\/(([a-z0-9-]+\.)*facebook\.com|fb\.watch)\/./i.test(enlace)
       ? 'Facebook'
       : null;
   if (error?.codigo === 'portada_requerida' && !sinPortada) setSinPortada(true);

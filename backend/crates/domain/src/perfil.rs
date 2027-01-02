@@ -2,7 +2,7 @@
 
 pub const MAX_ESPECIALIDADES: usize = 6;
 pub const MAX_ESPECIALIDAD: usize = 24;
-pub(crate) const MAX_ENLACE: usize = 200;
+const MAX_ENLACE: usize = 200;
 
 /// El dominio de una dirección `https`, en minúsculas. `None` si tiene algo raro.
 /// La barra invertida se rechaza porque los navegadores la leen como `/`.

@@ -8,12 +8,14 @@ use domain::{MAX_PORTADA, RedVideo, enlace_de_tiktok, id_de_drive, portada_permi
 use reqwest::{Url, header::LOCATION};
 use serde::Deserialize;
 
+use crate::enlaces::Seguidor;
 use crate::web::ConsultaWeb;
 
 pub struct PortadasPorOembed {
     cliente: reqwest::Client,
     /// Para los enlaces de cualquier otro sitio.
     web: ConsultaWeb,
+    enlaces: Seguidor,
     youtube: String,
     tiktok: String,
     drive: String,
@@ -52,6 +54,7 @@ impl PortadasPorOembed {
         Ok(Self {
             cliente,
             web: ConsultaWeb::new()?,
+            enlaces: Seguidor::new()?,
             youtube,
             tiktok,
             drive,
@@ -121,10 +124,13 @@ impl ObtenedorDePortadas for PortadasPorOembed {
     }
 
     async fn enlace_completo(&self, red: RedVideo, enlace: &str) -> Option<String> {
-        if red != RedVideo::TikTok {
-            return None;
+        if red == RedVideo::TikTok {
+            let datos = self.oembed(&self.tiktok, enlace).await;
+            let id = datos.and_then(|d| d.embed_product_id);
+            if let Some(completo) = id.and_then(|id| enlace_de_tiktok(&id)) {
+                return Some(completo);
+            }
         }
-        let datos = self.oembed(&self.tiktok, enlace).await?;
-        enlace_de_tiktok(&datos.embed_product_id?)
+        self.enlaces.seguir(red, enlace).await
     }
 }
