@@ -67,7 +67,7 @@ Ya está en producción; falta comprobarlo con sesión real, sobre todo en celul
 | Pendiente | Origen |
 |---|---|
 | Reportes inteligentes para el dueño y el barbero. El usuario pidió el 2026-12-30 tenerlos presentes | Spec 11, en borrador |
-| Abono para reservar, WhatsApp automático (API de Meta, con costo por mensaje; confirmado el 2026-12-31), lista de espera y botón «Reservar» de Google | [Investigación](2026-12-31-investigacion-mejoras.md) |
+| Abono para reservar, WhatsApp automático (API de Meta, con costo por mensaje; confirmado el 2026-12-31) y botón «Reservar» de Google | [Investigación](2026-12-31-investigacion-mejoras.md) |
 
 ## Después del MVP
 
