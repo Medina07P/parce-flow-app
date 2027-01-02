@@ -25,9 +25,11 @@ type Formulario = Result<Multipart, MultipartRejection>;
 #[derive(Serialize, ToSchema)]
 pub struct PublicacionDato {
     id: Uuid,
-    /// `youtube`, `tiktok` o `instagram`; vacía en una foto.
+    /// `youtube`, `tiktok`, `instagram`, `facebook` o `drive`; vacía en una foto.
     red: Option<String>,
     enlace: Option<String>,
+    /// Lo que va en el `iframe`; vacío en una foto o si del enlace no sale uno.
+    reproductor: Option<String>,
     /// Ruta pública de la imagen.
     portada: String,
     texto: String,
@@ -35,14 +37,18 @@ pub struct PublicacionDato {
 
 impl From<Publicacion> for PublicacionDato {
     fn from(p: Publicacion) -> Self {
-        let (red, enlace) = match p.medio {
-            Medio::Foto => (None, None),
-            Medio::Video { red, enlace } => (Some(red.codigo().to_owned()), Some(enlace)),
+        let (red, enlace, reproductor) = match p.medio {
+            Medio::Foto => (None, None, None),
+            Medio::Video { red, enlace } => {
+                let reproductor = domain::reproductor(red, &enlace);
+                (Some(red.codigo().to_owned()), Some(enlace), reproductor)
+            }
         };
         Self {
             id: p.id,
             red,
             enlace,
+            reproductor,
             portada: format!("/v1/fotos/{}", p.portada),
             texto: p.texto,
         }

@@ -8450,7 +8450,14 @@
               "string",
               "null"
             ],
-            "description": "`youtube`, `tiktok` o `instagram`; vacía en una foto."
+            "description": "`youtube`, `tiktok`, `instagram`, `facebook` o `drive`; vacía en una foto."
+          },
+          "reproductor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Lo que va en el `iframe`; vacío en una foto o si del enlace no sale uno."
           },
           "texto": {
             "type": "string"

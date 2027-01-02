@@ -273,8 +273,10 @@ async fn el_barbero_publica_y_el_cliente_lo_ve(_grupo: PgPoolOptions, opciones: 
     let video = &album["publicaciones"][0];
     assert_eq!(video["red"], "tiktok");
     assert_eq!(video["enlace"], TIKTOK);
+    assert_eq!(video["reproductor"], "https://www.tiktok.com/player/v1/1");
     assert!(video["portada"].as_str().unwrap().starts_with("/v1/fotos/"));
     assert_eq!(album["publicaciones"][1]["red"], Value::Null);
+    assert_eq!(album["publicaciones"][1]["reproductor"], Value::Null);
     assert_eq!(album["publicaciones"][1]["texto"], "Degradado");
     assert_eq!(archivos(&p.carpeta), 2);
 

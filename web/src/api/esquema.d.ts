@@ -2526,8 +2526,10 @@ export interface components {
             id: string;
             /** @description Ruta pública de la imagen. */
             portada: string;
-            /** @description `youtube`, `tiktok` o `instagram`; vacía en una foto. */
+            /** @description `youtube`, `tiktok`, `instagram`, `facebook` o `drive`; vacía en una foto. */
             red?: string | null;
+            /** @description Lo que va en el `iframe`; vacío en una foto o si del enlace no sale uno. */
+            reproductor?: string | null;
             texto: string;
         };
         /** @description Solo para el contrato: los campos del formulario. */
