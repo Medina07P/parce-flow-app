@@ -57,6 +57,7 @@ use crate::{
         clientes::guardar_nota,
         clientes::nota_de_cita,
         clientes::guardar_nota_de_cita,
+        clientes::exportar,
         clientes::editar,
         clientes::anonimizar,
         caja::ajustes,

@@ -2234,6 +2234,37 @@
         }
       }
     },
+    "/v1/barberias/{id}/clientes/exportar": {
+      "get": {
+        "tags": [
+          "clientes"
+        ],
+        "operationId": "exportar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/clientes/inasistencias": {
       "post": {
         "tags": [

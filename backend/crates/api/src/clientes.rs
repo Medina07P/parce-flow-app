@@ -6,6 +6,8 @@ use application::{ClienteFila, Clientes, FichaCliente, Nota, OrdenCliente, Orden
 use axum::{
     Json, Router,
     extract::{Path, Query, State},
+    http::header,
+    response::IntoResponse,
     routing::get,
 };
 use serde::{Deserialize, Serialize};
@@ -177,6 +179,18 @@ pub async fn lista(
     }))
 }
 
+#[utoipa::path(get, path = "/v1/barberias/{id}/clientes/exportar",
+    params(("id" = Uuid, Path)),
+    responses((status = 200, body = String, content_type = "text/csv")))]
+pub async fn exportar(
+    State(casos): State<Arc<Clientes>>,
+    Token(token): Token,
+    Path(id): Path<Uuid>,
+) -> Result<impl IntoResponse, ErrorApi> {
+    let archivo = casos.exportar(&token, id).await?;
+    Ok(([(header::CONTENT_TYPE, "text/csv; charset=utf-8")], archivo))
+}
+
 #[utoipa::path(get, path = "/v1/barberias/{id}/clientes/{cliente}",
     params(("id" = Uuid, Path), ("cliente" = Uuid, Path)),
     responses((status = 200, body = FichaRespuesta)))]
@@ -280,6 +294,7 @@ pub async fn anonimizar(
 pub fn clientes(casos: Arc<Clientes>) -> Router {
     Router::new()
         .route("/v1/barberias/{id}/clientes", get(lista))
+        .route("/v1/barberias/{id}/clientes/exportar", get(exportar))
         .route(
             "/v1/barberias/{id}/clientes/{cliente}",
             get(ficha).put(editar).delete(anonimizar),

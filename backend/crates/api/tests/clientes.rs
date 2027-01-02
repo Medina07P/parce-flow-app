@@ -498,3 +498,57 @@ async fn solo_edita_el_dueno_de_esa_barberia(_: PgPoolOptions, opciones: PgConne
     }
     assert_eq!(p.ver(ANA, &ficha).await.1["nombre"], "Camila");
 }
+
+impl Prueba {
+    /// El archivo tal como llega, con su tipo.
+    async fn descargar(&self, quien: &str, barberia: &str) -> (StatusCode, String, String) {
+        let peticion = Request::builder()
+            .uri(format!("{barberia}/clientes/exportar"))
+            .header(header::AUTHORIZATION, format!("Bearer {quien}"))
+            .body(Body::empty())
+            .unwrap();
+        let respuesta = self.app.clone().oneshot(peticion).await.unwrap();
+        let estado = respuesta.status();
+        let tipo = respuesta.headers()[header::CONTENT_TYPE]
+            .to_str()
+            .unwrap()
+            .to_owned();
+        let bytes = respuesta.into_body().collect().await.unwrap().to_bytes();
+        (estado, tipo, String::from_utf8(bytes.to_vec()).unwrap())
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_dueno_descarga_su_lista(_: PgPoolOptions, opciones: PgConnectOptions) {
+    let p = preparar(opciones).await;
+
+    let (estado, tipo, archivo) = p.descargar(ANA, &p.mia).await;
+    assert_eq!(
+        (estado, tipo.as_str()),
+        (StatusCode::OK, "text/csv; charset=utf-8")
+    );
+    let lineas: Vec<&str> = archivo.lines().collect();
+    assert_eq!(lineas.len(), 3);
+    assert_eq!(
+        lineas[1],
+        "\"Camila\";\"Pérez\";\"300 000 0000\";\"2020-01-06\";\"1\""
+    );
+    assert!(lineas[2].starts_with("\"Julián\""));
+    let anotado: String = sqlx::query_scalar(
+        "SELECT detalle::text FROM auditoria WHERE accion = 'clientes_exportados'",
+    )
+    .fetch_one(&p.dueno)
+    .await
+    .unwrap();
+    assert!(!anotado.contains("Camila"));
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn solo_el_dueno_descarga(_: PgPoolOptions, opciones: PgConnectOptions) {
+    let p = preparar(opciones).await;
+
+    assert_eq!(p.descargar(SANTI, &p.mia).await.0, StatusCode::FORBIDDEN);
+    // La otra barbería no tiene clientes: solo el encabezado.
+    let (estado, _, archivo) = p.descargar(LUIS, &p.ajena).await;
+    assert_eq!((estado, archivo.lines().count()), (StatusCode::OK, 1));
+}

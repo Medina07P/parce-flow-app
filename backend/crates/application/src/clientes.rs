@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use domain::{Rol, Visita, leer_celular, leer_nota, nombre_valido, resumir};
+use domain::{Rol, Visita, leer_celular, leer_nota, lista_csv, nombre_valido, resumir};
 use uuid::Uuid;
 
 use crate::{
@@ -166,6 +166,12 @@ impl Clientes {
         }
         let nota = self.repositorio.nota(m, cliente).await?;
         nota.ok_or(ErrorAcceso::NoEncontrada)
+    }
+
+    /// El archivo con todos los clientes (spec 29).
+    pub async fn exportar(&self, token: &str, barberia: Uuid) -> Result<String, ErrorAcceso> {
+        let m = self.del_dueno(token, barberia).await?;
+        Ok(lista_csv(&self.repositorio.exportar(&m).await?))
     }
 
     pub async fn editar(

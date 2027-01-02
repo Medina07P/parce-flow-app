@@ -13,6 +13,7 @@ mod corte;
 mod disponibilidad;
 mod enlace;
 mod estado;
+mod exportar;
 mod fecha;
 mod fidelidad;
 mod horario;
@@ -54,6 +55,7 @@ pub use corte::{MAX_FOTOS_CORTE, leer_nota_corte};
 pub use disponibilidad::{Consulta, franjas_libres, turnos};
 pub use enlace::*;
 pub use estado::{DIAS_DE_GRACIA, EstadoBarberia};
+pub use exportar::{FilaExportada, lista_csv};
 pub use fecha::Fecha;
 pub use fidelidad::{
     Cortesia, MAX_CORTESIA, Programa, cumple_valido, leer_cortesia, programa_invalido,

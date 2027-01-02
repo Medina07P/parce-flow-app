@@ -3,7 +3,7 @@ use application::{
     OrdenNota, RepositorioClientes, ResultadoEdicion, ResultadoNota,
 };
 use async_trait::async_trait;
-use domain::{EstadoCita, Fecha};
+use domain::{EstadoCita, Fecha, FilaExportada};
 use uuid::Uuid;
 
 use super::admin::Tx;
@@ -250,6 +250,37 @@ impl RepositorioClientes for RepositorioPostgres {
         }
         cerrar(tx, m, "nota_cliente", id).await?;
         Ok(ResultadoNota::Hecho)
+    }
+
+    async fn exportar(&self, m: &Miembro) -> Result<Vec<FilaExportada>, ErrorRepositorio> {
+        let mut tx = abrir(self, m).await?;
+        let filas = sqlx::query!(
+            r#"SELECT cl.nombre, cl.apellido, cl.celular,
+                      to_char(max(lower(c.periodo)) FILTER (WHERE c.estado = 'completada')
+                              AT TIME ZONE n.zona_horaria, 'YYYY-MM-DD') AS ultima,
+                      count(c.id) FILTER (WHERE c.estado = 'completada') AS "visitas!"
+               FROM cliente cl
+               JOIN barberia n ON n.id = cl.barberia_id
+               LEFT JOIN cita c ON c.cliente_id = cl.id
+               WHERE cl.barberia_id = $1
+               GROUP BY cl.id, n.zona_horaria
+               ORDER BY lower(cl.nombre), lower(cl.apellido), cl.id"#,
+            m.barberia_id
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(fallo)?;
+        cerrar(tx, m, "clientes_exportados", m.barberia_id).await?;
+        Ok(filas
+            .into_iter()
+            .map(|f| FilaExportada {
+                nombre: f.nombre,
+                apellido: f.apellido,
+                celular: f.celular,
+                ultima_visita: f.ultima,
+                visitas: f.visitas,
+            })
+            .collect())
     }
 
     async fn editar(
