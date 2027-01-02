@@ -23,13 +23,13 @@ export function Contacto() {
       <li>Domicilio y dirección de notificaciones: Cra 52B #3D-06, Popayán, Cauca, Colombia.</li>
       <li>
         Correo:{' '}
-        <a className="font-bold text-acento underline" href={`mailto:${CORREO}`}>
+        <a className="inline-flex min-h-11 items-center font-bold text-acento underline" href={`mailto:${CORREO}`}>
           {CORREO}
         </a>
       </li>
       <li>
         Teléfono:{' '}
-        <a className="font-bold text-acento underline" href="tel:+573014518350">
+        <a className="inline-flex min-h-11 items-center font-bold text-acento underline" href="tel:+573014518350">
           301 451 8350
         </a>
       </li>

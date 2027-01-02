@@ -12,3 +12,4 @@ pub mod reloj;
 pub mod senal;
 pub mod tareas;
 pub mod turnstile;
+pub mod web;

@@ -6,6 +6,9 @@ Lo que se decidió dejar para después. Al aplazar algo, se anota aquí con su o
 
 | Pendiente | Detalle |
 |---|---|
+| Probar el visor con un enlace real de cada sitio en Android y iPhone | Spec 33: YouTube, TikTok (también `vm.tiktok.com`), Instagram, Facebook (también `share/v` y `fb.watch`) y Drive (foto y video): que reproduzca con el `sandbox` puesto, que Drive traiga la portada y deslizar sobre la portada |
+| Probar en celular los enlaces de otros sitios | Spec 34: un `.mp4`, una página que anuncie su video (Pexels u otra) y una sin nada; que reproduzca y que «Abrir en …» lleve al sitio |
+| La portada de TikTok puede no llegar sola | Spec 33: el 2027-01-02 su oEmbed no mandaba `thumbnail_url`; entonces la sube el barbero. Revisar desde pruebas |
 | Probar en celulares el botón y el aviso de instalar | `v2.1.1`: en Android, desinstalar la versión anterior, abrir el enlace de reservas, instalar y ver que abre en esa barbería; falta también iPhone |
 | Probar en celular «Atendida» y «No asistió» antes del fin, con y sin señal | Spec 23: ver la hora de fin, el hueco, anotar con «Ahora» y «Deshacer» |
 | Decidir el APK para Android | Se recomendó TWA en vez del Capacitor del [ADR 003](../adr/003-capacitor.md); sin decidir. Lo que se decida se registra en un ADR |
@@ -23,7 +26,6 @@ Lo que se decidió dejar para después. Al aplazar algo, se anota aquí con su o
 | Probar en celular el cumpleaños en «Mi cuenta» | Spec 25: guardar, cambiar, borrar y comprobar la ficha desde el dueño |
 | Ofrecer en línea el tiempo liberado | Spec 23: por ahora solo lo usa el equipo |
 | Empezar una cita antes de su hora | Spec 23: si el cliente llega temprano, no se adelanta |
-| Responder con HTTP 404 en las direcciones que no existen | Spec 26: la página se muestra, pero el Worker sigue contestando 200 |
 
 ## Operación
 

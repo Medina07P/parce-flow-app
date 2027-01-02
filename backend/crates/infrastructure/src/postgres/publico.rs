@@ -158,7 +158,7 @@ impl RepositorioReservas for RepositorioPublico {
     ) -> Result<Vec<Publicacion>, ErrorRepositorio> {
         let mut tx = self.abrir(local).await?;
         sqlx::query!(
-            "SELECT id, red, enlace, portada, texto FROM publicacion
+            "SELECT id, red, enlace, reproductor, es_archivo, portada, texto FROM publicacion
              WHERE barberia_id = $1 AND barbero_id = $2
              ORDER BY creado_en DESC, id",
             local,
@@ -171,7 +171,7 @@ impl RepositorioReservas for RepositorioPublico {
         .map(|f| {
             Ok(Publicacion {
                 id: f.id,
-                medio: medio(f.red, f.enlace)?,
+                medio: medio(f.red, f.enlace, f.reproductor, f.es_archivo)?,
                 portada: f.portada,
                 texto: f.texto,
             })

@@ -1,3 +1,4 @@
+import { existe } from './rutas';
 import { vistaPrevia } from './vistaPrevia';
 
 /** Sirve la web y reenvía `/v1` a Cloud Run (ADR 013). */
@@ -18,7 +19,7 @@ function reenviar(peticion: Request, { pathname, search }: URL, env: Env) {
   return fetch(envio, { redirect: 'manual' });
 }
 
-function asegurar(respuesta: Response, env: Env) {
+function asegurar(respuesta: Response) {
   const salida = new Response(respuesta.body, respuesta);
   const csp = [
     "default-src 'self'",
@@ -27,7 +28,10 @@ function asegurar(respuesta: Response, env: Env) {
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
     "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com https://lh3.googleusercontent.com",
-    `frame-src https://${env.FIREBASE_AUTH_DOMAIN} https://challenges.cloudflare.com`,
+    // El portafolio reproduce videos de cualquier sitio (spec 34); los del inicio de sesión
+    // y la verificación entran en la misma regla.
+    'frame-src https:',
+    "media-src 'self' https:",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -46,12 +50,24 @@ function asegurar(respuesta: Response, env: Env) {
   return salida;
 }
 
+/**
+ * La web es una sola página: a una dirección que no existe le toca el 404 (spec 26).
+ * `no-transform` evita que Cloudflare inyecte su analítica, que la política no menciona.
+ */
+function pagina(respuesta: Response, { pathname }: URL) {
+  if (!respuesta.headers.get('content-type')?.includes('text/html')) return respuesta;
+  const status = respuesta.status === 200 && !existe(pathname) ? 404 : respuesta.status;
+  const salida = new Response(respuesta.body, { status, headers: respuesta.headers });
+  salida.headers.append('cache-control', 'no-transform');
+  return salida;
+}
+
 export default {
   async fetch(peticion: Request, env: Env) {
     const url = new URL(peticion.url);
     const respuesta = url.pathname.startsWith('/v1/')
       ? await reenviar(peticion, url, env)
-      : await vistaPrevia(peticion, await env.ASSETS.fetch(peticion), env);
-    return asegurar(respuesta, env);
+      : pagina(await vistaPrevia(peticion, await env.ASSETS.fetch(peticion), env), url);
+    return asegurar(respuesta);
   },
 };

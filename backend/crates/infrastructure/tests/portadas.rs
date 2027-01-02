@@ -21,8 +21,12 @@ async fn servidor(miniatura: &'static str) -> String {
             let pedido = String::from_utf8_lossy(&leido[..n]).into_owned();
             let ruta = pedido.split_whitespace().nth(1).unwrap_or_default();
             let (estado, extra, cuerpo) = if ruta.starts_with("/oembed?") {
-                let cuerpo = format!(r#"{{"thumbnail_url":"{base}{miniatura}"}}"#);
+                let cuerpo =
+                    format!(r#"{{"thumbnail_url":"{base}{miniatura}","embed_product_id":"123"}}"#);
                 ("200 OK", String::new(), cuerpo.into_bytes())
+            } else if ruta.starts_with("/drive?id=1AbCdEfGhIjKlMn&") {
+                let salto = format!("location: {base}{miniatura}\r\n");
+                ("302 Found", salto, vec![])
             } else {
                 match ruta {
                     "/img/bien" => ("200 OK", String::new(), IMAGEN.to_vec()),
@@ -51,41 +55,79 @@ async fn servidor(miniatura: &'static str) -> String {
     url
 }
 
-async fn portada(oembed: &str, red: RedVideo) -> Option<Vec<u8>> {
+const DE_DRIVE: &str = "https://drive.google.com/file/d/1AbCdEfGhIjKlMn/view";
+
+fn obtenedor(base: &str) -> PortadasPorOembed {
     // Aquí «permitida» es el propio servidor de prueba, salvo la ruta `ajena`.
     let permitida =
         |_: RedVideo, url: &str| url.starts_with("http://127.0.0.1") && !url.ends_with("/ajena");
-    PortadasPorOembed::en(oembed.into(), oembed.into(), permitida)
-        .unwrap()
-        .portada(red, "https://youtu.be/a")
-        .await
+    let oembed = format!("{base}/oembed");
+    PortadasPorOembed::en(oembed.clone(), oembed, format!("{base}/drive"), permitida).unwrap()
+}
+
+async fn portada(base: &str, red: RedVideo) -> Option<Vec<u8>> {
+    let enlace = match red {
+        RedVideo::Drive => DE_DRIVE,
+        _ => "https://youtu.be/a",
+    };
+    obtenedor(base).portada(red, enlace).await
 }
 
 #[tokio::test]
 async fn trae_la_miniatura() {
     let base = servidor("/img/bien").await;
-    let oembed = format!("{base}/oembed");
     for red in [RedVideo::YouTube, RedVideo::TikTok] {
-        assert_eq!(portada(&oembed, red).await.as_deref(), Some(IMAGEN));
+        assert_eq!(portada(&base, red).await.as_deref(), Some(IMAGEN));
     }
-    assert_eq!(portada(&oembed, RedVideo::Instagram).await, None);
+    assert_eq!(portada(&base, RedVideo::Instagram).await, None);
 }
 
 #[tokio::test]
 async fn no_trae_lo_que_no_debe() {
     for miniatura in ["/img/ajena", "/img/salta", "/img/enorme", "/img/no"] {
         let base = servidor(miniatura).await;
-        let traida = portada(&format!("{base}/oembed"), RedVideo::YouTube).await;
+        let traida = portada(&base, RedVideo::YouTube).await;
         assert_eq!(traida, None, "{miniatura}");
     }
     // Tampoco sigue al oEmbed si lo manda a otra parte.
     let base = servidor("/img/bien").await;
+    for oembed in [format!("{base}/salta"), "http://127.0.0.1:1/oembed".into()] {
+        let sin = PortadasPorOembed::en(oembed.clone(), oembed, String::new(), |_, _| true)
+            .unwrap()
+            .portada(RedVideo::YouTube, "https://youtu.be/a")
+            .await;
+        assert_eq!(sin, None);
+    }
+}
+
+#[tokio::test]
+async fn trae_la_de_drive_con_un_solo_salto() {
+    let base = servidor("/img/bien").await;
     assert_eq!(
-        portada(&format!("{base}/salta"), RedVideo::YouTube).await,
-        None
+        portada(&base, RedVideo::Drive).await.as_deref(),
+        Some(IMAGEN)
+    );
+    for miniatura in ["/img/ajena", "/img/salta", "/img/enorme", "/img/no"] {
+        let base = servidor(miniatura).await;
+        assert_eq!(portada(&base, RedVideo::Drive).await, None, "{miniatura}");
+    }
+}
+
+#[tokio::test]
+async fn completa_el_enlace_de_tiktok() {
+    let base = servidor("/img/bien").await;
+    let corto = "https://vm.tiktok.com/abc/";
+    assert_eq!(
+        obtenedor(&base)
+            .enlace_completo(RedVideo::TikTok, corto)
+            .await
+            .as_deref(),
+        Some("https://www.tiktok.com/@/video/123")
     );
     assert_eq!(
-        portada("http://127.0.0.1:1/oembed", RedVideo::YouTube).await,
+        obtenedor(&base)
+            .enlace_completo(RedVideo::YouTube, corto)
+            .await,
         None
     );
 }

@@ -123,10 +123,14 @@ export function PublicarVideo(props: Props) {
   const { publicar, enviando, error, olvidar, rechazar } = usePublicar(props);
   const [sinPortada, setSinPortada] = useState(false);
 
-  // Instagram no la entrega nunca: se pide sin preguntarle al servidor.
-  const instagram = /^\s*https:\/\/(www\.)?instagram\.com\/./i.test(enlace);
+  // Instagram y Facebook no la entregan nunca: se pide sin preguntarle al servidor.
+  const sinEntrega = /^\s*https:\/\/((www|m)\.)?instagram\.com\/./i.test(enlace)
+    ? 'Instagram'
+    : /^\s*https:\/\/(((www|m)\.)?facebook\.com|fb\.watch)\/./i.test(enlace)
+      ? 'Facebook'
+      : null;
   if (error?.codigo === 'portada_requerida' && !sinPortada) setSinPortada(true);
-  const pidePortada = instagram || sinPortada;
+  const pidePortada = sinEntrega !== null || sinPortada;
 
   function cambiarEnlace(valor: string) {
     setEnlace(valor);
@@ -149,18 +153,22 @@ export function PublicarVideo(props: Props) {
           className="campo mt-1"
           type="url"
           inputMode="url"
-          maxLength={200}
-          placeholder="Pega el enlace de YouTube, TikTok o Instagram"
+          maxLength={500}
+          placeholder="Pega aquí el enlace"
           aria-invalid={error?.codigo === 'enlace_no_valido' || undefined}
           value={enlace}
           onChange={(e) => cambiarEnlace(e.target.value)}
         />
       </label>
+      <p className="text-suave text-sm">
+        De cualquier sitio que empiece por https://. En Drive pega el enlace de un archivo, no de una
+        carpeta, compartido con «cualquiera con el enlace».
+      </p>
       {pidePortada && (
         <div className="space-y-3">
           <p>
-            {instagram ? 'Instagram no entrega la portada.' : 'No pudimos traer la portada.'} Sube
-            una imagen, por ejemplo una captura del video.
+            {sinEntrega ? `${sinEntrega} no entrega la portada.` : 'No pudimos traer la portada.'}{' '}
+            Sube una imagen, por ejemplo una captura del video.
           </p>
           {portada && <Previa imagen={portada} />}
           <div className="flex justify-center">

@@ -1,7 +1,7 @@
 import { Contacto, Lista, Seccion } from '../legal/partes';
 
 // La misma versión que la API guarda con cada autorización (AUTORIZACION_VERSION).
-const VERSION = '2027-01-01';
+const VERSION = '2027-01-02';
 
 export function Privacidad() {
   return (
@@ -9,7 +9,7 @@ export function Privacidad() {
       <header className="space-y-2">
         <h1 className="text-3xl">Política de tratamiento de datos</h1>
         <p className="text-sm text-suave">
-          Versión {VERSION}. Rige desde el 1 de enero de 2027.
+          Versión {VERSION}. Rige desde el 2 de enero de 2027.
         </p>
         <p>
           parce-flow es un servicio para reservar citas en barberías. Aquí se explica qué datos
@@ -98,8 +98,11 @@ export function Privacidad() {
           </li>
         </Lista>
         <p>
-          Puedes pedir que se quite una foto o un comentario. Los enlaces a videos llevan a sitios
-          de terceros, que tienen sus propias políticas.
+          Puedes pedir que se quite una foto o un comentario. Los videos y los enlaces son de sitios
+          de terceros (YouTube, TikTok, Instagram, Facebook, Google Drive o el que ponga la barbería),
+          que tienen sus propias
+          políticas: al tocar «Reproducir» o abrirlos, ese sitio puede guardar cookies y recibir
+          datos de tu dispositivo.
         </p>
       </Seccion>
 

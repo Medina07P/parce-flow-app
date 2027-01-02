@@ -24,7 +24,7 @@ pub use cambio::{HorarioVisto, SolicitudCambio};
 pub use espera::{Disponibles, SolicitudEspera};
 
 /// Versión del texto de autorización que acepta el cliente.
-pub const AUTORIZACION_VERSION: &str = "2027-01-01";
+pub const AUTORIZACION_VERSION: &str = "2027-01-02";
 
 /// Lo que ve el cliente al abrir el enlace.
 pub struct Portada {

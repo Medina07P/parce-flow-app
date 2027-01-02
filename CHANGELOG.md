@@ -2,6 +2,28 @@
 
 Cada versión es una etiqueta en `main` que se publicó en [parceflow.com](https://parceflow.com).
 
+## v2.4.0 · 2027-01-02
+
+### Agregado
+
+- Los trabajos del portafolio se ven y reproducen dentro de la página, pasando de uno a otro con
+  flechas, teclado o deslizando.
+- Se puede publicar desde Facebook, Drive y cualquier otro enlace `https`, incluidos archivos de
+  video `.mp4` y `.webm`.
+
+### Cambiado
+
+- Política de privacidad 2027-01-02: al reproducir o abrir un enlace, ese sitio puede recibir datos
+  del dispositivo.
+
+### Corregido
+
+- La agenda ya no ofrece confirmar ni recordar por WhatsApp una cita cuya hora ya llegó.
+- Las direcciones que no existen responden con HTTP 404.
+- Cloudflare ya no intenta inyectar su analítica, que la política de seguridad bloqueaba.
+- La web tiene `robots.txt` y `sitemap.xml`.
+- El correo y el teléfono de las páginas legales son más fáciles de tocar.
+
 ## v2.3.0 · 2027-01-01
 
 ### Agregado

@@ -29,6 +29,7 @@ mod servicios;
 mod slug;
 mod tachar;
 mod volver;
+mod web;
 
 pub use admin::{DIAS_DE_PRUEBA, Hechos, MedioPago, Paso, fin_de_prueba, siguiente_paga_hasta};
 pub use agendar::{
@@ -72,7 +73,8 @@ pub use perfil::{
 };
 pub use permiso::{AccionPermiso, EstadoPermiso, Periodo, nota_valida, tras};
 pub use portafolio::{
-    MAX_PORTADA, MAX_PUBLICACIONES, RedVideo, leer_texto, leer_video, portada_permitida,
+    MAX_PORTADA, MAX_PUBLICACIONES, RedVideo, enlace_de_tiktok, id_de_drive, leer_texto,
+    leer_video, portada_permitida, reproductor,
 };
 pub use reportes::{Comparacion, Rango, TipoPeriodo, comparacion, variacion};
 pub use reserva::{
@@ -86,4 +88,7 @@ pub use tachar::tachar;
 pub use volver::{
     Bloqueo, Historial, Invitacion, Paso as PasoDeVolver, bloqueo, intervalo_de_volver, invitacion,
     semanas_validas, siguiente_paso,
+};
+pub use web::{
+    Anuncio, MAX_ENLACE_WEB, direccion_publica, es_archivo_de_video, leer_anuncio, leer_web,
 };
