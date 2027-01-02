@@ -32,6 +32,7 @@ mod portafolio;
 mod premios;
 mod publico;
 mod registro;
+mod reportes;
 mod volver;
 
 pub use borrados::aplicar_borrado;

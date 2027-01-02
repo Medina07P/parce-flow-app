@@ -3087,6 +3087,55 @@
         }
       }
     },
+    "/v1/barberias/{id}/reportes": {
+      "get": {
+        "tags": [
+          "reportes"
+        ],
+        "operationId": "reporte",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "periodo",
+            "in": "query",
+            "description": "`semana` (valor inicial) o `mes`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fecha",
+            "in": "query",
+            "description": "Cualquier día del periodo; sin ella, el actual.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReporteRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/senal": {
       "get": {
         "tags": [
@@ -4981,6 +5030,26 @@
           }
         }
       },
+      "BarberoReporteDato": {
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "cifras"
+        ],
+        "properties": {
+          "cifras": {
+            "$ref": "#/components/schemas/CifrasDato"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          }
+        }
+      },
       "BarberoRespuesta": {
         "type": "object",
         "required": [
@@ -5262,6 +5331,30 @@
             "format": "int32",
             "description": "Cuántos minutos hace del toque, si el pedido esperó sin conexión.",
             "minimum": 0
+          }
+        }
+      },
+      "CifrasDato": {
+        "type": "object",
+        "required": [
+          "total",
+          "citas"
+        ],
+        "properties": {
+          "citas": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "variacion": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -8231,6 +8324,37 @@
         "properties": {
           "slug": {
             "type": "string"
+          }
+        }
+      },
+      "ReporteRespuesta": {
+        "type": "object",
+        "required": [
+          "desde",
+          "hasta",
+          "en_curso",
+          "total",
+          "barberos"
+        ],
+        "properties": {
+          "barberos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BarberoReporteDato"
+            }
+          },
+          "desde": {
+            "type": "string"
+          },
+          "en_curso": {
+            "type": "boolean"
+          },
+          "hasta": {
+            "type": "string",
+            "description": "Último día del periodo entero, aunque no haya llegado."
+          },
+          "total": {
+            "$ref": "#/components/schemas/CifrasDato"
           }
         }
       },

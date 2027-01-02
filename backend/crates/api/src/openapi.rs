@@ -3,7 +3,7 @@ use utoipa::OpenApi;
 use crate::{
     admin, agenda, avisos, caja, calificaciones, catalogo, clientes, corte, cuentas, enlace,
     errores_navegador, fidelidad, identidad, invitar, pagina, permisos, portafolio, publico,
-    registro,
+    registro, reportes,
 };
 
 #[derive(OpenApi)]
@@ -68,6 +68,7 @@ use crate::{
         caja::pagar,
         caja::anular_pago,
         caja::mi_caja,
+        reportes::reporte,
         fidelidad::programa,
         fidelidad::guardar_programa,
         fidelidad::de_cita,

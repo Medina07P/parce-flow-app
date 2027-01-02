@@ -35,6 +35,7 @@ mod puertos_registro;
 mod puertos_reservas;
 mod puertos_volver;
 mod registro;
+mod reportes;
 mod reservas;
 mod volver;
 
@@ -119,6 +120,7 @@ pub use puertos_volver::{
     DestinoDeVolver, EstadoVolver, Preferencia, ProgramadorDeVolver, RepositorioVolver,
 };
 pub use registro::{Registro, SolicitudRegistro, TERMINOS_VERSION};
+pub use reportes::{Cifras, IngresoBarbero, Reporte, Reportes, RepositorioReportes};
 pub use reservas::{
     AUTORIZACION_VERSION, HorarioVisto, Portada, Reservas, SolicitudCambio, SolicitudCita,
 };

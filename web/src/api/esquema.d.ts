@@ -918,6 +918,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/reportes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reporte"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/senal": {
         parameters: {
             query?: never;
@@ -1556,6 +1572,12 @@ export interface components {
             /** @description Solo al crear: liga la ficha a la cuenta de quien la pide. */
             soy_yo?: boolean;
         };
+        BarberoReporteDato: {
+            cifras: components["schemas"]["CifrasDato"];
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+        };
         BarberoRespuesta: {
             acceso?: null | components["schemas"]["AccesoRespuesta"];
             activo: boolean;
@@ -1636,6 +1658,14 @@ export interface components {
              * @description Cuántos minutos hace del toque, si el pedido esperó sin conexión.
              */
             hace_min?: number;
+        };
+        CifrasDato: {
+            /** Format: int64 */
+            citas: number;
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            variacion?: number | null;
         };
         /** @description La fecha es `AAAA-MM-DD` y la hora `HH:MM`, en la zona de la barbería. */
         CitaAgendaRespuesta: {
@@ -2447,6 +2477,14 @@ export interface components {
         };
         RegistroRespuesta: {
             slug: string;
+        };
+        ReporteRespuesta: {
+            barberos: components["schemas"]["BarberoReporteDato"][];
+            desde: string;
+            en_curso: boolean;
+            /** @description Último día del periodo entero, aunque no haya llegado. */
+            hasta: string;
+            total: components["schemas"]["CifrasDato"];
         };
         RespuestaPeticion: {
             accion: components["schemas"]["Accion"];
@@ -4389,6 +4427,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    reporte: {
+        parameters: {
+            query?: {
+                /** @description `semana` (valor inicial) o `mes`. */
+                periodo?: string;
+                /** @description Cualquier día del periodo; sin ella, el actual. */
+                fecha?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReporteRespuesta"];
+                };
             };
         };
     };

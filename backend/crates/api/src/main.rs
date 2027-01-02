@@ -6,8 +6,8 @@ use application::{
     Calificaciones, Catalogo, Clientes, CorteDeCita, Cuentas, Enlaces, Entrega, EnviadorDeAvisos,
     ErrorAviso, ErroresDelNavegador, Fidelidad, FirmaDeEnlaces, Identidades, Invitar, PaginaLocal,
     Permisos, Portafolio, ProgramadorDeFinDePrueba, ProgramadorDePremios,
-    ProgramadorDeRecordatorios, ProgramadorDeVolver, Registro, RegistroDeBorrados, Reservas,
-    SenalDeCambios, SinSenal, Tarea, Volver,
+    ProgramadorDeRecordatorios, ProgramadorDeVolver, Registro, RegistroDeBorrados, Reportes,
+    Reservas, SenalDeCambios, SinSenal, Tarea, Volver,
 };
 use async_trait::async_trait;
 use domain::Fecha;
@@ -296,6 +296,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         identidades.clone(),
         Arc::new(RepositorioPostgres::new(base.clone())),
     );
+    let reportes = Reportes::new(
+        identidades.clone(),
+        Arc::new(RepositorioPostgres::new(base.clone())),
+    );
     let avisos_equipo = AvisosEquipo::new(
         identidades.clone(),
         Arc::new(RepositorioPostgres::new(base)),
@@ -313,6 +317,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .merge(api::clientes(Arc::new(clientes)))
     .merge(api::fidelidad(Arc::new(fidelidad)))
     .merge(api::caja(Arc::new(caja)))
+    .merge(api::reportes(Arc::new(reportes)))
     .merge(api::invitar(Arc::new(invitar)))
     .merge(api::portafolio(Arc::new(portafolio)))
     .merge(api::pagina(Arc::new(pagina)))

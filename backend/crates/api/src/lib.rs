@@ -23,6 +23,7 @@ mod permisos;
 mod portafolio;
 mod publico;
 mod registro;
+mod reportes;
 
 use std::sync::Arc;
 
@@ -54,6 +55,7 @@ pub use pagina::pagina;
 pub use portafolio::portafolio;
 pub use publico::publico;
 pub use registro::registro;
+pub use reportes::reportes;
 
 /// Algo más que la foto más grande; lo que pase ni se lee.
 const MAX_CUERPO_FOTO: usize = 600_000;
