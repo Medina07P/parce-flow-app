@@ -80,6 +80,8 @@ const CODIGOS: Record<string, string> = {
   cita_pagada:
     'Esta cita ya se le pagó al barbero. Para cambiarla hay que anular el pago en la caja.',
   saldo_cambio: 'El saldo cambió. Revisa cómo quedó.',
+  hay_cupo: 'Se liberó una hora. Elígela arriba.',
+  limite_de_espera: 'Ya estás en espera en 3 días. Escríbele a la barbería.',
   franja_ocupada: 'Esa hora ya está ocupada. Mueve primero la otra cita.',
 };
 

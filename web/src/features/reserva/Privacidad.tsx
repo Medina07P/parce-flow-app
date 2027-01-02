@@ -45,6 +45,10 @@ export function Privacidad() {
             cumpleaños (sin el año), para darle la cortesía de la barbería.
           </li>
           <li>
+            <b>Si te anotas en la lista de espera:</b> nombre, celular, el servicio, el barbero y el
+            día, para que la barbería te escriba si se libera un cupo. Se borra al pasar ese día.
+          </li>
+          <li>
             <b>Si autorizas que te recuerden volver:</b> se calcula cada cuánto vas a partir de tus
             citas en esa barbería, o se usa la frecuencia que elijas, para avisarte por
             notificación o WhatsApp. Puedes apagarlo cuando quieras en el enlace de tu cita.

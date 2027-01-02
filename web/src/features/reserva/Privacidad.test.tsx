@@ -13,6 +13,7 @@ test('la política dice cómo contactar, qué derechos hay y desde cuándo rige'
   );
   expect(texto).toContain('Versión 2027-01-01');
   expect(texto).toContain('cumpleaños en tu cuenta');
+  expect(texto).toContain('lista de espera');
   for (const dato of ['Jarol Herney Medina Perafan', '1002805933', 'Cra 52B #3D-06, Popayán'])
     expect(texto).toContain(dato);
   expect(texto).toContain('10 días hábiles');
