@@ -174,7 +174,7 @@ function agenda(rol: 'dueno' | 'barbero') {
   };
 }
 
-export type Caso = 'dueno' | 'barbero' | 'sin-configurar' | 'sin-barberia';
+export type Caso = 'dueno' | 'barbero' | 'sin-configurar' | 'sin-barberia' | 'dia-lleno';
 
 /** La marca con todo al máximo: descripción sin un solo espacio y las cuatro redes. */
 const MARCA = {
@@ -268,6 +268,16 @@ function respuestas(caso: Caso): Record<string, unknown> {
     },
     '/v1/barberias/1/permisos': [PERMISO, { ...PERMISO, id: 'p2', estado: 'aprobado' }],
     '/v1/barberias/1/agenda': agenda(rol),
+    '/v1/barberias/1/espera': [
+      {
+        id: 'e1',
+        nombre: 'Maximiliano José Rodríguez Bustamante de la Santísima Trinidad',
+        celular: '+573001234567',
+        servicio: 'Corte clásico con tijera + Arreglo de barba con toalla caliente',
+        barbero: 'Maximiliano José Rodríguez Bustamante',
+      },
+      { id: 'e2', nombre: 'x'.repeat(80), celular: null, servicio: 'Corte', barbero: null },
+    ],
     '/v1/barberias/1/permisos/p1/citas': [CITAS[1], cita('c6', 'b1', '10:00', 'confirmada')],
     '/v1/barberias/1/permisos/p2/citas': [],
     '/v1/barberias/1/barberos/b1/permisos': { confirmar: true, ver_celular: false, agendar: false },
@@ -347,7 +357,10 @@ function respuestas(caso: Caso): Record<string, unknown> {
       ...(vacia ? { paleta: 'chiva', fondo: null } : { ...MARCA, logo: 'l.jpg', portada: 'p.jpg' }),
     },
     '/v1/barberias/1/pagina': { ...MARCA, logo: '/v1/fotos/l.jpg', portada: '/v1/fotos/p.jpg' },
-    '/v1/publico/barberias/compadres/disponibilidad': { horas: ['09:00', '11:30', '15:00'] },
+    '/v1/publico/barberias/compadres/disponibilidad':
+      caso === 'dia-lleno'
+        ? { horas: [], espera: true }
+        : { horas: ['09:00', '11:30', '15:00'], espera: false },
     // Sin configurar es quien todavía no ha creado su perfil de cliente.
     ...(vacia
       ? {}

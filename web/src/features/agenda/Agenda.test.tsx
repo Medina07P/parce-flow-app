@@ -397,3 +397,30 @@ test('al apagar la caja no se pregunta el pago ni en las citas que ya entraron',
   const hoja = await abrir(/Julián Rojas/);
   expect(hoja.queryByText('¿Cómo pagó?')).toBeNull();
 });
+
+const ESPERA = [
+  { id: 'e1', nombre: 'Laura', celular: '+573000000009', servicio: 'Corte', barbero: null },
+  { id: 'e2', nombre: 'Pedro', celular: null, servicio: 'Barba', barbero: 'Santiago' },
+];
+
+test('muestra quién espera ese día, con WhatsApp solo si hay celular', async () => {
+  api('dueno', { '/v1/barberias/1/espera?fecha=2026-12-26': [200, ESPERA] });
+  montar('/b/el-corte/panel', authFalsa(ANA));
+
+  await screen.findByRole('heading', { name: 'En espera (2)' });
+  const enlaces = screen.getAllByRole('link', { name: 'WhatsApp' });
+  expect(enlaces).toHaveLength(1);
+  expect(enlaces[0].getAttribute('href')).toContain('https://wa.me/573000000009?text=');
+});
+
+test('quitar saca a la persona de la lista', async () => {
+  const fetchFalso = api('dueno', {
+    '/v1/barberias/1/espera?fecha=2026-12-26': [200, ESPERA],
+    'DELETE /v1/barberias/1/espera/e1': [200, { quitada: true }],
+  });
+  montar('/b/el-corte/panel', authFalsa(ANA));
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Quitar a Laura de la espera' }));
+  await screen.findByText('Quitado de la lista');
+  expect(fetchFalso.mock.calls.some(([, o]) => o?.method === 'DELETE')).toBe(true);
+});

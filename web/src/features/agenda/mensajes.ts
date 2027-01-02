@@ -1,5 +1,5 @@
 import { enlaceCita } from '../../api/enlace';
-import type { CitaAgenda } from '../../api/tipos';
+import type { CitaAgenda, EnEsperaFila } from '../../api/tipos';
 import { enlaceE164 } from '../../api/whatsapp';
 import { premioEnPalabras } from '../fidelidad/textos';
 import { hora12 } from '../horario/horas';
@@ -73,4 +73,15 @@ export function mensajePremio(cita: CitaAgenda, barberia: string, descuento: num
   const texto = `Hola ${cita.nombre}, completaste tu tarjeta en ${barberia}: tienes ${premioEnPalabras(descuento)} en tu próxima visita.`;
   const enlace = cita.codigo ? `\n\nMíralo aquí: ${enlaceCita(cita.codigo)}` : '';
   return enlaceE164(cita.celular, texto + enlace);
+}
+
+/** El cupo que se liberó (spec 31). Sin celular no hay mensaje. */
+export function mensajeEspera(e: EnEsperaFila, barberia: string, fecha: string, slug: string) {
+  if (!e.celular) return null;
+  const dia = fechaLarga(fecha).toLowerCase();
+  const enlace = `${window.location.origin}/b/${slug}`;
+  return enlaceE164(
+    e.celular,
+    `Hola ${e.nombre}, te escribe ${barberia}. Se liberó un cupo el ${dia}. Resérvalo aquí: ${enlace}`,
+  );
 }

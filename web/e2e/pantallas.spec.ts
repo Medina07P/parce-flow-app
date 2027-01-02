@@ -32,6 +32,17 @@ async function reservaCompleta(page: Page) {
   await tocar('hora');
 }
 
+/** Sin horas: el formulario de la lista de espera, con un nombre largo. */
+async function diaLleno(page: Page) {
+  const tocar = (nombre: string) =>
+    page.locator(`label:has(input[name=${nombre}])`).first().click();
+  await tocar('servicio');
+  await tocar('barbero');
+  await tocar('dia');
+  await page.getByRole('button', { name: 'Avísenme si se libera' }).click();
+  await page.getByLabel('Nombre', { exact: true }).fill('Maximiliano José Rodríguez Bustamante');
+}
+
 const abrirCita = (page: Page) => page.getByRole('button', { name: /Por confirmar/ }).click();
 
 async function pedirCancelar(page: Page) {
@@ -200,6 +211,7 @@ const PANTALLAS: Pantalla[] = [
   // Sin nada publicado: como estaba antes de «Mi página».
   { ruta: B, sinSesion: true, caso: 'sin-configurar' },
   { ruta: B, sinSesion: true, antes: reservaCompleta },
+  { ruta: B, sinSesion: true, caso: 'dia-lleno', antes: diaLleno },
   { ruta: `${B}/con/maximiliano`, sinSesion: true },
   { ruta: `${B}/con/maximiliano?trabajo=t1`, sinSesion: true },
   { ruta: `${B}/con/nadie`, sinSesion: true },

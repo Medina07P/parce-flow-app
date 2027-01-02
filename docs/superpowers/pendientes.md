@@ -11,6 +11,7 @@ Lo que se decidió dejar para después. Al aplazar algo, se anota aquí con su o
 | Decidir el APK para Android | Se recomendó TWA en vez del Capacitor del [ADR 003](../adr/003-capacitor.md); sin decidir. Lo que se decida se registra en un ADR |
 | Unir fichas repetidas del mismo cliente | Spec 27: hoy un celular de otra ficha se rechaza |
 | Probar en celular «Editar» en la ficha del cliente | Spec 27: corregir nombre y celular, y un celular repetido |
+| Probar en celular la lista de espera | Spec 31: anotarse en un día lleno, verlo en la agenda y escribirle |
 | Probar en celular el aviso de error nuevo | Spec 28: que llegue y que al tocarlo abra «Errores» |
 | Probar la descarga de clientes en un iPhone con la app instalada y abrir el archivo en Excel | Spec 29: tildes, columnas y celular |
 | Reportes por servicio, horas pico, huecos, gráficas y descarga | Spec 30: sirven con meses de historia |
