@@ -18,7 +18,7 @@ const CONOCIDOS: [&str; 6] = [
 ];
 const PROPIOS: [&str; 1] = ["parceflow.com"];
 
-fn es_de(dominio: &str, raiz: &str) -> bool {
+pub(crate) fn es_de(dominio: &str, raiz: &str) -> bool {
     dominio == raiz || dominio.strip_suffix(raiz).is_some_and(|a| a.ends_with('.'))
 }
 

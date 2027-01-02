@@ -73,8 +73,8 @@ pub use perfil::{
 };
 pub use permiso::{AccionPermiso, EstadoPermiso, Periodo, nota_valida, tras};
 pub use portafolio::{
-    MAX_PORTADA, MAX_PUBLICACIONES, RedVideo, enlace_de_tiktok, id_de_drive, leer_texto,
-    leer_video, portada_permitida, reproductor,
+    MAX_PORTADA, MAX_PUBLICACIONES, RedVideo, enlace_de_tiktok, enlace_directo, es_corto,
+    id_de_drive, leer_texto, leer_video, portada_permitida, reproductor,
 };
 pub use reportes::{Comparacion, Rango, TipoPeriodo, comparacion, variacion};
 pub use reserva::{

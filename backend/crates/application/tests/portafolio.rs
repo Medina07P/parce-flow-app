@@ -506,6 +506,40 @@ async fn el_enlace_corto_de_tiktok_se_guarda_completo() {
 }
 
 #[tokio::test]
+async fn los_enlaces_de_compartir_se_guardan_completos() {
+    for (red, corto, completo) in [
+        (
+            RedVideo::Instagram,
+            "https://www.instagram.com/share/GJ9FORyQt",
+            "https://www.instagram.com/reel/DhIapmHJF2X/",
+        ),
+        (
+            RedVideo::Facebook,
+            "https://www.facebook.com/share/v/1AbCd/",
+            "https://www.facebook.com/reel/99",
+        ),
+    ] {
+        // Si la red no contesta, se publica igual con el enlace pegado.
+        for (respuesta, guardado) in [(Some(completo), completo), (None, corto)] {
+            let m = mundo(Rol::Dueno, confirmado(), None);
+            *m.portadas.completo.lock().unwrap() = respuesta.map(str::to_owned);
+            let envio = Envio {
+                enlace: Some(corto.into()),
+                ..video(Some(JPEG.to_vec()))
+            };
+            publicar(&m, MIO, envio).await.unwrap();
+            assert_eq!(
+                m.repo.publicadas.lock().unwrap()[0].0,
+                Medio::Video {
+                    red,
+                    enlace: guardado.into()
+                }
+            );
+        }
+    }
+}
+
+#[tokio::test]
 async fn un_enlace_de_otro_sitio_trae_lo_que_ofrezca() {
     let pagina = "https://www.pexels.com/video/1/";
     let marco = Reproductor::Marco("https://www.pexels.com/embed/1".into());

@@ -167,6 +167,22 @@ test('a Instagram le pide la portada de entrada', async () => {
   expect(screen.getByLabelText('Elegir portada')).toBeTruthy();
 });
 
+test('también se la pide a los enlaces de «Compartir»', async () => {
+  api({ [RUTA]: [200, album(0)] });
+  await abrir();
+  pulsar('Agregar video');
+  for (const [enlace, sitio] of [
+    ['https://www.instagram.com/share/GJ9FORyQt', 'Instagram'],
+    ['https://es-la.facebook.com/share/v/1AbCd/', 'Facebook'],
+    ['https://web.facebook.com/reel/99', 'Facebook'],
+  ]) {
+    escribirEnlace(enlace);
+    expect(screen.getByText(new RegExp(`${sitio} no entrega la portada`))).toBeTruthy();
+  }
+  escribirEnlace('https://facebook.com.malo.co/reel/99');
+  expect(screen.queryByText(/no entrega la portada/)).toBeNull();
+});
+
 test('un enlace de otro sitio se explica', async () => {
   api({
     [RUTA]: [200, album(0)],

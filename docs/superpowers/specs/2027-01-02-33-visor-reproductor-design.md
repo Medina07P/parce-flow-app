@@ -15,17 +15,20 @@ reproductor dentro de la página.
 
 | Sitio | Se acepta | Portada | Reproductor |
 |---|---|---|---|
-| YouTube | `watch?v=`, `youtu.be`, `shorts` | Sola | `www.youtube-nocookie.com/embed/{id}` |
-| TikTok | `/video/{id}` y `vm.tiktok.com` | Sola | `www.tiktok.com/player/v1/{id}` |
-| Instagram | `/p/`, `/reel/`, `/tv/` | La sube | `www.instagram.com/…/embed` |
-| Facebook | videos y reels de `facebook.com`, y `fb.watch` | La sube | `www.facebook.com/plugins/video.php` |
-| Drive | `drive.google.com/file/d/{id}` y `open?id=` | Sola, o la sube | `drive.google.com/file/d/{id}/preview` |
+| YouTube | `watch?v=`, `youtu.be`, `shorts`, `live`, `embed` | Sola | `www.youtube-nocookie.com/embed/{id}` |
+| TikTok | `/video/{id}`, `vm.` y `vt.tiktok.com`, y `/t/` | Sola | `www.tiktok.com/player/v1/{id}` |
+| Instagram | `/p/`, `/reel/`, `/reels/`, `/tv/`, también tras el usuario, y `/share/` | La sube | `www.instagram.com/…/embed` |
+| Facebook | videos y reels de `facebook.com`, `/share/` y `fb.watch` | La sube | `www.facebook.com/plugins/video.php` |
+| Drive | `drive.google.com/file/d/{id}`, `file/u/{n}/d/{id}`, `open?id=` y `uc?id=` | Sola, o la sube | `drive.google.com/file/d/{id}/preview` |
 
 - Una publicación nueva debe apuntar a una pieza: perfiles, canales, carpetas y otros sitios se
   rechazan con `enlace_no_valido` y un mensaje que dice qué sí se puede pegar.
 - El archivo de Drive debe estar compartido con «cualquiera con el enlace»; el formulario lo dice.
   Puede ser foto o video.
-- Un enlace corto de TikTok se guarda con la dirección completa que entregue su oEmbed.
+- Valen los subdominios de cada sitio (`m.`, `web.`, `es-la.`…) y enlaces de hasta 500 caracteres.
+- Un enlace corto de «Compartir» se guarda con la dirección completa: la que entregue el oEmbed de
+  TikTok o, en TikTok, Instagram y Facebook, la del salto del propio enlace (máximo 3, sin salir de
+  la red). Si no la entrega, se publica con el enlace pegado y «Abrir en …».
 - Lo ya publicado no cambia. Si de su enlace no sale un reproductor, se ve la portada y «Abrir en …».
 
 ## 3. Visor

@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use domain::{
-    MAX_FOTO, MAX_PORTADA, MAX_PUBLICACIONES, RedVideo, TipoImagen, leer_texto, leer_video,
-    leer_web, reproductor,
+    MAX_FOTO, MAX_PORTADA, MAX_PUBLICACIONES, RedVideo, TipoImagen, es_corto, leer_texto,
+    leer_video, leer_web,
 };
 use uuid::Uuid;
 
@@ -111,15 +111,15 @@ impl Portafolio {
                 (portada, medio)
             }
             (Some(Enlace::Red(red, enlace)), propia) => {
-                // De un enlace corto de TikTok no sale reproductor.
-                let enlace = match red {
-                    RedVideo::TikTok if reproductor(red, &enlace).is_none() => self
-                        .portadas
+                // El de «Compartir» se cambia por el completo, del que sale el reproductor.
+                let enlace = if es_corto(red, &enlace) {
+                    self.portadas
                         .enlace_completo(red, &enlace)
                         .await
                         .filter(|e| leer_video(e).is_some_and(|(r, _)| r == red))
-                        .unwrap_or(enlace),
-                    _ => enlace,
+                        .unwrap_or(enlace)
+                } else {
+                    enlace
                 };
                 let portada = match propia {
                     Some(propia) => propia,
