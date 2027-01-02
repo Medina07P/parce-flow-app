@@ -2,7 +2,10 @@
 
 use std::sync::Arc;
 
-use domain::{MAX_FOTO, MAX_PORTADA, MAX_PUBLICACIONES, TipoImagen, leer_texto, leer_video};
+use domain::{
+    MAX_FOTO, MAX_PORTADA, MAX_PUBLICACIONES, RedVideo, TipoImagen, leer_texto, leer_video,
+    reproductor,
+};
 use uuid::Uuid;
 
 use crate::puertos_portafolio::*;
@@ -84,6 +87,16 @@ impl Portafolio {
             (None, Some(foto)) => (foto, Medio::Foto),
             (None, None) => return Err(ErrorAcceso::ImagenNoValida),
             (Some((red, enlace)), propia) => {
+                // De un enlace corto de TikTok no sale reproductor.
+                let enlace = match red {
+                    RedVideo::TikTok if reproductor(red, &enlace).is_none() => self
+                        .portadas
+                        .enlace_completo(red, &enlace)
+                        .await
+                        .filter(|e| leer_video(e).is_some_and(|(r, _)| r == red))
+                        .unwrap_or(enlace),
+                    _ => enlace,
+                };
                 let portada = match propia {
                     Some(propia) => propia,
                     None => self

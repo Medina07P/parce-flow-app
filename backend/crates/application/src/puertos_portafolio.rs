@@ -66,4 +66,9 @@ pub trait RepositorioPortafolio: Send + Sync {
 pub trait ObtenedorDePortadas: Send + Sync {
     /// `None` si la red no la entrega o no responde.
     async fn portada(&self, red: RedVideo, enlace: &str) -> Option<Vec<u8>>;
+
+    /// La dirección completa de un enlace corto, si su red la entrega.
+    async fn enlace_completo(&self, _red: RedVideo, _enlace: &str) -> Option<String> {
+        None
+    }
 }

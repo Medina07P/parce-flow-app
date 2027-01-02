@@ -250,6 +250,7 @@ impl RepositorioPortafolio for Albumes {
 /// Anota lo que le piden.
 #[derive(Default)]
 struct Portadas {
+    completo: Mutex<Option<String>>,
     responde: Option<Vec<u8>>,
     pedidas: Mutex<Vec<(RedVideo, String)>>,
 }
@@ -259,6 +260,10 @@ impl ObtenedorDePortadas for Portadas {
     async fn portada(&self, red: RedVideo, enlace: &str) -> Option<Vec<u8>> {
         self.pedidas.lock().unwrap().push((red, enlace.into()));
         self.responde.clone()
+    }
+
+    async fn enlace_completo(&self, _: RedVideo, _: &str) -> Option<String> {
+        self.completo.lock().unwrap().clone()
     }
 }
 
@@ -467,6 +472,32 @@ async fn al_video_le_busca_la_portada() {
             enlace: VIDEO.into()
         }
     );
+}
+
+#[tokio::test]
+async fn el_enlace_corto_de_tiktok_se_guarda_completo() {
+    let corto = "https://vm.tiktok.com/ZMabc/";
+    for (respuesta, guardado) in [
+        (Some(VIDEO), VIDEO),
+        (None, corto),
+        // Lo que no sea un video de TikTok no se cree.
+        (Some("https://malo.co/a"), corto),
+    ] {
+        let m = mundo(Rol::Dueno, confirmado(), Some(JPEG.to_vec()));
+        *m.portadas.completo.lock().unwrap() = respuesta.map(str::to_owned);
+        let envio = Envio {
+            enlace: Some(corto.into()),
+            ..video(None)
+        };
+        publicar(&m, MIO, envio).await.unwrap();
+        assert_eq!(
+            m.repo.publicadas.lock().unwrap()[0].0,
+            Medio::Video {
+                red: RedVideo::TikTok,
+                enlace: guardado.into()
+            }
+        );
+    }
 }
 
 #[tokio::test]

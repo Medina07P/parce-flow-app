@@ -216,7 +216,12 @@ async fn un_video_lleva_red_y_enlace(_grupo: PgPoolOptions, opciones: PgConnectO
         ("foto", "NULL", "NULL", true),
         ("video", "'tiktok'", "'https://tiktok.com/v'", true),
         ("video", "'facebook'", "'https://fb.watch/a'", true),
-        ("video", "'drive'", "'https://drive.google.com/file/d/a'", true),
+        (
+            "video",
+            "'drive'",
+            "'https://drive.google.com/file/d/a'",
+            true,
+        ),
         ("foto", "NULL", "'https://tiktok.com/v'", false),
         ("video", "'tiktok'", "NULL", false),
         ("video", "NULL", "'https://tiktok.com/v'", false),
