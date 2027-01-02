@@ -106,6 +106,13 @@ describe('Worker', () => {
     }
   });
 
+  test('solo deja incrustar los reproductores del portafolio', async () => {
+    const csp = (await pedir('/')).headers.get('content-security-policy')!;
+    expect(csp.split('; ').find((d) => d.startsWith('frame-src'))).toBe(
+      'frame-src https://proyecto.firebaseapp.com https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.tiktok.com https://www.instagram.com https://www.facebook.com https://drive.google.com',
+    );
+  });
+
   test('el HTML pide no transformarse, para que Cloudflare no inyecte su analítica', async () => {
     expect((await pedir('/')).headers.get('cache-control')).toContain('no-transform');
   });
