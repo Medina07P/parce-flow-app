@@ -12,8 +12,11 @@ const cita = (estado: EstadoCita, celular: string | undefined = '573001234567') 
     hora: '14:00',
   }) as CitaAgenda;
 
+// Antes de la hora de la cita.
+const antes = { hoy: '2026-12-26', ahora: '11:00' };
+
 const texto = (estado: EstadoCita) =>
-  decodeURIComponent(mensaje(cita(estado), 'El Corte')!.enlace.split('text=')[1]);
+  decodeURIComponent(mensaje(cita(estado), 'El Corte', antes)!.enlace.split('text=')[1]);
 
 test('cada estado tiene su mensaje, sin doble punto tras la hora', () => {
   expect(texto('reservada')).toBe(
@@ -28,15 +31,15 @@ test('cada estado tiene su mensaje, sin doble punto tras la hora', () => {
 });
 
 test('el enlace va al celular y el botón dice para qué es', () => {
-  const m = mensaje(cita('reservada'), 'El Corte')!;
+  const m = mensaje(cita('reservada'), 'El Corte', antes)!;
   expect(m.enlace).toContain('https://wa.me/573001234567?text=');
   expect(m.etiqueta).toBe('Escribir para confirmar por WhatsApp');
 });
 
 test('sin celular o con la asistencia marcada no hay mensaje', () => {
-  expect(mensaje(cita('reservada', ''), 'El Corte')).toBeNull();
-  expect(mensaje(cita('completada'), 'El Corte')).toBeNull();
-  expect(mensaje(cita('no_asistio'), 'El Corte')).toBeNull();
+  expect(mensaje(cita('reservada', ''), 'El Corte', antes)).toBeNull();
+  expect(mensaje(cita('completada'), 'El Corte', antes)).toBeNull();
+  expect(mensaje(cita('no_asistio'), 'El Corte', antes)).toBeNull();
 });
 
 test('el aviso del cambio dice hoy, mañana o el día', () => {
@@ -54,7 +57,7 @@ test('el aviso del cambio dice hoy, mañana o el día', () => {
 test('confirmar, recordar y avisar un cambio llevan el enlace; cancelar, no', () => {
   const con = (estado: EstadoCita) => ({ ...cita(estado), codigo: 'abc' });
   const leer = (estado: EstadoCita) =>
-    decodeURIComponent(mensaje(con(estado), 'El Corte')!.enlace.split('text=')[1]);
+    decodeURIComponent(mensaje(con(estado), 'El Corte', antes)!.enlace.split('text=')[1]);
   const linea = `\n\nConfirma o cancela aquí: ${window.location.origin}/c#abc`;
   expect(leer('reservada')).toContain(linea);
   expect(leer('confirmada')).toContain(linea);
@@ -64,7 +67,7 @@ test('confirmar, recordar y avisar un cambio llevan el enlace; cancelar, no', ()
 
 test('el enlace no lleva el signo del indicativo', () => {
   const con = cita('reservada', '+573001234567');
-  expect(mensaje(con, 'El Corte')?.enlace).toContain('wa.me/573001234567?');
+  expect(mensaje(con, 'El Corte', antes)?.enlace).toContain('wa.me/573001234567?');
   expect(mensajeCambio(con, 'El Corte', '2026-12-26')?.enlace).toContain('wa.me/573001234567?');
 });
 
@@ -77,4 +80,12 @@ test('pide la calificación con el enlace de la cita', () => {
   );
   expect(mensajeCalificacion(cita('completada'), 'El Corte', 'Santi')).toBeNull();
   expect(mensajeCalificacion({ ...atendida, celular: undefined }, 'El Corte', 'Santi')).toBeNull();
+});
+
+test('desde la hora de la cita ya no se ofrece confirmar ni recordar', () => {
+  const despues = { hoy: '2026-12-26', ahora: '14:00' };
+  expect(mensaje(cita('reservada'), 'El Corte', despues)).toBeNull();
+  expect(mensaje(cita('confirmada'), 'El Corte', despues)).toBeNull();
+  expect(mensaje(cita('confirmada'), 'El Corte', { hoy: '2026-12-27', ahora: '08:00' })).toBeNull();
+  expect(mensaje(cita('cancelada'), 'El Corte', despues)).not.toBeNull();
 });

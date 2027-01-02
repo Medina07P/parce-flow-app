@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import worker from './index';
 
@@ -74,5 +75,38 @@ describe('Worker', () => {
       expect(headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
       expect(headers.get('cross-origin-opener-policy')).toBe('same-origin-allow-popups');
     }
+  });
+
+  const pagina = {
+    ...env,
+    ASSETS: {
+      fetch: async () => new Response('<html>', { headers: { 'content-type': 'text/html' } }),
+    },
+  };
+  const pedir = (ruta: string) =>
+    worker.fetch(new Request(`https://parceflow.com${ruta}`), pagina);
+
+  test('cada ruta de la web responde 200', async () => {
+    const app = readFileSync('src/App.tsx', 'utf8');
+    const rutas = [...app.matchAll(/path="(\/[^"]*)"/g)].map((m) => m[1]);
+    expect(rutas.length).toBeGreaterThan(40);
+    for (const ruta of rutas) {
+      const real = ruta.replace(/\/:[a-z]+\?/gi, '').replace(/:[a-z]+/gi, 'abc-1');
+      expect((await pedir(real)).status, ruta).toBe(200);
+    }
+    expect((await pedir('/ayuda/caja')).status).toBe(200);
+    expect((await pedir('/b/montero/')).status).toBe(200);
+  });
+
+  test('una dirección que no existe responde 404 con la misma página', async () => {
+    for (const ruta of ['/no-existe', '/b', '/b/montero/otra', '/admin/nada']) {
+      const respuesta = await pedir(ruta);
+      expect(respuesta.status, ruta).toBe(404);
+      expect(await respuesta.text()).toBe('<html>');
+    }
+  });
+
+  test('el HTML pide no transformarse, para que Cloudflare no inyecte su analítica', async () => {
+    expect((await pedir('/')).headers.get('cache-control')).toContain('no-transform');
   });
 });

@@ -75,7 +75,7 @@ export function HojaCita(props: Props) {
   const cancelar = local ? undefined : disponibles.find((a) => a.hacia === 'cancelada');
   const resto = disponibles.filter((a) => !asistencia.includes(a) && a.hacia !== 'cancelada');
   const abierta = cita.estado === 'reservada' || cita.estado === 'confirmada';
-  const whatsapp = mensaje(cita, props.barberia);
+  const whatsapp = mensaje(cita, props.barberia, dia);
   // Fuera de los 30 días el enlace ya no deja calificar.
   const porCalificar =
     cita.estado === 'completada' && !cita.estrellas && otroDia(cita.fecha, 30) >= dia.hoy;

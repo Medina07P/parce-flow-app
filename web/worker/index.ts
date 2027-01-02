@@ -1,3 +1,4 @@
+import { existe } from './rutas';
 import { vistaPrevia } from './vistaPrevia';
 
 /** Sirve la web y reenvía `/v1` a Cloud Run (ADR 013). */
@@ -46,12 +47,24 @@ function asegurar(respuesta: Response, env: Env) {
   return salida;
 }
 
+/**
+ * La web es una sola página: a una dirección que no existe le toca el 404 (spec 26).
+ * `no-transform` evita que Cloudflare inyecte su analítica, que la política no menciona.
+ */
+function pagina(respuesta: Response, { pathname }: URL) {
+  if (!respuesta.headers.get('content-type')?.includes('text/html')) return respuesta;
+  const status = respuesta.status === 200 && !existe(pathname) ? 404 : respuesta.status;
+  const salida = new Response(respuesta.body, { status, headers: respuesta.headers });
+  salida.headers.append('cache-control', 'no-transform');
+  return salida;
+}
+
 export default {
   async fetch(peticion: Request, env: Env) {
     const url = new URL(peticion.url);
     const respuesta = url.pathname.startsWith('/v1/')
       ? await reenviar(peticion, url, env)
-      : await vistaPrevia(peticion, await env.ASSETS.fetch(peticion), env);
+      : pagina(await vistaPrevia(peticion, await env.ASSETS.fetch(peticion), env), url);
     return asegurar(respuesta, env);
   },
 };
