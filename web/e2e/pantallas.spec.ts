@@ -137,6 +137,10 @@ const abrirAtendida = async (page: Page) => {
 
 const PANTALLAS: Pantalla[] = [
   { ruta: '/entrar', sinSesion: true },
+  { ruta: '/ayuda', sinSesion: true },
+  { ruta: '/ayuda' },
+  { ruta: '/ayuda/encender-caja' },
+  { ruta: '/ayuda/registrar-mi-barberia', sinSesion: true },
   { ruta: '/' },
   { ruta: '/', caso: 'sin-barberia' },
   { ruta: '/crear', caso: 'sin-barberia' },

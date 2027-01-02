@@ -50,4 +50,5 @@ En `web/`:
 - Primero el celular: 360 px y controles de al menos 44 px.
 - Las contraseñas se pueden ver u ocultar, y se confirman al crearlas.
 - Antes de programar algo nuevo: spec y plan en `docs/superpowers/`, aprobados.
+- Al cambiar una pantalla se revisa su respuesta en `web/src/features/ayuda/temas.ts`.
 - Lo que se aplace se anota en [pendientes](docs/superpowers/pendientes.md).

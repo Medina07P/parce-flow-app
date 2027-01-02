@@ -12,6 +12,7 @@ import { Logo } from './componentes/Logo';
 import { NoEncontrada } from './componentes/NoEncontrada';
 import { PieDeMarca } from './componentes/PieDeMarca';
 import { Entrar } from './features/acceso/Entrar';
+import { Ayuda } from './features/ayuda/Ayuda';
 import { Crear } from './features/registro/Crear';
 import { Detalle } from './features/admin/Detalle';
 import { Errores } from './features/admin/Errores';
@@ -113,6 +114,7 @@ const RUTAS = (
     </Route>
     <Route element={<ConMarca />}>
       <Route path="/entrar" element={<Entrar />} />
+      <Route path="/ayuda/:id?" element={<Ayuda />} />
       <Route path="/crear" element={<Crear />} />
       <Route path="/mi" element={<MiPerfil />} />
       <Route path="/mi/guardar" element={<Guardar />} />

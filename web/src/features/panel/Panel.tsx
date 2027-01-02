@@ -1,6 +1,7 @@
 import {
   CalendarDays,
   ChartColumn,
+  CircleHelp,
   Clock,
   Contact,
   Gift,
@@ -237,6 +238,7 @@ function DelDueno({ barberia }: { barberia: PanelBarberia }) {
         <Baldosa a={`/b/${slug}/fidelidad`} Icono={Gift} titulo="Fidelidad" detalle="Premios y cumpleaños" />
         <Baldosa a={`/b/${slug}/invitar`} Icono={Send} titulo="Por invitar" detalle="Quién debe volver" />
         <Baldosa a={`/b/${slug}/ajustes`} Icono={SlidersHorizontal} titulo="Ajustes" detalle="WhatsApp y citas" />
+        <Baldosa a="/ayuda" Icono={CircleHelp} titulo="Ayuda" detalle="Cómo se hace" />
       </Mosaico>
       <BotonInstalar />
     </section>
@@ -279,6 +281,7 @@ function DelBarbero({ barberia }: { barberia: PanelBarberia }) {
         />
         <Baldosa a={`/b/${slug}/perfil`} Icono={User} titulo="Mi perfil" detalle="Foto y redes" />
         <Baldosa a={`/b/${slug}/servicios`} Icono={Scissors} titulo="Servicios" detalle="Precios y duración" />
+        <Baldosa a="/ayuda" Icono={CircleHelp} titulo="Ayuda" detalle="Cómo se hace" />
       </Mosaico>
       <BotonInstalar />
     </section>
