@@ -156,6 +156,10 @@ const PANTALLAS: Pantalla[] = [
     antes: (page: Page) => page.getByRole('button', { name: 'Anonimizar cliente' }).click(),
   },
   { ruta: `${B}/clientes/k1`, antes: editarNota },
+  {
+    ruta: `${B}/clientes/k1`,
+    antes: (page: Page) => page.getByRole('button', { name: 'Editar', exact: true }).click(),
+  },
   { ruta: `${B}/panel`, caso: 'barbero', antes: notaEnLaCita },
   { ruta: `${B}/panel`, caso: 'barbero', antes: editarEnLaCita },
   { ruta: `${B}/servicios` },

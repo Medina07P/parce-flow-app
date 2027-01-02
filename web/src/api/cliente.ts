@@ -3,10 +3,14 @@ export class ErrorApi extends Error {
   /** Qué dato no sirvió, cuando `codigo` es `dato_no_valido`. */
   readonly campo?: string;
 
-  constructor(codigo: string, campo?: string) {
+  /** De quién es el celular, cuando `codigo` es `celular_repetido`. */
+  readonly de?: string;
+
+  constructor(codigo: string, campo?: string, de?: string) {
     super(codigo);
     this.codigo = codigo;
     this.campo = campo;
+    this.de = de;
   }
 }
 
@@ -46,8 +50,9 @@ export async function pedir<T>(
     const problema = (await respuesta.json().catch(() => ({}))) as {
       codigo?: string;
       campo?: string;
+      de?: string;
     };
-    throw new ErrorApi(problema.codigo ?? 'no_disponible', problema.campo);
+    throw new ErrorApi(problema.codigo ?? 'no_disponible', problema.campo, problema.de);
   }
   if (respuesta.status === 204) return undefined as T;
   return (await respuesta.json()) as T;

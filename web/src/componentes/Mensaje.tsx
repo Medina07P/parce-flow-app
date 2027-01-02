@@ -86,9 +86,11 @@ const CODIGOS: Record<string, string> = {
 export function Mensaje({ error, id }: { error: ErrorApi | null; id?: string }) {
   if (!error) return null;
   const texto =
-    (error.campo && CAMPOS[error.campo]) ??
-    CODIGOS[error.codigo] ??
-    'No se pudo guardar. Intenta de nuevo en un momento.';
+    error.codigo === 'celular_repetido'
+      ? `Ese celular ya es de ${error.de}.`
+      : ((error.campo && CAMPOS[error.campo]) ??
+        CODIGOS[error.codigo] ??
+        'No se pudo guardar. Intenta de nuevo en un momento.');
   return (
     <p id={id} role="alert" className="flex gap-2 font-medium text-peligro">
       <CircleAlert aria-hidden size={18} className="mt-1 shrink-0" />
