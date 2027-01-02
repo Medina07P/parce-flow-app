@@ -89,3 +89,34 @@ test('«Más» lleva a los clientes', async () => {
   const enlace = await screen.findByRole('link', { name: /Clientes/ });
   expect(enlace.getAttribute('href')).toBe('/b/el-corte/clientes');
 });
+
+const ARCHIVO = '/v1/barberias/1/clientes/exportar';
+
+test('descargar avisa de los datos personales antes de pedir el archivo', async () => {
+  const fetchFalso = api({ clientes: [CAMILA], hay_mas: false }, { [ARCHIVO]: [200, 'csv'] });
+  const guardar = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  URL.createObjectURL = vi.fn(() => 'blob:lista');
+  URL.revokeObjectURL = vi.fn();
+  abrir();
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Descargar lista' }));
+  expect(screen.getByText(/tiene datos personales de tus clientes/)).toBeTruthy();
+  expect(fetchFalso.mock.calls.some(([url]) => url === ARCHIVO)).toBe(false);
+  fireEvent.click(screen.getByRole('button', { name: 'Descargar' }));
+
+  await vi.waitFor(() => expect(guardar).toHaveBeenCalled());
+  expect((guardar.mock.contexts[0] as HTMLAnchorElement).download).toBe('clientes-el-corte.csv');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  guardar.mockRestore();
+});
+
+test('si la descarga falla lo dice y deja la hoja abierta', async () => {
+  api({ clientes: [CAMILA], hay_mas: false }, { [ARCHIVO]: [503, { codigo: 'no_disponible' }] });
+  abrir();
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Descargar lista' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Descargar' }));
+
+  await screen.findByRole('alert');
+  expect(screen.getByRole('dialog')).toBeTruthy();
+});

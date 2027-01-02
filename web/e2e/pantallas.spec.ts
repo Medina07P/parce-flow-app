@@ -150,6 +150,7 @@ const PANTALLAS: Pantalla[] = [
   { ruta: `${B}/mas`, caso: 'barbero' },
   { ruta: `${B}/clientes` },
   { ruta: `${B}/clientes`, caso: 'sin-configurar' },
+  { ruta: `${B}/clientes`, antes: tocar('Descargar lista') },
   { ruta: `${B}/clientes/k1` },
   {
     ruta: `${B}/clientes/k1`,

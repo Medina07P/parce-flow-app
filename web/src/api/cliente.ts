@@ -64,3 +64,13 @@ export async function pedirImagen(ruta: string, token: string): Promise<Blob> {
   if (!respuesta.ok) throw new ErrorApi('no_encontrada');
   return respuesta.blob();
 }
+
+/** Un archivo que solo se entrega con sesión. */
+export async function pedirArchivo(ruta: string, token: string): Promise<Blob> {
+  const respuesta = await fetch(`/v1${ruta}`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!respuesta.ok) {
+    const problema = (await respuesta.json().catch(() => ({}))) as { codigo?: string };
+    throw new ErrorApi(problema.codigo ?? 'no_disponible');
+  }
+  return respuesta.blob();
+}

@@ -7,6 +7,7 @@ import { Volver } from '../../componentes/Volver';
 import { celularLegible } from '../agenda/textos';
 import { Cumpleanos } from '../fidelidad/Cumpleanos';
 import { ConBarberia } from '../panel/ConBarberia';
+import { DescargarLista } from './DescargarLista';
 import { diaLargo } from './textos';
 
 /** Lo que se espera a que se deje de escribir antes de buscar. */
@@ -33,6 +34,7 @@ function Lista({ barberia }: { barberia: PanelBarberia }) {
       <Volver a={`/b/${barberia.slug}/mas`}>Más</Volver>
       <h1 className="text-2xl">Clientes</h1>
       <Cumpleanos barberia={barberia} />
+      <DescargarLista barberia={barberia} />
       <label className="block space-y-1 font-bold">
         Buscar por nombre o celular
         <input
