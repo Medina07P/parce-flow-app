@@ -59,6 +59,7 @@ const VIDEO = {
   id: 'v1',
   red: 'tiktok',
   enlace: 'https://tiktok.com/@juan/video/1',
+  reproductor: 'https://www.tiktok.com/player/v1/1',
   portada: '/v1/fotos/v.jpg',
   texto: 'Así quedó el diseño',
 };
@@ -73,7 +74,7 @@ test('muestra sus trabajos y abre cada uno', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Video en TikTok: Así quedó el diseño' }));
 
   expect(screen.getByRole('heading', { name: 'Trabajo de Juan' })).toBeTruthy();
-  const ver = screen.getByRole('link', { name: 'Ver el video en TikTok' });
+  const ver = screen.getByRole('link', { name: 'Abrir en TikTok' });
   expect(ver.getAttribute('href')).toBe(VIDEO.enlace);
   expect(ver.getAttribute('target')).toBe('_blank');
   expect(ver.getAttribute('rel')).toBe('noopener noreferrer');
@@ -171,4 +172,61 @@ test('lleva la portada de la barbería', async () => {
 
   await screen.findByRole('heading', { name: 'Juan' });
   expect(document.querySelector('img[src="/v1/fotos/p.jpg"]')).not.toBeNull();
+});
+
+const abrirTrabajo = async (id: string) => {
+  apiFalsa({ [BASE]: [200, PORTADA], [TRABAJOS]: [200, { publicaciones: [VIDEO, FOTO] }] });
+  montar(`/b/el-corte/con/juan?trabajo=${id}`, authFalsa(null));
+  await screen.findByRole('heading', { name: 'Trabajo de Juan' });
+};
+const reproductor = () => document.querySelector('iframe');
+const flecha = (nombre: 'Anterior' | 'Siguiente') =>
+  screen.getByRole('button', { name: nombre }) as HTMLButtonElement;
+
+test('el reproductor se carga al tocar y se quita al pasar de pieza', async () => {
+  await abrirTrabajo('v1');
+  expect(reproductor()).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Reproducir' }));
+  expect(reproductor()!.getAttribute('src')).toBe(VIDEO.reproductor);
+  expect(reproductor()!.getAttribute('sandbox')).toContain('allow-scripts');
+
+  fireEvent.click(flecha('Siguiente'));
+  expect(reproductor()).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Reproducir' })).toBeNull();
+  fireEvent.click(flecha('Anterior'));
+  expect(reproductor()).toBeNull();
+});
+
+test('muestra la posición y los extremos', async () => {
+  await abrirTrabajo('v1');
+  expect(screen.getByText('1 de 2')).toBeTruthy();
+  expect(flecha('Anterior').disabled).toBe(true);
+  fireEvent.click(flecha('Siguiente'));
+  expect(screen.getByText('2 de 2')).toBeTruthy();
+  expect(flecha('Siguiente').disabled).toBe(true);
+});
+
+test('se pasa con el teclado y se cierra con Esc', async () => {
+  await abrirTrabajo('v1');
+  fireEvent.keyDown(window, { key: 'ArrowRight' });
+  expect(screen.getByText('2 de 2')).toBeTruthy();
+  fireEvent.keyDown(window, { key: 'ArrowLeft' });
+  expect(screen.getByText('1 de 2')).toBeTruthy();
+  fireEvent.keyDown(window, { key: 'Escape' });
+  expect(screen.getByRole('heading', { name: 'Sus trabajos' })).toBeTruthy();
+});
+
+test('deslizar hacia los lados pasa de pieza; hacia abajo, no', async () => {
+  await abrirTrabajo('v1');
+  const deslizar = (dx: number, dy: number) => {
+    const pieza = screen.getByTestId('pieza');
+    fireEvent.touchStart(pieza, { touches: [{ clientX: 200, clientY: 200 }] });
+    fireEvent.touchEnd(pieza, { changedTouches: [{ clientX: 200 + dx, clientY: 200 + dy }] });
+  };
+  deslizar(-60, 120);
+  expect(screen.getByText('1 de 2')).toBeTruthy();
+  deslizar(-80, 10);
+  expect(screen.getByText('2 de 2')).toBeTruthy();
+  deslizar(80, 10);
+  expect(screen.getByText('1 de 2')).toBeTruthy();
 });

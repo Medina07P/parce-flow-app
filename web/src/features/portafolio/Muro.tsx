@@ -11,13 +11,15 @@ interface Props {
 
 const PIEZA = 'bg-borde relative block aspect-square w-full overflow-hidden rounded-xl';
 
-/** Los trabajos en cuadrícula de tres; los videos llevan el nombre de su red. */
+/** Los trabajos en cuadrícula de tres; los que vienen de un enlace llevan el nombre de su sitio. */
 export function Muro({ publicaciones, alTocar, alQuitar }: Props) {
   return (
     <ul className="grid grid-cols-3 gap-1">
       {publicaciones.map((p, n) => {
         const red = p.red ? RED_VIDEO[p.red] : null;
-        const nombre = (red ? `Video en ${red}` : 'Foto') + (p.texto ? `: ${p.texto}` : '');
+        // En Drive puede ser foto o video.
+        const clase = p.red === 'drive' ? 'Drive' : red ? `Video en ${red}` : 'Foto';
+        const nombre = clase + (p.texto ? `: ${p.texto}` : '');
         const contenido = (
           <>
             <img src={p.portada} alt={nombre} loading="lazy" className="size-full object-cover" />
@@ -26,7 +28,7 @@ export function Muro({ publicaciones, alTocar, alQuitar }: Props) {
                 aria-hidden="true"
                 className="absolute bottom-1 left-1 flex items-center gap-1 rounded-full bg-[#0f1426]/80 py-0.5 pr-2 pl-1.5 text-[0.7rem] font-bold text-white"
               >
-                <Play size={10} fill="currentColor" />
+                {p.red !== 'drive' && <Play size={10} fill="currentColor" />}
                 {red}
               </span>
             )}

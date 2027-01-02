@@ -14,7 +14,8 @@ import { Encabezado } from '../reserva/Encabezado';
 import { usePublico } from '../reserva/usePublico';
 import { IconoRed } from './IconoRed';
 import { Opiniones } from './Opiniones';
-import { Trabajos, Visor } from './Trabajos';
+import { Trabajos } from './Trabajos';
+import { Visor } from './Visor';
 import { useManifiestoDePagina } from '../../instalar/pagina';
 
 const REDES = [
@@ -97,7 +98,14 @@ function Perfil({
     barbero.servicios.length > 0 ? `/b/${slug}?barbero=${barbero.identificador}` : null;
 
   if (abierta) {
-    return <Visor publicacion={abierta} barbero={barbero.nombre} reservar={reservar} />;
+    return (
+      <Visor
+        publicaciones={publicaciones}
+        actual={abierta}
+        barbero={barbero.nombre}
+        reservar={reservar}
+      />
+    );
   }
   return (
     <div className="space-y-4">
