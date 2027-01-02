@@ -2,7 +2,19 @@
 
 Cada versión es una etiqueta en `main` que se publicó en [parceflow.com](https://parceflow.com).
 
-## v2.3.1 · 2027-01-01
+## v2.4.0 · 2027-01-02
+
+### Agregado
+
+- Los trabajos del portafolio se ven y reproducen dentro de la página, pasando de uno a otro con
+  flechas, teclado o deslizando.
+- Se puede publicar desde Facebook, Drive y cualquier otro enlace `https`, incluidos archivos de
+  video `.mp4` y `.webm`.
+
+### Cambiado
+
+- Política de privacidad 2027-01-02: al reproducir o abrir un enlace, ese sitio puede recibir datos
+  del dispositivo.
 
 ### Corregido
 
