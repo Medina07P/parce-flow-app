@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router';
 import { Rutas } from '../src/App';
+import { LimiteDeErrores } from '../src/componentes/LimiteDeErrores';
 import '../src/index.css';
 import type { Auth } from '../src/sesion/auth';
 import { ProveedorSesion } from '../src/sesion/contexto';
@@ -28,10 +29,21 @@ const auth: Auth = {
   fotoDeGoogle: () => null,
 };
 
+/** Una pantalla que no se puede pintar, para revisar «Algo falló». */
+function Rota(): never {
+  throw new Error('Fallo de prueba');
+}
+
 createRoot(document.getElementById('raiz')!).render(
   <ProveedorSesion auth={auth}>
     <MemoryRouter initialEntries={[parametros.get('ruta') ?? '/']}>
-      <Rutas />
+      {parametros.has('falla') ? (
+        <LimiteDeErrores>
+          <Rota />
+        </LimiteDeErrores>
+      ) : (
+        <Rutas />
+      )}
     </MemoryRouter>
   </ProveedorSesion>,
 );

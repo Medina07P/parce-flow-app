@@ -12,3 +12,4 @@ datos/
 .wrangler/
 assets-ayuda/
 backend/.sqlx/
+*.tsbuildinfo

@@ -126,3 +126,34 @@ test('al guardar la nota lo avisa', async () => {
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(screen.getByText('Máquina 2.')).toBeTruthy();
 });
+
+test('editar manda los datos corregidos y lo avisa', async () => {
+  const fetchFalso = api(FICHA, { [`PUT ${RUTA}`]: [200, { editado: true }] });
+  abrir();
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+  const hoja = within(screen.getByRole('dialog'));
+  expect((hoja.getByLabelText('Celular') as HTMLInputElement).value).toBe('3001234567');
+  fireEvent.change(hoja.getByLabelText('Nombre'), { target: { value: 'Kamila' } });
+  fireEvent.click(hoja.getByRole('button', { name: 'Guardar' }));
+
+  await screen.findByText('Datos guardados');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  const envio = fetchFalso.mock.calls.find(([, o]) => o?.method === 'PUT');
+  expect(JSON.parse(envio![1]!.body as string)).toEqual({
+    nombre: 'Kamila',
+    apellido: 'Rojas',
+    celular: '3001234567',
+  });
+});
+
+test('un celular de otra ficha dice de quién es', async () => {
+  api(FICHA, { [`PUT ${RUTA}`]: [409, { codigo: 'celular_repetido', de: 'Juan Pérez' }] });
+  abrir();
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+  const hoja = within(screen.getByRole('dialog'));
+  fireEvent.click(hoja.getByRole('button', { name: 'Guardar' }));
+
+  await hoja.findByText('Ese celular ya es de Juan Pérez.');
+});

@@ -40,6 +40,9 @@ export function Lista() {
         <Plus aria-hidden size={20} />
         Nueva barbería
       </Link>
+      <Link to="/admin/errores" className="boton w-full">
+        Errores
+      </Link>
       <AvisosDelEquipo barberia="admin" llamado="Avisarme de registros y solicitudes" />
       {lista.datos.length > 0 && (
         <>

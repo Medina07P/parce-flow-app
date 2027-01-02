@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use domain::{
-    EstadoCita, Fecha, MAX_FOTO, MAX_FOTOS_CORTE, TipoImagen, leer_celular, leer_nota_corte,
-    nombre_valido,
+    Cortesia, EstadoCita, Fecha, MAX_FOTO, MAX_FOTOS_CORTE, TipoImagen, cumple_valido,
+    leer_celular, leer_nota_corte, nombre_valido,
 };
 use uuid::Uuid;
 
@@ -111,6 +111,20 @@ pub trait RepositorioCuentas: Send + Sync {
     ) -> Result<bool, ErrorRepositorio>;
 
     async fn quitar_foto(&self, uid: &str, id: Uuid) -> Result<(), ErrorRepositorio>;
+
+    /// El cumpleaños anotado en la cuenta: (día, mes).
+    async fn cumple(&self, uid: &str) -> Result<Option<(u8, u8)>, ErrorRepositorio>;
+
+    /// `None` lo borra. La misma fecha conserva cuándo se anotó.
+    async fn guardar_cumple(
+        &self,
+        uid: &str,
+        cumple: Option<(u8, u8)>,
+        version: &str,
+    ) -> Result<(), ErrorRepositorio>;
+
+    /// A las fichas sin fecha de las citas guardadas en esa barbería, si da cortesía.
+    async fn copiar_cumple(&self, uid: &str, barberia: Uuid) -> Result<(), ErrorRepositorio>;
 }
 
 pub struct CitaGuardada {
@@ -145,6 +159,13 @@ pub struct MiBarberia {
     pub fidelidad: Option<Avance>,
     /// El de su cita guardada más reciente, para cambiar sus recordatorios.
     pub codigo: String,
+}
+
+/// El cumpleaños de la cuenta y las barberías suyas que lo celebran (spec 25).
+pub struct MiCumple {
+    pub cumple: Option<(u8, u8)>,
+    /// (nombre, lo que regala).
+    pub barberias: Vec<(String, Cortesia)>,
 }
 
 pub struct Cuentas {
@@ -211,15 +232,15 @@ impl Cuentas {
         let (barberia, cita) = self.enlaces.leer(codigo)?;
         // Una cita borrada o anonimizada no se guarda.
         self.enlaces.ver(codigo).await?;
-        if self
+        if !self
             .repositorio
             .vincular(&uid, cuenta.id, barberia, cita)
             .await?
         {
-            Ok(())
-        } else {
-            Err(ErrorAcceso::CitaDeOtraCuenta)
+            return Err(ErrorAcceso::CitaDeOtraCuenta);
         }
+        // Si anotó su cumpleaños, llega también a la ficha de esta cita.
+        Ok(self.repositorio.copiar_cumple(&uid, barberia).await?)
     }
 
     pub async fn citas(&self, token: &str, pagina: u32) -> Result<MisCitas, ErrorAcceso> {
@@ -341,6 +362,45 @@ impl Cuentas {
             .repositorio
             .favorita(&uid, cuenta.id, barberia, favorita)
             .await?)
+    }
+
+    pub async fn cumple(&self, token: &str) -> Result<MiCumple, ErrorAcceso> {
+        let uid = self.uid(token).await?;
+        self.propia(&uid).await?;
+        let mut barberias = Vec::new();
+        for (barberia, ids) in self.por_barberia(&uid).await? {
+            let Some(cortesia) = self.enlaces.cortesia(barberia).await? else {
+                continue;
+            };
+            let vistas = self.enlaces.vistas(barberia, &ids).await?;
+            if let Some((_, v)) = vistas.first() {
+                barberias.push((v.cita.barberia.clone(), cortesia));
+            }
+        }
+        barberias.sort_by(|a, b| a.0.cmp(&b.0));
+        Ok(MiCumple {
+            cumple: self.repositorio.cumple(&uid).await?,
+            barberias,
+        })
+    }
+
+    pub async fn cambiar_cumple(
+        &self,
+        token: &str,
+        cumple: Option<(u8, u8)>,
+    ) -> Result<(), ErrorAcceso> {
+        let uid = self.uid(token).await?;
+        self.propia(&uid).await?;
+        if cumple.is_some_and(|(dia, mes)| !cumple_valido(dia, mes)) {
+            return Err(ErrorAcceso::DatoNoValido("cumple"));
+        }
+        self.repositorio
+            .guardar_cumple(&uid, cumple, AUTORIZACION_VERSION)
+            .await?;
+        for barberia in self.por_barberia(&uid).await?.into_keys() {
+            self.repositorio.copiar_cumple(&uid, barberia).await?;
+        }
+        Ok(())
     }
 
     pub async fn corte(&self, token: &str) -> Result<Corte, ErrorAcceso> {

@@ -12,7 +12,7 @@ use super::publico::RepositorioPublico;
 use super::{RepositorioPostgres, fallo, fijar};
 
 impl RepositorioPostgres {
-    async fn abrir_admin(
+    pub(super) async fn abrir_admin(
         &self,
         usuario: Uuid,
     ) -> Result<sqlx::Transaction<'static, sqlx::Postgres>, ErrorRepositorio> {
@@ -78,6 +78,14 @@ impl RepositorioNegocio for RepositorioPostgres {
                 nombre: f.nombre,
             })
             .collect())
+    }
+
+    async fn dispositivos_de_admin(&self) -> Result<Vec<String>, ErrorRepositorio> {
+        let filas = sqlx::query!(r#"SELECT token AS "token!" FROM dispositivos_de_admin()"#)
+            .fetch_all(&self.0)
+            .await
+            .map_err(fallo)?;
+        Ok(filas.into_iter().map(|f| f.token).collect())
     }
 
     async fn olvidar_admin(&self, token: &str) -> Result<(), ErrorRepositorio> {

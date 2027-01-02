@@ -21,6 +21,8 @@ mod clientes;
 mod corte;
 mod cuentas;
 mod enlace;
+mod errores_navegador;
+mod espera;
 mod fidelidad;
 mod fidelidad_publica;
 mod invitar;
@@ -31,6 +33,7 @@ mod portafolio;
 mod premios;
 mod publico;
 mod registro;
+mod reportes;
 mod volver;
 
 pub use borrados::aplicar_borrado;

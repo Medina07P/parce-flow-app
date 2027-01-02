@@ -305,6 +305,53 @@
         }
       }
     },
+    "/v1/admin/errores": {
+      "get": {
+        "tags": [
+          "errores_navegador"
+        ],
+        "operationId": "listar",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ErrorRespuesta"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/errores/{id}": {
+      "delete": {
+        "tags": [
+          "errores_navegador"
+        ],
+        "operationId": "resolver",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}": {
       "get": {
         "tags": [
@@ -2142,6 +2189,82 @@
         }
       }
     },
+    "/v1/barberias/{id}/clientes/buscar": {
+      "post": {
+        "tags": [
+          "agenda"
+        ],
+        "summary": "Es `POST` para que lo escrito no quede en los registros de acceso.",
+        "operationId": "buscar_clientes",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuscarClientePeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClienteSugeridoRespuesta"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/clientes/exportar": {
+      "get": {
+        "tags": [
+          "clientes"
+        ],
+        "operationId": "exportar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/barberias/{id}/clientes/inasistencias": {
       "post": {
         "tags": [
@@ -2217,6 +2340,54 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FichaRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "clientes"
+        ],
+        "operationId": "editar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cliente",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientePeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditadoRespuesta"
                 }
               }
             }
@@ -2429,6 +2600,88 @@
                   "items": {
                     "$ref": "#/components/schemas/CumpleaneroDato"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/espera": {
+      "get": {
+        "tags": [
+          "espera"
+        ],
+        "operationId": "lista",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fecha",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EnEsperaRespuesta"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/espera/{entrada}": {
+      "delete": {
+        "tags": [
+          "espera"
+        ],
+        "operationId": "quitar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "entrada",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuitadaRespuesta"
                 }
               }
             }
@@ -2912,6 +3165,55 @@
         "responses": {
           "204": {
             "description": ""
+          }
+        }
+      }
+    },
+    "/v1/barberias/{id}/reportes": {
+      "get": {
+        "tags": [
+          "reportes"
+        ],
+        "operationId": "reporte",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "periodo",
+            "in": "query",
+            "description": "`semana` (valor inicial) o `mes`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fecha",
+            "in": "query",
+            "description": "Cualquier día del periodo; sin ella, el actual.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReporteRespuesta"
+                }
+              }
+            }
           }
         }
       }
@@ -3528,6 +3830,47 @@
         }
       }
     },
+    "/v1/mi/cumple": {
+      "get": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "cumple",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MiCumpleRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "cuentas"
+        ],
+        "operationId": "cambiar_cumple",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MiCumplePeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/mi/fotos/{ref}": {
       "get": {
         "tags": [
@@ -3833,6 +4176,46 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HorasRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/publico/barberias/{slug}/espera": {
+      "post": {
+        "tags": [
+          "publico"
+        ],
+        "operationId": "anotar",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EsperaPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnotadoRespuesta"
                 }
               }
             }
@@ -4217,6 +4600,29 @@
         }
       }
     },
+    "/v1/publico/errores": {
+      "post": {
+        "tags": [
+          "errores_navegador"
+        ],
+        "operationId": "anotar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErrorPeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/registro": {
       "post": {
         "tags": [
@@ -4479,6 +4885,17 @@
           }
         }
       },
+      "AnotadoRespuesta": {
+        "type": "object",
+        "required": [
+          "anotado"
+        ],
+        "properties": {
+          "anotado": {
+            "type": "boolean"
+          }
+        }
+      },
       "AnuncioFidelidadDato": {
         "type": "object",
         "required": [
@@ -4541,6 +4958,24 @@
             "description": "Para que el celular sepa qué enlace abrir al tocar el aviso."
           }
         }
+      },
+      "BarberiaCumple": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CortesiaDato"
+          },
+          {
+            "type": "object",
+            "required": [
+              "nombre"
+            ],
+            "properties": {
+              "nombre": {
+                "type": "string"
+              }
+            }
+          }
+        ]
       },
       "BarberiaFila": {
         "type": "object",
@@ -4728,6 +5163,26 @@
           }
         }
       },
+      "BarberoReporteDato": {
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "cifras"
+        ],
+        "properties": {
+          "cifras": {
+            "$ref": "#/components/schemas/CifrasDato"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          }
+        }
+      },
       "BarberoRespuesta": {
         "type": "object",
         "required": [
@@ -4834,6 +5289,17 @@
           "completo",
           "cobrado"
         ]
+      },
+      "BuscarClientePeticion": {
+        "type": "object",
+        "required": [
+          "texto"
+        ],
+        "properties": {
+          "texto": {
+            "type": "string"
+          }
+        }
       },
       "CalificableCodigo": {
         "type": "string",
@@ -4998,6 +5464,30 @@
             "format": "int32",
             "description": "Cuántos minutos hace del toque, si el pedido esperó sin conexión.",
             "minimum": 0
+          }
+        }
+      },
+      "CifrasDato": {
+        "type": "object",
+        "required": [
+          "total",
+          "citas"
+        ],
+        "properties": {
+          "citas": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "variacion": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -5338,6 +5828,49 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "ClientePeticion": {
+        "type": "object",
+        "required": [
+          "nombre",
+          "apellido",
+          "celular"
+        ],
+        "properties": {
+          "apellido": {
+            "type": "string"
+          },
+          "celular": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          }
+        }
+      },
+      "ClienteSugeridoRespuesta": {
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "apellido",
+          "celular"
+        ],
+        "properties": {
+          "apellido": {
+            "type": "string"
+          },
+          "celular": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
           }
         }
       },
@@ -5895,6 +6428,50 @@
           }
         }
       },
+      "EditadoRespuesta": {
+        "type": "object",
+        "required": [
+          "editado"
+        ],
+        "properties": {
+          "editado": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EnEsperaRespuesta": {
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "servicio"
+        ],
+        "properties": {
+          "barbero": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Vacío es «cualquiera»."
+          },
+          "celular": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "servicio": {
+            "type": "string"
+          }
+        }
+      },
       "EnlaceLibre": {
         "type": "object",
         "required": [
@@ -6086,6 +6663,124 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "ErrorPeticion": {
+        "type": "object",
+        "required": [
+          "mensaje",
+          "traza",
+          "pantalla",
+          "version",
+          "equipo"
+        ],
+        "properties": {
+          "equipo": {
+            "type": "string"
+          },
+          "mensaje": {
+            "type": "string"
+          },
+          "pantalla": {
+            "type": "string",
+            "description": "El patrón de la ruta, nunca la dirección."
+          },
+          "traza": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "ErrorRespuesta": {
+        "type": "object",
+        "required": [
+          "id",
+          "mensaje",
+          "traza",
+          "pantalla",
+          "version",
+          "equipo",
+          "veces",
+          "primera",
+          "ultima"
+        ],
+        "properties": {
+          "equipo": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mensaje": {
+            "type": "string"
+          },
+          "pantalla": {
+            "type": "string"
+          },
+          "primera": {
+            "type": "string"
+          },
+          "traza": {
+            "type": "string"
+          },
+          "ultima": {
+            "type": "string"
+          },
+          "veces": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "EsperaPeticion": {
+        "type": "object",
+        "required": [
+          "servicios",
+          "fecha",
+          "nombre",
+          "celular",
+          "autoriza",
+          "turnstile"
+        ],
+        "properties": {
+          "autoriza": {
+            "type": "boolean"
+          },
+          "barbero": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Sin él, «Cualquiera»."
+          },
+          "celular": {
+            "type": "string"
+          },
+          "fecha": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "servicios": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "De 1 a 4."
+          },
+          "turnstile": {
+            "type": "string",
+            "description": "Comprobante de Turnstile."
           }
         }
       },
@@ -6325,9 +7020,14 @@
       "HorasRespuesta": {
         "type": "object",
         "required": [
-          "horas"
+          "horas",
+          "espera"
         ],
         "properties": {
+          "espera": {
+            "type": "boolean",
+            "description": "Día lleno: se puede pedir que avisen."
+          },
           "horas": {
             "type": "array",
             "items": {
@@ -6591,6 +7291,47 @@
             }
           }
         ]
+      },
+      "MiCumplePeticion": {
+        "type": "object",
+        "properties": {
+          "cumple": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CumpleDato",
+                "description": "`null` lo borra."
+              }
+            ]
+          }
+        }
+      },
+      "MiCumpleRespuesta": {
+        "type": "object",
+        "required": [
+          "barberias"
+        ],
+        "properties": {
+          "barberias": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BarberiaCumple"
+            },
+            "description": "Las suyas que dan cortesía de cumpleaños."
+          },
+          "cumple": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CumpleDato"
+              }
+            ]
+          }
+        }
       },
       "MisCitasRespuesta": {
         "type": "object",
@@ -7757,6 +8498,17 @@
           "cliente"
         ]
       },
+      "QuitadaRespuesta": {
+        "type": "object",
+        "required": [
+          "quitada"
+        ],
+        "properties": {
+          "quitada": {
+            "type": "boolean"
+          }
+        }
+      },
       "RegistroPeticion": {
         "type": "object",
         "required": [
@@ -7799,6 +8551,37 @@
         "properties": {
           "slug": {
             "type": "string"
+          }
+        }
+      },
+      "ReporteRespuesta": {
+        "type": "object",
+        "required": [
+          "desde",
+          "hasta",
+          "en_curso",
+          "total",
+          "barberos"
+        ],
+        "properties": {
+          "barberos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BarberoReporteDato"
+            }
+          },
+          "desde": {
+            "type": "string"
+          },
+          "en_curso": {
+            "type": "boolean"
+          },
+          "hasta": {
+            "type": "string",
+            "description": "Último día del periodo entero, aunque no haya llegado."
+          },
+          "total": {
+            "$ref": "#/components/schemas/CifrasDato"
           }
         }
       },

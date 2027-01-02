@@ -74,6 +74,15 @@ pub struct Columna {
     pub permisos: Vec<(u16, u16)>,
 }
 
+/// Un cliente que se ofrece al anotar una cita.
+#[derive(Debug, Clone)]
+pub struct ClienteSugerido {
+    pub id: Uuid,
+    pub nombre: String,
+    pub apellido: String,
+    pub celular: String,
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct OrdenCambio {
     pub cita: Uuid,
@@ -147,8 +156,26 @@ pub enum AltaPanel {
 }
 
 /// El permiso ya lo comprobó el caso de uso. Cada escritura queda auditada.
+#[derive(Debug, Clone)]
+pub struct EnEspera {
+    pub id: Uuid,
+    pub nombre: String,
+    /// `None` para quien no ve celulares.
+    pub celular: Option<String>,
+    /// Los nombres, unidos con « + ».
+    pub servicio: String,
+    /// `None` es «Cualquiera».
+    pub barbero: Option<String>,
+}
+
 #[async_trait]
 pub trait RepositorioAgenda: Send + Sync {
+    /// De ese día, en orden de llegada; solo lo que ese miembro alcanza.
+    async fn espera(&self, m: &Miembro, fecha: Fecha) -> Result<Vec<EnEspera>, ErrorRepositorio>;
+
+    /// `false` si no la alcanza o no existe.
+    async fn quitar_espera(&self, m: &Miembro, id: Uuid) -> Result<bool, ErrorRepositorio>;
+
     /// Ficha y permisos de quien pide, si es barbero y tiene ficha.
     async fn yo(&self, m: &Miembro) -> Result<Option<(Uuid, PermisosBarbero)>, ErrorRepositorio>;
     async fn columnas(&self, m: &Miembro, fecha: Fecha) -> Result<Vec<Columna>, ErrorRepositorio>;
@@ -170,6 +197,13 @@ pub trait RepositorioAgenda: Send + Sync {
     /// Las reservadas de hoy en adelante, por fecha.
     async fn solicitudes(&self, m: &Miembro) -> Result<Vec<CitaAgenda>, ErrorRepositorio>;
     async fn cita(&self, m: &Miembro, id: Uuid) -> Result<Option<CitaAgenda>, ErrorRepositorio>;
+    /// Hasta 5. Uno de los dos textos llega vacío. El barbero solo alcanza los suyos.
+    async fn buscar_clientes(
+        &self,
+        m: &Miembro,
+        texto: &str,
+        digitos: &str,
+    ) -> Result<Vec<ClienteSugerido>, ErrorRepositorio>;
     async fn cambiar_estado(
         &self,
         m: &Miembro,

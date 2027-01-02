@@ -9,6 +9,7 @@ import { Formulario } from '../acceso/Formulario';
 import { Citas } from './Citas';
 import { CrearPerfil, ERRORES_CUENTA, NO_SE_PUDO } from './CrearPerfil';
 import { MiCorte } from './MiCorte';
+import { MiCumple } from './MiCumple';
 import { useManifiesto } from './useManifiesto';
 import { codigoDe, useMio } from './useMio';
 
@@ -118,6 +119,7 @@ function MiCuenta({ cuenta }: { cuenta: CuentaCliente }) {
       <p role="status" className="empty:hidden">
         {mensaje}
       </p>
+      <MiCumple />
       <button type="button" className="boton w-full" onClick={() => void auth.salir()}>
         Salir
       </button>

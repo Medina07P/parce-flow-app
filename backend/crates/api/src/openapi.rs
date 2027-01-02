@@ -2,7 +2,8 @@ use utoipa::OpenApi;
 
 use crate::{
     admin, agenda, avisos, caja, calificaciones, catalogo, clientes, corte, cuentas, enlace,
-    fidelidad, identidad, invitar, pagina, permisos, portafolio, publico, registro,
+    errores_navegador, espera, fidelidad, identidad, invitar, pagina, permisos, portafolio,
+    publico, registro, reportes,
 };
 
 #[derive(OpenApi)]
@@ -40,6 +41,8 @@ use crate::{
         permisos::crear,
         permisos::responder,
         agenda::dia,
+        espera::lista,
+        espera::quitar,
         agenda::solicitudes,
         agenda::afectadas,
         agenda::cambiar_estado,
@@ -47,6 +50,7 @@ use crate::{
         agenda::crear,
         agenda::mover,
         agenda::faltas,
+        agenda::buscar_clientes,
         agenda::permisos,
         agenda::guardar_permisos,
         agenda::senal,
@@ -55,6 +59,8 @@ use crate::{
         clientes::guardar_nota,
         clientes::nota_de_cita,
         clientes::guardar_nota_de_cita,
+        clientes::exportar,
+        clientes::editar,
         clientes::anonimizar,
         caja::ajustes,
         caja::guardar,
@@ -64,6 +70,7 @@ use crate::{
         caja::pagar,
         caja::anular_pago,
         caja::mi_caja,
+        reportes::reporte,
         fidelidad::programa,
         fidelidad::guardar_programa,
         fidelidad::de_cita,
@@ -94,6 +101,7 @@ use crate::{
         publico::opiniones,
         publico::disponibilidad,
         publico::crear_cita,
+        publico::anotar,
         publico::horas_de_cita,
         publico::cambiar_hora,
         enlace::ver,
@@ -108,6 +116,9 @@ use crate::{
         avisos::quitar_del_equipo,
         avisos::activar_del_admin,
         avisos::quitar_del_admin,
+        errores_navegador::anotar,
+        errores_navegador::listar,
+        errores_navegador::resolver,
         cuentas::ver,
         cuentas::guardar,
         cuentas::eliminar,
@@ -124,6 +135,8 @@ use crate::{
         cuentas::barberias,
         cuentas::marcar,
         cuentas::desmarcar,
+        cuentas::cumple,
+        cuentas::cambiar_cumple,
     )
 )]
 struct Contrato;

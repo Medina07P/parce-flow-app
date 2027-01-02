@@ -72,7 +72,7 @@ type Falsa = ReturnType<typeof api>;
 
 const enviados = (falsa: Falsa) =>
   falsa.mock.calls
-    .filter(([url, o]) => o?.method === 'POST' && !url.endsWith('/inasistencias'))
+    .filter(([url, o]) => o?.method === 'POST' && !url.endsWith('/inasistencias') && !url.endsWith('/buscar'))
     .map(([url, o]) => ({
       url,
       cuerpo: JSON.parse(o!.body as string) as Record<string, unknown>,
@@ -351,7 +351,8 @@ test('guardar el cambio envía lo visto y ofrece avisar por WhatsApp', async () 
     visto: { estado: 'confirmada', barbero_id: 'b1', fecha: HOY, hora: '15:00' },
   });
   expect(envio.clave).toMatch(/^[0-9a-f-]{36}$/);
-  const hoja = within(screen.getByRole('dialog'));
+  // La hoja se abre en un efecto: puede llegar después del aviso.
+  const hoja = within(await screen.findByRole('dialog'));
   expect(hoja.getByRole('heading', { name: 'Avísale a Camila' })).toBeTruthy();
   expect(
     hoja.getByRole('link', { name: 'Avisar el cambio por WhatsApp' }).getAttribute('href'),
@@ -487,4 +488,49 @@ test('avisa si nadie hace los servicios juntos', async () => {
   marcar(/Corte/);
   marcar(/Barba/);
   screen.getByText('Ningún barbero hace esos servicios juntos. Agéndalos por separado.');
+});
+
+const CAMILA = { id: 'x1', nombre: 'Camila', apellido: 'Rojas', celular: '+573001112233' };
+const BUSCAR = 'POST /v1/barberias/1/clientes/buscar';
+
+test('al tocar un cliente sugerido se llenan sus datos', async () => {
+  const falsa = api('dueno', {
+    [BUSCAR]: [200, [CAMILA]],
+    'POST /v1/barberias/1/citas': [200, {}],
+  });
+  abrir();
+  await llenar();
+  escribir('Nombre', 'cami');
+  fireEvent.click(await screen.findByRole('button', { name: /Camila Rojas.*300 111 2233/ }));
+  expect(screen.queryByRole('button', { name: /Camila Rojas.*300/ })).toBeNull();
+  guardar();
+
+  await screen.findByText('Cita agendada');
+  expect(enviados(falsa)[0].cuerpo).toMatchObject({
+    nombre: 'Camila',
+    apellido: 'Rojas',
+    celular: '3001112233',
+    autoriza: true,
+  });
+});
+
+test('cambiar el celular del cliente elegido pide autorizar de nuevo', async () => {
+  api('dueno', { [BUSCAR]: [200, [CAMILA]] });
+  abrir();
+  await llenar();
+  escribir(/^Celular/, '300');
+  fireEvent.click(await screen.findByRole('button', { name: /Camila Rojas/ }));
+  const autoriza = screen.getByLabelText<HTMLInputElement>('El cliente autoriza guardar sus datos');
+  expect(autoriza.checked).toBe(true);
+  escribir(/^Celular/, '3001112234');
+  expect(autoriza.checked).toBe(false);
+});
+
+test('quien no ve celulares no busca', async () => {
+  const falsa = api('barbero', { [BUSCAR]: [200, [CAMILA]] });
+  abrir();
+  await screen.findByRole('heading', { name: 'Nueva cita' });
+  escribir('Nombre', 'cami');
+  await new Promise((listo) => setTimeout(listo, 450));
+  expect(falsa.mock.calls.filter(([url]) => url.endsWith('/buscar'))).toEqual([]);
 });

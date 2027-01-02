@@ -109,6 +109,25 @@ pub struct NuevaCita {
     pub volver: bool,
 }
 
+#[derive(Debug, Clone)]
+pub struct NuevaEspera {
+    pub fecha: Fecha,
+    pub nombre: String,
+    pub celular: String,
+    /// `None` es «Cualquiera».
+    pub barbero: Option<Uuid>,
+    pub servicios: Vec<Uuid>,
+    pub autorizacion: &'static str,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AltaDeEspera {
+    /// También si ese celular ya estaba ese día.
+    Anotada,
+    /// El celular ya espera en el máximo de días.
+    Limite,
+}
+
 /// Lo que se le muestra a quien reservó. Sin nombre: el rol público no puede leerlo.
 #[derive(Debug, Clone)]
 pub struct Cita {
@@ -187,6 +206,12 @@ pub trait RepositorioReservas: Send + Sync {
         zona_horaria: &str,
         salvo: Option<Uuid>,
     ) -> Result<Ocupacion, ErrorRepositorio>;
+
+    async fn anotar_espera(
+        &self,
+        local: Uuid,
+        nueva: &NuevaEspera,
+    ) -> Result<AltaDeEspera, ErrorRepositorio>;
 
     async fn por_clave(&self, local: Uuid, clave: Uuid) -> Result<Option<Cita>, ErrorRepositorio>;
 

@@ -19,6 +19,7 @@ import { pesos } from '../reserva/textos';
 import { AvisarCambio } from './AvisarCambio';
 import { Columna, Punto } from './Columna';
 import { CorteDeCliente } from './CorteDeCliente';
+import { EnEspera } from './EnEspera';
 import { PremioDeCita } from '../fidelidad/PremioDeCita';
 import { useGanoPremio } from '../fidelidad/useGanoPremio';
 import { HojaCita } from './HojaCita';
@@ -264,6 +265,9 @@ function Dia({ barberia }: { barberia: PanelBarberia }) {
             ))}
           </div>
         </>
+      )}
+      {!llegando && (
+        <EnEspera barberia={barberia} fecha={datos.fecha} version={dia.datos} avisar={setAviso} />
       )}
       {cita && (
         <HojaCita

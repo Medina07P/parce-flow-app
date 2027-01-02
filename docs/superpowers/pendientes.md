@@ -9,9 +9,21 @@ Lo que se decidió dejar para después. Al aplazar algo, se anota aquí con su o
 | Probar en celulares el botón y el aviso de instalar | `v2.1.1`: en Android, desinstalar la versión anterior, abrir el enlace de reservas, instalar y ver que abre en esa barbería; falta también iPhone |
 | Probar en celular «Atendida» y «No asistió» antes del fin, con y sin señal | Spec 23: ver la hora de fin, el hueco, anotar con «Ahora» y «Deshacer» |
 | Decidir el APK para Android | Se recomendó TWA en vez del Capacitor del [ADR 003](../adr/003-capacitor.md); sin decidir. Lo que se decida se registra en un ADR |
-
+| Probar que `soporte@parceflow.com` recibe correo | Spec 32: ya está creado en Email Routing; falta el envío de prueba antes de publicar |
+| Leer la ayuda en el celular | Spec 32: que cada paso coincida con lo que se ve |
+| Unir fichas repetidas del mismo cliente | Spec 27: hoy un celular de otra ficha se rechaza |
+| Probar en celular «Editar» en la ficha del cliente | Spec 27: corregir nombre y celular, y un celular repetido |
+| Probar en celular la lista de espera | Spec 31: anotarse en un día lleno, verlo en la agenda y escribirle |
+| Probar en celular el aviso de error nuevo | Spec 28: que llegue y que al tocarlo abra «Errores» |
+| Probar la descarga de clientes en un iPhone con la app instalada y abrir el archivo en Excel | Spec 29: tildes, columnas y celular |
+| Reportes por servicio, horas pico, huecos, gráficas y descarga | Spec 30: sirven con meses de historia |
+| Sugerir el servicio que suele pedir el cliente | Spec 24: al elegirlo en «Nueva cita» |
+| Buscar un cliente sin conexión | Spec 24: sin señal no se sugiere nada |
+| Probar en celular la búsqueda de clientes al agendar | Spec 24: con el dueño y con un barbero que vea celulares; nombre, celular y el teclado abierto |
+| Probar en celular el cumpleaños en «Mi cuenta» | Spec 25: guardar, cambiar, borrar y comprobar la ficha desde el dueño |
 | Ofrecer en línea el tiempo liberado | Spec 23: por ahora solo lo usa el equipo |
 | Empezar una cita antes de su hora | Spec 23: si el cliente llega temprano, no se adelanta |
+| Responder con HTTP 404 en las direcciones que no existen | Spec 26: la página se muestra, pero el Worker sigue contestando 200 |
 
 ## Operación
 
@@ -55,7 +67,7 @@ Ya está en producción; falta comprobarlo con sesión real, sobre todo en celul
 | Pendiente | Origen |
 |---|---|
 | Reportes inteligentes para el dueño y el barbero. El usuario pidió el 2026-12-30 tenerlos presentes | Spec 11, en borrador |
-| Abono para reservar, WhatsApp automático (API de Meta, con costo por mensaje; confirmado el 2026-12-31), lista de espera y botón «Reservar» de Google | [Investigación](2026-12-31-investigacion-mejoras.md) |
+| Abono para reservar, WhatsApp automático (API de Meta, con costo por mensaje; confirmado el 2026-12-31) y botón «Reservar» de Google | [Investigación](2026-12-31-investigacion-mejoras.md) |
 
 ## Después del MVP
 
@@ -67,7 +79,7 @@ Ya está en producción; falta comprobarlo con sesión real, sobre todo en celul
 | Bonos prepagados, pedidos de cambio del barbero y accesos temporales | Spec 08 | Spec 01 §5 |
 | Aplicación en las tiendas (Android y luego iOS) | Spec 09 | Spec 01 §5 |
 | Cobro automático de suscripciones y facturación | Spec 10, en borrador | Spec 10 |
-| Unir fichas repetidas, editar nombre o celular de una ficha, crear clientes a mano y exportarlos | Sin spec. Decidido el 2026-12-26 | Spec 08a §8 |
+| Unir fichas repetidas y crear clientes a mano (editar va en el spec 27 y exportar en el 29) | Sin spec. Decidido el 2027-01-01 | Spec 08a §8 |
 | Datos de ejemplo y exportación desde la interfaz | Sin spec | Spec 01 §5 |
 | Vista previa de «Mi página» antes de guardar | Sin condición. Aplazado el 2026-12-30 | Spec 14 §8 |
 | Sin foto, las iniciales de un barbero salen distintas en la reserva y en «Mi perfil»: unificarlas | Sin condición. Visto el 2026-12-30 | Spec 14, tanda 4 |

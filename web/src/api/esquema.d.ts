@@ -100,6 +100,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/errores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/errores/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["resolver"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}": {
         parameters: {
             query?: never;
@@ -628,6 +660,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/barberias/{id}/clientes/buscar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Es `POST` para que lo escrito no quede en los registros de acceso. */
+        post: operations["buscar_clientes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/clientes/exportar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exportar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/barberias/{id}/clientes/inasistencias": {
         parameters: {
             query?: never;
@@ -653,7 +718,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["ficha"];
-        put?: never;
+        put: operations["editar"];
         post?: never;
         delete: operations["anonimizar"];
         options?: never;
@@ -720,6 +785,38 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/espera": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["lista"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/espera/{entrada}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["quitar"];
         options?: never;
         head?: never;
         patch?: never;
@@ -847,6 +944,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["premium"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/barberias/{id}/reportes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reporte"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1061,6 +1174,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/mi/cumple": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["cumple"];
+        put: operations["cambiar_cumple"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/mi/fotos/{ref}": {
         parameters: {
             query?: never;
@@ -1151,6 +1280,22 @@ export interface paths {
         get: operations["disponibilidad"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/publico/barberias/{slug}/espera": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["anotar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1285,6 +1430,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/publico/errores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["anotar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/registro": {
         parameters: {
             query?: never;
@@ -1386,6 +1547,9 @@ export interface components {
         AnonimizadoRespuesta: {
             anonimizado: boolean;
         };
+        AnotadoRespuesta: {
+            anotado: boolean;
+        };
         AnuncioFidelidadDato: {
             /** Format: int32 */
             cortes: number;
@@ -1407,6 +1571,9 @@ export interface components {
              * @description Para que el celular sepa qué enlace abrir al tocar el aviso.
              */
             cita: string;
+        };
+        BarberiaCumple: components["schemas"]["CortesiaDato"] & {
+            nombre: string;
         };
         BarberiaFila: {
             en_prueba: boolean;
@@ -1456,6 +1623,12 @@ export interface components {
             /** @description Solo al crear: liga la ficha a la cuenta de quien la pide. */
             soy_yo?: boolean;
         };
+        BarberoReporteDato: {
+            cifras: components["schemas"]["CifrasDato"];
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+        };
         BarberoRespuesta: {
             acceso?: null | components["schemas"]["AccesoRespuesta"];
             activo: boolean;
@@ -1479,6 +1652,9 @@ export interface components {
         };
         /** @enum {string} */
         BaseCodigo: "completo" | "cobrado";
+        BuscarClientePeticion: {
+            texto: string;
+        };
         /** @enum {string} */
         CalificableCodigo: "disponible" | "hecha" | "vencida" | "no";
         CalificacionDato: {
@@ -1533,6 +1709,14 @@ export interface components {
              * @description Cuántos minutos hace del toque, si el pedido esperó sin conexión.
              */
             hace_min?: number;
+        };
+        CifrasDato: {
+            /** Format: int64 */
+            citas: number;
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            variacion?: number | null;
         };
         /** @description La fecha es `AAAA-MM-DD` y la hora `HH:MM`, en la zona de la barbería. */
         CitaAgendaRespuesta: {
@@ -1641,6 +1825,18 @@ export interface components {
             id: string;
             nombre: string;
             ultima_visita?: string | null;
+        };
+        ClientePeticion: {
+            apellido: string;
+            celular: string;
+            nombre: string;
+        };
+        ClienteSugeridoRespuesta: {
+            apellido: string;
+            celular: string;
+            /** Format: uuid */
+            id: string;
+            nombre: string;
         };
         CobroDato: {
             apellido: string;
@@ -1788,6 +1984,18 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        EditadoRespuesta: {
+            editado: boolean;
+        };
+        EnEsperaRespuesta: {
+            /** @description Vacío es «cualquiera». */
+            barbero?: string | null;
+            celular?: string | null;
+            /** Format: uuid */
+            id: string;
+            nombre: string;
+            servicio: string;
+        };
         EnlaceLibre: {
             libre: boolean;
         };
@@ -1834,6 +2042,42 @@ export interface components {
             servicios: string[];
             slug: string;
             whatsapp?: string | null;
+        };
+        ErrorPeticion: {
+            equipo: string;
+            mensaje: string;
+            /** @description El patrón de la ruta, nunca la dirección. */
+            pantalla: string;
+            traza: string;
+            version: string;
+        };
+        ErrorRespuesta: {
+            equipo: string;
+            /** Format: uuid */
+            id: string;
+            mensaje: string;
+            pantalla: string;
+            primera: string;
+            traza: string;
+            ultima: string;
+            /** Format: int32 */
+            veces: number;
+            version: string;
+        };
+        EsperaPeticion: {
+            autoriza: boolean;
+            /**
+             * Format: uuid
+             * @description Sin él, «Cualquiera».
+             */
+            barbero?: string | null;
+            celular: string;
+            fecha: string;
+            nombre: string;
+            /** @description De 1 a 4. */
+            servicios: string[];
+            /** @description Comprobante de Turnstile. */
+            turnstile: string;
         };
         /** @enum {string} */
         EstadoCitaCodigo: "reservada" | "confirmada" | "completada" | "no_asistio" | "cancelada";
@@ -1895,6 +2139,8 @@ export interface components {
             jornadas: components["schemas"]["JornadaDato"][];
         };
         HorasRespuesta: {
+            /** @description Día lleno: se puede pedir que avisen. */
+            espera: boolean;
             /** @description `HH:MM`. */
             horas: string[];
         };
@@ -1967,6 +2213,14 @@ export interface components {
             cita: string;
             /** @description El de su enlace. */
             codigo: string;
+        };
+        MiCumplePeticion: {
+            cumple?: null | components["schemas"]["CumpleDato"];
+        };
+        MiCumpleRespuesta: {
+            /** @description Las suyas que dan cortesía de cumpleaños. */
+            barberias: components["schemas"]["BarberiaCumple"][];
+            cumple?: null | components["schemas"]["CumpleDato"];
         };
         MisCitasRespuesta: {
             hay_mas: boolean;
@@ -2290,6 +2544,9 @@ export interface components {
         };
         /** @enum {string} */
         QuienCancelaCodigo: "dueno" | "barbero" | "cliente";
+        QuitadaRespuesta: {
+            quitada: boolean;
+        };
         RegistroPeticion: {
             acepta: boolean;
             barbero?: string | null;
@@ -2300,6 +2557,14 @@ export interface components {
         };
         RegistroRespuesta: {
             slug: string;
+        };
+        ReporteRespuesta: {
+            barberos: components["schemas"]["BarberoReporteDato"][];
+            desde: string;
+            en_curso: boolean;
+            /** @description Último día del periodo entero, aunque no haya llegado. */
+            hasta: string;
+            total: components["schemas"]["CifrasDato"];
         };
         RespuestaPeticion: {
             accion: components["schemas"]["Accion"];
@@ -2635,6 +2900,44 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DetalleRespuesta"];
                 };
+            };
+        };
+    };
+    listar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorRespuesta"][];
+                };
+            };
+        };
+    };
+    resolver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -3674,6 +3977,52 @@ export interface operations {
             };
         };
     };
+    buscar_clientes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuscarClientePeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteSugeridoRespuesta"][];
+                };
+            };
+        };
+    };
+    exportar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
     faltas: {
         parameters: {
             query?: never;
@@ -3717,6 +4066,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FichaRespuesta"];
+                };
+            };
+        };
+    };
+    editar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cliente: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientePeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditadoRespuesta"];
                 };
             };
         };
@@ -3834,6 +4209,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CumpleaneroDato"][];
+                };
+            };
+        };
+    };
+    lista: {
+        parameters: {
+            query: {
+                fecha: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnEsperaRespuesta"][];
+                };
+            };
+        };
+    };
+    quitar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                entrada: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuitadaRespuesta"];
                 };
             };
         };
@@ -4132,6 +4552,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    reporte: {
+        parameters: {
+            query?: {
+                /** @description `semana` (valor inicial) o `mes`. */
+                periodo?: string;
+                /** @description Cualquier día del periodo; sin ella, el actual. */
+                fecha?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReporteRespuesta"];
+                };
             };
         };
     };
@@ -4576,6 +5022,46 @@ export interface operations {
             };
         };
     };
+    cumple: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MiCumpleRespuesta"];
+                };
+            };
+        };
+    };
+    cambiar_cumple: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MiCumplePeticion"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     foto: {
         parameters: {
             query?: never;
@@ -4758,6 +5244,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HorasRespuesta"];
+                };
+            };
+        };
+    };
+    anotar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EsperaPeticion"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnotadoRespuesta"];
                 };
             };
         };
@@ -4999,6 +5510,27 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AvisosRespuesta"];
                 };
+            };
+        };
+    };
+    anotar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ErrorPeticion"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

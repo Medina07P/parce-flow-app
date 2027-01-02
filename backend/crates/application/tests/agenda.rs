@@ -132,6 +132,8 @@ struct Repo {
     permiso: Option<(Option<Uuid>, Periodo, EstadoPermiso)>,
     /// Los celulares por los que se preguntó.
     consultados: Mutex<Vec<String>>,
+    /// El texto y los dígitos de cada búsqueda.
+    buscados: Mutex<Vec<(String, String)>>,
     /// Lo que cada cambio dejó ocupando la cita.
     ocupa: Mutex<Vec<Option<u16>>>,
 }
@@ -156,6 +158,7 @@ impl Default for Repo {
             bloqueos: Vec::new(),
             permiso: None,
             consultados: Mutex::default(),
+            buscados: Mutex::default(),
             ocupa: Mutex::default(),
         }
     }
@@ -163,6 +166,12 @@ impl Default for Repo {
 
 #[async_trait]
 impl RepositorioAgenda for Repo {
+    async fn espera(&self, _: &Miembro, _: Fecha) -> Result<Vec<EnEspera>, ErrorRepositorio> {
+        Ok(Vec::new())
+    }
+    async fn quitar_espera(&self, _: &Miembro, _: Uuid) -> Result<bool, ErrorRepositorio> {
+        Ok(false)
+    }
     async fn caja_activa(&self, _: &Miembro) -> Result<bool, ErrorRepositorio> {
         Ok(true)
     }
@@ -285,6 +294,24 @@ impl RepositorioAgenda for Repo {
         self.creadas.lock().unwrap().push(nueva.clone());
         Ok(self.alta)
     }
+    async fn buscar_clientes(
+        &self,
+        _: &Miembro,
+        texto: &str,
+        digitos: &str,
+    ) -> Result<Vec<ClienteSugerido>, ErrorRepositorio> {
+        self.buscados
+            .lock()
+            .unwrap()
+            .push((texto.to_owned(), digitos.to_owned()));
+        Ok(vec![ClienteSugerido {
+            id: Uuid::from_u128(400),
+            nombre: "Camila".into(),
+            apellido: "Rojas".into(),
+            celular: "+573000000000".into(),
+        }])
+    }
+
     async fn faltas_de_celular(&self, _: &Miembro, celular: &str) -> Result<u32, ErrorRepositorio> {
         self.consultados.lock().unwrap().push(celular.to_owned());
         Ok(2)
@@ -1264,4 +1291,54 @@ async fn el_barbero_anota_el_pago_solo_de_sus_citas() {
     ));
     let mia = agenda.anotar_pago("t", B, MIA, Medio::Nequi).await.unwrap();
     assert_eq!(mia.id, MIA);
+}
+
+#[tokio::test]
+async fn buscar_clientes_pide_agendar_y_ver_celulares() {
+    let barbero = |agendar, ver_celular| {
+        con(PermisosBarbero {
+            confirmar: false,
+            ver_celular,
+            agendar,
+        })
+    };
+    for (rol, repo, puede) in [
+        (Rol::Dueno, Repo::default(), true),
+        (Rol::Barbero, barbero(true, true), true),
+        (Rol::Barbero, barbero(true, false), false),
+        (Rol::Barbero, barbero(false, true), false),
+    ] {
+        let (agenda, _) = casos(rol, repo);
+        let respuesta = agenda.buscar_clientes("t", B, "cam").await;
+        assert_eq!(respuesta.is_ok(), puede, "{rol:?}");
+    }
+}
+
+#[tokio::test]
+async fn se_busca_desde_tres_letras_o_numeros() {
+    let (agenda, repo) = casos(Rol::Dueno, Repo::default());
+    for corto in ["", "  ", "ca", "30", "+5 "] {
+        assert!(
+            agenda
+                .buscar_clientes("t", B, corto)
+                .await
+                .unwrap()
+                .is_empty()
+        );
+    }
+    agenda.buscar_clientes("t", B, " Cam ").await.unwrap();
+    agenda.buscar_clientes("t", B, "300 111").await.unwrap();
+    assert_eq!(
+        *repo.buscados.lock().unwrap(),
+        [
+            ("Cam".into(), String::new()),
+            (String::new(), "300111".into())
+        ]
+    );
+    assert!(
+        agenda
+            .buscar_clientes("t", B, &"a".repeat(81))
+            .await
+            .is_err()
+    );
 }

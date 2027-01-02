@@ -131,6 +131,9 @@ pub trait RepositorioAvisos: Send + Sync {
         tambien: Option<Uuid>,
     ) -> Result<Vec<AlEquipo>, ErrorRepositorio>;
 
+    /// Cuántos esperan el cupo de esa cita.
+    async fn en_espera(&self, barberia: Uuid, cita: Uuid) -> Result<u32, ErrorRepositorio>;
+
     async fn olvidar_equipo(
         &self,
         barberia: Uuid,

@@ -15,6 +15,8 @@ interface Pantalla {
   ruta: string;
   caso?: Caso;
   sinSesion?: boolean;
+  /** Una pantalla que se rompe al pintarse. */
+  falla?: boolean;
   /** Toques para llegar a lo que no se ve al entrar. */
   antes?: (page: Page) => Promise<void>;
 }
@@ -28,6 +30,17 @@ async function reservaCompleta(page: Page) {
   await tocar('barbero');
   await tocar('dia');
   await tocar('hora');
+}
+
+/** Sin horas: el formulario de la lista de espera, con un nombre largo. */
+async function diaLleno(page: Page) {
+  const tocar = (nombre: string) =>
+    page.locator(`label:has(input[name=${nombre}])`).first().click();
+  await tocar('servicio');
+  await tocar('barbero');
+  await tocar('dia');
+  await page.getByRole('button', { name: 'Avísenme si se libera' }).click();
+  await page.getByLabel('Nombre', { exact: true }).fill('Maximiliano José Rodríguez Bustamante');
 }
 
 const abrirCita = (page: Page) => page.getByRole('button', { name: /Por confirmar/ }).click();
@@ -59,6 +72,12 @@ async function citaLlena(page: Page) {
 async function sinLlenar(page: Page) {
   await page.getByRole('button', { name: 'Agendar cita' }).click();
   await expect(page.getByText('Elige un servicio.')).toBeVisible();
+}
+
+/** Los clientes sugeridos, abiertos bajo el nombre. */
+async function buscarCliente(page: Page) {
+  await page.getByLabel('Nombre').fill('cam');
+  await expect(page.getByRole('list', { name: 'Clientes registrados' })).toBeVisible();
 }
 
 /** La hoja para avisar sale al guardar un cambio. */
@@ -118,7 +137,13 @@ const abrirAtendida = async (page: Page) => {
 
 const PANTALLAS: Pantalla[] = [
   { ruta: '/entrar', sinSesion: true },
+  { ruta: '/ayuda', sinSesion: true },
+  { ruta: '/ayuda' },
+  { ruta: '/ayuda/encender-caja' },
+  { ruta: '/ayuda/registrar-mi-barberia', sinSesion: true },
   { ruta: '/' },
+  { ruta: '/', caso: 'sin-barberia' },
+  { ruta: '/crear', caso: 'sin-barberia' },
   { ruta: `${B}/panel` },
   { ruta: `${B}/panel`, caso: 'sin-configurar' },
   { ruta: `${B}/panel`, caso: 'barbero' },
@@ -129,6 +154,7 @@ const PANTALLAS: Pantalla[] = [
   { ruta: `${B}/citas/nueva`, antes: citaLlena },
   { ruta: `${B}/citas/nueva`, caso: 'barbero', antes: citaLlena },
   { ruta: `${B}/citas/nueva`, antes: sinLlenar },
+  { ruta: `${B}/citas/nueva`, antes: buscarCliente },
   { ruta: `${B}/panel`, antes: desdeHueco },
   { ruta: `${B}/citas/c2?fecha=2026-12-26` },
   { ruta: `${B}/citas/c2?fecha=2026-12-26`, caso: 'barbero' },
@@ -139,12 +165,17 @@ const PANTALLAS: Pantalla[] = [
   { ruta: `${B}/mas`, caso: 'barbero' },
   { ruta: `${B}/clientes` },
   { ruta: `${B}/clientes`, caso: 'sin-configurar' },
+  { ruta: `${B}/clientes`, antes: tocar('Descargar lista') },
   { ruta: `${B}/clientes/k1` },
   {
     ruta: `${B}/clientes/k1`,
     antes: (page: Page) => page.getByRole('button', { name: 'Anonimizar cliente' }).click(),
   },
   { ruta: `${B}/clientes/k1`, antes: editarNota },
+  {
+    ruta: `${B}/clientes/k1`,
+    antes: (page: Page) => page.getByRole('button', { name: 'Editar', exact: true }).click(),
+  },
   { ruta: `${B}/panel`, caso: 'barbero', antes: notaEnLaCita },
   { ruta: `${B}/panel`, caso: 'barbero', antes: editarEnLaCita },
   { ruta: `${B}/servicios` },
@@ -178,10 +209,13 @@ const PANTALLAS: Pantalla[] = [
   { ruta: '/admin' },
   { ruta: '/admin/barberias/nueva' },
   { ruta: '/admin/barberias/1' },
+  { ruta: '/admin/errores' },
+  { ruta: '/admin/errores', antes: (page: Page) => page.getByText('Ver traza').click() },
   { ruta: B, sinSesion: true },
   // Sin nada publicado: como estaba antes de «Mi página».
   { ruta: B, sinSesion: true, caso: 'sin-configurar' },
   { ruta: B, sinSesion: true, antes: reservaCompleta },
+  { ruta: B, sinSesion: true, caso: 'dia-lleno', antes: diaLleno },
   { ruta: `${B}/con/maximiliano`, sinSesion: true },
   { ruta: `${B}/con/maximiliano?trabajo=t1`, sinSesion: true },
   { ruta: `${B}/con/nadie`, sinSesion: true },
@@ -201,6 +235,12 @@ const PANTALLAS: Pantalla[] = [
   { ruta: '/mi', caso: 'sin-configurar' },
   { ruta: '/mi', antes: tocar('Eliminar mi cuenta') },
   { ruta: '/mi/guardar#abc', sinSesion: true },
+  { ruta: `${B}/reportes` },
+  { ruta: `${B}/reportes`, caso: 'barbero' },
+  { ruta: `${B}/reportes?periodo=mes` },
+  { ruta: '/no-existe', sinSesion: true },
+  { ruta: '/no-existe' },
+  { ruta: '/', falla: true },
 ];
 
 /** Lo que se sale de la pantalla o quedó muy pequeño para el dedo. */
@@ -231,8 +271,8 @@ function revisar() {
 }
 
 for (const [i, pantalla] of PANTALLAS.entries()) {
-  const { ruta, caso = 'dueno', sinSesion, antes } = pantalla;
-  test(`${i + 1}. ${ruta} (${caso}${antes ? ', completa' : ''}) cabe en todas las pantallas`, async ({
+  const { ruta, caso = 'dueno', sinSesion, antes, falla } = pantalla;
+  test(`${i + 1}. ${ruta} (${caso}${antes ? ', completa' : ''}${falla ? ', falla' : ''}) cabe en todas las pantallas`, async ({
     page,
   }) => {
     test.setTimeout(90_000);
@@ -243,7 +283,7 @@ for (const [i, pantalla] of PANTALLAS.entries()) {
       for (const [width, height] of TAMANOS) {
         await page.setViewportSize({ width, height });
         await page.goto(
-          `/e2e/vitrina.html?ruta=${encodeURIComponent(ruta)}${sinSesion ? '&sin-sesion' : ''}`,
+          `/e2e/vitrina.html?ruta=${encodeURIComponent(ruta)}${sinSesion ? '&sin-sesion' : ''}${falla ? '&falla' : ''}`,
         );
         await page.addStyleTag({ content: `html { font-size: ${letra}px }` });
         await expect(page.locator('#raiz h1, #raiz h2').first()).toBeVisible();

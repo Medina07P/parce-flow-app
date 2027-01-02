@@ -174,7 +174,7 @@ function agenda(rol: 'dueno' | 'barbero') {
   };
 }
 
-export type Caso = 'dueno' | 'barbero' | 'sin-configurar';
+export type Caso = 'dueno' | 'barbero' | 'sin-configurar' | 'sin-barberia' | 'dia-lleno';
 
 /** La marca con todo al máximo: descripción sin un solo espacio y las cuatro redes. */
 const MARCA = {
@@ -237,7 +237,10 @@ function respuestas(caso: Caso): Record<string, unknown> {
     paga_hasta: '2026-12-31',
   };
   return {
-    '/v1/yo': { correo: CORREO, es_superadmin: true, barberias: [barberia] },
+    '/v1/yo':
+      caso === 'sin-barberia'
+        ? { correo: CORREO, es_superadmin: false, barberias: [] }
+        : { correo: CORREO, es_superadmin: true, barberias: [barberia] },
     '/v1/barberias/1': { ...barberia, estado: 'en_gracia', moneda: 'COP' },
     '/v1/barberias/1/servicios': vacia ? [] : [SERVICIO, { ...SERVICIO, id: 's2', activo: false }],
     // Dos, para que una cita tenga a quién pasar.
@@ -265,13 +268,41 @@ function respuestas(caso: Caso): Record<string, unknown> {
     },
     '/v1/barberias/1/permisos': [PERMISO, { ...PERMISO, id: 'p2', estado: 'aprobado' }],
     '/v1/barberias/1/agenda': agenda(rol),
+    '/v1/barberias/1/espera': [
+      {
+        id: 'e1',
+        nombre: 'Maximiliano José Rodríguez Bustamante de la Santísima Trinidad',
+        celular: '+573001234567',
+        servicio: 'Corte clásico con tijera + Arreglo de barba con toalla caliente',
+        barbero: 'Maximiliano José Rodríguez Bustamante',
+      },
+      { id: 'e2', nombre: 'x'.repeat(80), celular: null, servicio: 'Corte', barbero: null },
+    ],
     '/v1/barberias/1/permisos/p1/citas': [CITAS[1], cita('c6', 'b1', '10:00', 'confirmada')],
     '/v1/barberias/1/permisos/p2/citas': [],
     '/v1/barberias/1/barberos/b1/permisos': { confirmar: true, ver_celular: false, agendar: false },
     '/v1/barberias/1/clientes': vacia
       ? { clientes: [], hay_mas: false, total: 0 }
       : { clientes: CLIENTES, hay_mas: true, total: 128 },
+    '/v1/barberias/1/reportes': {
+      desde: '2026-12-28',
+      hasta: '2027-01-03',
+      en_curso: true,
+      total: { total: 12_480_000, citas: 412, variacion: -38 },
+      barberos:
+        rol === 'barbero'
+          ? []
+          : [
+              {
+                id: 'b1',
+                nombre: 'Maximiliano José Rodríguez Bustamante',
+                cifras: { total: 11_230_000, citas: 380, variacion: 125 },
+              },
+              { id: 'b2', nombre: 'Santiago', cifras: { total: 1_250_000, citas: 32 } },
+            ],
+    },
     '/v1/barberias/1/clientes/k1': FICHA,
+    '/v1/barberias/1/clientes/buscar': CLIENTES,
     '/v1/barberias/1/citas/c2/nota': NOTA,
     '/v1/barberias/1/citas/c2/corte': CORTE,
     '/v1/barberias/1/solicitudes': CITAS.filter((c) => c.estado === 'reservada'),
@@ -284,6 +315,21 @@ function respuestas(caso: Caso): Record<string, unknown> {
       anticipacion_min: 30,
     },
     '/v1/admin/barberias': [fila, { ...fila, id: '2', estado: 'suspendida' }],
+    '/v1/admin/errores': [
+      {
+        id: 'e1',
+        mensaje:
+          'TypeError: Cannot read properties of undefined (reading «configuracionDeLaBarberiaConUnNombreMuyLargo»)',
+        traza:
+          'TypeError: Cannot read properties of undefined\n    at Agenda (https://parceflow.com/assets/index-Cby84FVb.js:12:34567)\n    at renderWithHooks (https://parceflow.com/assets/index-Cby84FVb.js:40:1200)',
+        pantalla: '/b/:slug/barberos/:bid/perfil/portafolio',
+        version: '3f2a9c1d8b7e',
+        equipo: 'Android, Samsung',
+        veces: 128,
+        primera: '2026-12-20 09:00',
+        ultima: '2026-12-26 22:45',
+      },
+    ],
     '/v1/admin/barberias/1': {
       ...fila,
       zona_horaria: 'America/Bogota',
@@ -311,12 +357,22 @@ function respuestas(caso: Caso): Record<string, unknown> {
       ...(vacia ? { paleta: 'chiva', fondo: null } : { ...MARCA, logo: 'l.jpg', portada: 'p.jpg' }),
     },
     '/v1/barberias/1/pagina': { ...MARCA, logo: '/v1/fotos/l.jpg', portada: '/v1/fotos/p.jpg' },
-    '/v1/publico/barberias/compadres/disponibilidad': { horas: ['09:00', '11:30', '15:00'] },
+    '/v1/publico/barberias/compadres/disponibilidad':
+      caso === 'dia-lleno'
+        ? { horas: [], espera: true }
+        : { horas: ['09:00', '11:30', '15:00'], espera: false },
     // Sin configurar es quien todavía no ha creado su perfil de cliente.
     ...(vacia
       ? {}
       : {
           '/v1/mi/cuenta': { nombre: PERSONA, celular: '+573001234567' },
+          '/v1/mi/cumple': {
+            cumple: { dia: 30, mes: 9 },
+            barberias: [
+              { nombre: NOMBRE, descuento: 100, texto: null },
+              { nombre: NOMBRE, descuento: null, texto: 'x'.repeat(80) },
+            ],
+          },
           '/v1/mi/corte': CORTE,
           '/v1/mi/barberias': [
             {

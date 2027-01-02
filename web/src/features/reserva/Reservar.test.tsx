@@ -441,3 +441,40 @@ test('marcada, viaja con la reserva', async () => {
   await waitFor(() => expect(envios(falsa).length).toBe(1));
   expect(JSON.parse(String(envios(falsa)[0][1]?.body)).volver).toBe(true);
 });
+
+async function diaLleno(extra: Parameters<typeof apiFalsa>[0] = {}) {
+  const fetchFalso = api({ [HORAS]: [200, { horas: [], espera: true }], ...extra });
+  montar('/b/el-corte', authFalsa(null));
+  fireEvent.click(await screen.findByRole('checkbox', { name: /^Corte/ }));
+  tocar(/Santiago/);
+  tocar(/Martes 29 de diciembre/);
+  fireEvent.click(await screen.findByRole('button', { name: 'Avísenme si se libera' }));
+  return fetchFalso;
+}
+
+test('un día lleno deja anotarse en espera', async () => {
+  const fetchFalso = await diaLleno({ [`POST ${BASE}/espera`]: [201, { anotado: true }] });
+  escribir(/Nombre/, 'Camila');
+  escribir(/Celular/, '3001234567');
+  marcar(/Autorizo/);
+  fireEvent.click(screen.getByRole('button', { name: 'Anotarme' }));
+
+  await screen.findByText(/El Corte te escribirá si se libera/);
+  const [, envio] = fetchFalso.mock.calls.find(([, o]) => o?.method === 'POST')!;
+  expect(JSON.parse(envio!.body as string)).toEqual({
+    servicios: ['s1'],
+    barbero: 'b1',
+    fecha: '2026-12-29',
+    nombre: 'Camila',
+    celular: '3001234567',
+    autoriza: true,
+    turnstile: 'ok',
+  });
+});
+
+test('sin autorizar no se envía', async () => {
+  const fetchFalso = await diaLleno();
+  fireEvent.click(screen.getByRole('button', { name: 'Anotarme' }));
+  await screen.findByRole('alert');
+  expect(fetchFalso.mock.calls.every(([, o]) => o?.method !== 'POST')).toBe(true);
+});

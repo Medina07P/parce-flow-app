@@ -4,6 +4,8 @@ use crate::Fecha;
 
 pub const DIAS_ADELANTE: i32 = 45;
 pub const MAX_CITAS_FUTURAS: i64 = 3;
+/// Días en los que un celular puede estar en espera en una barbería.
+pub const MAX_DIAS_EN_ESPERA: i32 = 3;
 
 /// Minutos antes de la cita desde los que un cliente ya no puede reservarla.
 pub fn anticipacion_valida(minutos: i32) -> bool {

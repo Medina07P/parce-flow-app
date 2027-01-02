@@ -107,6 +107,12 @@ export function otroDia(fecha: string, n: number) {
   return d.toISOString().slice(0, 10);
 }
 
+/** «3 ene». */
+export const diaMes = (fecha: string) => {
+  const d = leer(fecha);
+  return `${d.getUTCDate()} ${MESES[d.getUTCMonth()]}`;
+};
+
 /** «Hoy, 26 dic». */
 export function tituloDia(fecha: string, hoy: string) {
   const d = leer(fecha);

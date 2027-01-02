@@ -2,6 +2,23 @@
 
 Cada versión es una etiqueta en `main` que se publicó en [parceflow.com](https://parceflow.com).
 
+## v2.3.0 · 2027-01-01
+
+### Agregado
+
+- Manual de ayuda con buscador, distinto para el dueño, el barbero y el cliente.
+- Lista de espera: el cliente pide aviso cuando el día está lleno y el equipo lo ve en la agenda.
+- Reportes de ingresos por semana y mes, frente al período anterior.
+- Editar nombre, apellido y celular de un cliente desde su ficha, y descargar la lista de clientes.
+- Sugerencia de clientes registrados al agendar.
+- Cumpleaños desde «Mi cuenta».
+- Página propia para las direcciones que no existen y pantalla «Algo falló».
+- Registro de errores del navegador, con aviso a la administración.
+
+### Corregido
+
+- Desde el registro de barbería se puede volver al perfil de cliente.
+
 ## v2.2.0 · 2027-01-01
 
 ### Agregado

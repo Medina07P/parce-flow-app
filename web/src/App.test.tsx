@@ -10,6 +10,6 @@ test('el acceso lleva el logo de parce-flow y no la franja', () => {
 
 test('las páginas del cliente llevan el pie de parce-flow y no la franja', () => {
   montar('/privacidad', authFalsa(null));
-  expect(screen.getByRole('contentinfo').textContent).toBe('Reservas con parce-flow');
+  expect(screen.getByRole('contentinfo').textContent).toBe('Reservas con parce-flowAyuda');
   expect(document.querySelector('[data-franja]')).toBeNull();
 });
