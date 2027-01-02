@@ -19,7 +19,7 @@ function reenviar(peticion: Request, { pathname, search }: URL, env: Env) {
   return fetch(envio, { redirect: 'manual' });
 }
 
-function asegurar(respuesta: Response, env: Env) {
+function asegurar(respuesta: Response) {
   const salida = new Response(respuesta.body, respuesta);
   const csp = [
     "default-src 'self'",
@@ -28,7 +28,10 @@ function asegurar(respuesta: Response, env: Env) {
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
     "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com https://lh3.googleusercontent.com",
-    `frame-src https://${env.FIREBASE_AUTH_DOMAIN} https://challenges.cloudflare.com`,
+    // El portafolio reproduce videos de cualquier sitio (spec 34); los del inicio de sesión
+    // y la verificación entran en la misma regla.
+    'frame-src https:',
+    "media-src 'self' https:",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -65,6 +68,6 @@ export default {
     const respuesta = url.pathname.startsWith('/v1/')
       ? await reenviar(peticion, url, env)
       : pagina(await vistaPrevia(peticion, await env.ASSETS.fetch(peticion), env), url);
-    return asegurar(respuesta, env);
+    return asegurar(respuesta);
   },
 };

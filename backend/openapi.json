@@ -8427,10 +8427,15 @@
         "type": "object",
         "required": [
           "id",
+          "archivo",
           "portada",
           "texto"
         ],
         "properties": {
+          "archivo": {
+            "type": "boolean",
+            "description": "El reproductor es un archivo de video, no una página."
+          },
           "enlace": {
             "type": [
               "string",
@@ -8450,7 +8455,14 @@
               "string",
               "null"
             ],
-            "description": "`youtube`, `tiktok` o `instagram`; vacía en una foto."
+            "description": "`youtube`, `tiktok`, `instagram`, `facebook`, `drive` o `web`; vacía en una foto."
+          },
+          "reproductor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Lo que va en el reproductor; vacío en una foto o si del enlace no sale uno."
           },
           "texto": {
             "type": "string"

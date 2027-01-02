@@ -250,6 +250,8 @@ impl RepositorioPortafolio for Albumes {
 /// Anota lo que le piden.
 #[derive(Default)]
 struct Portadas {
+    completo: Mutex<Option<String>>,
+    web: Mutex<DeLaWeb>,
     responde: Option<Vec<u8>>,
     pedidas: Mutex<Vec<(RedVideo, String)>>,
 }
@@ -259,6 +261,14 @@ impl ObtenedorDePortadas for Portadas {
     async fn portada(&self, red: RedVideo, enlace: &str) -> Option<Vec<u8>> {
         self.pedidas.lock().unwrap().push((red, enlace.into()));
         self.responde.clone()
+    }
+
+    async fn de_la_web(&self, _: &str) -> DeLaWeb {
+        self.web.lock().unwrap().clone()
+    }
+
+    async fn enlace_completo(&self, _: RedVideo, _: &str) -> Option<String> {
+        self.completo.lock().unwrap().clone()
     }
 }
 
@@ -441,7 +451,7 @@ async fn rechaza_lo_que_no_vale() {
         Err(ErrorAcceso::DatoNoValido("texto"))
     ));
     let ajeno = Envio {
-        enlace: Some("https://vimeo.com/1".into()),
+        enlace: Some("http://vimeo.com/1".into()),
         ..video(None)
     };
     assert!(matches!(
@@ -467,6 +477,68 @@ async fn al_video_le_busca_la_portada() {
             enlace: VIDEO.into()
         }
     );
+}
+
+#[tokio::test]
+async fn el_enlace_corto_de_tiktok_se_guarda_completo() {
+    let corto = "https://vm.tiktok.com/ZMabc/";
+    for (respuesta, guardado) in [
+        (Some(VIDEO), VIDEO),
+        (None, corto),
+        // Lo que no sea un video de TikTok no se cree.
+        (Some("https://malo.co/a"), corto),
+    ] {
+        let m = mundo(Rol::Dueno, confirmado(), Some(JPEG.to_vec()));
+        *m.portadas.completo.lock().unwrap() = respuesta.map(str::to_owned);
+        let envio = Envio {
+            enlace: Some(corto.into()),
+            ..video(None)
+        };
+        publicar(&m, MIO, envio).await.unwrap();
+        assert_eq!(
+            m.repo.publicadas.lock().unwrap()[0].0,
+            Medio::Video {
+                red: RedVideo::TikTok,
+                enlace: guardado.into()
+            }
+        );
+    }
+}
+
+#[tokio::test]
+async fn un_enlace_de_otro_sitio_trae_lo_que_ofrezca() {
+    let pagina = "https://www.pexels.com/video/1/";
+    let marco = Reproductor::Marco("https://www.pexels.com/embed/1".into());
+    let envio = || Envio {
+        enlace: Some(pagina.into()),
+        ..video(None)
+    };
+
+    let m = mundo(Rol::Dueno, confirmado(), None);
+    *m.portadas.web.lock().unwrap() = DeLaWeb {
+        portada: Some(JPEG.to_vec()),
+        reproductor: Some(marco.clone()),
+    };
+    publicar(&m, MIO, envio()).await.unwrap();
+    assert_eq!(
+        m.repo.publicadas.lock().unwrap()[0].0,
+        Medio::Web {
+            enlace: pagina.into(),
+            reproductor: Some(marco)
+        }
+    );
+
+    // Sin portada la pide; con una propia se publica igual.
+    let m = mundo(Rol::Dueno, confirmado(), None);
+    assert!(matches!(
+        publicar(&m, MIO, envio()).await,
+        Err(ErrorAcceso::PortadaRequerida)
+    ));
+    let propia = Envio {
+        imagen: Some(JPEG.to_vec()),
+        ..envio()
+    };
+    publicar(&m, MIO, propia).await.unwrap();
 }
 
 #[tokio::test]

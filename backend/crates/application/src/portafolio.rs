@@ -2,7 +2,10 @@
 
 use std::sync::Arc;
 
-use domain::{MAX_FOTO, MAX_PORTADA, MAX_PUBLICACIONES, TipoImagen, leer_texto, leer_video};
+use domain::{
+    MAX_FOTO, MAX_PORTADA, MAX_PUBLICACIONES, RedVideo, TipoImagen, leer_texto, leer_video,
+    leer_web, reproductor,
+};
 use uuid::Uuid;
 
 use crate::puertos_portafolio::*;
@@ -14,6 +17,12 @@ pub struct Envio {
     pub imagen: Option<Vec<u8>>,
     pub texto: String,
     pub acepta: bool,
+}
+
+/// Lo que resulta de leer el enlace pegado.
+enum Enlace {
+    Red(RedVideo, String),
+    Web(String),
 }
 
 pub struct Portafolio {
@@ -65,7 +74,10 @@ impl Portafolio {
         let texto = leer_texto(&envio.texto).ok_or(ErrorAcceso::DatoNoValido("texto"))?;
         let enlace = envio.enlace.as_deref().map(str::trim);
         let video = match enlace.filter(|e| !e.is_empty()) {
-            Some(enlace) => Some(leer_video(enlace).ok_or(ErrorAcceso::EnlaceNoValido)?),
+            Some(enlace) => Some(match leer_video(enlace) {
+                Some((red, enlace)) => Enlace::Red(red, enlace),
+                None => Enlace::Web(leer_web(enlace).ok_or(ErrorAcceso::EnlaceNoValido)?),
+            }),
             None => None,
         };
         let propia = match envio.imagen {
@@ -83,7 +95,32 @@ impl Portafolio {
         let ((tipo, bytes), medio) = match (video, propia) {
             (None, Some(foto)) => (foto, Medio::Foto),
             (None, None) => return Err(ErrorAcceso::ImagenNoValida),
-            (Some((red, enlace)), propia) => {
+            (Some(Enlace::Web(enlace)), propia) => {
+                let hallado = self.portadas.de_la_web(&enlace).await;
+                let portada = match propia {
+                    Some(propia) => propia,
+                    None => hallado
+                        .portada
+                        .and_then(|bytes| imagen(bytes, MAX_PORTADA))
+                        .ok_or(ErrorAcceso::PortadaRequerida)?,
+                };
+                let medio = Medio::Web {
+                    enlace,
+                    reproductor: hallado.reproductor,
+                };
+                (portada, medio)
+            }
+            (Some(Enlace::Red(red, enlace)), propia) => {
+                // De un enlace corto de TikTok no sale reproductor.
+                let enlace = match red {
+                    RedVideo::TikTok if reproductor(red, &enlace).is_none() => self
+                        .portadas
+                        .enlace_completo(red, &enlace)
+                        .await
+                        .filter(|e| leer_video(e).is_some_and(|(r, _)| r == red))
+                        .unwrap_or(enlace),
+                    _ => enlace,
+                };
                 let portada = match propia {
                     Some(propia) => propia,
                     None => self
