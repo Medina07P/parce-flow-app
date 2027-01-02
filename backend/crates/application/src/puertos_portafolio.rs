@@ -10,7 +10,29 @@ use crate::puertos::ErrorRepositorio;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Medio {
     Foto,
-    Video { red: RedVideo, enlace: String },
+    Video {
+        red: RedVideo,
+        enlace: String,
+    },
+    /// De cualquier otro sitio (spec 34).
+    Web {
+        enlace: String,
+        reproductor: Option<Reproductor>,
+    },
+}
+
+/// Lo que otro sitio ofrece para ver su video dentro de la página.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Reproductor {
+    Archivo(String),
+    Marco(String),
+}
+
+/// Lo que se pudo averiguar de un enlace de cualquier sitio.
+#[derive(Debug, Default, Clone)]
+pub struct DeLaWeb {
+    pub portada: Option<Vec<u8>>,
+    pub reproductor: Option<Reproductor>,
 }
 
 #[derive(Debug, Clone)]
@@ -70,5 +92,10 @@ pub trait ObtenedorDePortadas: Send + Sync {
     /// La dirección completa de un enlace corto, si su red la entrega.
     async fn enlace_completo(&self, _red: RedVideo, _enlace: &str) -> Option<String> {
         None
+    }
+
+    /// Portada y reproductor de un sitio que no es de las redes conocidas.
+    async fn de_la_web(&self, _enlace: &str) -> DeLaWeb {
+        DeLaWeb::default()
     }
 }

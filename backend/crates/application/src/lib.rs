@@ -110,7 +110,8 @@ pub use puertos_clientes::{
 pub use puertos_pagina::{DatosPagina, ImagenLocal, MiPagina, RepositorioPagina};
 pub use puertos_permisos::{DatosPermiso, Permiso, RepositorioPermisos};
 pub use puertos_portafolio::{
-    Album, AltaPublicacion, Medio, ObtenedorDePortadas, Publicacion, RepositorioPortafolio,
+    Album, AltaPublicacion, DeLaWeb, Medio, ObtenedorDePortadas, Publicacion,
+    RepositorioPortafolio, Reproductor,
 };
 pub use puertos_registro::{NuevoRegistro, RepositorioRegistro, ResultadoRegistro};
 pub use puertos_reservas::{

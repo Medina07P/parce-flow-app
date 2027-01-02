@@ -2,14 +2,18 @@
 
 use std::time::Duration;
 
-use application::ObtenedorDePortadas;
+use application::{DeLaWeb, ObtenedorDePortadas};
 use async_trait::async_trait;
 use domain::{MAX_PORTADA, RedVideo, enlace_de_tiktok, id_de_drive, portada_permitida};
 use reqwest::{Url, header::LOCATION};
 use serde::Deserialize;
 
+use crate::web::ConsultaWeb;
+
 pub struct PortadasPorOembed {
     cliente: reqwest::Client,
+    /// Para los enlaces de cualquier otro sitio.
+    web: ConsultaWeb,
     youtube: String,
     tiktok: String,
     drive: String,
@@ -47,6 +51,7 @@ impl PortadasPorOembed {
             .build()?;
         Ok(Self {
             cliente,
+            web: ConsultaWeb::new()?,
             youtube,
             tiktok,
             drive,
@@ -109,6 +114,10 @@ impl ObtenedorDePortadas for PortadasPorOembed {
             return None;
         }
         self.leer(Url::parse(&miniatura).ok()?).await
+    }
+
+    async fn de_la_web(&self, enlace: &str) -> DeLaWeb {
+        self.web.consultar(enlace).await
     }
 
     async fn enlace_completo(&self, red: RedVideo, enlace: &str) -> Option<String> {
