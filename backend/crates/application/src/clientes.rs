@@ -2,12 +2,12 @@
 
 use std::sync::Arc;
 
-use domain::{Rol, Visita, leer_nota, resumir};
+use domain::{Rol, Visita, leer_celular, leer_nota, nombre_valido, resumir};
 use uuid::Uuid;
 
 use crate::{
-    Borrado, ClienteFila, ErrorAcceso, FichaCliente, Identidades, Miembro, Nota, OrdenNota,
-    RegistroDeBorrados, RepositorioClientes, ResultadoNota,
+    Borrado, ClienteFila, ErrorAcceso, FichaCliente, Identidades, Miembro, Nota, OrdenCliente,
+    OrdenNota, RegistroDeBorrados, RepositorioClientes, ResultadoEdicion, ResultadoNota,
 };
 
 const POR_PAGINA: usize = 50;
@@ -166,6 +166,32 @@ impl Clientes {
         }
         let nota = self.repositorio.nota(m, cliente).await?;
         nota.ok_or(ErrorAcceso::NoEncontrada)
+    }
+
+    pub async fn editar(
+        &self,
+        token: &str,
+        barberia: Uuid,
+        cliente: Uuid,
+        mut orden: OrdenCliente,
+    ) -> Result<(), ErrorAcceso> {
+        let m = self.del_dueno(token, barberia).await?;
+        orden.nombre = nombre_valido(&orden.nombre)
+            .ok_or(ErrorAcceso::DatoNoValido("nombre"))?
+            .to_owned();
+        orden.apellido = match orden.apellido.trim() {
+            "" => String::new(),
+            escrito => nombre_valido(escrito)
+                .ok_or(ErrorAcceso::DatoNoValido("apellido"))?
+                .to_owned(),
+        };
+        orden.celular =
+            leer_celular(orden.celular.trim()).ok_or(ErrorAcceso::DatoNoValido("celular"))?;
+        match self.repositorio.editar(&m, cliente, &orden).await? {
+            ResultadoEdicion::Hecho | ResultadoEdicion::Repetido => Ok(()),
+            ResultadoEdicion::CelularDe(otro) => Err(ErrorAcceso::CelularRepetido(otro)),
+            ResultadoEdicion::NoExiste => Err(ErrorAcceso::NoEncontrada),
+        }
     }
 
     pub async fn anonimizar(

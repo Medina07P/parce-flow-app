@@ -15,6 +15,9 @@ struct Problema {
     /// Qué dato no sirvió, en `dato_no_valido`.
     #[serde(skip_serializing_if = "Option::is_none")]
     campo: Option<&'static str>,
+    /// De quién es el celular, en `celular_repetido`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    de: Option<String>,
 }
 
 pub struct ErrorApi(ErrorAcceso);
@@ -56,6 +59,7 @@ impl IntoResponse for ErrorApi {
             CitaNoCalificable => (StatusCode::CONFLICT, "cita_no_calificable"),
             NotaCambio => (StatusCode::CONFLICT, "nota_cambio"),
             ClienteConCitas => (StatusCode::CONFLICT, "cliente_con_citas"),
+            CelularRepetido(_) => (StatusCode::CONFLICT, "celular_repetido"),
             FranjaOcupada => (StatusCode::CONFLICT, "franja_ocupada"),
             NoRecibeReservas => (StatusCode::CONFLICT, "no_recibe_reservas"),
             FueraDeHorario => (StatusCode::UNPROCESSABLE_ENTITY, "fuera_de_horario"),
@@ -79,6 +83,10 @@ impl IntoResponse for ErrorApi {
             codigo,
             campo: match &self.0 {
                 DatoNoValido(campo) => Some(campo),
+                _ => None,
+            },
+            de: match &self.0 {
+                CelularRepetido(otro) => Some(otro.clone()),
                 _ => None,
             },
         });

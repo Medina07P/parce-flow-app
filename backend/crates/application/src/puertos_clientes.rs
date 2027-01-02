@@ -58,6 +58,22 @@ pub struct OrdenNota {
     pub nueva: String,
 }
 
+pub struct OrdenCliente {
+    pub clave: Uuid,
+    pub nombre: String,
+    pub apellido: String,
+    pub celular: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ResultadoEdicion {
+    Hecho,
+    Repetido,
+    /// El celular ya es de la ficha de esta persona.
+    CelularDe(String),
+    NoExiste,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ResultadoNota {
     Hecho,
@@ -101,6 +117,12 @@ pub trait RepositorioClientes: Send + Sync {
         id: Uuid,
         orden: &OrdenNota,
     ) -> Result<ResultadoNota, ErrorRepositorio>;
+    async fn editar(
+        &self,
+        m: &Miembro,
+        id: Uuid,
+        orden: &OrdenCliente,
+    ) -> Result<ResultadoEdicion, ErrorRepositorio>;
     async fn anonimizar(
         &self,
         m: &Miembro,

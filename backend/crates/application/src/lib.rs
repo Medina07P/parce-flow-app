@@ -97,8 +97,8 @@ pub use puertos_catalogo::{
     Guardado, Ligado, Redes, RepositorioCatalogo, Servicio,
 };
 pub use puertos_clientes::{
-    Borrado, CitaCliente, CitaConFicha, ClienteFila, FichaCliente, Nota, OrdenNota,
-    RegistroDeBorrados, RepositorioClientes, ResultadoNota,
+    Borrado, CitaCliente, CitaConFicha, ClienteFila, FichaCliente, Nota, OrdenCliente, OrdenNota,
+    RegistroDeBorrados, RepositorioClientes, ResultadoEdicion, ResultadoNota,
 };
 pub use puertos_pagina::{DatosPagina, ImagenLocal, MiPagina, RepositorioPagina};
 pub use puertos_permisos::{DatosPermiso, Permiso, RepositorioPermisos};

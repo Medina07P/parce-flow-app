@@ -371,3 +371,130 @@ async fn la_lista_cuenta_todas_las_fichas_aunque_se_busque(
     assert_eq!(ninguna["clientes"].as_array().unwrap().len(), 0);
     assert_eq!(ninguna["total"], cuantas);
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn editar_corrige_la_ficha_sus_citas_y_calificaciones(
+    _: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let p = preparar(opciones).await;
+    let ficha = format!("{}/clientes/{}", p.mia, p.camila);
+    // El papá que reservó para el hijo desde el mismo celular.
+    sqlx::query(
+        "INSERT INTO cita (barberia_id, barbero_id, servicio_id, cliente_id, periodo, estado,
+             precio, duracion_min, nombre, apellido, nota, clave, autorizacion_version)
+         SELECT barberia_id, barbero_id, servicio_id, cliente_id,
+             tstzrange('2020-01-07 10:00-05', '2020-01-07 10:30-05'), estado, precio,
+             duracion_min, 'Tomás', apellido, '', gen_random_uuid(), 'v'
+         FROM cita WHERE id = $1",
+    )
+    .bind(p.cita)
+    .execute(&p.dueno)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO calificacion (cita_id, barberia_id, barbero_id, estrellas, nombre)
+         SELECT id, barberia_id, barbero_id, 5, 'Camila' FROM cita WHERE id = $1",
+    )
+    .bind(p.cita)
+    .execute(&p.dueno)
+    .await
+    .unwrap();
+
+    let (estado, cuerpo) = p
+        .pedir(
+            Method::PUT,
+            ANA,
+            &ficha,
+            json!({"nombre": " María José ", "apellido": "", "celular": "310 999 8877"}),
+        )
+        .await;
+    assert_eq!((estado, &cuerpo["editado"]), (StatusCode::OK, &json!(true)));
+
+    let (_, nueva) = p.ver(ANA, &ficha).await;
+    assert_eq!(nueva["nombre"], "María José");
+    assert_eq!(nueva["apellido"], "");
+    assert_eq!(nueva["celular"], "+573109998877");
+    let citas: Vec<(String, String)> = sqlx::query_as(
+        "SELECT nombre, apellido FROM cita WHERE cliente_id = $1 ORDER BY lower(periodo)",
+    )
+    .bind(p.camila)
+    .fetch_all(&p.dueno)
+    .await
+    .unwrap();
+    assert_eq!(
+        citas,
+        [
+            ("María José".to_owned(), String::new()),
+            ("Tomás".to_owned(), "Pérez".to_owned())
+        ]
+    );
+    let calificada: String = sqlx::query_scalar("SELECT nombre FROM calificacion")
+        .fetch_one(&p.dueno)
+        .await
+        .unwrap();
+    assert_eq!(calificada, "María");
+    let anotado: String =
+        sqlx::query_scalar("SELECT detalle::text FROM auditoria WHERE accion = 'cliente_editado'")
+            .fetch_one(&p.dueno)
+            .await
+            .unwrap();
+    assert!(!anotado.contains("María") && !anotado.contains("3109998877"));
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn un_celular_de_otra_ficha_no_cambia_nada(_: PgPoolOptions, opciones: PgConnectOptions) {
+    let p = preparar(opciones).await;
+    let ficha = format!("{}/clientes/{}", p.mia, p.camila);
+
+    let (estado, error) = p
+        .pedir(
+            Method::PUT,
+            ANA,
+            &ficha,
+            json!({"nombre": "Otra", "apellido": "", "celular": "+573000000001"}),
+        )
+        .await;
+    assert_eq!(estado, StatusCode::CONFLICT);
+    assert_eq!(error["codigo"], "celular_repetido");
+    assert_eq!(error["de"], "Julián Pérez");
+    let (_, igual) = p.ver(ANA, &ficha).await;
+    assert_eq!(igual["nombre"], "Camila");
+    assert_eq!(igual["celular"], "+573000000000");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn solo_edita_el_dueno_de_esa_barberia(_: PgPoolOptions, opciones: PgConnectOptions) {
+    let p = preparar(opciones).await;
+    let ficha = format!("{}/clientes/{}", p.mia, p.camila);
+    let cruzada = format!("{}/clientes/{}", p.ajena, p.camila);
+    let bueno = json!({"nombre": "Otra", "apellido": "", "celular": "3109998877"});
+
+    for (quien, ruta, esperado) in [
+        (SANTI, &ficha, StatusCode::FORBIDDEN),
+        (LUIS, &cruzada, StatusCode::NOT_FOUND),
+    ] {
+        let (estado, _) = p.pedir(Method::PUT, quien, ruta, bueno.clone()).await;
+        assert_eq!(estado, esperado, "{quien}");
+    }
+    let largo = "a".repeat(81);
+    for (campo, cuerpo) in [
+        (
+            "nombre",
+            json!({"nombre": " ", "apellido": "", "celular": "3109998877"}),
+        ),
+        (
+            "apellido",
+            json!({"nombre": "A", "apellido": largo, "celular": "3109998877"}),
+        ),
+        (
+            "celular",
+            json!({"nombre": "A", "apellido": "", "celular": ""}),
+        ),
+    ] {
+        let (estado, error) = p.pedir(Method::PUT, ANA, &ficha, cuerpo).await;
+        assert_eq!(estado, StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(error["campo"], campo);
+    }
+    assert_eq!(p.ver(ANA, &ficha).await.1["nombre"], "Camila");
+}

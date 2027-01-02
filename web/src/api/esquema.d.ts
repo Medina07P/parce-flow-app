@@ -670,7 +670,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["ficha"];
-        put?: never;
+        put: operations["editar"];
         post?: never;
         delete: operations["anonimizar"];
         options?: never;
@@ -1681,6 +1681,11 @@ export interface components {
             nombre: string;
             ultima_visita?: string | null;
         };
+        ClientePeticion: {
+            apellido: string;
+            celular: string;
+            nombre: string;
+        };
         ClienteSugeridoRespuesta: {
             apellido: string;
             celular: string;
@@ -1833,6 +1838,9 @@ export interface components {
             correo: string;
             /** Format: uuid */
             id: string;
+        };
+        EditadoRespuesta: {
+            editado: boolean;
         };
         EnlaceLibre: {
             libre: boolean;
@@ -3796,6 +3804,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FichaRespuesta"];
+                };
+            };
+        };
+    };
+    editar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                cliente: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientePeticion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditadoRespuesta"];
                 };
             };
         };

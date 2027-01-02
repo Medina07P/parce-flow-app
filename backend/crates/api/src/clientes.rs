@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use application::{ClienteFila, Clientes, FichaCliente, Nota, OrdenNota};
+use application::{ClienteFila, Clientes, FichaCliente, Nota, OrdenCliente, OrdenNota};
 use axum::{
     Json, Router,
     extract::{Path, Query, State},
@@ -231,6 +231,38 @@ pub async fn guardar_nota_de_cita(
     Ok(Json(Some(nota).into()))
 }
 
+#[derive(Deserialize, ToSchema)]
+pub struct ClientePeticion {
+    nombre: String,
+    apellido: String,
+    celular: String,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct EditadoRespuesta {
+    editado: bool,
+}
+
+#[utoipa::path(put, path = "/v1/barberias/{id}/clientes/{cliente}",
+    params(("id" = Uuid, Path), ("cliente" = Uuid, Path)),
+    request_body = ClientePeticion, responses((status = 200, body = EditadoRespuesta)))]
+pub async fn editar(
+    State(casos): State<Arc<Clientes>>,
+    Token(token): Token,
+    clave: Clave,
+    Path((id, cliente)): Path<(Uuid, Uuid)>,
+    Cuerpo(p): Cuerpo<ClientePeticion>,
+) -> Result<Json<EditadoRespuesta>, ErrorApi> {
+    let orden = OrdenCliente {
+        clave: clave.0,
+        nombre: p.nombre,
+        apellido: p.apellido,
+        celular: p.celular,
+    };
+    casos.editar(&token, id, cliente, orden).await?;
+    Ok(Json(EditadoRespuesta { editado: true }))
+}
+
 #[utoipa::path(delete, path = "/v1/barberias/{id}/clientes/{cliente}",
     params(("id" = Uuid, Path), ("cliente" = Uuid, Path)),
     responses((status = 200, body = AnonimizadoRespuesta)))]
@@ -250,7 +282,7 @@ pub fn clientes(casos: Arc<Clientes>) -> Router {
         .route("/v1/barberias/{id}/clientes", get(lista))
         .route(
             "/v1/barberias/{id}/clientes/{cliente}",
-            get(ficha).delete(anonimizar),
+            get(ficha).put(editar).delete(anonimizar),
         )
         .route(
             "/v1/barberias/{id}/clientes/{cliente}/nota",

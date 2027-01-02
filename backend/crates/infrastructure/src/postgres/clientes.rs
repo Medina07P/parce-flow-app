@@ -1,6 +1,6 @@
 use application::{
-    Borrado, CitaCliente, CitaConFicha, ClienteFila, ErrorRepositorio, Miembro, Nota, OrdenNota,
-    RepositorioClientes, ResultadoNota,
+    Borrado, CitaCliente, CitaConFicha, ClienteFila, ErrorRepositorio, Miembro, Nota, OrdenCliente,
+    OrdenNota, RepositorioClientes, ResultadoEdicion, ResultadoNota,
 };
 use async_trait::async_trait;
 use domain::{EstadoCita, Fecha};
@@ -250,6 +250,37 @@ impl RepositorioClientes for RepositorioPostgres {
         }
         cerrar(tx, m, "nota_cliente", id).await?;
         Ok(ResultadoNota::Hecho)
+    }
+
+    async fn editar(
+        &self,
+        m: &Miembro,
+        id: Uuid,
+        orden: &OrdenCliente,
+    ) -> Result<ResultadoEdicion, ErrorRepositorio> {
+        let mut tx = abrir(self, m).await?;
+        if !anotar_operacion(&mut tx, m, orden.clave).await? {
+            return Ok(ResultadoEdicion::Repetido);
+        }
+        let fila = sqlx::query!(
+            r#"SELECT resultado AS "resultado!", otro FROM editar_cliente($1, $2, $3, $4)"#,
+            id,
+            orden.nombre,
+            orden.apellido,
+            orden.celular
+        )
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(fallo)?;
+        // Sin confirmar se deshace también la operación anotada.
+        match fila.resultado.as_str() {
+            "hecho" => {
+                cerrar(tx, m, "cliente_editado", id).await?;
+                Ok(ResultadoEdicion::Hecho)
+            }
+            "celular_repetido" => Ok(ResultadoEdicion::CelularDe(fila.otro.unwrap_or_default())),
+            _ => Ok(ResultadoEdicion::NoExiste),
+        }
     }
 
     async fn anonimizar(

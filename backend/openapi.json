@@ -2268,6 +2268,54 @@
           }
         }
       },
+      "put": {
+        "tags": [
+          "clientes"
+        ],
+        "operationId": "editar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cliente",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientePeticion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditadoRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "tags": [
           "clientes"
@@ -5456,6 +5504,25 @@
           }
         }
       },
+      "ClientePeticion": {
+        "type": "object",
+        "required": [
+          "nombre",
+          "apellido",
+          "celular"
+        ],
+        "properties": {
+          "apellido": {
+            "type": "string"
+          },
+          "celular": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          }
+        }
+      },
       "ClienteSugeridoRespuesta": {
         "type": "object",
         "required": [
@@ -6031,6 +6098,17 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "EditadoRespuesta": {
+        "type": "object",
+        "required": [
+          "editado"
+        ],
+        "properties": {
+          "editado": {
+            "type": "boolean"
           }
         }
       },

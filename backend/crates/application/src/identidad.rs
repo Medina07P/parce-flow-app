@@ -45,6 +45,9 @@ pub enum ErrorAcceso {
     NotaCambio,
     #[error("ese cliente tiene citas por venir")]
     ClienteConCitas,
+    /// Lleva el nombre de quien ya tiene ese celular.
+    #[error("ese celular ya es de otro cliente")]
+    CelularRepetido(String),
     #[error("alguien tomó esa hora")]
     FranjaOcupada,
     #[error("la barbería no está recibiendo reservas")]
