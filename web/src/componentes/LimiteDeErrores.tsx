@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
+import { anotarError } from '../errores/registrar';
 import { Aviso } from './Estados';
 import { Logo } from './Logo';
 
@@ -33,6 +34,10 @@ class Limite extends Component<{ visita: string; children: ReactNode }, { fallo:
 
   static getDerivedStateFromError() {
     return { fallo: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    anotarError(error);
   }
 
   componentDidUpdate(antes: { visita: string }, estadoAntes: { fallo: boolean }) {

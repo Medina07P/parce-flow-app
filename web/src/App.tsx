@@ -1,4 +1,11 @@
-import { BrowserRouter, Outlet, Route, Routes } from 'react-router';
+import {
+  BrowserRouter,
+  createRoutesFromChildren,
+  matchRoutes,
+  Outlet,
+  Route,
+  Routes,
+} from 'react-router';
 import { AvisoSinConexion } from './componentes/Estados';
 import { LimiteDeErrores } from './componentes/LimiteDeErrores';
 import { Logo } from './componentes/Logo';
@@ -92,310 +99,318 @@ function Raiz() {
   );
 }
 
+const RUTAS = (
+  <>
+    <Route path="/abrir" element={<Abrir />} />
+    <Route element={<DeCliente />}>
+      <Route path="/b/:slug" element={<Reservar />} />
+      <Route path="/b/:slug/con/:barbero" element={<PaginaBarbero />} />
+      <Route path="/c" element={<Cita />} />
+      <Route path="/privacidad" element={<Privacidad />} />
+      <Route path="/terminos" element={<Terminos />} />
+    </Route>
+    <Route element={<ConMarca />}>
+      <Route path="/entrar" element={<Entrar />} />
+      <Route path="/crear" element={<Crear />} />
+      <Route path="/mi" element={<MiPerfil />} />
+      <Route path="/mi/guardar" element={<Guardar />} />
+      <Route path="/" element={<Raiz />} />
+      <Route
+        path="/b/:slug/panel"
+        element={
+          <Protegida>
+            <Agenda />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/citas/nueva"
+        element={
+          <Protegida>
+            <NuevaCita />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/citas/:cid"
+        element={
+          <Protegida>
+            <ReprogramarCita />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/solicitudes"
+        element={
+          <Protegida>
+            <Solicitudes />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/mas"
+        element={
+          <Protegida>
+            <Panel />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/servicios"
+        element={
+          <Protegida>
+            <Servicios />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/servicios/nuevo"
+        element={
+          <Protegida>
+            <FormServicio />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/servicios/:sid"
+        element={
+          <Protegida>
+            <FormServicio />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/caja"
+        element={
+          <Protegida>
+            <Caja />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/caja/ajustes"
+        element={
+          <Protegida>
+            <AjustesCaja />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/mi-caja"
+        element={
+          <Protegida>
+            <MiCaja />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/fidelidad"
+        element={
+          <Protegida>
+            <Fidelidad />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/invitar"
+        element={
+          <Protegida>
+            <PorInvitar />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/ajustes"
+        element={
+          <Protegida>
+            <Ajustes />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/mi-pagina"
+        element={
+          <Protegida>
+            <MiPagina />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/barberos"
+        element={
+          <Protegida>
+            <Barberos />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/barberos/nuevo"
+        element={
+          <Protegida>
+            <NuevoBarbero />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/barberos/:bid"
+        element={
+          <Protegida>
+            <Ficha />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/barberos/:bid/perfil/portafolio"
+        element={
+          <Protegida>
+            <Portafolio />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/barberos/:bid/perfil"
+        element={
+          <Protegida>
+            <Perfil />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/barberos/:bid/horario"
+        element={
+          <Protegida>
+            <Horario />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/barberos/:bid/horario/:dia"
+        element={
+          <Protegida>
+            <Dia />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/horario"
+        element={
+          <Protegida>
+            <MiHorario />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/permisos"
+        element={
+          <Protegida>
+            <Permisos />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/permisos/nuevo"
+        element={
+          <Protegida>
+            <FormPermiso />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/permisos/:pid"
+        element={
+          <Protegida>
+            <Permiso />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/permisos/:pid/citas"
+        element={
+          <Protegida>
+            <CitasPermiso />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/calificaciones"
+        element={
+          <Protegida>
+            <Calificaciones />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/clientes"
+        element={
+          <Protegida>
+            <Clientes />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/clientes/:clid"
+        element={
+          <Protegida>
+            <FichaCliente />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/perfil/portafolio"
+        element={
+          <Protegida>
+            <Portafolio />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/b/:slug/perfil"
+        element={
+          <Protegida>
+            <Perfil />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/admin"
+        element={
+          <Protegida>
+            <Lista />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/admin/barberias/nueva"
+        element={
+          <Protegida>
+            <Nueva />
+          </Protegida>
+        }
+      />
+      <Route
+        path="/admin/barberias/:id"
+        element={
+          <Protegida>
+            <Detalle />
+          </Protegida>
+        }
+      />
+      <Route path="*" element={<NoEncontrada />} />
+    </Route>
+  </>
+);
+
+/** El patrón de la ruta (`/b/:slug/panel`), nunca la dirección: puede llevar datos. */
+export const patronDe = (ruta: string) =>
+  matchRoutes(createRoutesFromChildren(RUTAS), ruta)?.at(-1)?.route.path ?? '*';
+
 export function Rutas() {
   return (
     <>
       <AvisoSinConexion />
       <AvisoInstalar />
       <LimiteDeErrores>
-        <Routes>
-          <Route path="/abrir" element={<Abrir />} />
-          <Route element={<DeCliente />}>
-            <Route path="/b/:slug" element={<Reservar />} />
-            <Route path="/b/:slug/con/:barbero" element={<PaginaBarbero />} />
-            <Route path="/c" element={<Cita />} />
-            <Route path="/privacidad" element={<Privacidad />} />
-            <Route path="/terminos" element={<Terminos />} />
-          </Route>
-          <Route element={<ConMarca />}>
-            <Route path="/entrar" element={<Entrar />} />
-            <Route path="/crear" element={<Crear />} />
-            <Route path="/mi" element={<MiPerfil />} />
-            <Route path="/mi/guardar" element={<Guardar />} />
-            <Route path="/" element={<Raiz />} />
-            <Route
-              path="/b/:slug/panel"
-              element={
-                <Protegida>
-                  <Agenda />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/citas/nueva"
-              element={
-                <Protegida>
-                  <NuevaCita />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/citas/:cid"
-              element={
-                <Protegida>
-                  <ReprogramarCita />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/solicitudes"
-              element={
-                <Protegida>
-                  <Solicitudes />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/mas"
-              element={
-                <Protegida>
-                  <Panel />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/servicios"
-              element={
-                <Protegida>
-                  <Servicios />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/servicios/nuevo"
-              element={
-                <Protegida>
-                  <FormServicio />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/servicios/:sid"
-              element={
-                <Protegida>
-                  <FormServicio />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/caja"
-              element={
-                <Protegida>
-                  <Caja />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/caja/ajustes"
-              element={
-                <Protegida>
-                  <AjustesCaja />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/mi-caja"
-              element={
-                <Protegida>
-                  <MiCaja />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/fidelidad"
-              element={
-                <Protegida>
-                  <Fidelidad />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/invitar"
-              element={
-                <Protegida>
-                  <PorInvitar />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/ajustes"
-              element={
-                <Protegida>
-                  <Ajustes />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/mi-pagina"
-              element={
-                <Protegida>
-                  <MiPagina />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/barberos"
-              element={
-                <Protegida>
-                  <Barberos />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/barberos/nuevo"
-              element={
-                <Protegida>
-                  <NuevoBarbero />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/barberos/:bid"
-              element={
-                <Protegida>
-                  <Ficha />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/barberos/:bid/perfil/portafolio"
-              element={
-                <Protegida>
-                  <Portafolio />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/barberos/:bid/perfil"
-              element={
-                <Protegida>
-                  <Perfil />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/barberos/:bid/horario"
-              element={
-                <Protegida>
-                  <Horario />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/barberos/:bid/horario/:dia"
-              element={
-                <Protegida>
-                  <Dia />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/horario"
-              element={
-                <Protegida>
-                  <MiHorario />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/permisos"
-              element={
-                <Protegida>
-                  <Permisos />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/permisos/nuevo"
-              element={
-                <Protegida>
-                  <FormPermiso />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/permisos/:pid"
-              element={
-                <Protegida>
-                  <Permiso />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/permisos/:pid/citas"
-              element={
-                <Protegida>
-                  <CitasPermiso />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/calificaciones"
-              element={
-                <Protegida>
-                  <Calificaciones />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/clientes"
-              element={
-                <Protegida>
-                  <Clientes />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/clientes/:clid"
-              element={
-                <Protegida>
-                  <FichaCliente />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/perfil/portafolio"
-              element={
-                <Protegida>
-                  <Portafolio />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/b/:slug/perfil"
-              element={
-                <Protegida>
-                  <Perfil />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/admin"
-              element={
-                <Protegida>
-                  <Lista />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/admin/barberias/nueva"
-              element={
-                <Protegida>
-                  <Nueva />
-                </Protegida>
-              }
-            />
-            <Route
-              path="/admin/barberias/:id"
-              element={
-                <Protegida>
-                  <Detalle />
-                </Protegida>
-              }
-            />
-            <Route path="*" element={<NoEncontrada />} />
-          </Route>
-        </Routes>
+        <Routes>{RUTAS}</Routes>
       </LimiteDeErrores>
     </>
   );
