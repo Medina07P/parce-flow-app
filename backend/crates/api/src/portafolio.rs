@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use application::{Album, Envio, ErrorAcceso, Medio, Portafolio, Publicacion};
+use application::{Album, Envio, ErrorAcceso, Medio, Portafolio, Publicacion, Reproductor};
 use axum::{
     Json, Router,
     extract::{DefaultBodyLimit, Multipart, Path, State, multipart::MultipartRejection},
@@ -25,11 +25,13 @@ type Formulario = Result<Multipart, MultipartRejection>;
 #[derive(Serialize, ToSchema)]
 pub struct PublicacionDato {
     id: Uuid,
-    /// `youtube`, `tiktok`, `instagram`, `facebook` o `drive`; vacía en una foto.
+    /// `youtube`, `tiktok`, `instagram`, `facebook`, `drive` o `web`; vacía en una foto.
     red: Option<String>,
     enlace: Option<String>,
-    /// Lo que va en el `iframe`; vacío en una foto o si del enlace no sale uno.
+    /// Lo que va en el reproductor; vacío en una foto o si del enlace no sale uno.
     reproductor: Option<String>,
+    /// El reproductor es un archivo de video, no una página.
+    archivo: bool,
     /// Ruta pública de la imagen.
     portada: String,
     texto: String,
@@ -37,11 +39,24 @@ pub struct PublicacionDato {
 
 impl From<Publicacion> for PublicacionDato {
     fn from(p: Publicacion) -> Self {
-        let (red, enlace, reproductor) = match p.medio {
-            Medio::Foto => (None, None, None),
+        let (red, enlace, reproductor, archivo) = match p.medio {
+            Medio::Foto => (None, None, None, false),
             Medio::Video { red, enlace } => {
                 let reproductor = domain::reproductor(red, &enlace);
-                (Some(red.codigo().to_owned()), Some(enlace), reproductor)
+                let red = Some(red.codigo().to_owned());
+                (red, Some(enlace), reproductor, false)
+            }
+            Medio::Web {
+                enlace,
+                reproductor,
+            } => {
+                let (reproductor, archivo) = match reproductor {
+                    Some(Reproductor::Archivo(r)) => (Some(r), true),
+                    Some(Reproductor::Marco(r)) => (Some(r), false),
+                    None => (None, false),
+                };
+                let red = Some("web".to_owned());
+                (red, Some(enlace), reproductor, archivo)
             }
         };
         Self {
@@ -49,6 +64,7 @@ impl From<Publicacion> for PublicacionDato {
             red,
             enlace,
             reproductor,
+            archivo,
             portada: format!("/v1/fotos/{}", p.portada),
             texto: p.texto,
         }

@@ -2521,14 +2521,16 @@ export interface components {
             servicios: string[];
         };
         PublicacionDato: {
+            /** @description El reproductor es un archivo de video, no una página. */
+            archivo: boolean;
             enlace?: string | null;
             /** Format: uuid */
             id: string;
             /** @description Ruta pública de la imagen. */
             portada: string;
-            /** @description `youtube`, `tiktok`, `instagram`, `facebook` o `drive`; vacía en una foto. */
+            /** @description `youtube`, `tiktok`, `instagram`, `facebook`, `drive` o `web`; vacía en una foto. */
             red?: string | null;
-            /** @description Lo que va en el `iframe`; vacío en una foto o si del enlace no sale uno. */
+            /** @description Lo que va en el reproductor; vacío en una foto o si del enlace no sale uno. */
             reproductor?: string | null;
             texto: string;
         };

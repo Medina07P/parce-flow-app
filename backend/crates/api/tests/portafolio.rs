@@ -280,6 +280,21 @@ async fn el_barbero_publica_y_el_cliente_lo_ve(_grupo: PgPoolOptions, opciones: 
     assert_eq!(album["publicaciones"][1]["texto"], "Degradado");
     assert_eq!(archivos(&p.carpeta), 2);
 
+    // De otro sitio, un archivo de video con su portada subida.
+    let mp4 = "https://videos.ejemplo.com/a.mp4";
+    let (estado, con_mp4) = publicar(&p.app, &p.santi, SANTI, &[("enlace", mp4)], Some(JPEG)).await;
+    assert_eq!(estado, StatusCode::CREATED, "{con_mp4}");
+    assert_eq!(con_mp4["publicaciones"][0]["red"], "web");
+    let quitar = format!(
+        "{}/{}",
+        p.santi,
+        con_mp4["publicaciones"][0]["id"].as_str().unwrap()
+    );
+    assert_eq!(
+        pedir(&p.app, Method::DELETE, &quitar, ANA).await.0,
+        StatusCode::OK
+    );
+
     let publica = "/v1/publico/barberias/el-corte/barberos/santi";
     let (estado, trabajos) = pedir(&p.app, Method::GET, publica, "").await;
     assert_eq!(estado, StatusCode::OK, "{trabajos}");
@@ -299,7 +314,7 @@ async fn responde_cada_fallo_con_su_codigo(_grupo: PgPoolOptions, opciones: PgCo
     let grande = [JPEG, &vec![0; 700_000]].concat();
     for (campos, imagen, codigo) in [
         (
-            vec![acepta, ("enlace", "https://vimeo.com/1")],
+            vec![acepta, ("enlace", "http://vimeo.com/1")],
             None,
             "enlace_no_valido",
         ),
