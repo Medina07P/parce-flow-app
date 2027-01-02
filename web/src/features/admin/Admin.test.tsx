@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from '@testing-library/react';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { ANA, apiFalsa, authFalsa, montar } from '../../pruebas/montar';
 
 const DETALLE = {
@@ -191,4 +191,39 @@ test('la ficha dice en qué paso va y deja escribirle al dueño', async () => {
   await screen.findByText('Ya tiene reservas');
   const enlace = screen.getByRole('link', { name: 'Escribir al 3001112233' });
   expect(enlace.getAttribute('href')).toBe('https://wa.me/573001112233');
+});
+
+const FALLO = {
+  id: 'e1',
+  mensaje: 'TypeError: x is undefined',
+  traza: 'at Agenda (index.js:1:2)',
+  pantalla: '/b/:slug/panel',
+  version: 'v2.2.0',
+  equipo: 'Android, Chrome',
+  veces: 3,
+  primera: '2027-01-01 09:00',
+  ultima: '2027-01-01 15:30',
+};
+
+test('lista los errores y «Resuelto» lo manda quitar', async () => {
+  const api = apiFalsa({
+    '/v1/admin/errores': [200, [FALLO]],
+    'DELETE /v1/admin/errores/e1': [204, null],
+  });
+  montar('/admin/errores', authFalsa(ANA));
+
+  await screen.findByText('TypeError: x is undefined');
+  expect(screen.getByText('/b/:slug/panel · v2.2.0 · Android, Chrome')).toBeTruthy();
+  expect(screen.getByText(/3 veces/).textContent).toMatch(/9:00.*3:30/);
+  expect(screen.getByText('at Agenda (index.js:1:2)')).toBeTruthy();
+  pulsar('Resuelto');
+
+  await vi.waitFor(() => expect(envios(api, 'DELETE')[0].url).toBe('/v1/admin/errores/e1'));
+});
+
+test('sin errores lo dice', async () => {
+  apiFalsa({ '/v1/admin/errores': [200, []] });
+  montar('/admin/errores', authFalsa(ANA));
+
+  await screen.findByText('No hay errores.');
 });

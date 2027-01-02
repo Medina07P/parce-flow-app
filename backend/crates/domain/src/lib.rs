@@ -13,6 +13,7 @@ mod corte;
 mod disponibilidad;
 mod enlace;
 mod estado;
+mod exportar;
 mod fecha;
 mod fidelidad;
 mod horario;
@@ -21,10 +22,12 @@ mod pagina;
 mod perfil;
 mod permiso;
 mod portafolio;
+mod reportes;
 mod reserva;
 mod rol;
 mod servicios;
 mod slug;
+mod tachar;
 mod volver;
 
 pub use admin::{DIAS_DE_PRUEBA, Hechos, MedioPago, Paso, fin_de_prueba, siguiente_paga_hasta};
@@ -53,6 +56,7 @@ pub use corte::{MAX_FOTOS_CORTE, leer_nota_corte};
 pub use disponibilidad::{Consulta, franjas_libres, turnos};
 pub use enlace::*;
 pub use estado::{DIAS_DE_GRACIA, EstadoBarberia};
+pub use exportar::{FilaExportada, lista_csv};
 pub use fecha::Fecha;
 pub use fidelidad::{
     Cortesia, MAX_CORTESIA, Programa, cumple_valido, leer_cortesia, programa_invalido,
@@ -70,13 +74,15 @@ pub use permiso::{AccionPermiso, EstadoPermiso, Periodo, nota_valida, tras};
 pub use portafolio::{
     MAX_PORTADA, MAX_PUBLICACIONES, RedVideo, leer_texto, leer_video, portada_permitida,
 };
+pub use reportes::{Comparacion, Rango, TipoPeriodo, comparacion, variacion};
 pub use reserva::{
-    DIAS_ADELANTE, Libre, MAX_CITAS_FUTURAS, anticipacion_valida, candidatos, fecha_reservable,
-    leer_celular, union_de_horas,
+    DIAS_ADELANTE, Libre, MAX_CITAS_FUTURAS, MAX_DIAS_EN_ESPERA, anticipacion_valida, candidatos,
+    fecha_reservable, leer_celular, union_de_horas,
 };
 pub use rol::Rol;
 pub use servicios::{MAX_SERVICIOS, servicios_elegidos_validos, total_de_servicios};
 pub use slug::{Slug, SlugInvalido};
+pub use tachar::tachar;
 pub use volver::{
     Bloqueo, Historial, Invitacion, Paso as PasoDeVolver, bloqueo, intervalo_de_volver, invitacion,
     semanas_validas, siguiente_paso,

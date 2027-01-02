@@ -3,10 +3,14 @@ export class ErrorApi extends Error {
   /** Qué dato no sirvió, cuando `codigo` es `dato_no_valido`. */
   readonly campo?: string;
 
-  constructor(codigo: string, campo?: string) {
+  /** De quién es el celular, cuando `codigo` es `celular_repetido`. */
+  readonly de?: string;
+
+  constructor(codigo: string, campo?: string, de?: string) {
     super(codigo);
     this.codigo = codigo;
     this.campo = campo;
+    this.de = de;
   }
 }
 
@@ -46,8 +50,9 @@ export async function pedir<T>(
     const problema = (await respuesta.json().catch(() => ({}))) as {
       codigo?: string;
       campo?: string;
+      de?: string;
     };
-    throw new ErrorApi(problema.codigo ?? 'no_disponible', problema.campo);
+    throw new ErrorApi(problema.codigo ?? 'no_disponible', problema.campo, problema.de);
   }
   if (respuesta.status === 204) return undefined as T;
   return (await respuesta.json()) as T;
@@ -57,5 +62,15 @@ export async function pedir<T>(
 export async function pedirImagen(ruta: string, token: string): Promise<Blob> {
   const respuesta = await fetch(`/v1${ruta}`, { headers: { Authorization: `Bearer ${token}` } });
   if (!respuesta.ok) throw new ErrorApi('no_encontrada');
+  return respuesta.blob();
+}
+
+/** Un archivo que solo se entrega con sesión. */
+export async function pedirArchivo(ruta: string, token: string): Promise<Blob> {
+  const respuesta = await fetch(`/v1${ruta}`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!respuesta.ok) {
+    const problema = (await respuesta.json().catch(() => ({}))) as { codigo?: string };
+    throw new ErrorApi(problema.codigo ?? 'no_disponible');
+  }
   return respuesta.blob();
 }

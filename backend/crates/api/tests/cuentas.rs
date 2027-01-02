@@ -135,11 +135,14 @@ async fn preparar(opciones: PgConnectOptions) -> Prueba {
         Arc::new(Humano),
         Arc::new(RelojSistema),
     ));
-    let enlaces = Arc::new(Enlaces::new(
-        publico.clone(),
-        Arc::new(FirmaHmac::new("secreto-de-prueba-de-32-caracteres!!").unwrap()),
-        Arc::new(RelojSistema),
-    ));
+    let enlaces = Arc::new(
+        Enlaces::new(
+            publico.clone(),
+            Arc::new(FirmaHmac::new("secreto-de-prueba-de-32-caracteres!!").unwrap()),
+            Arc::new(RelojSistema),
+        )
+        .con_fidelidad(publico.clone()),
+    );
     let privadas = Arc::new(AlmacenEnDisco::privado(
         std::env::temp_dir().join("parce-cuentas"),
     ));
@@ -261,6 +264,7 @@ async fn sin_sesion_no_hay_cuenta(_grupo: PgPoolOptions, opciones: PgConnectOpti
         (Method::DELETE, cita.as_str(), None),
         (Method::GET, "/mi/barberias", None),
         (Method::GET, "/mi/corte", None),
+        (Method::GET, "/mi/cumple", None),
         (Method::PUT, favorita.as_str(), None),
     ] {
         for token in [None, Some("nulo")] {
@@ -422,4 +426,40 @@ async fn las_fotos_del_cliente_no_son_publicas(_grupo: PgPoolOptions, opciones: 
     let (estado, cuerpo) = pedir(&p, Method::DELETE, &ruta, Some("u1"), None, None).await;
     assert_eq!(estado, StatusCode::OK);
     assert_eq!(cuerpo["fotos"], json!([]));
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn el_cumple_llega_a_la_ficha_de_quien_guarda_su_cita(
+    _grupo: PgPoolOptions,
+    opciones: PgConnectOptions,
+) {
+    let p = preparar(opciones).await;
+    crear_cuenta(&p, "u1").await;
+    let codigo = reservar(&p).await;
+    assert_eq!(guardar(&p, "u1", &codigo).await.0, StatusCode::NO_CONTENT);
+    let (_, sin) = pedir(&p, Method::GET, "/mi/cumple", Some("u1"), None, None).await;
+    assert_eq!(sin, json!({"cumple": null, "barberias": []}));
+
+    sqlx::raw_sql(
+        "INSERT INTO programa_fidelidad (barberia_id, cumple_activo, cumple_texto)
+         SELECT id, true, 'Una bebida' FROM barberia",
+    )
+    .execute(&p.dueno)
+    .await
+    .unwrap();
+    let datos = json!({"cumple": {"dia": 24, "mes": 3}});
+    let (estado, cuerpo) =
+        pedir(&p, Method::PUT, "/mi/cumple", Some("u1"), None, Some(datos)).await;
+    assert_eq!(estado, StatusCode::NO_CONTENT, "{cuerpo}");
+    let (_, con) = pedir(&p, Method::GET, "/mi/cumple", Some("u1"), None, None).await;
+    assert_eq!(
+        con,
+        json!({"cumple": {"dia": 24, "mes": 3},
+            "barberias": [{"nombre": "el-corte", "descuento": null, "texto": "Una bebida"}]})
+    );
+    let dia: Option<i16> = sqlx::query_scalar("SELECT cumple_dia FROM cliente")
+        .fetch_one(&p.dueno)
+        .await
+        .unwrap();
+    assert_eq!(dia, Some(24));
 }

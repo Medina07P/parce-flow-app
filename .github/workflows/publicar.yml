@@ -102,6 +102,8 @@ jobs:
           # Avisos push: sin la clave web, el botón no se muestra.
           VITE_FIREBASE_SENDER_ID: ${{ vars[format('{0}_FIREBASE_SENDER_ID', needs.entorno.outputs.prefijo)] }}
           VITE_FIREBASE_VAPID_KEY: ${{ vars[format('{0}_FIREBASE_VAPID_KEY', needs.entorno.outputs.prefijo)] }}
+          # La etiqueta en producción; en pruebas, el commit.
+          VITE_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
         run: npm ci && npm run build
 
       - uses: google-github-actions/auth@v3

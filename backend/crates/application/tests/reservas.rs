@@ -107,6 +107,14 @@ fn cita(nueva: &NuevaCita) -> Cita {
 
 #[async_trait]
 impl RepositorioReservas for Repo {
+    async fn anotar_espera(
+        &self,
+        _: Uuid,
+        _: &NuevaEspera,
+    ) -> Result<AltaDeEspera, ErrorRepositorio> {
+        Ok(AltaDeEspera::Anotada)
+    }
+
     async fn publicaciones(&self, _: Uuid, _: Uuid) -> Result<Vec<Publicacion>, ErrorRepositorio> {
         Ok(vec![])
     }

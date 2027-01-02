@@ -1,4 +1,5 @@
 import { CircleAlert } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { HorasLibres } from '../../api/tipos';
 import { AvisoError, Cargando } from '../../componentes/Estados';
 import { hora12 } from '../horario/horas';
@@ -20,6 +21,7 @@ export function PasoCuando({
   aviso,
   numero = 3,
   salta,
+  espera,
 }: {
   numero?: number;
   salta?: boolean;
@@ -31,6 +33,8 @@ export function PasoCuando({
   hora: string | null;
   elegirHora: (hora: string) => void;
   aviso: string;
+  /** Se muestra con el día lleno. */
+  espera?: ReactNode;
 }) {
   const dias = diasDesde(hoy);
   return (
@@ -69,7 +73,10 @@ export function PasoCuando({
       ) : horas.estado === 'error' ? (
         <AvisoError codigo={horas.codigo} reintentar={recargar} />
       ) : horas.datos.horas.length === 0 ? (
-        <p>No quedan horas ese día. Elige otro.</p>
+        <>
+          <p>No quedan horas ese día. Elige otro.</p>
+          {horas.datos.espera && espera}
+        </>
       ) : (
         porJornada(horas.datos.horas).map((grupo) => (
           <div key={grupo.titulo}>

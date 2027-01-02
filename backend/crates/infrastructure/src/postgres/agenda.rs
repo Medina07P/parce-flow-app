@@ -1,6 +1,6 @@
 use application::{
-    AltaPanel, CitaAgenda, ClienteSugerido, Columna, ErrorRepositorio, LineaServicio, Miembro,
-    Movida, NuevaCitaPanel, OrdenCambio, RepositorioAgenda, Resultado, ServicioDeCita,
+    AltaPanel, CitaAgenda, ClienteSugerido, Columna, EnEspera, ErrorRepositorio, LineaServicio,
+    Miembro, Movida, NuevaCitaPanel, OrdenCambio, RepositorioAgenda, Resultado, ServicioDeCita,
 };
 use async_trait::async_trait;
 use domain::{
@@ -206,6 +206,14 @@ fn es_cruce(codigo: Option<&str>) -> bool {
 
 #[async_trait]
 impl RepositorioAgenda for RepositorioPostgres {
+    async fn espera(&self, m: &Miembro, fecha: Fecha) -> Result<Vec<EnEspera>, ErrorRepositorio> {
+        super::espera::lista(self, m, fecha).await
+    }
+
+    async fn quitar_espera(&self, m: &Miembro, id: Uuid) -> Result<bool, ErrorRepositorio> {
+        super::espera::quitar(self, m, id).await
+    }
+
     async fn yo(&self, m: &Miembro) -> Result<Option<(Uuid, PermisosBarbero)>, ErrorRepositorio> {
         let mut tx = abrir(self, m).await?;
         let fila = sqlx::query!(

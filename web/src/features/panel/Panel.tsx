@@ -1,5 +1,7 @@
 import {
   CalendarDays,
+  ChartColumn,
+  CircleHelp,
   Clock,
   Contact,
   Gift,
@@ -232,9 +234,11 @@ function DelDueno({ barberia }: { barberia: PanelBarberia }) {
         </Baldosa>
         <Baldosa a={`/b/${slug}/mi-pagina`} Icono={Store} titulo="Mi página" detalle="Cómo te ve el cliente" />
         <Baldosa a={`/b/${slug}/caja`} Icono={Wallet} titulo="Caja" detalle="Cobros y comisiones" />
+        <Baldosa a={`/b/${slug}/reportes`} Icono={ChartColumn} titulo="Reportes" detalle="Semana y mes" />
         <Baldosa a={`/b/${slug}/fidelidad`} Icono={Gift} titulo="Fidelidad" detalle="Premios y cumpleaños" />
         <Baldosa a={`/b/${slug}/invitar`} Icono={Send} titulo="Por invitar" detalle="Quién debe volver" />
         <Baldosa a={`/b/${slug}/ajustes`} Icono={SlidersHorizontal} titulo="Ajustes" detalle="WhatsApp y citas" />
+        <Baldosa a="/ayuda" Icono={CircleHelp} titulo="Ayuda" detalle="Cómo se hace" />
       </Mosaico>
       <BotonInstalar />
     </section>
@@ -268,6 +272,7 @@ function DelBarbero({ barberia }: { barberia: PanelBarberia }) {
         {dia.estado === 'listo' && dia.datos.caja && (
           <Baldosa a={`/b/${slug}/mi-caja`} Icono={Wallet} titulo="Mi caja" detalle="Por cobrar" />
         )}
+        <Baldosa a={`/b/${slug}/reportes`} Icono={ChartColumn} titulo="Mis ingresos" detalle="Semana y mes" />
         <Baldosa
           a={`/b/${slug}/calificaciones`}
           Icono={Star}
@@ -276,6 +281,7 @@ function DelBarbero({ barberia }: { barberia: PanelBarberia }) {
         />
         <Baldosa a={`/b/${slug}/perfil`} Icono={User} titulo="Mi perfil" detalle="Foto y redes" />
         <Baldosa a={`/b/${slug}/servicios`} Icono={Scissors} titulo="Servicios" detalle="Precios y duración" />
+        <Baldosa a="/ayuda" Icono={CircleHelp} titulo="Ayuda" detalle="Cómo se hace" />
       </Mosaico>
       <BotonInstalar />
     </section>

@@ -12,6 +12,8 @@ mod corte;
 mod cuentas;
 mod enlace;
 mod errores;
+mod errores_navegador;
+mod espera;
 mod fidelidad;
 mod identidad;
 mod invitar;
@@ -22,6 +24,7 @@ mod permisos;
 mod portafolio;
 mod publico;
 mod registro;
+mod reportes;
 
 use std::sync::Arc;
 
@@ -45,6 +48,7 @@ pub use calificaciones::calificaciones;
 pub use clientes::clientes;
 pub use corte::corte;
 pub use cuentas::cuentas;
+pub use errores_navegador::errores_navegador;
 pub use fidelidad::fidelidad;
 pub use invitar::invitar;
 pub use openapi::contrato;
@@ -52,6 +56,7 @@ pub use pagina::pagina;
 pub use portafolio::portafolio;
 pub use publico::publico;
 pub use registro::registro;
+pub use reportes::reportes;
 
 /// Algo más que la foto más grande; lo que pase ni se lee.
 const MAX_CUERPO_FOTO: usize = 600_000;
@@ -65,6 +70,11 @@ pub fn app(
 ) -> Router {
     let agenda = Router::new()
         .route("/v1/barberias/{id}/agenda", get(agenda::dia))
+        .route("/v1/barberias/{id}/espera", get(espera::lista))
+        .route(
+            "/v1/barberias/{id}/espera/{entrada}",
+            delete(espera::quitar),
+        )
         .route("/v1/barberias/{id}/solicitudes", get(agenda::solicitudes))
         .route(
             "/v1/barberias/{id}/permisos/{pid}/citas",

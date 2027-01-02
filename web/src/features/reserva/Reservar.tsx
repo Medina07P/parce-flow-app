@@ -16,6 +16,7 @@ import { PasoCuando } from './Cuando';
 import { PasoDatos, SIN_DATOS, type DatosCliente } from './Datos';
 import { Retrato } from './Retrato';
 import { Encabezado } from './Encabezado';
+import { Espera } from './Espera';
 import { CUALQUIERA, PasoBarbero, PasoServicio } from './Opciones';
 import { claveNueva } from '../../api/clave';
 import { diaCorto, MAX_SERVICIOS, pesos, totales } from './textos';
@@ -302,6 +303,25 @@ function Recorrido({
           hora={hora}
           elegirHora={(h) => elegir({ hora: h })}
           aviso={aviso}
+          espera={
+            dia && (
+              <Espera
+                key={consulta?.toString()}
+                ruta={ruta}
+                barberia={portada.nombre}
+                pedido={{
+                  servicios: eleccion.servicios,
+                  barbero: barbero === CUALQUIERA ? null : barbero,
+                  fecha: dia,
+                }}
+                inicial={{
+                  nombre: `${datos.nombre} ${datos.apellido}`.trim(),
+                  celular: datos.celular,
+                }}
+                hayCupo={recargarHoras}
+              />
+            )
+          }
         />
       )}
       {hora && (

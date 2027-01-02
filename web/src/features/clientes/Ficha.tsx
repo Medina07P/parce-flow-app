@@ -20,6 +20,7 @@ import { hora12 } from '../horario/horas';
 import { TarjetaDeCliente } from '../fidelidad/TarjetaDeCliente';
 import { ConBarberia } from '../panel/ConBarberia';
 import { fechaLarga, pesos } from '../reserva/textos';
+import { EditarCliente } from './EditarCliente';
 import { NotaGustos } from './NotaGustos';
 import { diaLargo } from './textos';
 
@@ -57,6 +58,7 @@ function DeCliente({ barberia }: { barberia: PanelBarberia }) {
   const [ficha, reintentar, recargar] = useRecurso<FichaCliente>(ruta);
   const [pidiendo, setPidiendo] = useState(false);
   const [hecho, setHecho] = useState(false);
+  const [editando, setEditando] = useState(false);
   const [aviso, setAviso] = useState('');
   const quitarAviso = useCallback(() => setAviso(''), []);
   const { enviar, enviando, error, olvidar } = useEnvio();
@@ -114,9 +116,14 @@ function DeCliente({ barberia }: { barberia: PanelBarberia }) {
   return (
     <section className="space-y-4">
       {volver}
-      <div>
-        <h1 className="text-2xl break-words">{nombre}</h1>
-        <p className="text-suave">{celularLegible(c.celular)}</p>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl break-words">{nombre}</h1>
+          <p className="text-suave">{celularLegible(c.celular)}</p>
+        </div>
+        <button type="button" className="boton shrink-0" onClick={() => setEditando(true)}>
+          Editar
+        </button>
       </div>
       <a
         className="boton w-full"
@@ -211,6 +218,18 @@ function DeCliente({ barberia }: { barberia: PanelBarberia }) {
             No, conservarlo
           </button>
         </Hoja>
+      )}
+      {editando && (
+        <EditarCliente
+          ruta={ruta}
+          cliente={c}
+          cerrar={() => setEditando(false)}
+          guardado={() => {
+            setEditando(false);
+            setAviso('Datos guardados');
+            recargar();
+          }}
+        />
       )}
       <Tostada aviso={aviso} quitar={quitarAviso} />
     </section>

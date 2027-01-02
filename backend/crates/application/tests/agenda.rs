@@ -166,6 +166,12 @@ impl Default for Repo {
 
 #[async_trait]
 impl RepositorioAgenda for Repo {
+    async fn espera(&self, _: &Miembro, _: Fecha) -> Result<Vec<EnEspera>, ErrorRepositorio> {
+        Ok(Vec::new())
+    }
+    async fn quitar_espera(&self, _: &Miembro, _: Uuid) -> Result<bool, ErrorRepositorio> {
+        Ok(false)
+    }
     async fn caja_activa(&self, _: &Miembro) -> Result<bool, ErrorRepositorio> {
         Ok(true)
     }

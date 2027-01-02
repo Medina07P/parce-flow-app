@@ -156,8 +156,26 @@ pub enum AltaPanel {
 }
 
 /// El permiso ya lo comprobó el caso de uso. Cada escritura queda auditada.
+#[derive(Debug, Clone)]
+pub struct EnEspera {
+    pub id: Uuid,
+    pub nombre: String,
+    /// `None` para quien no ve celulares.
+    pub celular: Option<String>,
+    /// Los nombres, unidos con « + ».
+    pub servicio: String,
+    /// `None` es «Cualquiera».
+    pub barbero: Option<String>,
+}
+
 #[async_trait]
 pub trait RepositorioAgenda: Send + Sync {
+    /// De ese día, en orden de llegada; solo lo que ese miembro alcanza.
+    async fn espera(&self, m: &Miembro, fecha: Fecha) -> Result<Vec<EnEspera>, ErrorRepositorio>;
+
+    /// `false` si no la alcanza o no existe.
+    async fn quitar_espera(&self, m: &Miembro, id: Uuid) -> Result<bool, ErrorRepositorio>;
+
     /// Ficha y permisos de quien pide, si es barbero y tiene ficha.
     async fn yo(&self, m: &Miembro) -> Result<Option<(Uuid, PermisosBarbero)>, ErrorRepositorio>;
     async fn columnas(&self, m: &Miembro, fecha: Fecha) -> Result<Vec<Columna>, ErrorRepositorio>;

@@ -7,7 +7,8 @@ use domain::{Fecha, token_valido};
 use uuid::Uuid;
 
 use crate::{
-    Aviso, Entrega, EnviadorDeAvisos, ErrorAcceso, ErrorAviso, ErrorRepositorio, Identidades, Reloj,
+    AvisaErrores, Aviso, Entrega, EnviadorDeAvisos, ErrorAcceso, ErrorAviso, ErrorRepositorio,
+    Identidades, Reloj,
 };
 
 /// Un dispositivo del superadministrador y de qué barbería se le habla.
@@ -32,6 +33,7 @@ pub trait RepositorioNegocio: Send + Sync {
     async fn quitar_admin(&self, usuario: Uuid, token: &str) -> Result<(), ErrorRepositorio>;
     async fn de_admin(&self, barberia: Uuid) -> Result<Vec<DestinoAdmin>, ErrorRepositorio>;
     async fn olvidar_admin(&self, token: &str) -> Result<(), ErrorRepositorio>;
+    async fn dispositivos_de_admin(&self) -> Result<Vec<String>, ErrorRepositorio>;
 }
 
 /// Lo cumple el repositorio público: la tarea no tiene sesión.
@@ -128,15 +130,19 @@ impl AvisosDeNegocio {
                 cita: barberia,
                 ruta: Some("/admin".into()),
             };
-            match self.enviador.enviar(&d.token, &aviso).await {
-                Ok(Entrega::Entregada) => {}
-                Ok(Entrega::Desaparecida) => {
-                    if let Err(e) = self.negocio.olvidar_admin(&d.token).await {
-                        eprintln!("No se pudo olvidar un dispositivo: {e}");
-                    }
+            self.al_dispositivo(&d.token, &aviso).await;
+        }
+    }
+
+    async fn al_dispositivo(&self, token: &str, aviso: &Aviso) {
+        match self.enviador.enviar(token, aviso).await {
+            Ok(Entrega::Entregada) => {}
+            Ok(Entrega::Desaparecida) => {
+                if let Err(e) = self.negocio.olvidar_admin(token).await {
+                    eprintln!("No se pudo olvidar un dispositivo: {e}");
                 }
-                Err(e) => eprintln!("No se pudo avisar al superadministrador: {e}"),
             }
+            Err(e) => eprintln!("No se pudo avisar al superadministrador: {e}"),
         }
     }
 
@@ -197,5 +203,24 @@ impl Novedades for AvisosDeNegocio {
     }
     async fn pidio_premium(&self, barberia: Uuid) {
         self.al_admin(barberia, "Pidió premium").await;
+    }
+}
+
+#[async_trait]
+impl AvisaErrores for AvisosDeNegocio {
+    async fn error_nuevo(&self, pantalla: &str) {
+        let destinos = match self.negocio.dispositivos_de_admin().await {
+            Ok(destinos) => destinos,
+            Err(e) => return eprintln!("No se pudo avisar al superadministrador: {e}"),
+        };
+        let aviso = Aviso {
+            titulo: "Error nuevo en la aplicación".into(),
+            cuerpo: pantalla.into(),
+            cita: Uuid::nil(),
+            ruta: Some("/admin/errores".into()),
+        };
+        for token in destinos {
+            self.al_dispositivo(&token, &aviso).await;
+        }
     }
 }

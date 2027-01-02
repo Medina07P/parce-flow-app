@@ -85,6 +85,9 @@ struct Falso(Arc<Mundo>);
 
 #[async_trait]
 impl RepositorioNegocio for Falso {
+    async fn dispositivos_de_admin(&self) -> Result<Vec<String>, ErrorRepositorio> {
+        Ok(Vec::new())
+    }
     async fn guardar_admin(&self, _: Uuid, token: &str) -> Result<(), ErrorRepositorio> {
         self.0.guardados.lock().unwrap().push(token.into());
         Ok(())

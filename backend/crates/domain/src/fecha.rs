@@ -71,6 +71,11 @@ impl Fecha {
         (self.0 + 3).rem_euclid(7) as u8
     }
 
+    pub fn primero_del_mes(self) -> Self {
+        let (anio, mes, _) = civil_de_dias(self.0);
+        Self(dias_de_civil(anio, mes, 1))
+    }
+
     /// El mismo día del mes siguiente, o el último si ese mes es más corto.
     pub fn mas_un_mes(self) -> Self {
         let (anio, mes, dia) = civil_de_dias(self.0);

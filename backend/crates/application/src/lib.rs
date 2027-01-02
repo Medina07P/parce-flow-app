@@ -12,6 +12,8 @@ mod clientes;
 mod corte;
 mod cuentas;
 mod enlace;
+mod errores_navegador;
+mod espera;
 mod fidelidad;
 mod fidelidad_publica;
 mod identidad;
@@ -34,6 +36,7 @@ mod puertos_registro;
 mod puertos_reservas;
 mod puertos_volver;
 mod registro;
+mod reportes;
 mod reservas;
 mod volver;
 
@@ -52,12 +55,16 @@ pub use catalogo::Catalogo;
 pub use clientes::{Clientes, PaginaClientes};
 pub use corte::{CorteDeCita, RepositorioCorte};
 pub use cuentas::{
-    CitaGuardada, Corte, CuentaCliente, Cuentas, DatosCuenta, FotoCliente, MiBarberia, MisCitas,
-    RepositorioCuentas, TipoFoto,
+    CitaGuardada, Corte, CuentaCliente, Cuentas, DatosCuenta, FotoCliente, MiBarberia, MiCumple,
+    MisCitas, RepositorioCuentas, TipoFoto,
 };
 pub use enlace::{
     AccionEnlace, CalificacionHecha, CitaEnlace, Enlaces, FirmaDeEnlaces, RepositorioEnlace,
     VistaEnlace,
+};
+pub use errores_navegador::{
+    AvisaErrores, ErrorAnotado, ErrorNuevo, ErroresDelNavegador, RepositorioDeAnotacion,
+    RepositorioDeErrores,
 };
 pub use fidelidad::{
     Beneficio, Configuracion, CumpleDeCita, Cumpleanero, Fidelidad, FidelidadDeCita,
@@ -81,8 +88,8 @@ pub use puertos::{
     VerificadorIdentidad,
 };
 pub use puertos_agenda::{
-    AltaPanel, CitaAgenda, ClienteSugerido, Columna, LineaServicio, Movida, NuevaCitaPanel,
-    OrdenCambio, RepositorioAgenda, Resultado, ServicioDeCita, Visto,
+    AltaPanel, CitaAgenda, ClienteSugerido, Columna, EnEspera, LineaServicio, Movida,
+    NuevaCitaPanel, OrdenCambio, RepositorioAgenda, Resultado, ServicioDeCita, Visto,
 };
 pub use puertos_avisos::{
     AlEquipo, Aviso, AvisosDeCambios, CambioDeCita, CitaAviso, Entrega, EnviadorDeAvisos,
@@ -97,8 +104,8 @@ pub use puertos_catalogo::{
     Guardado, Ligado, Redes, RepositorioCatalogo, Servicio,
 };
 pub use puertos_clientes::{
-    Borrado, CitaCliente, CitaConFicha, ClienteFila, FichaCliente, Nota, OrdenNota,
-    RegistroDeBorrados, RepositorioClientes, ResultadoNota,
+    Borrado, CitaCliente, CitaConFicha, ClienteFila, FichaCliente, Nota, OrdenCliente, OrdenNota,
+    RegistroDeBorrados, RepositorioClientes, ResultadoEdicion, ResultadoNota,
 };
 pub use puertos_pagina::{DatosPagina, ImagenLocal, MiPagina, RepositorioPagina};
 pub use puertos_permisos::{DatosPermiso, Permiso, RepositorioPermisos};
@@ -107,14 +114,17 @@ pub use puertos_portafolio::{
 };
 pub use puertos_registro::{NuevoRegistro, RepositorioRegistro, ResultadoRegistro};
 pub use puertos_reservas::{
-    AltaDeCita, BarberoPublico, CambioDeHorario, Cita, Local, NuevaCita, NuevoHorario, Ocupacion,
-    Oferta, Opinion, Opiniones, RepositorioReservas, ServicioPublico, VerificadorHumano,
+    AltaDeCita, AltaDeEspera, BarberoPublico, CambioDeHorario, Cita, Local, NuevaCita, NuevaEspera,
+    NuevoHorario, Ocupacion, Oferta, Opinion, Opiniones, RepositorioReservas, ServicioPublico,
+    VerificadorHumano,
 };
 pub use puertos_volver::{
     DestinoDeVolver, EstadoVolver, Preferencia, ProgramadorDeVolver, RepositorioVolver,
 };
 pub use registro::{Registro, SolicitudRegistro, TERMINOS_VERSION};
+pub use reportes::{Cifras, IngresoBarbero, Reporte, Reportes, RepositorioReportes};
 pub use reservas::{
-    AUTORIZACION_VERSION, HorarioVisto, Portada, Reservas, SolicitudCambio, SolicitudCita,
+    AUTORIZACION_VERSION, Disponibles, HorarioVisto, Portada, Reservas, SolicitudCambio,
+    SolicitudCita, SolicitudEspera,
 };
 pub use volver::Volver;

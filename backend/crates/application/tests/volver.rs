@@ -127,6 +127,9 @@ impl RepositorioVolver for Falso {
 
 #[async_trait]
 impl RepositorioAvisos for Falso {
+    async fn en_espera(&self, _: Uuid, _: Uuid) -> Result<u32, ErrorRepositorio> {
+        Ok(0)
+    }
     async fn cita(&self, _: Uuid, _: Uuid) -> Result<Option<CitaAviso>, ErrorRepositorio> {
         Ok(None)
     }

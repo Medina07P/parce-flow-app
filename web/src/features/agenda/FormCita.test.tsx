@@ -351,7 +351,8 @@ test('guardar el cambio envía lo visto y ofrece avisar por WhatsApp', async () 
     visto: { estado: 'confirmada', barbero_id: 'b1', fecha: HOY, hora: '15:00' },
   });
   expect(envio.clave).toMatch(/^[0-9a-f-]{36}$/);
-  const hoja = within(screen.getByRole('dialog'));
+  // La hoja se abre en un efecto: puede llegar después del aviso.
+  const hoja = within(await screen.findByRole('dialog'));
   expect(hoja.getByRole('heading', { name: 'Avísale a Camila' })).toBeTruthy();
   expect(
     hoja.getByRole('link', { name: 'Avisar el cambio por WhatsApp' }).getAttribute('href'),

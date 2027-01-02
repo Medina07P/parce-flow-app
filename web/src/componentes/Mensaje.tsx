@@ -80,15 +80,19 @@ const CODIGOS: Record<string, string> = {
   cita_pagada:
     'Esta cita ya se le pagó al barbero. Para cambiarla hay que anular el pago en la caja.',
   saldo_cambio: 'El saldo cambió. Revisa cómo quedó.',
+  hay_cupo: 'Se liberó una hora. Elígela arriba.',
+  limite_de_espera: 'Ya estás en espera en 3 días. Escríbele a la barbería.',
   franja_ocupada: 'Esa hora ya está ocupada. Mueve primero la otra cita.',
 };
 
 export function Mensaje({ error, id }: { error: ErrorApi | null; id?: string }) {
   if (!error) return null;
   const texto =
-    (error.campo && CAMPOS[error.campo]) ??
-    CODIGOS[error.codigo] ??
-    'No se pudo guardar. Intenta de nuevo en un momento.';
+    error.codigo === 'celular_repetido'
+      ? `Ese celular ya es de ${error.de}.`
+      : ((error.campo && CAMPOS[error.campo]) ??
+        CODIGOS[error.codigo] ??
+        'No se pudo guardar. Intenta de nuevo en un momento.');
   return (
     <p id={id} role="alert" className="flex gap-2 font-medium text-peligro">
       <CircleAlert aria-hidden size={18} className="mt-1 shrink-0" />

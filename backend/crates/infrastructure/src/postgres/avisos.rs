@@ -149,6 +149,15 @@ impl RepositorioAvisos for RepositorioPublico {
         tx.commit().await.map_err(fallo)
     }
 
+    async fn en_espera(&self, barberia: Uuid, cita: Uuid) -> Result<u32, ErrorRepositorio> {
+        let mut tx = self.abrir_cita(barberia, cita).await?;
+        let fila = sqlx::query!(r#"SELECT espera_de_cita() AS "total!""#)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(fallo)?;
+        Ok(u32::try_from(fila.total).unwrap_or(u32::MAX))
+    }
+
     async fn equipo(
         &self,
         barberia: Uuid,
