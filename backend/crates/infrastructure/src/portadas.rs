@@ -70,7 +70,7 @@ impl ObtenedorDePortadas for PortadasPorOembed {
         let oembed = match red {
             RedVideo::YouTube => &self.youtube,
             RedVideo::TikTok => &self.tiktok,
-            RedVideo::Instagram => return None,
+            RedVideo::Instagram | RedVideo::Facebook | RedVideo::Drive => return None,
         };
         let consulta =
             Url::parse_with_params(oembed, [("url", enlace), ("format", "json")]).ok()?;
